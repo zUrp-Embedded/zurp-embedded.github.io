@@ -207,8 +207,11 @@ export interface Product {
   install: Install | null;
   /** The manual of its repository (ticket #111); null: no manual file — the page has no tabs. */
   manual: { tabs: ManualTab[]; images: ManualImage[] } | null;
-  /** Its measurements and their conditions, from its sheet; null: none declared, or none valid. */
-  measurements: { conditions: MeasurementConditions; results: Measurement[] } | null;
+  /**
+   * Its measurements and their conditions, from its sheet; null: none declared, or none valid.
+   * `illustrative`: the sheet declares them test data, not measurements (false when it does not say).
+   */
+  measurements: { illustrative: boolean; conditions: MeasurementConditions; results: Measurement[] } | null;
   /** The state of its file, entry by entry, from its sheet; null: none declared, or none valid. */
   fileStatus: Array<{ state: FileState; text: string }> | null;
   /** Its install command, from its sheet (not what a release installs: that is `install`); null: none. */

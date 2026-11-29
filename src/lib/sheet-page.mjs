@@ -23,6 +23,10 @@
 //     was a placeholder);
 //   - the head of the product's column in the « Measurements » table is its name in capitals, as
 //     the three other heads are written (ticket #14).
+//   - measurements the sheet declares test data (`measurements.illustrative`, ticket #19) are shown
+//     as any others — the gap still deduced —, but the slip and the « Measurements » section each
+//     carry the notice `measurements.illustrative` (the charter rév. C, § 8), and the section has no
+//     « MEASURED » stamp (`stamp: null`): test data are never stamped measured (§ 5.1).
 
 import { fill } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
@@ -74,6 +78,7 @@ const TEXT_KEYS = [
   'measurements.conditions',
   'measurements.stamp',
   'measurements.stampLine',
+  'measurements.illustrative',
   'fileStatus.title',
   ...FILE_STATES.map((s) => `fileStatus.states.${s}`),
 ];
@@ -119,6 +124,8 @@ export function productPage(product, { texts, statuses, licences }) {
   const c = m?.results[0]?.comparison ?? null;
   const first = m?.results[0] ?? null;
   const conditions = m?.conditions ?? null;
+  const illustrative = m?.illustrative === true;
+  const notice = illustrative ? t.measurements.illustrative : null;
 
   const present = [m && { id: ANCHORS.measurements, title: t.measurements.title }, product.fileStatus && { id: ANCHORS.status, title: t.fileStatus.title }].filter(Boolean);
   const sections = present.map((s, i) => ({
@@ -153,6 +160,7 @@ export function productPage(product, { texts, statuses, licences }) {
     },
     slip: first && {
       title: t.slip.title,
+      notice,
       line: c ? fill(t.slip.against, { quantity: first.quantity, reference: c.name }) : fill(t.slip.alone, { quantity: first.quantity }),
       figure: c ? formatFactor(c.factor, t) : formatValue(first.value, first.unit, t),
       verdict: c && { winner: c.winner, text: winsText(c, product, t) },
@@ -183,7 +191,8 @@ export function productPage(product, { texts, statuses, licences }) {
         wins: r.comparison ? winsText(r.comparison, product, t) : null,
       })),
       conditions: fill(t.measurements.conditions, { machine: conditions.machine, runs: conditions.runs, statistic: conditions.statistic }),
-      stamp: { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit }) },
+      notice,
+      stamp: illustrative ? null : { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit }) },
     },
     fileStatus: product.fileStatus && {
       ...numberOf(ANCHORS.status),

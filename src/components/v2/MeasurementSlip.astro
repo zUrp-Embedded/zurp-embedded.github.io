@@ -4,12 +4,16 @@
 // measurement the product's sheet publishes. Its model is src/lib/sheet-page.mjs (`slip`): the line
 // naming the quantity (and the reference), the big figure — the factor with a comparison, the value
 // and its unit without —, who wins in words, the two graduated rules on one scale (only with a
-// comparison), the measurement conditions, and the validity line.
+// comparison), the measurement conditions, and the validity line. When the sheet declares its
+// measurements test data (`notice`, ticket #19), the notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT »
+// is a band of text under the slip's title, above everything the slip says: straight, never hidden.
 //
 // The `data-slip*` attributes are what scripts/lib/check-page.mjs reads: keep them.
 interface Props {
   slip: {
     title: string;
+    /** The notice of test data; null: the sheet's measurements are measurements. */
+    notice: string | null;
     line: string;
     figure: string;
     verdict: null | { winner: string; text: string };
@@ -26,6 +30,7 @@ const { slip } = Astro.props;
   <div class="holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="paper">
     <div class="slip-title">{slip.title}</div>
+    {slip.notice && <p class="illustrative" data-illustrative>{slip.notice}</p>}
     <div class="slip-body">
       <p class="slip-line" data-slip-line>{slip.line}</p>
       <p class:list={['slip-figure', { 'slip-figure-value': !slip.verdict }]} data-slip-figure>{slip.figure}</p>
@@ -99,6 +104,18 @@ const { slip } = Astro.props;
     font-weight: 800;
     font-size: 14px;
     letter-spacing: 0.1em;
+  }
+
+  /* The notice of test data: a hazard label across the slip, ink on mustard — not a stamp. */
+  .illustrative {
+    padding: 6px 16px;
+    background: var(--mustard);
+    border-bottom: 1.5px solid var(--brown);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
   }
 
   .slip-body {

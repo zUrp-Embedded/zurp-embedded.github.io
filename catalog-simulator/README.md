@@ -56,13 +56,22 @@ démonstration, pas ceux des produits :
   of Measures ») : le site les lit et sert leurs fichiers à leurs routes.
 
 **Les données facultatives de la fiche** (ses mesures, l'état de son dossier, sa commande
-d'installation ; norme : § 5 de `content/readme-kit/guide.md`) ne sont portées que par **Gremlin**
+d'installation ; norme : § 5 de `content/readme-kit/guide.md`) sont portées par **Gremlin**
 (`repos/gremlin/`), une lib de démonstration — ni un vrai produit, ni de vraies mesures. Sa fiche
 exerce une mesure où le produit gagne (plus bas est mieux, et plus haut est mieux), une où la
 référence gagne, une sans comparaison, une sans protocole (écartée par le build, nommée au rapport
 du catalogue), les quatre états du dossier et une commande d'installation. Gremlin n'a ni release,
 ni manuel, ni licence ; son statut est `wip` (aucun produit du simulateur n'est `released` : le
-README de l'organisation en dépend). Les autres fiches ne portent aucune de ces données.
+README de l'organisation en dépend). Gremlin ne déclare pas `illustrative` : sa page porte le
+tampon MEASURED.
+
+**Mirage** (`repos/mirage/`) est le cas contraire : une lib dont la fiche porte des données de
+test et le déclare (`measurements.illustrative: true`), comme libcoadd avant son banc. Ses mesures
+— une où le produit gagne, une où la référence gagne, une sans comparaison — nomment des références
+fictives (Lorem Stack, Ipsum Coadd) ; sa page montre la mention `ILLUSTRATIVE DATA — NOT A
+MEASUREMENT` sur la fiche de mesure et dans la section des mesures, et aucun tampon. Elle n'a ni
+état du dossier, ni commande d'installation, ni release, ni manuel, ni licence ; son statut est
+`wip`. Les autres fiches ne portent aucune de ces données.
 
 Ces fichiers sont de petits fichiers texte factices : **ce ne sont ni des firmwares, ni des
 images, ni des bancs** (les deux pages de banc ne pilotent rien).

@@ -42,6 +42,10 @@ const CATALOG = await simulatorCatalog();
 const GREMLIN = CATALOG.gremlin;
 /** A product of astro, without measurements, file status nor install command, with a software licence. */
 const KRAKEN = CATALOG.kraken;
+/** The library of the simulator whose sheet declares its measurements test data (`illustrative: true`). */
+const MIRAGE = CATALOG.mirage;
+/** The products of the simulator with sheet data: every other one has none. */
+const WITH_DATA = ['gremlin', 'mirage'];
 
 /** Gremlin with its measurements reordered: `order` the indexes of its results. */
 const reordered = (order) => ({ ...GREMLIN, measurements: { ...GREMLIN.measurements, results: order.map((i) => GREMLIN.measurements.results[i]) } });
@@ -64,7 +68,7 @@ function pageHtml(product) {
     `<a class="file-tab" href="${esc(w.tabs.repo.href)}" target="_blank" rel="noopener" data-repo-link>${esc(w.tabs.repo.text)} <span aria-hidden="true">${w.tabs.repo.arrow}</span></a></nav>`;
   const s = w.slip;
   const slip = s
-    ? `<aside data-slip><div>${esc(s.title)}</div><p data-slip-line>${esc(s.line)}</p><p data-slip-figure>${esc(s.figure)}</p>` +
+    ? `<aside data-slip><div>${esc(s.title)}</div>${s.notice ? `<p data-illustrative>${esc(s.notice)}</p>` : ''}<p data-slip-line>${esc(s.line)}</p><p data-slip-figure>${esc(s.figure)}</p>` +
       (s.verdict ? `<p data-slip-verdict data-winner="${s.verdict.winner}">${esc(s.verdict.text)}</p>` : '') +
       (s.rules.length
         ? `<div>${s.rules.map((r) => `<div data-slip-rule="${r.side}"><span data-rule-label>${esc(r.label)}</span><span><span style="width: ${r.width}%"></span></span><span data-rule-value>${esc(r.value)}</span></div>`).join('')}</div>`
@@ -74,7 +78,7 @@ function pageHtml(product) {
   const head = (sect) => `<div><h2 id="${sect.id}-title" data-section-title>${esc(sect.title)}</h2><span data-section-ref>${esc(sect.reference)}</span></div>`;
   const m = w.measurements;
   const measurements = m
-    ? `<section id="${m.id}" data-measurements>${head(m)}<table><thead><tr>${m.heads.map((h) => `<th data-head>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    ? `<section id="${m.id}" data-measurements>${head(m)}${m.notice ? `<p data-illustrative>${esc(m.notice)}</p>` : ''}<table><thead><tr>${m.heads.map((h) => `<th data-head>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
       m.rows
         .map(
           (r) =>
@@ -84,7 +88,8 @@ function pageHtml(product) {
         )
         .join('') +
       `</tbody></table><p id="conditions" data-conditions>${esc(m.conditions)}</p>` +
-      `<div class="measured-stamp" data-stamp><span>${esc(m.stamp.title)}</span> <span data-stamp-line>${esc(m.stamp.line)}</span></div></section>`
+      (m.stamp ? `<div class="measured-stamp" data-stamp><span>${esc(m.stamp.title)}</span> <span data-stamp-line>${esc(m.stamp.line)}</span></div>` : '') +
+      '</section>'
     : '';
   const f = w.fileStatus;
   const fileStatus = f
@@ -155,7 +160,7 @@ test('1. Gremlin: the cartouche, the slip of its first measurement (×2.5 agains
 
 // 2 -------------------------------------------------------------------------------------------------
 test('2. a product without the three data (an astro product): no slip, no « Measurements », no « File status », no install block; « Full file » alone; the cartouche, the name, the sentence and its licence', () => {
-  for (const p of Object.values(CATALOG).filter((p) => p.slug !== 'gremlin')) {
+  for (const p of Object.values(CATALOG).filter((p) => !WITH_DATA.includes(p.slug))) {
     const w = productPage(p, OPTIONS);
     assert.equal(w.slip, null, p.slug);
     assert.equal(w.measurements, null, p.slug);
@@ -364,7 +369,7 @@ test('9. the built pages of the products without the three data (dist/): none of
     const html = page(p.slug);
     assert.equal(problems(html, p), '', p.slug);
     assert.deepEqual(repoLinkProblems(html, p, { texts: TEXTS }), [], p.slug);
-    if (p.slug === 'gremlin') continue;
+    if (WITH_DATA.includes(p.slug)) continue;
     for (const part of ['data-slip', 'data-measurements', 'data-file-status', 'data-install-command', 'data-file-tab']) assert.equal(elementsWith(html, part).length, 0, `${p.slug}: ${part}`);
     assert.equal(textOf(elementsWith(html, 'data-file-tabs')[0].inner), 'Full file ↗', p.slug);
     assert.match(html, new RegExp(`<h1\\b[^>]*>${p.name}</h1>`), p.slug);
@@ -416,4 +421,83 @@ test('10. the top of the page (ticket #14): the four filing tabs hold on one lin
   const machine = 'Lorem Ipsum workstation, 8 cores at 3.0 GHz';
   const long = { ...GREMLIN, measurements: { ...GREMLIN.measurements, conditions: { ...GREMLIN.measurements.conditions, machine } } };
   assert.deepEqual(productPage(long, OPTIONS).slip.fields.find((f) => f.key === 'machine'), { key: 'machine', label: 'MACHINE', value: machine });
+});
+
+// 11 ------------------------------------------------------------------------------------------------
+const NOTICE = 'ILLUSTRATIVE DATA — NOT A MEASUREMENT';
+
+test('11. test data (ticket #19): a sheet declaring its measurements illustrative gets the notice in the slip and in « Measurements », its gaps still deduced, and no MEASURED stamp; the guard fails a page that stamps it or drops the notice, and a page of measurements that carries it', () => {
+  assert.equal(TEXTS.measurements.illustrative, NOTICE, 'the notice of the charter (rév. C, § 8), from content/site.yml');
+  assert.equal(MIRAGE.measurements.illustrative, true);
+  assert.equal(GREMLIN.measurements.illustrative, false, 'Gremlin does not declare the field: measurements, stamped');
+
+  const w = productPage(MIRAGE, OPTIONS);
+  assert.equal(w.slip.notice, NOTICE);
+  assert.equal(w.measurements.notice, NOTICE);
+  assert.equal(w.measurements.stamp, null, 'test data are never stamped MEASURED');
+  assert.equal(w.slip.figure, '×2.5', 'the gap is deduced as for any measurement');
+  assert.deepEqual(w.measurements.rows.map((r) => [r.gap, r.winner]), [['×2.5', 'product'], ['×1.4', 'reference'], ['—', null]]);
+  const g = productPage(GREMLIN, OPTIONS);
+  assert.deepEqual([g.slip.notice, g.measurements.notice], [null, null], 'measurements: no notice');
+  assert.deepEqual(g.measurements.stamp, { title: 'MEASURED', line: '2026-11-20 · 3f9c2e1' });
+  // The field false, written: the same page as without it.
+  const declaredFalse = { ...GREMLIN, measurements: { ...GREMLIN.measurements, illustrative: false } };
+  assert.deepEqual(productPage(declaredFalse, OPTIONS), g);
+
+  const html = pageHtml(MIRAGE);
+  assert.equal(problems(html, MIRAGE), '');
+  assert.equal(problems(pageHtml(GREMLIN), GREMLIN), '');
+  const fails = (page, product, re, why) => assert.match(problems(page, product), re, why);
+  const stamp = '<div class="measured-stamp" data-stamp><span>MEASURED</span> <span data-stamp-line>2026-11-29 · deadbee</span></div>';
+  // Stamped: in the section, elsewhere on the page, or by its class alone.
+  fails(html.replace('</table><p id="conditions"', `</table>${stamp}<p id="conditions"`), MIRAGE, /stamp\(s\) \[data-stamp\] .*expected none \(the catalog's measurements are illustrative/);
+  fails(html.replace('</main>', `${stamp}</main>`), MIRAGE, /1 stamp\(s\) \[data-stamp\] and 1 element\(s\) of class measured-stamp, expected none/);
+  fails(html.replace('</main>', '<div class="measured-stamp">MEASURED</div></main>'), MIRAGE, /0 stamp\(s\) \[data-stamp\] and 1 element\(s\) of class measured-stamp, expected none/);
+  // The notice: dropped from the slip, from the section, said otherwise, hidden.
+  const inSlip = `<div>MEASUREMENT SLIP</div><p data-illustrative>${NOTICE}</p>`;
+  assert.ok(html.includes(inSlip));
+  fails(html.replace(inSlip, '<div>MEASUREMENT SLIP</div>'), MIRAGE, /0 notice\(s\) \[data-illustrative\] in the slip, expected 1[\s\S]*1 notice\(s\) \[data-illustrative\] on the page, expected 2/);
+  const inSection = `</h2><span data-section-ref>MIRAGE / SECT. 1</span></div><p data-illustrative>${NOTICE}</p>`;
+  assert.ok(html.includes(inSection));
+  fails(html.replace(inSection, '</h2><span data-section-ref>MIRAGE / SECT. 1</span></div>'), MIRAGE, /0 notice\(s\) \[data-illustrative\] in the « Measurements » section, expected 1/);
+  fails(html.replace(inSlip, '<div>MEASUREMENT SLIP</div><p data-illustrative>ILLUSTRATIVE DATA</p>'), MIRAGE, /the notice in the slip says "ILLUSTRATIVE DATA", expected "ILLUSTRATIVE DATA — NOT A MEASUREMENT"/);
+  fails(html.replace(inSlip, `<div>MEASUREMENT SLIP</div><p data-illustrative aria-hidden="true">${NOTICE}</p>`), MIRAGE, /the notice in the slip is hidden/);
+  fails(html.replace(inSlip, `<div>MEASUREMENT SLIP</div><p data-illustrative hidden>${NOTICE}</p>`), MIRAGE, /the notice in the slip is hidden/);
+  fails(html.replace(inSlip, `<div>MEASUREMENT SLIP</div><p data-illustrative><img alt="${NOTICE}" src="/notice.png"></p>`), MIRAGE, /the notice in the slip says "", expected/, 'an image is not the text');
+  // Measurements, or no measurement: no notice.
+  const gremlin = pageHtml(GREMLIN);
+  fails(gremlin.replace('<p data-slip-line>', `<p data-illustrative>${NOTICE}</p><p data-slip-line>`), GREMLIN, /1 notice\(s\) \[data-illustrative\] of test data, expected none \(the catalog's measurements are not illustrative\)/);
+  fails(pageHtml(KRAKEN).replace('</main>', `<p data-illustrative>${NOTICE}</p></main>`), KRAKEN, /1 notice\(s\) \[data-illustrative\] of test data, expected none \(the catalog holds no measurement\)/);
+  // Mirage's page read as Gremlin's (its measurements not illustrative): the stamp is missing.
+  fails(html, { ...MIRAGE, measurements: { ...MIRAGE.measurements, illustrative: false } }, /the stamp does not say "MEASURED 2026-11-29 · deadbee"[\s\S]*2 notice\(s\) \[data-illustrative\] of test data, expected none/);
+});
+
+// 12 ------------------------------------------------------------------------------------------------
+const builtMirage = existsSync(join(DIST, 'mirage', 'index.html'));
+
+test('12. the built page of Mirage (dist/): the notice, as text, in its slip and in its « Measurements » section; no stamp, no MEASURED on it but the motto of the header; Gremlin\'s built page keeps its stamp and has no notice', { skip: !builtMirage && 'no dist/mirage/index.html: run the build first' }, () => {
+  const html = page('mirage');
+  assert.equal(problems(html, MIRAGE), '');
+  const [slip] = elementsWith(html, 'data-slip');
+  const [section] = elementsWith(html, 'data-measurements');
+  for (const part of [slip, section]) {
+    const notices = elementsWith(part.inner, 'data-illustrative');
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].tag, 'p', 'a paragraph of text');
+    assert.equal(textOf(notices[0].inner), NOTICE);
+    assert.ok(!('aria-hidden' in notices[0].attrs) && !('hidden' in notices[0].attrs));
+  }
+  // The slip's notice comes before what it says; the section's before its table.
+  assert.ok(slip.inner.indexOf('data-illustrative') < slip.inner.indexOf('data-slip-figure'));
+  assert.ok(section.inner.indexOf('data-illustrative') < section.inner.indexOf('<table'));
+  assert.equal(elementsWith(html, 'data-stamp').length, 0);
+  assert.doesNotMatch(html, /class="[^"]*\bmeasured-stamp\b/);
+  // MEASURED is the motto of every page's header (content/site.yml `shell`), never a stamp here.
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  assert.doesNotMatch(textOf(main), /\bMEASURED\b/, 'no MEASURED in the page\'s <main>');
+
+  const gremlin = page('gremlin');
+  assert.equal(elementsWith(gremlin, 'data-illustrative').length, 0);
+  assert.equal(elementsWith(gremlin, 'data-stamp').length, 1);
+  assert.ok(!gremlin.includes(NOTICE));
 });

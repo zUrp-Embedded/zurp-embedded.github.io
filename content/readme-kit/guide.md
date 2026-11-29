@@ -320,6 +320,7 @@ reste valide : une lib sans mesures publiées reste publiée.
 
 ```yaml
 measurements:
+  # illustrative: true              # facultatif : des données de test, pas des mesures (plus bas)
   conditions:                       # les cinq, obligatoires dès qu'il y a des mesures
     machine: ESP32-S3 at 240 MHz, ESP-IDF 5.3
     runs: 50                        # le nombre de passes, un entier ≥ 1
@@ -368,10 +369,22 @@ installCommand: pio pkg install --library "zurp-embedded/gremlin"
 - **L'état du dossier** est une liste d'entrées : chacune a un état, `done` (fait), `in-progress`
   (en cours), `not-started` (pas commencé) ou `out-of-scope` (hors champ), et un texte.
 - **La commande d'installation** est un texte, la commande telle que l'utilisateur la tape.
+- **Des données de test se déclarent** : `illustrative: true`, dans le bloc `measurements` (à côté
+  de `conditions`). Pose-le tant que les chiffres de la fiche ne sont pas des mesures — un jeu de
+  test, de la forme d'une mesure, posé avant que la lib ait son banc. La page du produit montre
+  alors ses chiffres, avec l'écart toujours déduit, mais elle porte sur la fiche de mesure et dans
+  la section des mesures la mention `ILLUSTRATIVE DATA — NOT A MEASUREMENT`, et aucun tampon
+  MEASURED. Retire-le (ou écris `illustrative: false`, la même chose) le jour où ce sont de vraies
+  mesures, rejouables par leur protocole. Absent, il vaut `false`. Des données de test nomment des
+  références fictives (`Lorem Stack 1.0`), jamais un projet réel : des chiffres inventés contre un
+  vrai projet seraient une fausse affirmation sur lui. Toute autre valeur que `true` ou `false`
+  (`yes`, `'true'`, `1`) écarte toutes les mesures de la fiche, que le rapport du catalogue nomme :
+  un jeu dont on ne sait pas s'il est mesuré n'est publié ni comme mesure, ni comme test.
 
 Une donnée fautive ne retire jamais le produit du site : une mesure ou une entrée mal formée
 (valeur qui n'est pas un nombre, comparaison incomplète, état inconnu, champ inconnu), une mesure
-sans protocole, des conditions incomplètes (aucune mesure n'est alors publiée) ne sont pas publiées,
+sans protocole, des conditions incomplètes ou un `illustrative` qui n'est ni `true` ni `false`
+(aucune mesure n'est alors publiée) ne sont pas publiées,
 et le rapport du catalogue (résumé du job `build` du déploiement du site, onglet **Actions**) les
 nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
 

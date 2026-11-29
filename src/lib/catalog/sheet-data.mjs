@@ -13,6 +13,10 @@
 // The model, field by field (the norm the product repositories follow: § 5 of
 // content/readme-kit/guide.md, « La fiche du produit »):
 //   measurements:            one set of measurements
+//     illustrative           optional, a boolean (absent: false) — `true`: the set is test data, not
+//                            measurements (the charter rév. C, § 8); the page says so and stamps
+//                            nothing MEASURED. Anything but a boolean leaves out the whole set: a
+//                            set of test data must never be published as measured (MET-04, P0)
 //     conditions:            what they were measured on — all five required:
 //       machine              text
 //       runs                 the number of runs, an integer ≥ 1
@@ -50,7 +54,7 @@ export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'
 export const BETTER = ['lower', 'higher'];
 
 const CONDITION_FIELDS = ['machine', 'runs', 'statistic', 'date', 'commit'];
-const SET_FIELDS = ['conditions', 'results'];
+const SET_FIELDS = ['illustrative', 'conditions', 'results'];
 const RESULT_FIELDS = ['quantity', 'value', 'unit', 'protocol', 'reference'];
 const REFERENCE_FIELDS = ['name', 'value', 'better'];
 const ENTRY_FIELDS = ['state', 'text'];
@@ -65,7 +69,7 @@ const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isMapping = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
-const show = (v) => (v === undefined ? '(missing)' : v instanceof Date ? v.toISOString() : JSON.stringify(v));
+const show = (v) => (v === undefined ? '(missing)' : v instanceof Date ? v.toISOString() : typeof v === 'number' && !Number.isFinite(v) ? String(v) : JSON.stringify(v));
 
 /** The problems of the keys of `obj` outside `allowed` (deduced keys with their reason). */
 function keyProblems(obj, allowed) {
@@ -195,6 +199,7 @@ function readMeasurements(set, repoUrl, out) {
   const { conditions, problems: cond } = readConditions(set.conditions);
   own.push(...cond.map((p) => `field \`measurements\`: ${p}`));
   if (!Array.isArray(set.results) || set.results.length === 0) own.push('field `measurements`: `results`: must be a non-empty list of measurements');
+  if ('illustrative' in set && typeof set.illustrative !== 'boolean') own.push(`field \`measurements\`: \`illustrative\`: ${show(set.illustrative)} is not true or false`);
   if (own.length) {
     out.push(...own.map((p) => `${p} — no measurement published`));
     return null;
@@ -206,7 +211,7 @@ function readMeasurements(set, repoUrl, out) {
     if (result) results.push(result);
     else out.push(`field \`measurements\`, result ${i + 1}${label}: ${problems.join('; ')} — not published`);
   });
-  return results.length ? { conditions, results } : null;
+  return results.length ? { illustrative: set.illustrative === true, conditions, results } : null;
 }
 
 /** The entries of the file status, or null; every problem pushed to `out`. */
@@ -233,7 +238,7 @@ function readFileStatus(list, out) {
  * out of them — each problem prefixed by `where` (the repository and its sheet). Never throws.
  * @param {Record<string, unknown>} sheet a sheet read.mjs validated
  * @param {{ repoUrl: string, where: string }} product
- * @returns {{ measurements: null | { conditions: { machine: string, runs: number, statistic: string, date: string, commit: string }, results: Array<{ quantity: string, value: number, unit: string, protocol: { ref: string, url: string }, comparison: null | { name: string, value: number, better: 'lower' | 'higher', factor: number, winner: 'product' | 'reference' | 'tie' } }> }, fileStatus: null | Array<{ state: string, text: string }>, installCommand: string | null, problems: string[] }}
+ * @returns {{ measurements: null | { illustrative: boolean, conditions: { machine: string, runs: number, statistic: string, date: string, commit: string }, results: Array<{ quantity: string, value: number, unit: string, protocol: { ref: string, url: string }, comparison: null | { name: string, value: number, better: 'lower' | 'higher', factor: number, winner: 'product' | 'reference' | 'tie' } }> }, fileStatus: null | Array<{ state: string, text: string }>, installCommand: string | null, problems: string[] }}
  */
 export function readSheetData(sheet, { repoUrl, where }) {
   const problems = [];
@@ -258,6 +263,7 @@ export function sheetDataSchema(z) {
   return {
     measurements: z
       .object({
+        illustrative: z.boolean(),
         conditions: z.object({ machine: z.string(), runs: z.number().int(), statistic: z.string(), date: z.string(), commit: z.string() }),
         results: z.array(
           z.object({

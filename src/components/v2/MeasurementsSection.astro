@@ -5,6 +5,8 @@
 // its name and value (« — » without a comparison); the product's value; the gap and who wins (« — »
 // without a comparison) —, the sentence of the measurement conditions under it (the anchor of the
 // « Conditions » tab), and the « MEASURED » stamp beside it, with the date and the commit measured.
+// When the sheet declares its measurements test data (`notice`, ticket #19): no stamp, and the
+// notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT » as a band of text above the table, straight.
 //
 // The stamp is tilted as in the template: the one tilt of a product page, allowed by name in
 // scripts/lib/check-style.mjs (`measured-stamp`). The `data-*` attributes are what
@@ -19,7 +21,10 @@ interface Props {
     heads: string[];
     rows: Array<{ quantity: string; protocol: string; reference: string; value: string; gap: string; winner: string | null; wins: string | null }>;
     conditions: string;
-    stamp: { title: string; line: string };
+    /** The notice of test data; null: the sheet's measurements are measurements. */
+    notice: string | null;
+    /** The « MEASURED » stamp; null for test data. */
+    stamp: { title: string; line: string } | null;
   };
   /** The anchor of the conditions' sentence (the « Conditions » tab). */
   conditionsId: string;
@@ -31,6 +36,7 @@ const { section, conditionsId } = Astro.props;
 <section class="sect" id={section.id} aria-labelledby={`${section.id}-title`} data-measurements>
   <SectionHead id={`${section.id}-title`} title={section.title} reference={section.reference} />
   <div class="sect-body">
+    {section.notice && <p class="illustrative" data-illustrative>{section.notice}</p>}
     <div class="table-place">
       <div class="table-wrap">
         <table>
@@ -54,12 +60,14 @@ const { section, conditionsId } = Astro.props;
       </div>
       <p class="conditions" id={conditionsId} data-conditions>{section.conditions}</p>
     </div>
-    <div class="stamp-place">
-      <div class="measured-stamp" data-stamp>
-        <span class="stamp-title">{section.stamp.title}</span>
-        <span class="stamp-line" data-stamp-line>{section.stamp.line}</span>
+    {section.stamp && (
+      <div class="stamp-place">
+        <div class="measured-stamp" data-stamp>
+          <span class="stamp-title">{section.stamp.title}</span>
+          <span class="stamp-line" data-stamp-line>{section.stamp.line}</span>
+        </div>
       </div>
-    </div>
+    )}
   </div>
 </section>
 
@@ -76,6 +84,19 @@ const { section, conditionsId } = Astro.props;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 32px;
+  }
+
+  /* The notice of test data: a hazard label across the section, ink on mustard — not a stamp. */
+  .illustrative {
+    flex: 1 1 100%;
+    padding: 8px 14px;
+    background: var(--mustard);
+    border: 1.5px solid var(--brown);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
   }
 
   .table-place {

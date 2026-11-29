@@ -27,6 +27,12 @@
 //     without a comparison), the value, the gap (the factor, « — » without a comparison) and who wins,
 //     `data-winner` the catalog's winner; the conditions' sentence (id `conditions`); the stamp
 //     with the date and the commit; without measurements, none of these;
+//   - TEST DATA (ticket #19; the charter rév. C, § 5.1 and § 8): when the catalog's measurements are
+//     `illustrative`, the notice (content/site.yml `product.measurements.illustrative`) is in the
+//     slip AND in the « Measurements » section — exactly one [data-illustrative] in each, two on the
+//     page —, as text (its text the notice's, not hidden, not aria-hidden), and the page carries no
+//     stamp at all: no [data-stamp], no element of class `measured-stamp`. Otherwise, no
+//     [data-illustrative] anywhere on the page, and the stamp as above;
 //   - « FILE STATUS »: with a file status, exactly one [data-file-status] section (id `status`)
 //     holding one entry [data-file-entry] per entry of the catalog, in its order, `data-state` its
 //     state, its pill the state's label, its text; without one, none;
@@ -88,6 +94,16 @@ const show = (v) => JSON.stringify(v);
 function once(found, want, where, what, why) {
   if (found.length === want) return [];
   return [`${where}: ${found.length} ${what}, expected ${want} (${why})`];
+}
+
+/** The problems of the notice of test data `found` in `part`: exactly one, saying `notice`, as visible text. */
+function noticeProblems(found, notice, where, part) {
+  if (found.length !== 1) return [`${where}: ${found.length} notice(s) [data-illustrative] in ${part}, expected 1 (the catalog's measurements are illustrative)`];
+  const [el] = found;
+  const problems = [];
+  if (text(el) !== textOf(notice)) problems.push(`${where}: the notice in ${part} says ${show(text(el))}, expected ${show(notice)}`);
+  if ('hidden' in el.attrs || el.attrs['aria-hidden'] === 'true') problems.push(`${where}: the notice in ${part} is hidden (hidden or aria-hidden="true"), it must be read`);
+  return problems;
 }
 
 /**
@@ -155,6 +171,7 @@ export function productPageProblems(html, product, options) {
     const wantFields = s.fields.map((f) => ({ key: f.key, text: textOf(`${f.label} ${f.value}`) }));
     if (!same(fields, wantFields)) problems.push(`${where}: the slip's fields are ${show(fields)}, expected ${show(wantFields)} (the measurement conditions)`);
     check('data-slip-valid', [s.valid], 'validity line');
+    if (m.illustrative) problems.push(...noticeProblems(elementsWith(slip, 'data-illustrative'), s.notice, where, 'the slip'));
   }
 
   // « Measurements ».
@@ -197,10 +214,24 @@ export function productPageProblems(html, product, options) {
     if (conditions.length !== 1 || text(conditions[0]) !== textOf(w.conditions) || conditions[0].attrs.id !== 'conditions') {
       problems.push(`${where}: the conditions' sentence (id "conditions") is not ${show(w.conditions)}`);
     }
-    const stamp = elementsWith(section.inner, 'data-stamp');
-    if (stamp.length !== 1 || !same(texts(stamp[0].inner, 'data-stamp-line'), [textOf(w.stamp.line)]) || !spaced(stamp[0]).startsWith(textOf(w.stamp.title))) {
-      problems.push(`${where}: the stamp does not say ${show(`${w.stamp.title} ${w.stamp.line}`)}`);
+    if (m.illustrative) problems.push(...noticeProblems(elementsWith(section.inner, 'data-illustrative'), w.notice, where, 'the « Measurements » section'));
+    else {
+      const stamp = elementsWith(section.inner, 'data-stamp');
+      if (stamp.length !== 1 || !same(texts(stamp[0].inner, 'data-stamp-line'), [textOf(w.stamp.line)]) || !spaced(stamp[0]).startsWith(textOf(w.stamp.title))) {
+        problems.push(`${where}: the stamp does not say ${show(`${w.stamp.title} ${w.stamp.line}`)}`);
+      }
     }
+  }
+
+  // Test data: the notice, and never a stamp; real measurements (or none): no notice.
+  const notices = elementsWith(html, 'data-illustrative');
+  if (m?.illustrative) {
+    if (notices.length !== 2) problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] on the page, expected 2 (one in the slip, one in the « Measurements » section)`);
+    const stamps = elementsWith(html, 'data-stamp');
+    const stamped = [...html.matchAll(/<[a-z][a-z0-9-]*\b([^>]*)>/gi)].filter((t) => (attributesOf(t[1]).class ?? '').split(/\s+/).includes('measured-stamp'));
+    if (stamps.length || stamped.length) problems.push(`${where}: ${stamps.length} stamp(s) [data-stamp] and ${stamped.length} element(s) of class measured-stamp, expected none (the catalog's measurements are illustrative: never stamped MEASURED)`);
+  } else if (notices.length) {
+    problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] of test data, expected none (${m ? "the catalog's measurements are not illustrative" : why})`);
   }
 
   // « File status ».

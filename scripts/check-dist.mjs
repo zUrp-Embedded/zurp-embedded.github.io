@@ -67,7 +67,9 @@
 //     the install block with the sheet's command (none without one), the measurement slip of its
 //     first measurement (factor or value, the rules only with a comparison, who wins, the
 //     conditions), the « Measurements » section (one row per measurement: protocol link, reference,
-//     value, gap and who wins; the conditions; the stamp), the « File status » section (its entries,
+//     value, gap and who wins; the conditions; the stamp — for measurements the sheet declares
+//     test data, no stamp anywhere and the notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT » in the
+//     slip and in the section, ticket #19), the « File status » section (its entries,
 //     their states), each present exactly when its datum is; the section titles numbered in order;
 //     a filing tab per section present; and not exactly one repository link, « Full file ↗ »
 //     (content/site.yml) in a new tab, last on the row of the filing tabs;
@@ -211,7 +213,7 @@ for (const p of catalog.products) {
 }
 const count = (f) => catalog.products.filter(f).length;
 console.log(
-  `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)}, ` +
+  `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)} (test data on ${count((p) => p.measurements?.illustrative)}), ` +
     `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}; the repository link on each`,
 );
 
