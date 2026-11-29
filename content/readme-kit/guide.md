@@ -1,6 +1,6 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-11-24
+Dernière révision: 2026-11-28
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: scripts/readme-kit.mjs
 Marqueurs: siteUrl, orgUrl, orgSettingsUrl, avatarUrl, begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer), plateUrl (la plaque émaillée du pied de page), signatureUrl (la signature du pied de page, dessinée depuis site.yml), statusJsonUrl (l'adresse du JSON de statut, `<produit>` à la place du slug), softwareBadgeUrl / hardwareBadgeUrl (les adresses des badges de licence, idem) ; products (name, slug, repo, repoPath, socialUrl) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules). Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs
@@ -9,7 +9,7 @@ Marqueurs: siteUrl, orgUrl, orgSettingsUrl, avatarUrl, begin / end (kit.yml, hea
 # Kit README — mode d'emploi
 
 **Date** : 2026-10-03
-**Dernière révision** : 2026-10-21
+**Dernière révision** : 2026-11-28
 **Statut** : généré par `scripts/readme-kit.mjs` (dépôt du site) à chaque déploiement — ne pas éditer à la main
 **Référencé par** : `.github/workflows/deploy.yml` du site (job « README de l'org »), `readme-kit/README.md` du site
 
@@ -289,6 +289,70 @@ ASSEMBLAGE
 POINTS D'ATTENTION
   - <à remplir>
 ```
+
+### Les données facultatives de la fiche (`9_Assets/zurp.yml`)
+
+La fiche d'un produit peut porter, en plus de ses champs habituels, trois données **facultatives**
+que la page du produit montre : **ses mesures** (`measurements`), **l'état de son dossier**
+(`fileStatus`) et **sa commande d'installation** (`installCommand`). Une fiche sans aucune des trois
+reste valide : une lib sans mesures publiées reste publiée.
+
+```yaml
+measurements:
+  conditions:                       # les cinq, obligatoires dès qu'il y a des mesures
+    machine: ESP32-S3 at 240 MHz, ESP-IDF 5.3
+    runs: 50                        # le nombre de passes, un entier ≥ 1
+    statistic: median               # la statistique retenue sur les passes
+    date: 2026-11-20                # AAAA-MM-JJ
+    commit: '3f9c2e1'               # le commit mesuré, entre guillemets
+  results:
+    - quantity: Decode time, 1 KB document    # ce qui est mesuré
+      value: 412                              # un nombre
+      unit: µs
+      protocol: BENCHMARKS.md#decode          # obligatoire : voir plus bas
+      reference:                              # facultatif : la comparaison
+        name: ArduinoJson 7
+        value: 1030                           # dans la même unité
+        better: lower                         # lower : plus bas est mieux ; higher : plus haut est mieux
+    - quantity: Peak RAM, 1 KB document
+      value: 312
+      unit: bytes
+      protocol: 7_Docs/footprint.md#ram       # sans comparaison : le cas normal d'une lib neuve
+
+fileStatus:                         # une liste d'entrées, chacune un état et un texte
+  - state: done                     # done | in-progress | not-started | out-of-scope
+    text: Streaming parser, objects and arrays nested 32 deep.
+  - state: out-of-scope
+    text: A DOM.
+
+installCommand: pio pkg install --library "zurp-embedded/gremlin"
+```
+
+- **Une mesure** dit ce qui est mesuré (`quantity`), sa valeur (`value`, un nombre) et son unité
+  (`unit`), et la référence de son **protocole** (`protocol`). Les **conditions** (`conditions`)
+  valent pour toutes les mesures de la fiche : la machine, le nombre de passes, la statistique
+  retenue, la date et le commit mesuré. Un commit fait de chiffres seuls serait lu comme un nombre :
+  écris-le entre guillemets.
+- **Pas de protocole, pas de ligne.** Le protocole est un chemin dans le dépôt du produit, depuis sa
+  racine (`BENCHMARKS.md#decode`, `7_Docs/footprint.md`), sans `/` en tête ni `..`, ou une adresse
+  `https://`. Le site en fait un lien (le fichier sur GitHub, ou l'adresse) : il ne lit jamais le
+  fichier, et ne vérifie pas qu'il existe. Une mesure sans protocole n'est pas publiée.
+- **La comparaison est facultative** (`reference`) : le nom d'un projet de référence, sa valeur dans
+  la même unité, et le sens qui gagne. Une lib neuve n'a pas d'amont : une mesure sans comparaison
+  est un cas normal, pas un manque. Les deux valeurs d'une comparaison sont strictement positives.
+- **L'écart à la référence n'est jamais écrit dans la fiche : le site le déduit** des deux valeurs,
+  pour qu'il ne les contredise jamais. Il en tire le facteur (la plus grande valeur sur la plus
+  petite, au moins 1) et le côté qui gagne (le produit, ou la référence ; à égalité, aucun). Une
+  mesure qui écrit elle-même un écart (`factor`, `winner`, `gap`, `comparison`) n'est pas publiée.
+- **L'état du dossier** est une liste d'entrées : chacune a un état, `done` (fait), `in-progress`
+  (en cours), `not-started` (pas commencé) ou `out-of-scope` (hors champ), et un texte.
+- **La commande d'installation** est un texte, la commande telle que l'utilisateur la tape.
+
+Une donnée fautive ne retire jamais le produit du site : une mesure ou une entrée mal formée
+(valeur qui n'est pas un nombre, comparaison incomplète, état inconnu, champ inconnu), une mesure
+sans protocole, des conditions incomplètes (aucune mesure n'est alors publiée) ne sont pas publiées,
+et le rapport du catalogue (résumé du job `build` du déploiement du site, onglet **Actions**) les
+nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
 
 ## 6. Publier un logiciel
 

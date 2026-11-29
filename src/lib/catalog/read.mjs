@@ -90,6 +90,10 @@
 //   - an invalid ESP manifest, or a file it names that the release does not carry, never skips the
 //     product: it is published WITHOUT its ESP install (no fall back to an older release), the
 //     problems in `installRejected`, each naming the repository, the release and the field;
+//   - the three optional data of the sheet — its measurements, the state of its file and its install
+//     command (`measurements`, `fileStatus`, `installCommand`, sheet-data.mjs) — never skip the
+//     product: what is wrong in them is left out, each problem in `sheetDataProblems`, and the gap of
+//     a measurement to its reference is deduced, never declared;
 //   - only what was READ and is wrong, or is absent (a 404), skips a product: an error of the
 //     backend itself (GitHub answering badly, source.mjs) is never caught here, it fails the build.
 //
@@ -100,6 +104,7 @@ import yaml from 'js-yaml';
 import sharp from 'sharp';
 import { readInstall } from './install.mjs';
 import { readManual } from './manual.mjs';
+import { readSheetData } from './sheet-data.mjs';
 
 /** Where a product repository keeps what the site reads. */
 export const ASSETS_DIR = '9_Assets';
@@ -112,7 +117,9 @@ const SHEET_STATUSES = ['wip', 'future', 'released'];
 const POSTER_EXT = /\.(png|jpe?g|webp|avif)$/i;
 /** What sharp reports for the formats of POSTER_EXT (AVIF is a HEIF container). */
 const POSTER_FORMATS = new Set(['png', 'jpeg', 'webp', 'heif']);
-const ALLOWED = new Set([...STRING_FIELDS, 'section', 'status', 'description', 'basedOn', 'poster', 'accent']);
+/** Validated apart, never a skip (sheet-data.mjs): the sheet only has to be allowed to carry them. */
+const SHEET_DATA_FIELDS = ['measurements', 'fileStatus', 'installCommand'];
+const ALLOWED = new Set([...STRING_FIELDS, 'section', 'status', 'description', 'basedOn', 'poster', 'accent', ...SHEET_DATA_FIELDS]);
 const DEDUCED = {
   slug: 'the slug is the repository name in lower case',
   repo: 'the « Source » link is the repository URL',
@@ -246,11 +253,12 @@ export async function posterImageProblem(bytes) {
  * Its hardware licence is read (LICENSE-HARDWARE) and its install (install.mjs) once the product is
  * valid; a product whose ESP manifest is invalid is published without its ESP install, the manifest
  * in `installRejected`; a bench of its install release that is not published, in `benchProblems`;
- * what is wrong in its manual, in `manualProblems`.
+ * what is wrong in its manual, in `manualProblems`; what is left out of its measurements, file
+ * status and install command (sheet-data.mjs), in `sheetDataProblems`.
  * @param {{ listRepos(): Promise<Array<{name: string, url: string, license?: { spdx_id: string | null, name: string | null } | null}>>, readFile(repo: string, path: string): Promise<Buffer | null>, listDir(repo: string, path: string): Promise<null | Array<{ name: string, type: string }>>, listReleases(repo: string): Promise<any[]>, downloadAsset(repo: string, release: any, asset: any): Promise<Buffer>, describe?: string }} backend
  * @param {{ sectionIds: readonly string[], manualTabIds?: readonly string[] }} options `manualTabIds`: the
  *   vocabulary of the manuals (default: content/site.yml's, src/lib/content.mjs manualTabIds)
- * @returns {Promise<{ products: any[], skipped: Array<{ repo: string, origin: string, problems: string[] }>, ignoredReleases: Array<{ repo: string, origin: string, message: string }>, installRejected: Array<{ repo: string, origin: string, problems: string[] }>, benchProblems: Array<{ repo: string, origin: string, problems: string[] }>, manualProblems: Array<{ repo: string, origin: string, problems: string[] }> }>}
+ * @returns {Promise<{ products: any[], skipped: Array<{ repo: string, origin: string, problems: string[] }>, ignoredReleases: Array<{ repo: string, origin: string, message: string }>, installRejected: Array<{ repo: string, origin: string, problems: string[] }>, benchProblems: Array<{ repo: string, origin: string, problems: string[] }>, manualProblems: Array<{ repo: string, origin: string, problems: string[] }>, sheetDataProblems: Array<{ repo: string, origin: string, problems: string[] }> }>}
  */
 export async function readRepoProducts(backend, { sectionIds, manualTabIds }) {
   const products = [];
@@ -259,6 +267,7 @@ export async function readRepoProducts(backend, { sectionIds, manualTabIds }) {
   const installRejected = [];
   const benchProblems = [];
   const manualProblems = [];
+  const sheetDataProblems = [];
   for (const { name: repoName, url, license } of await backend.listRepos()) {
     const raw = await backend.readFile(repoName, SHEET_PATH);
     if (raw === null) continue; // no sheet: not in the catalog
@@ -302,6 +311,8 @@ export async function readRepoProducts(backend, { sectionIds, manualTabIds }) {
     if (bench) benchProblems.push({ repo: repoName, origin, problems: bench });
     const { manual, problems: manualOwn, files: manualFiles } = await readManual(backend, repoName, { slug, repoUrl: url, origin }, manualTabIds ? { tabIds: manualTabIds } : {});
     if (manualOwn.length) manualProblems.push({ repo: repoName, origin, problems: manualOwn });
+    const { measurements, fileStatus, installCommand, problems: dataOwn } = readSheetData(sheet, { repoUrl: url, where });
+    if (dataOwn.length) sheetDataProblems.push({ repo: repoName, origin, problems: dataOwn });
     const ext = sheet.poster.match(POSTER_EXT)[0].toLowerCase();
     products.push({
       slug,
@@ -322,6 +333,9 @@ export async function readRepoProducts(backend, { sectionIds, manualTabIds }) {
       hardwareLicense,
       install,
       manual,
+      measurements,
+      fileStatus,
+      installCommand,
       // Named after the slug, not after the sheet's file: Astro names the optimised variants after
       // the source file (_astro/<name>.<hash>.webp).
       posterFile: `${slug}${ext}`,
@@ -332,5 +346,5 @@ export async function readRepoProducts(backend, { sectionIds, manualTabIds }) {
       manualFiles,
     });
   }
-  return { products, skipped, ignoredReleases, installRejected, benchProblems, manualProblems };
+  return { products, skipped, ignoredReleases, installRejected, benchProblems, manualProblems, sheetDataProblems };
 }

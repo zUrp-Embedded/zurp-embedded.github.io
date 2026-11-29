@@ -8,20 +8,22 @@
 //
 // THE RULES (ticket #117, the human's, 2026-10-21 — « on est punk mais on est rigoureux »):
 //   - STRAIGHT: no rule tilts anything (a `rotate()`, `skew()` or `matrix()` transform, a `rotate`
-//     property) other than the three tilted on purpose, one gesture in one place each:
+//     property) other than the ones tilted on purpose, one gesture in one place each:
 //     the home page's poster (`.affiche`) and the tape at its corners (`.tape`), its label
-//     (`.cartel`), the footer's signature (`.lowtech-panel`, src/components/v2/Footer.astro);
-//   - STILL UNDER THE POINTER: no `:hover` rule moves anything (transform, translate, rotate, scale)
-//     but the footer's signature. A state is not a hover: the selected tab stays raised;
+//     (`.cartel`); the « MEASURED » stamp of a product page (`.measured-stamp`, ticket #10: the
+//     template's stamp, tilted as the human validated it). (The footer's signature, `.lowtech-panel`,
+//     left the list with the sticker when the footer became the « Bureau of Measures » shell, ticket #6.);
+//   - STILL UNDER THE POINTER: no `:hover` rule moves anything (transform, translate, rotate, scale).
+//     A state is not a hover: the selected tab stays raised;
 //   - ↗ FOR A NEW TAB: every link of a page opening a new tab (`target="_blank"`) shows
-//     content/site.yml `product.newTabArrow`; no other link does (the downloads keep their ⟶).
+//     content/site.yml `product.newTabArrow`; no other link does.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> of each page, minified, the
 // scope attribute on each selector): the exceptions are found by their class, the one thing the
 // styles name them by.
 
-/** The classes allowed to tilt, and the one allowed to move under the pointer. */
-export const TILTED = ['affiche', 'tape', 'cartel', 'lowtech-panel'];
-export const MOVING_ON_HOVER = ['lowtech-panel'];
+/** The classes allowed to tilt, and those allowed to move under the pointer (none). */
+export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp'];
+export const MOVING_ON_HOVER = [];
 
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
 
@@ -126,7 +128,7 @@ export function styleProblems(css, where) {
       for (const s of selectors) {
         if (tilted && !hasClass(s, TILTED)) problems.push(`${where}: \`${s}\` tilts (${d.property}: ${d.value}) — only ${TILTED.map((c) => `.${c}`).join(', ')} may`);
         if (/:hover\b/.test(s) && moves(d) && !hasClass(s, MOVING_ON_HOVER)) {
-          problems.push(`${where}: \`${s}\` moves under the pointer (${d.property}: ${d.value}) — only ${MOVING_ON_HOVER.map((c) => `.${c}`).join(', ')} may`);
+          problems.push(`${where}: \`${s}\` moves under the pointer (${d.property}: ${d.value}) — ${MOVING_ON_HOVER.length ? `only ${MOVING_ON_HOVER.map((c) => `.${c}`).join(', ')} may` : 'nothing may'}`);
         }
       }
     }

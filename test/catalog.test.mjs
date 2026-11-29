@@ -44,6 +44,9 @@ import { catalogContent, licenseContent, manualContent, siteContent } from '../s
 import { licenseStamps } from '../src/lib/license-stamp.mjs';
 import { loadBuiltCatalog } from '../scripts/lib/catalog.mjs';
 import { SIGNATURE_WIDTH, signaturePng, signatureTexts } from '../src/lib/signature-image.mjs';
+import { catalogReport } from '../src/lib/catalog/report.mjs';
+import { deducedGap, sheetDataSchema } from '../src/lib/catalog/sheet-data.mjs';
+import { z } from 'astro/zod';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SIM = join(ROOT, 'catalog-simulator');
@@ -309,14 +312,14 @@ test('7. the README kit is generated from the built catalog: one header per prod
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included — each with its repository as « Source » link', async () => {
+test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, and Gremlin, the library of the sheet data — each with its repository as « Source » link', async () => {
   const orgUrl = siteContent(ROOT).org.url.replace(/\/+$/, '');
   const { products, skipped } = await built(tempRoot());
   assert.deepEqual(skipped, [], 'no sheet of the simulator is skipped');
   const repos = readdirSync(join(SIM, 'repos'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   assert.deepEqual(products.map((p) => p.slug).sort(), repos.map((r) => r.toLowerCase()).sort(), 'one product per repository of the simulator');
-  assert.equal(products.length, 8, 'the eight products of the organisation');
-  for (const slug of ['cyclops', 'wraith']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
+  assert.equal(products.length, 9, 'the eight products of the organisation, and Gremlin');
+  for (const slug of ['cyclops', 'wraith', 'gremlin']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
   for (const p of products) assert.equal(p.repo, `${orgUrl}/${p.slug}`, `${p.slug}: its « Source » link is its repository`);
 });
 
@@ -420,4 +423,224 @@ test('10. the organisation README comes out as it was before the engine, but for
   const list = body.slice(head.length, body.length - tail.length);
   for (const p of products) assert.ok(list.includes(`>${p.name}</a>`), `${p.name} listed`);
   assert.doesNotMatch(list, /LCARS/, 'LCARS-fleet has no 9_Assets/: it leaves the README');
+});
+
+// The optional data of a sheet (src/lib/catalog/sheet-data.mjs): its measurements, its file status,
+// its install command. A wrong one never skips the product: it is left out, and reported.
+const DATA = `measurements:
+  conditions:
+    machine: Bench box
+    runs: 7
+    statistic: median
+    date: 2026-11-20
+    commit: 'abcdef1'
+  results:
+    - quantity: Decode
+      value: 400
+      unit: µs
+      protocol: BENCHMARKS.md#decode
+      reference: { name: Upstream, value: 1000, better: lower }
+    - quantity: Size
+      value: 12
+      unit: KB
+      protocol: https://example.org/size
+fileStatus:
+  - { state: done, text: Parser. }
+installCommand: pio pkg install gizmo
+`;
+const NEW_KEYS = ['measurements', 'fileStatus', 'installCommand'];
+/** The keys every product had before the sheet data (src/lib/catalog/read.mjs); `basedOn` only when its sheet has one. */
+const KEYS_BEFORE = ['slug', 'origin', 'name', 'tagline', 'slogan', 'category', 'section', 'repo', 'status', 'description', 'posterAlt', 'accent', 'release', 'license', 'hardwareLicense', 'install', 'manual', 'posterFile'];
+/** A sheet carrying `results` (YAML items) under valid conditions. */
+const withResults = (results) => `${VALID_SHEET}measurements:
+  conditions: { machine: m, runs: 1, statistic: median, date: 2026-11-20, commit: 'abcdef1' }
+  results:
+${results}`;
+/** A product's problems of sheet data, flattened. */
+const dataProblems = (r, repo) => r.sheetDataProblems.filter((d) => d.repo === repo).flatMap((d) => d.problems);
+
+// 11 ------------------------------------------------------------------------------------------------
+test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin is published as before', async () => {
+  const read = await readSim(makeSim({ plain: gizmo(), full: gizmo(VALID_SHEET + DATA) }));
+  assert.deepEqual(read.skipped, [], 'neither sheet is skipped: the three fields are allowed');
+  assert.deepEqual(read.sheetDataProblems, []);
+  const by = Object.fromEntries(read.products.map((p) => [p.slug, p]));
+  assert.deepEqual(NEW_KEYS.map((k) => by.plain[k]), [null, null, null], 'none declared: none published');
+  const rest = ({ slug, origin, repo, posterFile, measurements, fileStatus, installCommand, ...others }) => others;
+  assert.deepEqual(rest(by.full), rest(by.plain), 'the data change no other key of the product');
+
+  const { products } = await built(tempRoot());
+  const old = products.filter((p) => p.slug !== 'gremlin');
+  assert.equal(old.length, 8);
+  for (const p of old) {
+    const expected = [...KEYS_BEFORE, ...('basedOn' in p ? ['basedOn'] : []), ...NEW_KEYS].sort();
+    assert.deepEqual(Object.keys(p).sort(), expected, `${p.slug}: the keys of before, and the three new ones`);
+    assert.deepEqual(NEW_KEYS.map((k) => p[k]), [null, null, null], `${p.slug}: no sheet data`);
+  }
+});
+
+// 12 ------------------------------------------------------------------------------------------------
+test('12. a sheet carrying the three, valid, gets them in the built catalog and through the schema of the content collection — Gremlin, the library of the simulator, exercises every case', async () => {
+  const { products, sheetDataProblems } = await built(tempRoot());
+  const g = products.find((p) => p.slug === 'gremlin');
+  assert.ok(g, 'Gremlin is published');
+  assert.equal(g.section, 'libraries');
+  assert.notEqual(g.status, 'released', 'the organisation README expects no released product (test 10)');
+  const repo = `${siteContent(ROOT).org.url.replace(/\/+$/, '')}/gremlin`;
+  assert.deepEqual(g.measurements.conditions, { machine: 'ESP32-S3 at 240 MHz, ESP-IDF 5.3', runs: 50, statistic: 'median', date: '2026-11-20', commit: '3f9c2e1' });
+  const rows = g.measurements.results;
+  assert.deepEqual(rows.map((r) => r.quantity), ['Decode time, 1 KB document', 'Throughput, streamed document', 'Flash footprint', 'Peak RAM, 1 KB document'], 'the measurement without a protocol is not published');
+  assert.deepEqual(rows[0], {
+    quantity: 'Decode time, 1 KB document',
+    value: 412,
+    unit: 'µs',
+    protocol: { ref: 'BENCHMARKS.md#decode', url: `${repo}/blob/HEAD/BENCHMARKS.md#decode` },
+    comparison: { name: 'ArduinoJson 7', value: 1030, better: 'lower', factor: 2.5, winner: 'product' },
+  });
+  assert.deepEqual([rows[1].comparison.better, rows[1].comparison.factor, rows[1].comparison.winner], ['higher', 2, 'product'], 'higher is better, the product wins');
+  assert.deepEqual([rows[2].comparison.better, rows[2].comparison.winner], ['lower', 'reference'], 'the reference wins');
+  assert.ok(Math.abs(rows[2].comparison.factor - 1.44898) < 1e-5, `14.2 KB against 9.8 KB: ${rows[2].comparison.factor}`);
+  assert.equal(rows[2].protocol.url, `${repo}/blob/HEAD/7_Docs/footprint.md`);
+  assert.equal(rows[3].comparison, null, 'no comparison: neither factor nor winner');
+  assert.equal(rows[3].protocol.url, 'https://github.com/zUrp-Embedded/gremlin/blob/main/BENCHMARKS.md#ram', 'an https:// protocol is kept as is');
+  assert.deepEqual(g.fileStatus.map((e) => e.state), ['done', 'in-progress', 'not-started', 'out-of-scope'], 'the four states of the file');
+  assert.ok(g.fileStatus.every((e) => e.text.length > 0));
+  assert.equal(g.installCommand, 'pio pkg install --library "zurp-embedded/gremlin"');
+  assert.deepEqual(sheetDataProblems.map((r) => r.repo), ['gremlin'], 'only Gremlin has a datum left out: its measurement without a protocol');
+
+  // zod drops in silence every key it does not declare: what the schema returns is all the page gets.
+  const data = Object.fromEntries(NEW_KEYS.map((k) => [k, g[k]]));
+  assert.deepEqual(z.object(sheetDataSchema(z)).parse(data), data, 'every key of the three data passes the schema');
+  for (const p of products) assert.doesNotThrow(() => z.object(sheetDataSchema(z)).parse(Object.fromEntries(NEW_KEYS.map((k) => [k, p[k]]))), p.slug);
+  const config = readFileSync(join(ROOT, 'src', 'content.config.ts'), 'utf8');
+  assert.match(config, /\n {6}\.\.\.sheetDataSchema\(z\),\n/, 'the collection declares the three data with this schema');
+});
+
+// 13 ------------------------------------------------------------------------------------------------
+test('13. no protocol, no line: a measurement without one is left out, the catalog report names it with its repository — through the real chain (readAndSnapshot, loadBuiltCatalog, catalogReport); the product and its other measurements are published', async () => {
+  const root = tempRoot();
+  const catalog = await built(root);
+  const g = catalog.products.find((p) => p.slug === 'gremlin');
+  assert.equal(g.measurements.results.length, 4);
+  assert.ok(!g.measurements.results.some((r) => r.quantity.startsWith('Encode time')), 'absent from the built catalog');
+  const report = catalogReport(catalog);
+  const left = report.warnings.filter((w) => w.startsWith('sheet data left out (product published) — '));
+  assert.deepEqual(left, ['sheet data left out (product published) — repository gremlin (9_Assets/zurp.yml): field `measurements`, result 5 ("Encode time, 1 KB document"): `protocol`: missing — no protocol, no line — not published']);
+  assert.match(report.lines[0], / 1 with measurements, 1 sheet data item\(s\) left out, /);
+  assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /  4 measurement\(s\), file status 4 entries, install command  no manual  nothing to install$/);
+  assert.match(report.markdown, /### Sheet data left out \(the product is published\)\n\n- repository gremlin \(9_Assets\/zurp\.yml\): field `measurements`, result 5 \("Encode time, 1 KB document"\): `protocol`: missing/);
+
+  const sim = makeSim({ alpha: gizmo(withResults(`    - { quantity: With, value: 1, unit: s, protocol: P.md }
+    - { quantity: Without, value: 2, unit: s }
+    - { quantity: Empty, value: 3, unit: s, protocol: '' }
+`)) });
+  const r = await readSim(sim);
+  assert.deepEqual(r.products.map((p) => p.slug), ['alpha'], 'the product is published');
+  assert.deepEqual(r.products[0].measurements.results.map((m) => m.quantity), ['With']);
+  assert.deepEqual(dataProblems(r, 'alpha').map((p) => p.match(/^repository alpha .*result \d \("(\w+)"\): `protocol`: missing/)?.[1]), ['Without', 'Empty']);
+});
+
+// 14 ------------------------------------------------------------------------------------------------
+test('14. a malformed measurement (value not a number, incomplete comparison, protocol out of form, unknown field) or file status entry (state outside the four) is left out and reported; wrong conditions leave out the whole set; the product is always published', async () => {
+  const sheet = withResults(`    - { quantity: Good, value: 1, unit: s, protocol: P.md }
+    - { quantity: Text, value: fast, unit: s, protocol: P.md }
+    - { quantity: NoBetter, value: 1, unit: s, protocol: P.md, reference: { name: R, value: 2 } }
+    - { quantity: NoValue, value: 1, unit: s, protocol: P.md, reference: { name: R, better: lower } }
+    - { quantity: NoName, value: 1, unit: s, protocol: P.md, reference: { value: 2, better: lower } }
+    - { quantity: Sideways, value: 1, unit: s, protocol: P.md, reference: { name: R, value: 2, better: sideways } }
+    - { quantity: Absolute, value: 1, unit: s, protocol: /P.md }
+    - { quantity: Parent, value: 1, unit: s, protocol: ../P.md }
+    - { quantity: Http, value: 1, unit: s, protocol: 'http://example.org/p' }
+    - { quantity: Script, value: 1, unit: s, protocol: 'javascript:alert(1)' }
+    - { quantity: Typo, value: 1, unit: s, protocol: P.md, unti: s }
+    - { quantity: Zero, value: 0, unit: s, protocol: P.md, reference: { name: R, value: 2, better: lower } }
+fileStatus:
+  - { state: done, text: Kept. }
+  - { state: wip, text: Not a state. }
+  - { state: done }
+installCommand: [not, a, text]
+`);
+  const r = await readSim(makeSim({ alpha: gizmo(sheet) }));
+  assert.deepEqual(r.products.map((p) => p.slug), ['alpha'], 'the product is published');
+  assert.deepEqual(r.skipped, []);
+  const p = r.products[0];
+  assert.deepEqual(p.measurements.results.map((m) => m.quantity), ['Good']);
+  assert.deepEqual(p.fileStatus, [{ state: 'done', text: 'Kept.' }]);
+  assert.equal(p.installCommand, null);
+  const problems = dataProblems(r, 'alpha');
+  const about = (label) => problems.filter((x) => x.includes(`("${label}")`));
+  for (const [label, why] of [
+    ['Text', /`value`: "fast" is not a number/],
+    ['NoBetter', /`reference\.better`: \(missing\) is not one of: lower, higher/],
+    ['NoValue', /`reference\.value`: \(missing\) is not a number/],
+    ['NoName', /`reference\.name`: missing/],
+    ['Sideways', /`reference\.better`: "sideways"/],
+    ['Absolute', /`protocol`: "\/P\.md" must be a path inside the repository/],
+    ['Parent', /`protocol`: "\.\.\/P\.md" must be a path inside the repository/],
+    ['Http', /`protocol`: "http:\/\/example\.org\/p" is not an https:\/\/ URL/],
+    ['Script', /`protocol`: "javascript:alert\(1\)" is not an https:\/\/ URL/],
+    ['Typo', /`unti`: unknown field/],
+    ['Zero', /a comparison needs two values > 0/],
+  ]) {
+    assert.equal(about(label).length, 1, `${label}: one problem reported`);
+    assert.match(about(label)[0], new RegExp(`^repository alpha \\(9_Assets/zurp\\.yml\\): field \`measurements\`, result \\d+ .*${why.source}.* — not published$`), label);
+  }
+  assert.ok(problems.some((x) => /^repository alpha .*field `fileStatus`, entry 2: `state`: "wip" is not one of: done, in-progress, not-started, out-of-scope — not published$/.test(x)));
+  assert.ok(problems.some((x) => /field `fileStatus`, entry 3: `text`: must be a non-empty text/.test(x)));
+  assert.ok(problems.some((x) => /field `installCommand`: must be a non-empty text — not published$/.test(x)));
+  assert.equal(problems.length, 14, problems.join('\n'));
+
+  // Conditions: all five, of their form — or no measurement is published.
+  const conditions = (c) => `${VALID_SHEET}measurements:\n  conditions: ${c}\n  results:\n    - { quantity: Q, value: 1, unit: s, protocol: P.md }\n`;
+  const bad = {
+    noMachine: conditions(`{ runs: 1, statistic: median, date: 2026-11-20, commit: 'abcdef1' }`),
+    zeroRuns: conditions(`{ machine: m, runs: 0, statistic: median, date: 2026-11-20, commit: 'abcdef1' }`),
+    badDate: conditions(`{ machine: m, runs: 1, statistic: median, date: 'yesterday', commit: 'abcdef1' }`),
+    badCommit: conditions(`{ machine: m, runs: 1, statistic: median, date: 2026-11-20, commit: 1234567 }`),
+    noConditions: `${VALID_SHEET}measurements:\n  results:\n    - { quantity: Q, value: 1, unit: s, protocol: P.md }\n`,
+    good: conditions(`{ machine: m, runs: 1, statistic: median, date: '2026-11-20', commit: 'abcdef1' }`),
+  };
+  const c = await readSim(makeSim(Object.fromEntries(Object.entries(bad).map(([k, v]) => [k.toLowerCase(), gizmo(v)]))));
+  assert.deepEqual(c.products.map((p) => p.slug).sort(), Object.keys(bad).map((k) => k.toLowerCase()).sort(), 'every product is published');
+  for (const p of c.products) {
+    if (p.slug === 'good') assert.equal(p.measurements.conditions.date, '2026-11-20', 'a quoted date is read as a date');
+    else {
+      assert.equal(p.measurements, null, `${p.slug}: no measurement without its conditions`);
+      assert.match(dataProblems(c, p.slug).join('\n'), new RegExp(`^repository ${p.slug} .*field \`measurements\`: .*conditions.* — no measurement published$`), p.slug);
+    }
+  }
+});
+
+// 15 ------------------------------------------------------------------------------------------------
+test('15. the gap is deduced, never declared: a factor ≥ 1 and the side that wins, right whichever way wins and when the reference wins; none without a comparison; a declared gap is refused', async () => {
+  // The four ways, in figures written by hand (factor = the larger value over the smaller).
+  assert.deepEqual(deducedGap(400, 1000, 'lower'), { factor: 2.5, winner: 'product' });
+  assert.deepEqual(deducedGap(1000, 400, 'higher'), { factor: 2.5, winner: 'product' });
+  assert.deepEqual(deducedGap(1000, 400, 'lower'), { factor: 2.5, winner: 'reference' });
+  assert.deepEqual(deducedGap(400, 1000, 'higher'), { factor: 2.5, winner: 'reference' });
+  assert.deepEqual(deducedGap(7, 7, 'lower'), { factor: 1, winner: 'tie' });
+
+  const sheet = withResults(`    - { quantity: LowWins, value: 400, unit: s, protocol: P.md, reference: { name: R, value: 1000, better: lower } }
+    - { quantity: HighWins, value: 30, unit: s, protocol: P.md, reference: { name: R, value: 10, better: higher } }
+    - { quantity: RefWins, value: 10, unit: s, protocol: P.md, reference: { name: R, value: 40, better: higher } }
+    - { quantity: Alone, value: 5, unit: s, protocol: P.md }
+    - { quantity: Declared, value: 400, unit: s, protocol: P.md, factor: 9, reference: { name: R, value: 1000, better: lower } }
+    - { quantity: DeclaredInRef, value: 400, unit: s, protocol: P.md, reference: { name: R, value: 1000, better: lower, winner: reference } }
+`);
+  const r = await readSim(makeSim({ alpha: gizmo(sheet), bravo: gizmo(`${VALID_SHEET}factor: 2\n`) }));
+  const p = r.products.find((x) => x.slug === 'alpha');
+  const by = Object.fromEntries(p.measurements.results.map((m) => [m.quantity, m.comparison]));
+  assert.deepEqual(Object.keys(by), ['LowWins', 'HighWins', 'RefWins', 'Alone'], 'a measurement that declares its gap is not published');
+  assert.deepEqual([by.LowWins.factor, by.LowWins.winner], [2.5, 'product']);
+  assert.deepEqual([by.HighWins.factor, by.HighWins.winner], [3, 'product']);
+  assert.deepEqual([by.RefWins.factor, by.RefWins.winner], [4, 'reference']);
+  for (const m of Object.values(by).filter(Boolean)) assert.ok(m.factor >= 1);
+  assert.equal(by.Alone, null, 'no comparison: neither factor nor winner');
+  const problems = dataProblems(r, 'alpha');
+  assert.match(problems.find((x) => x.includes('("Declared")')), /`factor`: not allowed \(the factor is deduced from the two values\) — not published$/);
+  assert.match(problems.find((x) => x.includes('("DeclaredInRef")')), /`reference`: `winner`: not allowed \(the side that wins is deduced/);
+  assert.equal(problems.length, 2);
+  // At the root of the sheet, a gap is a field the sheet does not know: the product is skipped, as before.
+  assert.deepEqual(r.skipped.map((s) => s.repo), ['bravo']);
+  assert.match(r.skipped[0].problems.join('\n'), /field `factor`: unknown field/);
 });

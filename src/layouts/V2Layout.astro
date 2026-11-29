@@ -8,19 +8,20 @@
 //   offset ghost stay); `.z2-tabrow`, the row of a product page's manual tabs and its GitHub link
 //
 // The site's only layout since the v1 archive (/alternate/, V1Layout.astro) was deleted (ticket #35).
-// Head contract: noindex, OG/Twitter, icons (favicon + apple-touch-icon, src/lib/site-icons.ts), build stamp.
+// Head contract: noindex, OG/Twitter, icons (favicon + apple-touch-icon, src/lib/site-icons.ts).
 //
-// THE LOOK is the site zUrp Embedded had before the engine (8c2fc77, src/layouts/Layout.astro and
-// src/pages/index.astro): near-black page, orange accent, IBM Plex Sans / Space Grotesk / IBM Plex
-// Mono. The custom properties below are that site's, under the same names; the global rules are its
-// own, plus the few shared classes the engine's pages and components use (`z2-*`: class names kept
-// from the engine's first theme, harmless and stable — the scripts and tests that read the pages
+// THE LOOK is the « Bureau of Measures » template the human chose (ticket #6): a cream page in
+// brown ink, Archivo (extended, 800-900) for the titles, IBM Plex Sans for the text, IBM Plex Mono
+// for data and labels, no rounded corner, cream only (no dark theme). Its palette is the custom
+// properties below; the pages and components take their colours from them (a product page adds its
+// product's own accent, from its sheet). A few shared classes the pages use keep their `z2-*` names
+// (from the engine's first theme, harmless and stable — the scripts and tests that read the pages
 // know them, e.g. `.z2-tabrow`).
 //
-// Common header (tickets #27, #31, src/components/v2/SiteHeader.astro): the compact bar (logo,
-// subtitle) is drawn HERE, before the page's slot, on every page — sticky on product pages; on the
-// home page (`home`) fixed and faded in by the scroll. The home page's big header (the logo is its
-// h1) is drawn by the page itself, inside its hero.
+// The shell of every page is the template's: its header (brown bar, the orange « ZE » badge, three
+// bands, src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, and its footer (the
+// three bands reversed, brown bar, src/components/v2/Footer.astro) after it. scripts/check-dist.mjs
+// checks both on every page (scripts/lib/check-shell.mjs).
 import Footer from '../components/v2/Footer.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
 import { siteContent } from '../lib/content.mjs';
@@ -35,9 +36,9 @@ interface Props {
    * Low-Tech & DIY panel at its stable URL (src/lib/brand-images.ts), always in dist/.
    */
   ogImage?: string;
-  /** Product line for the footer; omitted on the home page. */
+  /** Product name, at the start of the footer's line; omitted on the home page. */
   productName?: string;
-  /** Home page: the compact bar is fixed and faded in by the scroll (the page draws its big header). */
+  /** Home page: the header's badge is marked as the current page. */
   home?: boolean;
 }
 
@@ -52,8 +53,6 @@ const {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://zurp-embedded.github.io').toString();
 const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.io').toString();
-const commitHash = import.meta.env.PUBLIC_COMMIT_HASH;
-const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
 ---
 
 <!doctype html>
@@ -63,7 +62,7 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0c0d10" />
+    <meta name="theme-color" content="#4A2E1B" />
     <!-- Icons (src/lib/site-icons.ts): the large one first, the tab sizes last — Firefox has long
          taken the last declared icon whatever its `sizes`, so the 32 px crop must close the list.
          /favicon.ico (16 + 32) is not declared: it is there for clients that request it on their own. -->
@@ -88,35 +87,35 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <title>{title}</title>
   </head>
-  <body id="top">
-    <!-- id="top" on <body>: the target of the footer panel's "back to top" link (Footer.astro). -->
+  <body>
     <SiteHeader home={home} />
     <slot />
     <Footer productName={productName} />
-    <div class="z2-stamp" aria-hidden="true">
-      <code>{commitHash}</code>
-      <span class="sep">·</span>
-      <span>{buildDate}</span>
-    </div>
   </body>
 </html>
 
 <style is:global>
-  /* The palette, the fonts and the global rules of the site of 8c2fc77 (src/layouts/Layout.astro). */
+  /* The palette and the fonts of the « Bureau of Measures » template (ticket #6). */
   :root {
-    --bg: #0c0d10;
-    --bg-elev: #15171c;
-    --fg: #e8ebf0;
-    --fg-muted: #8a8f9a;
-    --accent: #f97316;
-    --border: #26282f;
+    --cream: #efe6d0; /* the page */
+    --ink: #2b1a0e; /* the text */
+    --brown: #4a2e1b; /* the shell's bars, the rules */
+    --brown-light: #7a4a26; /* the third band */
+    --orange: #e8641b;
+    --mustard: #d29a2c;
+    --manila: #e3c98f; /* manila card */
+    --paper: #f4ecd8; /* a raised panel, the slip */
+    --row: #e9ddc0; /* the even row of a table */
+    --ink-soft: #6b5236; /* secondary text */
+    --ink-softer: #5c4630; /* secondary text, a shade darker */
+    --vermilion: #a33d0a; /* the links */
     --font-body: 'IBM Plex Sans', system-ui, sans-serif;
-    --font-display: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+    --font-display: 'Archivo', 'IBM Plex Sans', sans-serif;
     --font-mono: 'IBM Plex Mono', 'SF Mono', Menlo, monospace;
   }
 
@@ -128,39 +127,50 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
 
   html {
     font-family: var(--font-body);
-    background: var(--bg);
-    color: var(--fg);
-    color-scheme: dark;
+    background: var(--cream);
+    color: var(--ink);
+    color-scheme: light;
     scroll-behavior: smooth;
   }
 
   body {
     min-height: 100vh;
-    line-height: 1.6;
+    line-height: 1.55;
     font-weight: 400;
+    display: flex;
+    flex-direction: column;
   }
 
+  /* The footer stays at the bottom of a short page. */
+  body > main,
+  body > .page {
+    flex: 1 0 auto;
+  }
+
+  /* The titles: Archivo, extended. */
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
     letter-spacing: -0.01em;
-    line-height: 1.2;
+    line-height: 1.1;
   }
 
   a {
-    color: var(--accent);
-    text-decoration: none;
-    transition: opacity 0.15s ease;
+    color: var(--vermilion);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
   a:hover {
-    opacity: 0.75;
+    color: var(--brown);
   }
 
   a:focus-visible,
   button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--orange);
     outline-offset: 3px;
   }
 
@@ -176,26 +186,29 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
     font-family: var(--font-mono);
   }
 
-  /* The old site's `.container`. */
+  /* The template's column. */
   .z2-container {
     width: 100%;
-    max-width: 1100px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 0 1.5rem;
+    padding: 0 32px;
   }
 
-  /* A section title: the old site's `section h2`. */
+  /* A section title: the template's (Archivo, upper case, a brown rule under it). */
   .z2-band {
-    font-size: 2rem;
-    margin-bottom: 2rem;
-    color: var(--fg);
+    font-size: 1.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--brown);
+    color: var(--ink);
   }
 
-  /* A raised panel: the old site's product card (`.card`). */
+  /* A raised panel: paper, a brown rule, square corners. */
   .z2-plate {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: var(--paper);
+    border: 1.5px solid var(--brown);
   }
 
   /*
@@ -208,7 +221,7 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 0.5rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--brown);
   }
 
   /* Visually hidden, still read by screen readers and crawlers. */
@@ -224,37 +237,12 @@ const buildDate = import.meta.env.PUBLIC_BUILD_DATE;
     border: 0;
   }
 
-  /* The build stamp: the old site's `.build-stamp`. */
-  .z2-stamp {
-    position: fixed;
-    bottom: 0.5rem;
-    right: 0.75rem;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--fg-muted);
-    opacity: 0.35;
-    letter-spacing: 0.03em;
-    pointer-events: none;
-    user-select: none;
-    z-index: 100;
-  }
-
-  .z2-stamp code {
-    color: var(--accent);
-    opacity: 0.8;
-  }
-
-  .z2-stamp .sep {
-    margin: 0 0.35rem;
-    opacity: 0.5;
-  }
-
   @media (max-width: 640px) {
-    .z2-stamp {
-      display: none;
+    .z2-container {
+      padding: 0 20px;
     }
     .z2-band {
-      font-size: 1.6rem;
+      font-size: 1.4rem;
     }
   }
 

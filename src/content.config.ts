@@ -29,6 +29,7 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { repoProductsLoader } from './lib/catalog/loader.mjs';
 import { manualSchema } from './lib/catalog/manual-schema.mjs';
+import { sheetDataSchema } from './lib/catalog/sheet-data.mjs';
 import { catalogContent, manualTabIds } from './lib/content.mjs';
 
 const sectionIds = catalogContent().sections.map((s) => s.id);
@@ -74,6 +75,9 @@ const repoProducts = defineCollection({
         })
         .nullable(),
       manual: manualSchema(z, tabIds),
+      // The optional data of the sheet (src/lib/catalog/sheet-data.mjs): declared there, or zod drops
+      // them and the page never sees its measurements, its file status or its install command.
+      ...sheetDataSchema(z),
     }),
 });
 

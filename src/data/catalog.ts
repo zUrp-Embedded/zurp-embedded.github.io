@@ -126,6 +126,54 @@ export interface ManualImage {
   height: number;
 }
 
+/** The conditions a set of measurements was measured in (src/lib/catalog/sheet-data.mjs). */
+export interface MeasurementConditions {
+  machine: string;
+  /** The number of runs, ≥ 1. */
+  runs: number;
+  /** The statistic kept over the runs (« median »). */
+  statistic: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** The commit measured, as the sheet writes it (7 to 40 hexadecimal digits). */
+  commit: string;
+}
+
+/**
+ * The comparison of a measurement to a reference project: the two values the sheet declares, and the
+ * gap the catalog DEDUCES from them — never declared, so it never contradicts them.
+ */
+export interface MeasurementComparison {
+  /** The reference project. */
+  name: string;
+  /** Its value, in the unit of the measurement. */
+  value: number;
+  /** Which way wins. */
+  better: 'lower' | 'higher';
+  /** Deduced: the larger value over the smaller, ≥ 1 (unrounded). */
+  factor: number;
+  /** Deduced: the side that wins; `tie` when the two values are equal (factor 1). */
+  winner: 'product' | 'reference' | 'tie';
+}
+
+/** One measurement of a product (a row of « Measurements »). */
+export interface Measurement {
+  /** What is measured. */
+  quantity: string;
+  value: number;
+  unit: string;
+  /**
+   * Its protocol: `ref` as the sheet writes it (a path in the product's repository or an https://
+   * URL), `url` the link it becomes (the file on GitHub, or the URL). The site never reads it.
+   */
+  protocol: { ref: string; url: string };
+  /** null: no comparison — the normal case of a library without an upstream. */
+  comparison: MeasurementComparison | null;
+}
+
+/** The state of one entry of a product's file (« File status »). */
+export type FileState = 'done' | 'in-progress' | 'not-started' | 'out-of-scope';
+
 export interface Product {
   slug: string;
   name: string;
@@ -159,6 +207,12 @@ export interface Product {
   install: Install | null;
   /** The manual of its repository (ticket #111); null: no manual file — the page has no tabs. */
   manual: { tabs: ManualTab[]; images: ManualImage[] } | null;
+  /** Its measurements and their conditions, from its sheet; null: none declared, or none valid. */
+  measurements: { conditions: MeasurementConditions; results: Measurement[] } | null;
+  /** The state of its file, entry by entry, from its sheet; null: none declared, or none valid. */
+  fileStatus: Array<{ state: FileState; text: string }> | null;
+  /** Its install command, from its sheet (not what a release installs: that is `install`); null: none. */
+  installCommand: string | null;
 }
 
 export interface Release {

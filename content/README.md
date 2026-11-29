@@ -1,7 +1,7 @@
 # content/ — les textes et les ressources du site
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-11-24
+**Dernière révision** : 2026-11-29
 **Statut** : actif — tout texte destiné au lecteur vit ici ; le code (`src/`, `scripts/`) ne fait que le placer
 **Référencé par** : `src/lib/content.mjs`, `src/lib/status-badge.mjs`, `src/lib/license-stamp.mjs`, `src/lib/license-badge.mjs`, `src/lib/signature-image.mjs`, `scripts/readme-kit.mjs`, `CLAUDE.md`
 
@@ -13,11 +13,10 @@ changement part au déploiement suivant (push sur `main`).
 
 | Fichier | Ce qu'il porte | Où ça sort |
 |---|---|---|
-| `site.yml` | le nom, l'accroche, l'affiliation (« a subsidiary of… », écrite une fois : la signature et la ligne produit du pied de page la reprennent), la signature, l'organisation GitHub, les titres, libellés et textes alternatifs des pages ; le bloc « Install » d'une page produit (`product.install` : titre, version, bouton ESP, liens de téléchargement et leurs notices, et le banc web : son intro, son bouton, son lien « nouvel onglet », le bouton qui le ferme, le nom de son cadre) ; le vocabulaire des onglets du manuel d'un produit (`product.manual.tabs` : pour chaque onglet son identifiant, son titre et ce qu'il porte, dans l'ordre de la page) et le nom de leur rangée pour les lecteurs d'écran (`product.manual.label`) | tout le site ; nom, accroche et signature aussi dans le README de l'org, le nom aussi sur les cartes d'aperçu ; la signature et le sous-titre (`header.subtitle`) aussi sur l'image de signature du pied de page des README produit (`/brand/signature.png`) |
+| `site.yml` | le nom, l'accroche, l'affiliation (« a subsidiary of… », écrite une fois : la signature la reprend), la signature, l'organisation GitHub, les textes de la coque de chaque page (`shell` : la pastille, le nom du bureau et sa devise de l'en-tête ; la ligne du pied de page — `home` sur l'accueil, `product` sur une page produit, suivie du lien `orgLink` vers l'organisation —, et `owner`), les titres, libellés et textes alternatifs des pages ; les mots de la page d'un produit (`product` : le cartouche, le bloc INSTALL, les onglets de classeur et « Full file », le bordereau de mesure, les titres et références des sections, les colonnes du tableau des mesures, la phrase des conditions, le tampon « MEASURED », les quatre états du dossier) ; le vocabulaire des onglets du manuel d'un produit (`product.manual.tabs` : pour chaque onglet son identifiant, son titre et ce qu'il porte, dans l'ordre du § 7 du guide) | tout le site ; nom, accroche et signature aussi dans le README de l'org, le nom aussi sur les cartes d'aperçu ; la signature et le sous-titre (`header.subtitle`) aussi sur l'image de signature du pied de page des README produit (`/brand/signature.png`) |
 | `catalog.yml` | les sections (ordre, titres), les libellés de statut (et la couleur de leur badge README), les textes du badge de statut (`statusBadge`) | accueil, pages produit, README de l'org et JSON de statut des badges (`/brand/status/<slug>.json`, rendu par shields.io dans l'en-tête de chaque README produit) |
 | `licences.yml` | le vocabulaire des deux licences d'un produit : le texte des tampons « Software · … » et « Hardware · … », le libellé générique d'une licence non reconnue, le libellé et la couleur des badges de licence, la table des titres de licences matérielles (titre officiel → libellé court, nom complet) | pages produit (tampons), en-tête de README de chaque produit (badges `/brand/badges/<slug>/software.svg` et `hardware.svg`) |
 | `home/pitch.md` | le pitch, sur une ligne | accueil (sous l'en-tête), README de l'org (« Hi here ») |
-| `footer/legalese.md` | la ligne en petit du pied de page | toutes les pages |
 | `readme-kit/org-readme.md` | le gabarit du README de l'organisation | `zUrp-Embedded/.github` → `profile/README.md` |
 | `readme-kit/projects-table.md` | le tableau d'une liste de projets de ce README | idem |
 | `readme-kit/product-header.md` | le gabarit de l'en-tête de README d'un produit, collé une fois : que des URL (affiche, badge de statut, badges de licence logicielle et matérielle), aucun texte de la fiche | `…/.github` → `readme-kit/repos/<slug>.md` |
@@ -63,35 +62,42 @@ titre officiel à `hardware.titles`.
 Aucun produit n'est décrit dans ce dossier. Chaque produit a son dépôt dans l'organisation, qui porte
 sa fiche `9_Assets/zurp.yml` et son affiche : le site les lit au build, avec ses releases et ses
 licences (`src/lib/catalog/`), et publie ce qu'il y découvre — aucune liste de produits n'est tenue à
-la main. Le lien « Source » d'un produit est son dépôt. Pour changer le texte d'un produit, on change
+la main. Le lien « Full file » de la page d'un produit est son dépôt. Pour changer le texte d'un produit, on change
 sa fiche, dans son dépôt.
+
+## La page d'un produit
+
+La page d'un produit (`/<slug>/`) est celle du template « Bureau of Measures » : elle montre la fiche
+du produit telle que le catalogue la porte, et rien d'autre. En haut, le cartouche (STATUS : le
+libellé du statut de `catalog.yml` ; REVISION : le tag de la dernière release, ou `noRelease` ;
+CLASS : la catégorie), le nom, la phrase, les tampons de licence, le bloc INSTALL (la commande
+d'installation de la fiche) et les onglets de classeur ; à côté, le bordereau de mesure, pour la
+première mesure de la fiche. Puis les sections « Measurements » et « File status », numérotées dans
+l'ordre de celles qui existent. Chaque partie n'existe que si sa donnée existe : une fiche sans
+mesures n'a ni bordereau, ni section « Measurements », ni onglets « Measurements » et
+« Conditions ». Tous les mots de la page sont ici (`site.yml`, `product`) ; les marqueurs de chaque
+texte sont dits dans les commentaires du fichier : `{{product}}` est le nom du produit, `{{factor}}`
+l'écart à la référence (arrondi à une décimale, celui du catalogue), `{{value}}` et `{{unit}}` une
+valeur et son unité, `{{name}}` le nom de celui qui gagne. Les données (les mesures, leurs
+conditions, l'état du dossier, la commande) sont celles de la fiche, dans le dépôt du produit (la
+norme : § 5 de `readme-kit/guide.md`).
 
 ## Les logiciels : dans les releases des produits, pas ici
 
 Un produit publie son logiciel dans une release de son dépôt (la norme : § 6 de
 `readme-kit/guide.md`) : pour un ESP, un `manifest.json` d'ESP Web Tools et ses images ; pour un
-STM32, un `.hex` ; pour un Raspberry Pi, un `.img.xz`. Sa page porte alors un bloc « Install » (ancre
-`#install`) : le bouton d'ESP Web Tools, ou les liens de téléchargement, chacun suivi de sa notice.
-Quand la même release joint un banc web (`<produit>_<version>_bench.html`), le bloc porte aussi un
-bouton qui l'ouvre par-dessus la page et un lien qui l'ouvre dans un nouvel onglet.
-Ici ne vivent que les mots de ce bloc (`site.yml`, `product.install`, le banc sous
-`product.install.bench`) ; `{{tag}}` y est le tag de la release installée, `{{file}}` le nom d'un
-fichier à télécharger, `{{product}}` (dans `bench.frame`) le nom du produit. Aucun texte sur les
-navigateurs : quand un navigateur ne sait pas installer, ESP Web Tools le dit lui-même. Un produit
-sans rien à installer n'a pas de bloc, ni de banc.
+STM32, un `.hex` ; pour un Raspberry Pi, un `.img.xz` ; et un banc web à côté. Le site les lit et
+sert les fichiers d'ESP Web Tools et le banc à leurs adresses (`<slug>/firmware/…`,
+`<slug>/bench/…`), mais la page du produit ne les montre plus : son bloc INSTALL est la commande de
+la fiche. Aucun mot de ces publications n'est donc ici.
 
 ## Les manuels : dans les dépôts des produits, pas ici
 
 Le manuel d'un produit est écrit par son projet, dans son dépôt : `9_Assets/manual/`, un fichier
-Markdown par onglet et par langue (la norme : § 7 de `readme-kit/guide.md`). Sa page porte alors des
-onglets, dans l'ordre du vocabulaire — chacun seulement quand son fichier existe ; le bloc
-« Install » est dans l'onglet Setup, et l'onglet marqué `replacesAbout` (Overview) remplace la section « About ». Ici vit le
+Markdown par onglet et par langue (la norme : § 7 de `readme-kit/guide.md`). Le site le lit et sert
+ses images (`<slug>/manual/…`), mais la page du produit ne le montre plus. Ici vit le
 **vocabulaire des onglets** (`site.yml`, `product.manual.tabs`), le même pour tous les produits et
-sa seule source : pour chaque onglet, son identifiant (le nom de son fichier et son ancre), son
-titre et une ligne en français qui dit ce qu'il porte (la table du § 7 du guide, qui est en français), et, sur un seul
-onglet au plus, `replacesAbout: true` (cet onglet remplace « About ») ; ajouter, retirer
-ou réordonner un onglet, c'est éditer cette liste. Un `.md` de `9_Assets/manual/` hors du
-vocabulaire est signalé au build et n'est pas publié ; une entrée mal formée de la liste fait
-échouer le build. Ici vit aussi le nom de la rangée d'onglets pour les lecteurs d'écran
-(`product.manual.label`, `{{product}}` : le nom du produit). Un produit sans manuel garde sa page
-sans onglets.
+sa seule source : pour chaque onglet, son identifiant (le nom de son fichier), son titre et une
+ligne en français qui dit ce qu'il porte (la table du § 7 du guide, qui est en français), et, sur un
+seul onglet au plus, `replacesAbout: true`. Un `.md` de `9_Assets/manual/` hors du vocabulaire est
+signalé au build et n'est pas publié ; une entrée mal formée de la liste fait échouer le build.

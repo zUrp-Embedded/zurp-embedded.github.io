@@ -1,0 +1,204 @@
+---
+// The « Measurements » section of a product page (the « Bureau of Measures » template, ticket #10),
+// only when the product's sheet publishes measurements. Its model is src/lib/sheet-page.mjs
+// (`measurements`): a table of four columns — the quantity, linked to its protocol; the reference,
+// its name and value (« — » without a comparison); the product's value; the gap and who wins (« — »
+// without a comparison) —, the sentence of the measurement conditions under it (the anchor of the
+// « Conditions » tab), and the « MEASURED » stamp beside it, with the date and the commit measured.
+//
+// The stamp is tilted as in the template: the one tilt of a product page, allowed by name in
+// scripts/lib/check-style.mjs (`measured-stamp`). The `data-*` attributes are what
+// scripts/lib/check-page.mjs reads: keep them.
+import SectionHead from './SectionHead.astro';
+
+interface Props {
+  section: {
+    id: string;
+    title: string;
+    reference: string;
+    heads: string[];
+    rows: Array<{ quantity: string; protocol: string; reference: string; value: string; gap: string; winner: string | null; wins: string | null }>;
+    conditions: string;
+    stamp: { title: string; line: string };
+  };
+  /** The anchor of the conditions' sentence (the « Conditions » tab). */
+  conditionsId: string;
+}
+
+const { section, conditionsId } = Astro.props;
+---
+
+<section class="sect" id={section.id} aria-labelledby={`${section.id}-title`} data-measurements>
+  <SectionHead id={`${section.id}-title`} title={section.title} reference={section.reference} />
+  <div class="sect-body">
+    <div class="table-place">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>{section.heads.map((head) => <th scope="col">{head}</th>)}</tr>
+          </thead>
+          <tbody>
+            {section.rows.map((row) => (
+              <tr class:list={[row.winner && `wins-${row.winner}`]} data-measure data-winner={row.winner ?? undefined}>
+                <td data-cell="quantity"><a href={row.protocol} data-protocol>{row.quantity}</a></td>
+                <td class="num" data-cell="reference">{row.reference}</td>
+                <td class="num" data-cell="value">{row.value}</td>
+                <td class="num gap" data-cell="gap">
+                  <span class="gap-factor" data-gap>{row.gap}</span>
+                  {row.wins && <span class={`wins wins-tag-${row.winner}`} data-wins>{row.wins}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="conditions" id={conditionsId} data-conditions>{section.conditions}</p>
+    </div>
+    <div class="stamp-place">
+      <div class="measured-stamp" data-stamp>
+        <span class="stamp-title">{section.stamp.title}</span>
+        <span class="stamp-line" data-stamp-line>{section.stamp.line}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sect {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-margin-top: 1rem;
+  }
+
+  .sect-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .table-place {
+    flex: 999 1 520px;
+    min-width: 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  th {
+    padding: 9px 12px;
+    border: 1px solid var(--brown);
+    background: var(--brown);
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-align: left;
+  }
+
+  td {
+    padding: 10px 12px;
+    border: 1px solid var(--brown);
+    vertical-align: top;
+  }
+
+  tbody {
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--row);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+
+  .gap-factor {
+    font-weight: 600;
+  }
+
+  /* Who wins, beside the factor: the product in brown, the reference in orange, a tie in dashes. */
+  .wins {
+    display: inline-block;
+    margin-left: 0.6rem;
+    padding: 0 6px;
+    border: 1px solid var(--brown);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .wins-tag-product {
+    background: var(--brown);
+    color: var(--cream);
+  }
+
+  .wins-tag-reference {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--ink);
+  }
+
+  .wins-tag-tie {
+    border-style: dashed;
+    color: var(--brown);
+  }
+
+  /* The row where the reference wins: its factor is not the product's lead. */
+  .wins-reference .gap-factor {
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .conditions {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--ink-softer);
+    scroll-margin-top: 1rem;
+  }
+
+  .stamp-place {
+    flex: 1 1 200px;
+    display: flex;
+    justify-content: center;
+    padding: 18px 0;
+  }
+
+  /* The « MEASURED » stamp, double-ruled in vermilion, tilted as in the template. */
+  .measured-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 22px;
+    border: 3px double var(--vermilion);
+    color: var(--vermilion);
+    text-align: center;
+    opacity: 0.9;
+    transform: rotate(-6deg);
+  }
+
+  .stamp-title {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 24px;
+    letter-spacing: 0.12em;
+  }
+
+  .stamp-line {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+</style>

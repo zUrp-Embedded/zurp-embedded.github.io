@@ -18,7 +18,7 @@ sections:
   - id: future
     title: Future
 
-# Status of a product: its label (product page badge, org README, status badge of the product
+# Status of a product: its label (the STATUS box of a product page, org README, status badge of the product
 # README) and the colour of that badge (a shields.io colour name).
 statuses:
   wip:

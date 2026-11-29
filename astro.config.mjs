@@ -1,11 +1,4 @@
 import { defineConfig } from 'astro/config';
-import { execSync } from 'node:child_process';
-
-const commitHash = (
-  process.env.GITHUB_SHA ||
-  execSync('git rev-parse HEAD').toString().trim()
-).slice(0, 7);
-const buildDate = new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z';
 
 // The catalog report (ticket #72, src/lib/catalog/report.mjs): at the end of every build, the catalog
 // that was built — each product with its origin and « Source » link, each product skipped and release
@@ -30,10 +23,10 @@ export default defineConfig({
   // ticket #66). `true` is the lossless compression Astro 4 applied by default: the pages render as
   // they did, templates untouched.
   compressHTML: true,
+  // Astro's and Vite's caches stay out of node_modules: on the CI's Node chain, node_modules is a link
+  // to an immutable entry that a build must not write into (scripts/ci/README.md, § 4.9).
+  cacheDir: './.cache/astro/',
   vite: {
-    define: {
-      'import.meta.env.PUBLIC_COMMIT_HASH': JSON.stringify(commitHash),
-      'import.meta.env.PUBLIC_BUILD_DATE': JSON.stringify(buildDate),
-    },
+    cacheDir: './.cache/vite/',
   },
 });

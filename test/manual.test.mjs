@@ -34,7 +34,7 @@ import { catalogReport } from '../src/lib/catalog/report.mjs';
 import { manualImageUrlPath, manualTabs, manualTexts } from '../src/lib/manual.mjs';
 import { catalogContent, manualContent, manualContentOf, manualTabIds, siteContent } from '../src/lib/content.mjs';
 import { loadBuiltCatalog } from '../scripts/lib/catalog.mjs';
-import { manualDirProblems, manualPageProblems, repoLinkProblems, UNPUBLISHED_MARKER, unpublishedProblems } from '../scripts/lib/check-manual.mjs';
+import { manualDirProblems, UNPUBLISHED_MARKER, unpublishedProblems } from '../scripts/lib/check-manual.mjs';
 import { manualSchema } from '../src/lib/catalog/manual-schema.mjs';
 import { z } from 'astro/zod';
 
@@ -463,40 +463,26 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in .fr on
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-test('8. the guard of the pages (scripts/check-manual.mjs): tabs as the catalog says, the #install block in Setup, the texts in their language; nothing of a manual without one', () => {
-  const texts = manualTexts(siteContent(ROOT));
+test('8. the guard of dist/ (scripts/check-manual.mjs): manual/ holds exactly the images of the catalog, byte for byte, none without a manual; no file of dist/ holds the marker of the files not published', () => {
   const distDir = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   const image = { name: '0123456789abcdef.webp', source: '9_Assets/manual/a.png', size: 3, sha256: '', width: 1, height: 1 };
   mkdirSync(join(distDir, 'gizmo', 'manual'), { recursive: true });
   writeFileSync(join(distDir, 'gizmo', 'manual', image.name), 'abc');
   image.sha256 = createHash('sha256').update('abc').digest('hex');
-  const install = { tag: 'v1', publishedAt: 'x', esp: null, downloads: [], bench: null };
   const product = {
     slug: 'gizmo',
-    install,
-    manual: { tabs: [{ id: 'overview', lang: 'en', file: 'o', html: '' }, { id: 'usage', lang: 'fr', file: 'u', html: '' }], images: [image] },
+    install: null,
+    manual: { tabs: [{ id: 'overview', lang: 'en', file: 'o', html: '' }], images: [image] },
   };
-  const tabBtn = (id, i) => `<button type="button" class="manual-tab" role="tab" id="tab-${id}" aria-controls="${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${id}">${texts.tabs[id]}</button>`;
-  const panel = (id, i, inner) => `<div class="manual-panel" role="tabpanel" id="${id}" aria-labelledby="tab-${id}" tabindex="0"${i ? ' hidden' : ''} data-tab-panel="${id}">${inner}</div>`;
-  const installBlock = '<section class="install" id="install" data-install><h2>Install</h2></section>';
-  const page = (setupInner = installBlock, after = '') =>
-    `<main><section class="lead"></section><div class="manual" data-manual><div role="tablist">${['overview', 'setup', 'usage'].map(tabBtn).join('')}</div>` +
-    panel('overview', 0, `<div class="manual-text" lang="en" data-manual-text><img src="/gizmo/manual/${image.name}"></div>`) +
-    panel('setup', 1, setupInner) +
-    panel('usage', 2, '<div class="manual-text" lang="fr" data-manual-text><p>x</p></div>') +
-    `</div>${after}<section class="repo"></section></main>`;
-  assert.deepEqual(manualPageProblems(page(), product, { texts, distDir }), []);
   assert.deepEqual(manualDirProblems(distDir, product), []);
-  assert.match(manualPageProblems(page('', installBlock), product, { texts, distDir }).join('\n'), /the #install block is not in the Setup tab/);
-  assert.match(manualPageProblems(page().replace('lang="fr"', 'lang="en"'), product, { texts, distDir }).join('\n'), /the usage text's lang is "en", expected "fr"/);
-  assert.match(manualPageProblems(page().replace('<section class="lead"></section>', '<section class="description"></section>'), product, { texts, distDir }).join('\n'), /« About » section beside the Overview tab/);
-  assert.match(manualPageProblems(page().replace(`/gizmo/manual/${image.name}`, '/gizmo/manual/nope.webp'), product, { texts, distDir }).join('\n'), /is not a file of dist\//);
-  assert.match(manualPageProblems(page().replace('>Usage<', '>Use<'), product, { texts, distDir }).join('\n'), /the usage tab says "Use", expected "Usage"/);
-  // Without a manual: nothing of one, and « About » in its place.
-  const plain = { slug: 'gizmo', install, manual: null };
-  const before = '<main><section class="lead"></section><section class="description"></section>' + installBlock + '<section class="repo"></section></main>';
-  assert.deepEqual(manualPageProblems(before, plain, { texts, distDir }), []);
-  assert.match(manualPageProblems(page(), plain, { texts, distDir }).join('\n'), /manual block \[data-manual\]\(s\), the catalog holds no manual/);
+  writeFileSync(join(distDir, 'gizmo', 'manual', image.name), 'abd');
+  assert.match(manualDirProblems(distDir, product).join('\n'), /is not the image of the catalog byte for byte/);
+  writeFileSync(join(distDir, 'gizmo', 'manual', image.name), 'abc');
+  writeFileSync(join(distDir, 'gizmo', 'manual', 'stale.webp'), 'x');
+  assert.match(manualDirProblems(distDir, product).join('\n'), /dist\/gizmo\/manual\/stale\.webp: not an image of the manual of gizmo in the catalog/);
+  rmSync(join(distDir, 'gizmo', 'manual', 'stale.webp'));
+  // Without a manual: no folder.
+  const plain = { slug: 'gizmo', install: null, manual: null };
   assert.match(manualDirProblems(distDir, plain).join('\n'), /exists, the catalog holds no image/);
   // Ticket #119: the marker of the simulator's files that must not be published, in no file of dist/.
   const page1 = join(distDir, 'gizmo', 'index.html');
@@ -506,32 +492,6 @@ test('8. the guard of the pages (scripts/check-manual.mjs): tabs as the catalog 
   writeFileSync(page1, `<p>${UNPUBLISHED_MARKER}</p>`);
   assert.deepEqual(unpublishedProblems(listed), [`dist/gizmo/index.html holds ${UNPUBLISHED_MARKER}: a file of a manual outside the vocabulary, or in a sub-folder of manual/, is published`]);
   rmSync(distDir, { recursive: true, force: true });
-});
-
-test('9. the guard of the GitHub link (scripts/check-manual.mjs, ticket #117): one link to the repository, « GitHub ↗ » in a new tab, on the row of the tabs beside the tab list — without a manual, alone under the pitch', () => {
-  const texts = siteContent(ROOT).product;
-  const repo = 'https://github.com/zUrp-Embedded/gizmo';
-  const link = (attrs = '') => `<a class="repo-tab" href="${repo}" target="_blank" rel="noopener" data-repo-link${attrs}>${texts.repoLink} <span aria-hidden="true">${texts.newTabArrow}</span></a>`;
-  const tab = '<button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true" tabindex="0">Overview</button>';
-  const withManual = (row = `<div role="tablist">${tab}</div>${link()}`) =>
-    `<main><section class="lead"></section><div class="manual" data-manual><div class="z2-tabrow">${row}</div><div role="tabpanel" id="overview"></div></div></main>`;
-  const product = { slug: 'gizmo', repo, manual: { tabs: [{ id: 'overview', lang: 'en', file: 'o', html: '' }], images: [] } };
-  assert.deepEqual(repoLinkProblems(withManual(), product, { texts }), []);
-  assert.match(repoLinkProblems(withManual(`<div role="tablist">${tab}${link()}</div>`), product, { texts }).join('\n'), /not on the row of the tabs/);
-  assert.match(repoLinkProblems(withManual().replace('</div></main>', `${link()}</div></main>`), product, { texts }).join('\n'), /2 GitHub link\(s\)/);
-  assert.match(repoLinkProblems(withManual(`<div role="tablist">${tab}</div>${link(' role="tab"')}`), product, { texts }).join('\n'), /role="tab", it is a link/);
-  assert.match(repoLinkProblems(withManual().replace(' target="_blank"', ''), product, { texts }).join('\n'), /does not open a new tab/);
-  assert.match(repoLinkProblems(withManual().replace(texts.newTabArrow, '⟶'), product, { texts }).join('\n'), /says "GitHub ⟶"/);
-  assert.match(repoLinkProblems(withManual().replace(`href="${repo}"`, 'href="https://github.com/x"'), product, { texts }).join('\n'), /the product's repository is/);
-  // Without a manual: the same row, the link alone, under the pitch and before « About » / #install —
-  // and the guard of a page without a manual still finds nothing of one on it.
-  const plain = { slug: 'gizmo', repo, manual: null, install: null };
-  const install = '<section class="install" id="install" data-install></section>';
-  const page = (row = `<div class="z2-tabrow">${link()}</div>`) => `<main><section class="lead"></section>${row}<section class="description"></section>${install}</main>`;
-  assert.deepEqual(repoLinkProblems(page(), plain, { texts }), []);
-  assert.deepEqual(manualPageProblems(page(), plain, { texts: manualTexts(siteContent(ROOT)), distDir: tmpdir() }), []);
-  assert.match(repoLinkProblems(page('') + link(), plain, { texts }).join('\n'), /not under the pitch/);
-  assert.match(repoLinkProblems(page(''), plain, { texts }).join('\n'), /0 GitHub link\(s\)/);
 });
 
 // 10 ------------------------------------------------------------------------------------------------

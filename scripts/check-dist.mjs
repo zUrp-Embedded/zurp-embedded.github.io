@@ -50,45 +50,51 @@
 //     src/lib/install.mjs): its manifest <slug>/firmware/<id>/manifest.json is missing, not of the
 //     size the catalog gives, or not JSON; a file it names is missing beside it or not of the size
 //     the catalog gives; its folder dist/<slug>/firmware/ holds anything else (or exists without an
-//     ESP publication);
-//   - for EVERY product (scripts/lib/check-install.mjs): its page's #install block is not what the
-//     built catalog says — one block (id="install") with the version, the ESP Web Tools button on
-//     the copied manifest and a script of the page that defines it, the download links of the
-//     catalog; none, and no button, without an install;
+//     ESP publication) (scripts/lib/check-install.mjs);
 //   - for a product whose built catalog holds a web bench (ticket #107): its file
 //     <slug>/bench/<id>/<file> is missing or not the catalog's byte for byte, its folder holds
-//     anything else; the #install block has not exactly one bench button on that file, one « new
-//     tab » link to it, one frame allow="serial" without src. Without a bench: any of these, or any
-//     file of dist/ ending in `_bench.html` that is not a bench of the catalog;
-//   - for EVERY product (ticket #111, scripts/lib/check-manual.mjs): its page's manual is not what
-//     the built catalog says — without a manual: any tab, and no « About »; with one: its tabs and
-//     panels in the catalog's order, titled by content/site.yml, the first one shown, each text in
-//     its file's language, the #install block in the Setup tab, « About » only without the tab
-//     marked `replacesAbout` in content/site.yml (Overview),
-//     every image of the panels a file of dist/; dist/<slug>/manual/ is not exactly the catalog's
-//     images, byte for byte (no folder without one);
+//     anything else; without a bench, the folder exists; any file of dist/ ending in `_bench.html`
+//     is not a bench of the catalog;
+//   - for a product whose built catalog holds images of a manual (ticket #111,
+//     scripts/lib/check-manual.mjs): dist/<slug>/manual/ is not exactly the catalog's images, byte
+//     for byte (no folder without one);
 //   - (ticket #119, scripts/lib/check-manual.mjs) a text file of dist/ holds ZURP-NOT-PUBLISHED, the
 //     marker of the simulator's manual files the site reports (outside the vocabulary) or does not
 //     walk (a sub-folder): one of them was published;
-//   - for EVERY product (ticket #117, scripts/lib/check-manual.mjs): its page has not exactly one
-//     GitHub link to its repository, « GitHub ↗ » (content/site.yml) in a new tab, on the row of the
-//     manual's tabs after the tab list — without a manual, under the pitch, before « About »;
+//   - for EVERY product (ticket #10, scripts/lib/check-page.mjs): its page is not what the built
+//     catalog says — the cartouche (status, revision, class), the licence stamps (`data-licence`),
+//     the install block with the sheet's command (none without one), the measurement slip of its
+//     first measurement (factor or value, the rules only with a comparison, who wins, the
+//     conditions), the « Measurements » section (one row per measurement: protocol link, reference,
+//     value, gap and who wins; the conditions; the stamp), the « File status » section (its entries,
+//     their states), each present exactly when its datum is; the section titles numbered in order;
+//     a filing tab per section present; and not exactly one repository link, « Full file ↗ »
+//     (content/site.yml) in a new tab, last on the row of the filing tabs;
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
-//     label, and the footer's signature, or moves anything under the pointer (:hover) but that
-//     signature; a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
-//     benches (*_bench.html) are the product repositories' pages, served as they are: not read.
+//     label, and the « MEASURED » stamp of a product page (ticket #10), or moves anything under the pointer (:hover) (the footer's signature left both lists
+//     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
+//     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
+//   - (ticket #6, scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html)
+//     has not the shell of the « Bureau of Measures » template: its header — brown bar, the « ZE »
+//     badge linking to `/`, the bureau's name and motto of content/site.yml `shell.header` — then
+//     the three bands orange, mustard, light brown; at its foot the bands reversed, then the brown
+//     bar with the filing line (« <Product> · » first on a product page) linking to the GitHub
+//     organisation, and the owner (`shell.footer`); or the CSS the page is served with does not
+//     colour them so, or rounds a corner of the shell.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { loadBuiltCatalog } from './lib/catalog.mjs';
-import { benchDirProblems, espDirProblems, installBlockProblems, strayBenchProblems } from './lib/check-install.mjs';
-import { manualDirProblems, manualPageProblems, repoLinkProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
+import { benchDirProblems, espDirProblems, strayBenchProblems } from './lib/check-install.mjs';
+import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
+import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, newTabProblems, styleProblems } from './lib/check-style.mjs';
-import { manualTabs, manualTexts } from '../src/lib/manual.mjs';
-import { LICENSE_KINDS, siteContent } from '../src/lib/content.mjs';
+import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
+import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
@@ -165,44 +171,38 @@ for (const path of stable) {
 }
 console.log(`Stable README URLs: ${stable.length} expected`);
 
-// --- 4. What each product offers to install: its ESP folder, its page's #install block -------------
-const installTexts = siteContent(repoRoot).product.install;
+// --- 4. What each product publishes to install: its ESP folder, its bench, no stray bench ----------
 for (const p of catalog.products) {
   errors.push(...espDirProblems(distDir, p));
   errors.push(...benchDirProblems(distDir, p));
-  const page = join(distDir, p.slug, 'index.html');
-  if (existsSync(page)) errors.push(...installBlockProblems(readFileSync(page, 'utf8'), p, { texts: installTexts, distDir }));
 }
 errors.push(...strayBenchProblems(distDir, catalog.products));
 const withEsp = catalog.products.filter((p) => p.install?.esp).map((p) => p.slug);
 const withBench = catalog.products.filter((p) => p.install?.bench).map((p) => p.slug);
-console.log(
-  `Install: #install block on ${catalog.products.filter((p) => p.install).length} page(s), absent from ${catalog.products.filter((p) => !p.install).length}; ` +
-    `ESP Web Tools manifest: ${withEsp.join(', ') || 'none'}; bench: ${withBench.join(', ') || 'none'}`,
-);
+console.log(`Install: ESP Web Tools manifest: ${withEsp.join(', ') || 'none'}; bench: ${withBench.join(', ') || 'none'}`);
 
-// --- 5. The manual of each product: its tabs, the #install block in Setup, its images ---------------
-const manualText = manualTexts(siteContent(repoRoot));
-for (const p of catalog.products) {
-  errors.push(...manualDirProblems(distDir, p));
-  const page = join(distDir, p.slug, 'index.html');
-  if (existsSync(page)) errors.push(...manualPageProblems(readFileSync(page, 'utf8'), p, { texts: manualText, distDir }));
-}
+// --- 5. The manual of each product: its images, nothing of a manual file the site does not publish ---
+for (const p of catalog.products) errors.push(...manualDirProblems(distDir, p));
 const unpublished = unpublishedProblems(files);
 errors.push(...unpublished);
 console.log(`Manual files not published: ${unpublished.length ? `${unpublished.length} file(s) of dist/` : 'no file of dist/'} hold ${UNPUBLISHED_MARKER}`);
-console.log(
-  `Manual: ${catalog.products.filter((p) => manualTabs(p)).map((p) => `${p.slug} (${manualTabs(p).map((t) => t.id).join(', ')})`).join(', ') || 'none'}; ` +
-    `${catalog.products.reduce((n, p) => n + (p.manual?.images.length ?? 0), 0)} image(s) of manuals`,
-);
+console.log(`Manual images: ${catalog.products.reduce((n, p) => n + (p.manual?.images.length ?? 0), 0)} in dist/<slug>/manual/`);
 
-// --- 6. The GitHub link of each product page, on the row of its tabs ------------------------------
-const productTexts = siteContent(repoRoot).product;
+// --- 6. Each product page as the catalog says: its sheet's data, its licences, its repository link --
+const productTexts = productPageTexts(siteContent(repoRoot));
+const pageOptions = { texts: productTexts, statuses: catalogContent(repoRoot).statuses, licences: licenseContent(repoRoot) };
 for (const p of catalog.products) {
   const page = join(distDir, p.slug, 'index.html');
-  if (existsSync(page)) errors.push(...repoLinkProblems(readFileSync(page, 'utf8'), p, { texts: productTexts }));
+  if (!existsSync(page)) continue;
+  const html = readFileSync(page, 'utf8');
+  errors.push(...productPageProblems(html, p, pageOptions));
+  errors.push(...repoLinkProblems(html, p, { texts: productTexts }));
 }
-console.log(`GitHub link: checked on ${catalog.products.length} product page(s)`);
+const count = (f) => catalog.products.filter(f).length;
+console.log(
+  `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)}, ` +
+    `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}; the repository link on each`,
+);
 
 // --- 7. The styles: straight but for the chosen exceptions, still under the pointer, ↗ for a new tab --
 const sheets = files.filter((f) => f.rel.startsWith('_astro/') && f.rel.endsWith('.css'));
@@ -215,10 +215,32 @@ for (const f of pages) {
 }
 console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read`);
 
+// --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
+const site = siteContent(repoRoot);
+const sheetsCss = sheets.map((f) => readFileSync(f.abs, 'utf8')).join('\n');
+const nameOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p.name]));
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  const product = nameOf.get(f.rel);
+  const lead = product === undefined ? site.shell.footer.home : fill(site.shell.footer.product, { product });
+  errors.push(
+    ...shellPageProblems(html, `dist/${f.rel}`, {
+      ...site.shell.header,
+      homeLabel: site.header.homeLabel,
+      filed: `${lead} ${site.shell.footer.orgLink}`,
+      orgLink: site.shell.footer.orgLink,
+      orgUrl: site.org.url,
+      owner: site.shell.footer.owner,
+    }),
+  );
+  errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+}
+console.log(`Shell: header and footer checked on ${pages.length} page(s)`);
+
 // --- Verdict ---------------------------------------------------------------------------------------
 if (errors.length) {
   console.error(`\nFAIL: ${errors.length} problem(s)`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every #install block as the catalog says, every manual as the catalog says, every GitHub link on its row, every style straight and still but for the chosen exceptions.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell.');

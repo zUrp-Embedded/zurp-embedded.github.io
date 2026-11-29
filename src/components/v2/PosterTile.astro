@@ -6,9 +6,10 @@
 // REVISED: 2026-10-21 (ticket #117) — a tile no longer moves under the pointer: the accent ring
 //   around its poster (hover, focus) and the dashed focus outline say it
 //
-// The look is the old site's product card (src/components/ProductCard.astro of 8c2fc77): a raised
-// panel with a thin border that turns orange under the pointer (it does not lift: ticket #117), the
-// poster on top, then the name and the tagline.
+// The look is the old site's product card (src/components/ProductCard.astro of 8c2fc77) in the
+// tokens of the « Bureau of Measures » template (ticket #6): a paper panel with a brown rule that
+// turns orange under the pointer (it does not lift: ticket #117), square corners, the poster on top,
+// then the name and the tagline.
 // `data-catalog-tile` on the <Image> is what scripts/check-dist.mjs keys its 600 px tile rule on.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -49,17 +50,17 @@ const { name, tagline, href, poster, posterAlt } = Astro.props;
     flex-direction: column;
     height: 100%;
     padding: 1.5rem;
-    color: var(--fg);
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper);
+    border: 1.5px solid var(--brown);
     transition: border-color 0.2s ease;
   }
 
   .tile:hover,
   .tile:focus-visible {
-    border-color: var(--accent);
-    opacity: 1;
+    color: var(--ink);
+    border-color: var(--orange);
   }
 
   .poster {
@@ -67,7 +68,6 @@ const { name, tagline, href, poster, posterAlt } = Astro.props;
     width: 100%;
     height: auto;
     aspect-ratio: 1 / 1;
-    border-radius: 4px;
   }
 
   .label {
@@ -80,16 +80,17 @@ const { name, tagline, href, poster, posterAlt } = Astro.props;
     display: block;
     margin-bottom: 0.25rem;
     font-family: var(--font-display);
-    font-size: 1.4rem;
-    font-weight: 700;
+    font-stretch: 125%;
+    font-size: 1.3rem;
+    font-weight: 800;
     line-height: 1.2;
-    color: var(--fg);
+    color: var(--ink);
   }
 
   .tagline {
     display: block;
     font-size: 0.95rem;
     line-height: 1.5;
-    color: var(--fg-muted);
+    color: var(--ink-softer);
   }
 </style>

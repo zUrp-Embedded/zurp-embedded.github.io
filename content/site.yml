@@ -18,58 +18,147 @@
 # REVISED: 2026-10-21 (ticket #119) — `product.manual.tabs` is the VOCABULARY of the manuals, the one
 #   source of the tabs: a list of { id, title, holds } (was a map of titles)
 #
-# Edit the texts freely: the code only places them. `{{product}}` / `{{basedOn}}` are markers the code
-# fills (the product's name, its upstream project). Prose (several sentences) is in the .md files of
-# content/, see content/README.md.
+# Edit the texts freely: the code only places them. `{{…}}` are markers the code fills (`{{product}}`
+# the product's name; the others are named beside their text). Prose (several sentences) is in the
+# .md files of content/, see content/README.md.
 
-# The name, as everywhere: <title> of the home page, og:site_name, the footer's signature band, the
-# signature drawn on the social preview cards (/brand/social/<slug>.jpg), the title of the org README.
+# The name, as everywhere: <title> of the home page (and its h1, for screen readers), og:site_name,
+# the signature drawn on the social preview cards (/brand/social/<slug>.jpg), the title of the org README.
 name: zUrp Embedded
 
 # The tagline: default meta description of every page, org README.
 tagline: Low-tech, DIY, moon-shot embedded systems.
 
-# Who owns us, written ONCE: the signature just below and the footer's product line (`productLine`)
-# both take it through their `{{affiliation}}` marker.
+# Who owns us, written ONCE: the signature just below takes it through its `{{affiliation}}` marker.
 affiliation: a subsidiary of zUrp Industries
 
-# The signature: footer of the home page, foot of the org README, and the signature image of the
+# The signature: foot of the org README, and the signature image of the
 # product READMEs' footer block (/brand/signature.png, with `header.subtitle`: ticket #115). `{{name}}` / `{{affiliation}}` are
 # the two texts above.
 signature: '{{name}} — {{affiliation}}.'
 
-# The organisation on GitHub: the footer link, the README kit.
+# The organisation on GitHub: the footer's link, the README kit.
 org:
   url: https://github.com/zUrp-Embedded
-  handle: '@zUrp-Embedded'
 
-# The header of every page: the zUrp Embedded logo (a link to the home page) and the subtitle under
-# it (also on the signature image of the product READMEs' footer, /brand/signature.png).
+# `homeLabel`: the accessible name of the header's « ZE » badge, a link to the home page (`shell`
+# below). `subtitle`: drawn on the signature image of the product READMEs' footer
+# (/brand/signature.png); no longer shown on the pages.
 header:
-  plateAlt: zUrp Embedded corporate logotype
   homeLabel: zUrp Embedded — home
   subtitle: Low-tech · DIY · Moon-shot embedded
+
+# The shell of every page, the « Bureau of Measures » template (ticket #6).
+shell:
+  # The brown bar on top: the orange badge (a link to the home page), the bureau's name, its motto.
+  header:
+    badge: ZE
+    title: ZURP EMBEDDED · BUREAU OF MEASURES
+    motto: MEASURED. STAMPED. FILED.
+  # The brown bar at the foot. Its left line is `home` (home page) or `product` (a product page,
+  # `{{product}}` is the product's name), followed by `orgLink`, the link to the GitHub organisation
+  # (`org.url`); its right line is `owner`.
+  footer:
+    home: Filed with
+    product: '{{product}} · filed with'
+    orgLink: zUrp Embedded
+    owner: A zUrp Industries subsidiary
 
 # Home page: the title of the catalog, under the header and the pitch (content/home/pitch.md).
 home:
   catalogTitle: Catalog
 
-# Product pages. The licence stamps are in licences.yml (ticket #75).
+# Product pages, the « Bureau of Measures » template's page of a library. The licence stamps are in
+# licences.yml (ticket #75), the status labels in catalog.yml (`statuses`). The markers: {{product}}
+# the product's name, the others named where they are used. A label in capitals is written in
+# capitals here; the page sets in capitals only the product's name, in its title and in the reference
+# of each section, as the template does.
 product:
   title: '{{product}} — zUrp Embedded'
-  basedOn: 'based on {{basedOn}}'
-  aboutTitle: About
-  # The product's repository, at the right end of the row of its manual's tabs — on every product
-  # page, with or without a manual. It opens a new tab: followed by `newTabArrow`.
-  repoLink: GitHub
-  # After a link that opens a new tab (the repository, the bench's « open in a new tab »)…
+  # The cartouche on top of the page: three boxes, each a label over a value. STATUS shows the label
+  # of the sheet's status (catalog.yml), REVISION the tag of the latest release or `noRelease`,
+  # CLASS the sheet's category.
+  cartouche:
+    status: STATUS
+    revision: REVISION
+    noRelease: No release
+    class: CLASS
+  # The install block, only when the sheet writes an install command: its label, then the command
+  # after the prompt.
+  install:
+    label: INSTALL
+    prompt: $
+  # The filing tabs under the install block: each an anchor to its section, shown only with it
+  # (`conditions`: the measurement conditions, under the table of measurements). The last tab is
+  # `repoLink`, the product's repository: it opens a new tab, followed by `newTabArrow`. `label`
+  # names the row for screen readers.
+  tabs:
+    label: '{{product}} file'
+    measurements: Measurements
+    status: Status
+    conditions: Conditions
+  repoLink: Full file
+  # After a link that opens a new tab.
   newTabArrow: ↗
-  # …and before one that does not (the downloads).
-  downloadArrow: ⟶
-  # The manual of a product (ticket #111), on the page of a product whose repository writes one
-  # (9_Assets/manual/): one tab per file, in this order, under these titles — the site's words, the
-  # same on every page, never the product's. The Install block below is in the Setup tab. `label`
-  # names the row of tabs for screen readers ({{product}}: the product's name).
+  # The two numbers of a measurement. `value`: a value and its unit ({{value}}, {{unit}}); `factor`:
+  # the gap to the reference, the larger value over the smaller, one decimal ({{factor}}); `none`:
+  # no comparison, in the reference and gap columns.
+  value: '{{value}} {{unit}}'
+  factor: '×{{factor}}'
+  none: —
+  # Who wins a comparison, said in the slip and in the gap column: {{name}} is the product's or the
+  # reference's name.
+  wins: '{{name}} wins'
+  tie: Tie
+  # The measurement slip, beside the top of the page, for the first measurement the sheet publishes.
+  # `against`: its quantity and its reference ({{quantity}}, {{reference}}); `alone`: its quantity,
+  # without a reference. `reference`: the label of the reference's graduated rule (the product's is
+  # its name). The fields come from the measurement conditions; `passesValue` is the number of runs
+  # and the statistic kept ({{runs}}, {{statistic}}).
+  slip:
+    title: MEASUREMENT SLIP
+    against: '{{quantity}}, against {{reference}}'
+    alone: '{{quantity}}'
+    reference: REF.
+    commit: COMMIT
+    passes: PASSES
+    passesValue: '{{runs}} · {{statistic}}'
+    machine: MACHINE
+    date: DATE
+    valid: VALID FOR THE COMMIT ABOVE ONLY.
+  # The title of a section, numbered from 1 in the order of the sections the page has ({{n}},
+  # {{title}}), and the reference written at its right ({{product}}: the product's name in capitals,
+  # {{n}}).
+  section:
+    title: '{{n}}. {{title}}'
+    reference: '{{product}} / SECT. {{n}}'
+  # The section of the measurements: its title, the heads of the four columns of its table
+  # ({{product}} in `product`), the sentence of the conditions under it ({{machine}}, {{runs}},
+  # {{statistic}}), and the stamp beside it (`stampLine`: {{date}}, {{commit}}).
+  measurements:
+    title: Measurements
+    quantity: QUANTITY
+    reference: REFERENCE
+    product: '{{product}}'
+    gap: RATIO
+    referenceValue: '{{name}} · {{value}}'
+    conditions: >-
+      Measurement conditions: {{machine}}, {{runs}} passes, {{statistic}}. Each quantity links to
+      its protocol, replayable. A line without a protocol is not published.
+    stamp: MEASURED
+    stampLine: '{{date}} · {{commit}}'
+  # The section of the file status: its title, and the label of each of the four states.
+  fileStatus:
+    title: File status
+    states:
+      done: DONE
+      in-progress: IN PROGRESS
+      not-started: NOT STARTED
+      out-of-scope: OUT OF SCOPE
+  # The manual of a product (ticket #111), written by its repository (9_Assets/manual/): the catalog
+  # reads it and the site serves its images (<slug>/manual/), but the page does not show it (the
+  # « Bureau of Measures » page, ticket #10). `label` named the row of its tabs for screen readers
+  # ({{product}}: the product's name); it stays with the vocabulary, which the build validates.
   manual:
     label: '{{product}} manual'
     # THE VOCABULARY of the manuals (ticket #119): the tabs a product's manual may have, held by the
@@ -79,7 +168,7 @@ product:
     #   id      the file's name (`<id>.en.md`, `<id>.fr.md`) and the tab's anchor (`#<id>`): lower
     #           case letters, digits and `-`, starting with a letter; never `install` (the anchor of
     #           the Install block). `setup` must stay: the Install block is in its tab
-    #   title   the tab's title on the page
+    #   title   the tab's title (the table of § 7 of the README kit guide)
     #   holds   what the tab carries, in French: one line of the guide's table, for the projects
     #   replacesAbout
     #           optional, `true` on one tab at most: when the page has that tab, it replaces the
@@ -100,41 +189,3 @@ product:
       - id: usage
         title: Usage
         holds: "l'utilisation"
-  # The #install block (ticket #101), on the page of a product whose latest release carrying an
-  # installable file (manifest.json, .hex, .img.xz) publishes one. `{{tag}}` is the tag of that
-  # release (it may be older than the version stamp).
-  install:
-    title: Install
-    version: 'Version {{tag}}'
-    # ESP: the ESP Web Tools button, which finds the chip plugged in and picks its build. No text on
-    # browsers here: when a browser cannot install, ESP Web Tools says so itself (the human's rule).
-    esp:
-      intro: Plug the board in over USB, then press the button.
-      button: Install
-    # The files linked where GitHub serves them, by kind, each list followed by its notice. `{{file}}`
-    # is the file's name. What is proper to a product (where its SWD pads are…) is in its README.
-    download: 'Download {{file}}'
-    hex: >-
-      STM32: connect an ST-Link to the board’s SWD pads, open the .hex in STM32CubeProgrammer and
-      run Download.
-    img: >-
-      Raspberry Pi: write the image to a microSD card with Raspberry Pi Imager (“Use custom”) or
-      Etcher.
-    # The web bench (ticket #107), when the same release attaches one: a page that drives the board
-    # over USB, speaking the firmware of that version. `button` opens it over the page, `tab` in a new
-    # tab, `close` closes it; `frame` names it for screen readers ({{product}}: the product's name).
-    bench:
-      intro: Plug the board in over USB, then drive it with the bench of this version.
-      button: Bench
-      tab: Open in a new tab
-      close: Close
-      frame: '{{product}} bench'
-
-# Footer of every page. `productLine` replaces the signature on a product page: `{{product}}` is the
-# product's name, `{{name}}` / `{{affiliation}}` the texts at the top of this file.
-footer:
-  orgLabel: GitHub ·
-  productLine: '{{product}} — a {{name}} project, {{affiliation}}.'
-  backToTop: Back to top
-  panelAlt: Nyan Cat — Low-Tech & DIY internal sticker
-  panelTitle: Internal sticker — culture zUrp

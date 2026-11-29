@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-10-21 (ticket #119 : dans le manuel de Basilisk, `api.en.md`, `Overview.md` et `notes.en.md`, hors du vocabulaire des onglets, une image à la racine de `manual/` et un sous-dossier `drafts/`) — 2026-10-20 (ticket #111 : les manuels de démonstration de Basilisk et de Cyclops, `9_Assets/manual/`) — 2026-10-16 (ticket #107 : un banc web dans chacune des deux releases de Basilisk, seul celui de `v0.1.0` est retenu) — 2026-10-12 (ticket #101 : `browser_download_url` des fichiers attachés ; Basilisk publie un manifeste ESP Web Tools, Maelstrom un `.hex`, Cyclops un `.img.xz` — ticket #96 : les fichiers attachés aux releases)
+**Dernière révision** : 2026-11-29
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `src/lib/catalog/source.mjs`, `src/lib/catalog/loader.mjs`, `CLAUDE.md` (`## Test`)
 
@@ -50,9 +50,19 @@ démonstration, pas ceux des produits :
   le marqueur `ZURP-NOT-PUBLISHED`, que `scripts/check-dist.mjs` ne doit trouver dans aucun fichier
   de `dist/`.
 - **Cyclops** (`repos/cyclops/9_Assets/manual/`) a un manuel sans `setup.*.md` et une installation
-  (son `.img.xz`) : sa page a un onglet Setup qui ne porte que le bloc Install.
-- Les autres produits n'ont pas de manuel : leur page est sans onglets (Maelstrom, par exemple, garde
-  son bloc Install sous « About »).
+  (son `.img.xz`) : le catalogue lui donne un onglet Setup qui ne porte que l'installation.
+- Les autres produits n'ont pas de manuel (Maelstrom, par exemple, n'a que son installation).
+- La page d'un produit ne montre ni le manuel, ni l'installation, ni le banc (le template « Bureau
+  of Measures ») : le site les lit et sert leurs fichiers à leurs routes.
+
+**Les données facultatives de la fiche** (ses mesures, l'état de son dossier, sa commande
+d'installation ; norme : § 5 de `content/readme-kit/guide.md`) ne sont portées que par **Gremlin**
+(`repos/gremlin/`), une lib de démonstration — ni un vrai produit, ni de vraies mesures. Sa fiche
+exerce une mesure où le produit gagne (plus bas est mieux, et plus haut est mieux), une où la
+référence gagne, une sans comparaison, une sans protocole (écartée par le build, nommée au rapport
+du catalogue), les quatre états du dossier et une commande d'installation. Gremlin n'a ni release,
+ni manuel, ni licence ; son statut est `wip` (aucun produit du simulateur n'est `released` : le
+README de l'organisation en dépend). Les autres fiches ne portent aucune de ces données.
 
 Ces fichiers sont de petits fichiers texte factices : **ce ne sont ni des firmwares, ni des
 images, ni des bancs** (les deux pages de banc ne pilotent rien).

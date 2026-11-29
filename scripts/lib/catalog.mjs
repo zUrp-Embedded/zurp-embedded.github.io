@@ -54,6 +54,7 @@ export async function loadBuiltCatalog({ snapshotFile, root = repoRoot } = {}) {
     installRejected: snapshot.installRejected,
     benchProblems: snapshot.benchProblems,
     manualProblems: snapshot.manualProblems,
+    sheetDataProblems: snapshot.sheetDataProblems,
   };
 }
 

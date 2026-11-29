@@ -49,7 +49,9 @@
 //                               `ignoredReleases`, `installRejected` (the ESP manifests rejected,
 //                               with the problems), `benchProblems` (the benches not published,
 //                               with the reason) and `manualProblems` (what is wrong in a manual,
-//                               file by file): src/lib/catalog/report.mjs prints them;
+//                               file by file) and `sheetDataProblems` (what is left out of a
+//                               sheet's measurements, file status or install command):
+//                               src/lib/catalog/report.mjs prints them;
 //   4. stores one entry per product, its `poster` given to the schema's image() as a local file:
 //      Astro imports it like a poster of src/assets/ (same `fsPath`, same variants, no original
 //      copied to dist/ as long as only `fsPath` is read outside <Image>/getImage).
@@ -82,7 +84,7 @@ export async function readAndSnapshot({ root, env = process.env, sectionIds, bac
   const be =
     backend ??
     (source === 'github' ? githubBackend({ token: env[TOKEN_VAR] || undefined }) : simulatorBackend(join(root, SIMULATOR_DIR)));
-  const { products, skipped, ignoredReleases, installRejected, benchProblems, manualProblems } = await readRepoProducts(be, { sectionIds, manualTabIds: manualTabIds(root) });
+  const { products, skipped, ignoredReleases, installRejected, benchProblems, manualProblems, sheetDataProblems } = await readRepoProducts(be, { sectionIds, manualTabIds: manualTabIds(root) });
   mkdirSync(join(outDir, 'posters'), { recursive: true });
   mkdirSync(join(outDir, 'firmware'), { recursive: true });
   mkdirSync(join(outDir, 'manual'), { recursive: true });
@@ -100,6 +102,7 @@ export async function readAndSnapshot({ root, env = process.env, sectionIds, bac
     installRejected,
     benchProblems,
     manualProblems,
+    sheetDataProblems,
   };
   writeFileSync(join(root, SNAPSHOT_FILE), JSON.stringify(snapshot, null, 2) + '\n');
   return { snapshot, requests: be.requests };
@@ -115,7 +118,7 @@ export function readSnapshot(file) {
     throw new Error(`no catalog snapshot at ${file} — run the build first (ZURP_CATALOG=simulator|github npm run build)`);
   }
   const snapshot = JSON.parse(readFileSync(file, 'utf8'));
-  const lists = ['products', 'skipped', 'ignoredReleases', 'installRejected', 'benchProblems', 'manualProblems'];
+  const lists = ['products', 'skipped', 'ignoredReleases', 'installRejected', 'benchProblems', 'manualProblems', 'sheetDataProblems'];
   if (!snapshot || !lists.every((k) => Array.isArray(snapshot[k]))) {
     throw new Error(`${file}: not a catalog snapshot (${lists.join(', ')}) — rebuild`);
   }
@@ -147,6 +150,7 @@ export function repoProductsLoader({ sectionIds }) {
       for (const r of snapshot.installRejected) logger.warn(`ESP install NOT PUBLISHED — ${r.problems.join('; ')}`);
       for (const r of snapshot.benchProblems) logger.warn(`bench NOT PUBLISHED — ${r.problems.join('; ')}`);
       for (const r of snapshot.manualProblems) for (const problem of r.problems) logger.warn(`manual problem (product published) — ${problem}`);
+      for (const r of snapshot.sheetDataProblems) for (const problem of r.problems) logger.warn(`sheet data left out (product published) — ${problem}`);
       logger.info(
         `catalog source: ${snapshot.read} — ${snapshot.products.length} product(s) with a sheet` +
           (snapshot.skipped.length ? `, ${snapshot.skipped.length} skipped` : '') +

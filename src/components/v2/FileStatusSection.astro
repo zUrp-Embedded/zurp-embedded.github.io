@@ -1,0 +1,93 @@
+---
+// The « File status » section of a product page (the « Bureau of Measures » template, ticket #10),
+// only when the product's sheet writes one: its entries in the sheet's order, each with the pill of
+// its state — done: solid brown; in progress: solid orange; not started: dashed; out of scope:
+// hatched. Its model is src/lib/sheet-page.mjs (`fileStatus`); the `data-*` attributes are what
+// scripts/lib/check-page.mjs reads: keep them.
+import SectionHead from './SectionHead.astro';
+
+interface Props {
+  section: {
+    id: string;
+    title: string;
+    reference: string;
+    entries: Array<{ state: string; label: string; text: string }>;
+  };
+}
+
+const { section } = Astro.props;
+---
+
+<section class="sect" id={section.id} aria-labelledby={`${section.id}-title`} data-file-status>
+  <SectionHead id={`${section.id}-title`} title={section.title} reference={section.reference} />
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        {section.entries.map((entry) => (
+          <tr data-file-entry data-state={entry.state}>
+            <td class="state-cell"><span class={`state state-${entry.state}`} data-state-label>{entry.label}</span></td>
+            <td data-entry-text>{entry.text}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .sect {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-margin-top: 1rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  td {
+    padding: 10px 12px;
+    border: 1px solid var(--brown);
+  }
+
+  .state-cell {
+    width: 150px;
+  }
+
+  .state {
+    display: inline-block;
+    padding: 2px 9px;
+    border: 1px solid var(--brown);
+    color: var(--brown);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .state-done {
+    background: var(--brown);
+    color: var(--cream);
+  }
+
+  .state-in-progress {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--ink);
+  }
+
+  .state-not-started {
+    border-style: dashed;
+  }
+
+  .state-out-of-scope {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--brown) 16%, transparent) 0 3px, transparent 3px 7px);
+  }
+</style>

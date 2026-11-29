@@ -45,9 +45,9 @@ import {
 import { readAndSnapshot, readSnapshot } from '../src/lib/catalog/loader.mjs';
 import { catalogReport } from '../src/lib/catalog/report.mjs';
 import { benchPath, benchUrlPath, espManifestPath, espManifestUrlPath, espPublishedPaths } from '../src/lib/install.mjs';
-import { catalogContent, fill, siteContent } from '../src/lib/content.mjs';
+import { catalogContent } from '../src/lib/content.mjs';
 import { loadBuiltCatalog } from '../scripts/lib/catalog.mjs';
-import { benchDirProblems, espDirProblems, installBlockProblems, strayBenchProblems } from '../scripts/lib/check-install.mjs';
+import { benchDirProblems, espDirProblems, strayBenchProblems } from '../scripts/lib/check-install.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sectionIds = catalogContent(ROOT).sections.map((s) => s.id);
@@ -383,10 +383,6 @@ test('5. ESP Web Tools is pinned exactly at 10.4.0, and the chip families and se
   const union = (field) => [...(source.match(new RegExp(`${field}\\??:\\s*((?:\\|?\\s*"[^"]+"\\s*)+);`))?.[1] ?? '').matchAll(/"([^"]+)"/g)].map(([, v]) => v);
   assert.deepEqual([...ESP_CHIP_FAMILIES].sort(), union('chipFamily').sort(), 'Build["chipFamily"] of src/const.ts');
   assert.deepEqual([...ESP_SERIAL_TYPES].sort(), union('serialType').sort(), 'Build["serialType"] of src/const.ts');
-  // The page leaves the browser message to ESP Web Tools (the human's rule): its default is there, and
-  // the site's own texts of the block say nothing on browsers.
-  assert.match(readFileSync(join(installed, 'src', 'install-button.ts'), 'utf8'), /<slot name='unsupported'>[^<]+<\/slot>/);
-  assert.doesNotMatch(JSON.stringify(siteContent(ROOT).product.install), /chrome|edge|firefox|browser/i);
 });
 
 // 6 -------------------------------------------------------------------------------------------------
@@ -456,69 +452,19 @@ test('7. the published paths: one folder per ESP publication, whose id changes a
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-// The page is the one src/pages/[slug]/index.astro renders, as Astro writes it (compressed, scoped
-// `data-astro-cid-*` attributes, text escaped): what the check reads on dist/<slug>/index.html.
-const TEXTS = siteContent(ROOT).product.install;
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const CID = 'data-astro-cid-7a3f2k1q';
-const SCRIPT = '/_astro/EspInstallButton.astro_astro_type_script_index_0_lang.Ab12Cd34.js';
-const espPart = (manifestUrl) =>
-  `<div class="install-esp" ${CID}><p ${CID}>${esc(TEXTS.esp.intro)}</p><esp-web-install-button manifest="${esc(manifestUrl)}" data-astro-cid-jj5qd7wt="true"><button slot="activate" class="esp-install" data-astro-cid-jj5qd7wt>${esc(TEXTS.esp.button)}</button></esp-web-install-button><script type="module" src="${SCRIPT}"></script></div>`;
-const downloadPart = (kind, links) =>
-  `<div class="install-download" ${CID}><ul class="install-links" ${CID}>${links
-    .map((l) => `<li ${CID}><a class="repo-link" href="${esc(l.href)}" data-download="${kind}" ${CID}><span class="repo-icon" aria-hidden="true" ${CID}>⟶</span><span class="repo-url" ${CID}>${esc(l.text)}</span></a></li>`)
-    .join('')}</ul><p ${CID}>${esc(TEXTS[kind])}</p></div>`;
-const installBlock = ({ tag, inner, id = 'install', version = fill(TEXTS.version, { tag }) }) =>
-  `<section class="install" id="${id}" data-install ${CID}><h2 class="z2-band" ${CID}>${esc(TEXTS.title)}</h2><p class="install-version" ${CID}>${esc(version)}</p>${inner}</section>`;
-const productPage = (block = '') =>
-  `<!DOCTYPE html><html lang="fr"><head><script type="module">/* site */</script></head><body><main class="z2-container" ${CID}><div class="sheet z2-plate" ${CID}><section class="lead" ${CID}><p class="pitch" ${CID}>A gizmo.</p></section><section class="description" ${CID}><h2 class="z2-band" ${CID}>La bête</h2><p ${CID}>First paragraph.</p></section>${block}<section class="repo" ${CID}><h2 class="z2-band" ${CID}>Source</h2><a class="repo-link" href="https://github.com/zUrp-Embedded/Gizmo" ${CID}><span class="repo-icon" aria-hidden="true" ${CID}>⟶</span><span class="repo-url" ${CID}>github.com/zUrp-Embedded/Gizmo</span></a></section></div></main></body></html>`;
-
-test('8. the product page shows an #install block — the version, the ESP Web Tools button on the copied manifest with its script, the download links — only when the catalog holds an install; the firmware/ folder holds exactly the manifest and its files', () => {
+test('8. the firmware/ folder holds exactly the manifest and the files it names, at the sizes the catalog gives; none without an ESP publication', () => {
   const dist = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   const put = (rel, content = 'x') => { mkdirSync(dirname(join(dist, rel)), { recursive: true }); writeFileSync(join(dist, rel), content); };
-  put(SCRIPT.slice(1), 'const m=["_astro/install-dialog-x.js"];customElements.define(`esp-web-install-button`,o)');
-  put('_astro/install-dialog-x.js');
-  const opts = { texts: TEXTS, distDir: dist };
-
   const esp = {
     id: 'abcdef0123456789',
     builds: [{ chipFamily: 'ESP32-S3', serialType: null }],
     manifest: { name: ESP_MANIFEST, size: 0, sha256: '0'.repeat(64) },
     files: [{ name: 'gizmo_1.2.0_esp32s3.bin', size: 5, sha256: '1'.repeat(64) }],
   };
-  const hex = { kind: 'hex', name: 'gizmo_1.2.0_stm32f411.hex', size: 3, url: 'https://github.com/zUrp-Embedded/Gizmo/releases/download/v1.2.0/gizmo_1.2.0_stm32f411.hex' };
   const img = { kind: 'img', name: 'gizmo_1.2.0_rpi4.img.xz', size: 3, url: 'https://github.com/zUrp-Embedded/Gizmo/releases/download/v1.2.0/gizmo_1.2.0_rpi4.img.xz' };
   const withEsp = { slug: 'gizmo', install: { tag: 'v1.2.0', esp, downloads: [] } };
-  const withFiles = { slug: 'gizmo', install: { tag: 'v1.2.0', esp: null, downloads: [img, hex] } };
+  const withFiles = { slug: 'gizmo', install: { tag: 'v1.2.0', esp: null, downloads: [img] } };
   const bare = { slug: 'gizmo', install: null };
-  const manifestUrl = '/gizmo/firmware/abcdef0123456789/manifest.json';
-  const link = (d) => ({ href: d.url, text: fill(TEXTS.download, { file: d.name }) });
-  const filesInner = downloadPart('hex', [link(hex)]) + downloadPart('img', [link(img)]);
-  const check = (product, block) => installBlockProblems(productPage(block), product, opts).join('\n');
-
-  // The pages as the site writes them.
-  assert.equal(check(withEsp, installBlock({ tag: 'v1.2.0', inner: espPart(manifestUrl) })), '', 'an ESP publication');
-  assert.equal(check(withFiles, installBlock({ tag: 'v1.2.0', inner: filesInner })), '', 'downloads, hex first then img');
-  assert.equal(check(bare), '', 'nothing to install: no block');
-
-  // A product WITH an install.
-  assert.match(check(withEsp), /dist\/gizmo\/index\.html: 0 #install block\(s\), the catalog holds an install \(v1\.2\.0\): expected 1/);
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', inner: espPart(manifestUrl) }).replace(' data-install', '')), /0 #install block\(s\)/, 'found by data-install, a styled section is not one');
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', id: 'flash', inner: espPart(manifestUrl) })), /the install block's id is "flash", expected "install" \(the stable anchor\)/);
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', version: 'Version v1.1.0', inner: espPart(manifestUrl) })), /does not say "Version v1\.2\.0" \(the version installed\)/);
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', inner: '' })), /0 ESP Web Tools button\(s\), 0 in the #install block — expected exactly 1, in it/);
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', inner: espPart('/gizmo/firmware/0000000000000000/manifest.json') })),
-    /the ESP Web Tools button's manifest is "\/gizmo\/firmware\/0000000000000000\/manifest\.json", expected "\/gizmo\/firmware\/abcdef0123456789\/manifest\.json"/);
-  assert.match(check(withEsp, installBlock({ tag: 'v1.2.0', inner: espPart(manifestUrl).replace(/<script[^>]*><\/script>/, '') })),
-    /no module script of the page defines <esp-web-install-button> — the install button is a dead tag/);
-  assert.match(check(withFiles, installBlock({ tag: 'v1.2.0', inner: downloadPart('hex', [link(hex)]) })), /1 download link\(s\) in the #install block, the catalog has 2/);
-  assert.match(check(withFiles, installBlock({ tag: 'v1.2.0', inner: downloadPart('hex', [{ ...link(hex), href: 'https://zurp-embedded.github.io/gizmo/x.hex' }]) + downloadPart('img', [link(img)]) })),
-    /download link 1: href is "https:\/\/zurp-embedded\.github\.io\/gizmo\/x\.hex", expected "https:\/\/github\.com\/.*\.hex"/, 'linked where GitHub serves it');
-  assert.match(check(withFiles, installBlock({ tag: 'v1.2.0', inner: filesInner + espPart(manifestUrl) })), /an ESP Web Tools button, the catalog holds no ESP publication for gizmo/);
-
-  // A product WITHOUT an install.
-  assert.match(check(bare, installBlock({ tag: 'v1.2.0', inner: filesInner })), /an #install block, the catalog holds nothing to install for gizmo/);
-  assert.match(check(bare, `<p>${espPart(manifestUrl)}</p>`), /an ESP Web Tools button, the catalog holds nothing to install for gizmo/);
 
   // The firmware/ folder.
   assert.equal(espDirProblems(dist, bare).join('\n'), '', 'no ESP, no folder');
@@ -657,43 +603,19 @@ test('10. a bench problem goes through the real chain of the report — readAndS
   rmSync(root, { recursive: true, force: true });
 });
 
-// 11 ------------------------------------------------------------------------------------------------
-const benchPart = (url, { tab = url, frame = 'allow="serial"', button = TEXTS.bench.button } = {}) =>
-  `<div class="install-bench" ${CID}><p ${CID}>${esc(TEXTS.bench.intro)}</p><div class="bench-actions" ${CID}><button type="button" class="bench-open" data-bench="${esc(url)}" aria-haspopup="dialog" ${CID}>${esc(button)}</button><a class="repo-link" href="${esc(tab)}" target="_blank" rel="noopener" data-bench-tab ${CID}><span class="repo-icon" aria-hidden="true" ${CID}>⟶</span><span class="repo-url" ${CID}>${esc(TEXTS.bench.tab)}</span></a></div><dialog class="bench-dialog" data-bench-dialog aria-label="Gizmo bench" ${CID}><form method="dialog" class="bench-bar" ${CID}><button class="bench-close" ${CID}>${esc(TEXTS.bench.close)}</button></form><iframe ${frame} title="Gizmo bench" data-bench-frame ${CID}></iframe></dialog></div>`;
-
-test('11. the product page shows the bench — one button on the bench\'s file in dist/, one « new tab » link to the same URL, one frame allow="serial" without src — only when the catalog holds one; dist/<slug>/bench/ holds exactly that file, byte for byte', () => {
+// 11 -------------------------------------------------------------------------------------------------
+test('11. dist/<slug>/bench/ holds exactly the bench of the catalog, byte for byte; none without one; no bench file anywhere else in dist/', () => {
   const dist = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   const put = (rel, content = 'x') => { mkdirSync(dirname(join(dist, rel)), { recursive: true }); writeFileSync(join(dist, rel), content); };
-  const opts = { texts: TEXTS, distDir: dist };
   const bytes = BENCH('v1.0.0');
   const sha = createHash('sha256').update(bytes).digest('hex');
   const bench = { id: sha.slice(0, 16), name: 'gizmo_1.0.0_bench.html', size: Buffer.byteLength(bytes), sha256: sha };
   const hex = { kind: 'hex', name: 'gizmo_1.0.0_stm32f411.hex', size: 3, url: 'https://github.com/zUrp-Embedded/Gizmo/releases/download/v1.0.0/gizmo_1.0.0_stm32f411.hex' };
-  const link = { href: hex.url, text: fill(TEXTS.download, { file: hex.name }) };
   const withBench = { slug: 'gizmo', install: { tag: 'v1.0.0', esp: null, downloads: [hex], bench } };
   const without = { slug: 'gizmo', install: { tag: 'v1.0.0', esp: null, downloads: [hex], bench: null } };
-  const bare = { slug: 'gizmo', install: null };
-  const url = benchUrlPath('gizmo', bench);
-  assert.equal(url, `/gizmo/bench/${bench.id}/gizmo_1.0.0_bench.html`);
+  assert.equal(benchUrlPath('gizmo', bench), `/gizmo/bench/${bench.id}/gizmo_1.0.0_bench.html`);
   assert.equal(benchPath('gizmo', bench), `gizmo/bench/${bench.id}/gizmo_1.0.0_bench.html`, 'a folder of its own: it works without an ESP publication');
-  const block = (inner) => installBlock({ tag: 'v1.0.0', inner: downloadPart('hex', [link]) + inner });
-  const check = (product, html) => installBlockProblems(productPage(html), product, opts).join('\n');
-
   put(benchPath('gizmo', bench), bytes);
-  assert.equal(check(withBench, block(benchPart(url))), '', 'the page as the site writes it');
-  assert.equal(check(without, block('')), '', 'no bench: nothing of it');
-  assert.match(check(withBench, block('')), /0 bench button\(s\), 0 in the #install block — expected exactly 1, in it/);
-  assert.match(check(withBench, block(benchPart(url)) + benchPart(url)), /2 bench button\(s\), 1 in the #install block/);
-  assert.match(check(withBench, block(benchPart('/gizmo/bench/0000000000000000/gizmo_1.0.0_bench.html'))), /the bench button opens "\/gizmo\/bench\/0000000000000000\/gizmo_1\.0\.0_bench\.html", expected/);
-  assert.match(check(withBench, block(benchPart(url, { tab: 'https://github.com/zUrp-Embedded/Gizmo/releases/download/v1.0.0/gizmo_1.0.0_bench.html' }))),
-    /the bench « new tab » link goes to "https:\/\/github\.com\/.*", expected "\/gizmo\/bench\/.*" \(the bench button's URL\)/, 'never linked from the release');
-  assert.match(check(withBench, block(benchPart(url, { frame: '' }))), /the bench frame's allow is null: Web Serial needs allow="serial"/);
-  assert.match(check(withBench, block(benchPart(url, { frame: `allow="serial" src="${url}"` }))), /the bench frame has a src .*: it is set when the dialog opens/);
-  assert.match(check(withBench, block(benchPart(url, { button: 'Open' }))), /the bench button says "Open", expected "Bench"/);
-  assert.match(check(withBench, block(benchPart(url).replace(' data-bench-tab', ''))), /0 bench « new tab » link\(s\)/);
-  assert.match(check(without, block(benchPart(url))), /1 bench button\(s\), the catalog holds no bench for gizmo \(v1\.0\.0\)/);
-  assert.match(check(without, block(benchPart(url))), /1 bench frame\(s\), the catalog holds no bench/);
-  assert.match(check(bare, `<p>${benchPart(url)}</p>`), /1 bench button\(s\), the catalog holds no bench for gizmo \(nothing to install\)/);
 
   // The bench/ folder.
   assert.equal(benchDirProblems(dist, withBench).join('\n'), '', 'exactly the bench, byte for byte');
@@ -702,13 +624,11 @@ test('11. the product page shows the bench — one button on the bench\'s file i
   assert.match(benchDirProblems(dist, withBench).join('\n'), /is not the bench of the release byte for byte/, 'same size, other bytes');
   put(benchPath('gizmo', bench), 'short');
   assert.match(benchDirProblems(dist, withBench).join('\n'), /is 5 bytes, the catalog gives \d+/);
-  assert.match(check(withBench, block(benchPart(url))), /the bench button opens .*, 5 bytes, the catalog gives \d+/);
   put(benchPath('gizmo', bench), bytes);
   put('gizmo/bench/9999999999999999/gizmo_0.9.0_bench.html');
   assert.match(benchDirProblems(dist, withBench).join('\n'), /^dist\/gizmo\/bench\/9999999999999999\/gizmo_0\.9\.0_bench\.html: not the bench gizmo_1\.0\.0_bench\.html of the catalog/);
   rmSync(join(dist, 'gizmo', 'bench'), { recursive: true });
   assert.match(benchDirProblems(dist, withBench).join('\n'), /^dist\/gizmo\/bench\/ is missing, the catalog holds a bench \(v1\.0\.0\)$/);
-  assert.match(check(withBench, block(benchPart(url))), /the bench button opens .*, missing: dist\/gizmo\/bench\//);
   assert.equal(benchDirProblems(dist, without).join('\n'), '');
 
   // No bench file anywhere else in dist/.

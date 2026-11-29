@@ -32,42 +32,43 @@
 // REVISED: 2026-10-21 (ticket #119) — the tab that replaces « About » is the one the vocabulary of
 //   content/site.yml marks `replacesAbout` (Overview), no tab named here
 //
-// Content: tagline, category, badges (status, version of the latest release when there is one,
-// software and hardware licences, each when there is one, based on), the row of the manual's tabs
-// and the GitHub link, About, footer. Copy from the catalog
-// (src/data/catalog.ts: the product's sheet, 9_Assets/zurp.yml of its repository), word for word (it began as the v1 page's, deleted with the v1 archive in
-// ticket #35); the page's own words from content/site.yml and content/catalog.yml.
+// THE PAGE is the « Bureau of Measures » template's page of a library (ticket #10, the template the
+// human chose on 2026-11-28; design/bureau-des-mesures-v1.dc.html of the workshop, its <main>). It
+// shows the product's sheet as the built catalog carries it, and only what the template shows:
+//   - on top, in two columns that stack on a narrow screen: on the left the cartouche (STATUS: the
+//     status label of content/catalog.yml; REVISION: the tag of the latest release, or « no
+//     release »; CLASS: the category), the name (the page's only h1), the sentence, the licence
+//     stamps, the install block (the sheet's install command, only when it has one) and the filing
+//     tabs — an anchor per section present, then « Full file ↗ », the repository in a new tab; on the
+//     right the measurement slip (src/components/v2/MeasurementSlip.astro), only with measurements:
+//     without them, one column;
+//   - the sections, each only when its datum exists, numbered in their order: « Measurements »
+//     (src/components/v2/MeasurementsSection.astro) and « File status »
+//     (src/components/v2/FileStatusSection.astro).
+// What each part says is computed by src/lib/sheet-page.mjs from the catalog and the texts of
+// content/ (site.yml `product`, catalog.yml, licences.yml): no word is written here.
+//
+// The inherited parts are gone from the page (the human: « l'héritage c'est un exemple »): the
+// poster, the badges and « based on », « About », the manual's tabs, the ESP install block and the
+// web bench, the product's accent. The catalog still reads them and the site still serves the
+// manual's images, the firmware and the bench at their routes (<slug>/manual|firmware|bench/);
+// the poster is still the page's social card (og:image, as a JPEG).
 //
 // The licences (tickets #66, #75, the human's rules: two files of the repository, two licences) are
-// the catalog's `license` (software: LICENSE, as GitHub detects it) and `hardwareLicense` (hardware:
-// the first line of LICENSE-HARDWARE), stamped by src/lib/license-stamp.mjs with the texts of
-// content/licences.yml: « Software · <label> », « Hardware · <label> », each only when its licence
-// exists. Both keep exactly the `.badge-license` style (the « => GitHub » stamp of the home page
-// copies it): they differ by an attribute, `data-licence`, which scripts/check-dist.mjs reads — no CSS
-// rule of their own. A <span>, not a link: the repository is linked on the row of the tabs, and a link
-// would take the underline of the global link style. scripts/check-dist.mjs checks both stamps
-// against the catalog of the build.
+// the catalog's `license` and `hardwareLicense`, stamped by src/lib/license-stamp.mjs with the texts
+// of content/licences.yml, each only when its licence exists; each stamp carries `data-licence`
+// (its kind), which scripts/lib/check-page.mjs reads against the catalog of the build.
 //
-// THE LOOK is the old site's (src/layouts/Layout.astro and src/components/ProductCard.astro of
-// 8c2fc77): the poster in a raised panel, the category and the badges as the old card's labels, the
-// sheet a raised panel under a thin rule of the product's accent. The product's own colour (its
-// sheet's `accent`) is set on the page as `--product-accent` (+ the text on it, and the fill and text
-// of the status badge, nudged to 4.5:1 by src/lib/color.ts).
-//
-// Ticket #27: no breadcrumb any more. The site's common header (src/components/v2/SiteHeader.astro,
-// drawn by V2Layout, compact and sticky on this page) carries the zUrp plate, a link to `/`, and
-// the poster already says the product's name. The page's only h1 is the product name below
-// (visually hidden); the header's plate is not a heading here.
-import { Image, getImage } from 'astro:assets';
+// scripts/check-dist.mjs checks every product page against the built catalog
+// (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.
+import { getImage } from 'astro:assets';
 import V2Layout from '../../layouts/V2Layout.astro';
 import { getCatalog } from '../../data/catalog';
-import { accessibleFill, onAccent } from '../../lib/color';
 import { catalogContent, fill, licenseContent, siteContent } from '../../lib/content.mjs';
-import { licenseStamps } from '../../lib/license-stamp.mjs';
-import { benchUrlPath, espManifestUrlPath } from '../../lib/install.mjs';
-import EspInstallButton from '../../components/v2/EspInstallButton.astro';
-import ManualTabs from '../../components/v2/ManualTabs.astro';
-import { manualTabs, manualTexts } from '../../lib/manual.mjs';
+import { ANCHORS, productPage, productPageTexts } from '../../lib/sheet-page.mjs';
+import MeasurementSlip from '../../components/v2/MeasurementSlip.astro';
+import MeasurementsSection from '../../components/v2/MeasurementsSection.astro';
+import FileStatusSection from '../../components/v2/FileStatusSection.astro';
 
 export async function getStaticPaths() {
   return (await getCatalog()).map((p) => ({
@@ -78,503 +79,214 @@ export async function getStaticPaths() {
 
 const { product } = Astro.props;
 
-const site = siteContent();
-const { statuses } = catalogContent();
-const licenses = licenseStamps(product, licenseContent());
+const texts = productPageTexts(siteContent());
+const page = productPage(product, { texts, statuses: catalogContent().statuses, licences: licenseContent() });
 
-// The #install block (ticket #101): present only when the product's install release carries a valid
-// installable file (src/lib/catalog/install.mjs). ESP: one button for all the chips of the manifest
-// (ESP Web Tools detects the chip). .hex / .img.xz: links where GitHub serves them, grouped by kind,
-// each group followed by its notice. The section's `data-install`, the button's `manifest` and each
-// link's `data-download` are what scripts/check-dist.mjs reads (scripts/lib/check-install.mjs): keep them.
-// The web bench (ticket #107): the bench page the site copies from the same release, opened in a
-// dialog over an <iframe allow="serial"> (Web Serial needs the permission in a frame; the bench is
-// served from the site's own origin, src/lib/install.mjs) or in a tab. The button's `data-bench`
-// (the bench's URL), the link's `data-bench-tab` and the frame's `data-bench-frame` are read by the
-// same check.
-const texts = site.product.install;
-const install = product.install && {
-  version: fill(texts.version, { tag: product.install.tag }),
-  manifest: product.install.esp && espManifestUrlPath(product.slug, product.install.esp),
-  bench: product.install.bench && benchUrlPath(product.slug, product.install.bench),
-  groups: (['hex', 'img'] as const)
-    .map((kind) => ({
-      kind,
-      notice: texts[kind],
-      links: product.install!.downloads.filter((d) => d.kind === kind).map((d) => ({ href: d.url, text: fill(texts.download, { file: d.name }) })),
-    }))
-    .filter((g) => g.links.length),
-};
-
-// The manual (ticket #111): its tabs in order (null without a manual: the page as it was), the
-// #install block given to ManualTabs, which places it in the Setup tab — or, without a manual, right
-// where it was. The tab marked `replacesAbout` in the vocabulary (content/site.yml: Overview)
-// replaces « About ».
-const tabs = manualTabs(product);
-const manualSite = manualTexts(site);
-const manual = tabs && manualSite;
-const about = !tabs?.some((t) => t.id === manualSite.aboutTab);
-
-// Social cards: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
+// The social card: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
 // drawing at the same settings, hence 1000 px / q78 to stay well under the 600 KB per-image ceiling.
 const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg', quality: 78 });
-
-// The status badge carries text on the accent: its fill is the accent nudged (only if needed) to
-// reach 4.5:1 with its text.
-const badge = accessibleFill(product.accent);
-const tint = [
-  `--product-accent: ${product.accent}`,
-  `--product-on-accent: ${onAccent(product.accent)}`,
-  `--badge-fill: ${badge.fill}`,
-  `--on-badge: ${badge.text}`,
-].join('; ');
 ---
 
 <V2Layout
-  title={fill(site.product.title, { product: product.name })}
+  title={fill(texts.title, { product: product.name })}
   description={product.tagline}
   ogImage={ogPoster.src}
   productName={product.name}
 >
-  <div class="page" style={tint}>
-    <!-- A <div>, not a <header>: the site header (V2Layout) is the page's one banner. -->
-    <div class="hero">
-      <div class="z2-container">
-        <!-- The poster is the page title: it carries the name. The h1 stays for a11y / SEO. -->
-        <h1 class="z2-sr-only">{product.name}</h1>
-
-        <!-- The poster in a raised panel, never cropped. -->
-        <div class="mount">
-          <Image
-            src={product.poster}
-            alt={product.posterAlt}
-            widths={[400, 640, 960, 1254]}
-            sizes="(max-width: 600px) calc(100vw - 5rem), 480px"
-            format="webp"
-            quality={76}
-            loading="eager"
-            class="poster"
-          />
-        </div>
-
-        <p class="category">{product.category.toUpperCase()}</p>
-
-        <div class="badges">
-          <span class={`badge badge-${product.status}`}>{statuses[product.status].label}</span>
-          {product.release && <span class="badge badge-version">{product.release.tag}</span>}
-          {licenses.software && <span class="badge badge-license" data-licence="software" title={licenses.software.title ?? undefined}>{licenses.software.text}</span>}
-          {licenses.hardware && <span class="badge badge-license" data-licence="hardware" title={licenses.hardware.title ?? undefined}>{licenses.hardware.text}</span>}
-          {product.basedOn && <span class="badge badge-based">{fill(site.product.basedOn, { basedOn: product.basedOn })}</span>}
-        </div>
-      </div>
-    </div>
-
-    <main class="z2-container">
-      <div class="sheet z2-plate">
-        <section class="lead">
-          <p class="pitch">{product.tagline}</p>
-        </section>
-
-        {/* Without a manual, the row of its tabs with the GitHub link alone, where the tabs would be
-             (ticket #117): the link at the same place on every product page. */}
-        {!tabs && (
-          <div class="repo-row">
-            <div class="z2-tabrow">
-              <a class="repo-tab" href={product.repo} target="_blank" rel="noopener" data-repo-link>{site.product.repoLink} <span aria-hidden="true">{site.product.newTabArrow}</span></a>
+  <main class="file">
+    <section class="top">
+      <div class="head">
+        <dl class="cartouche">
+          {page.cartouche.map((box) => (
+            <div class="box">
+              <dt>{box.label}</dt>
+              <dd data-cartouche-value={box.key}>{box.value}</dd>
             </div>
+          ))}
+        </dl>
+        <h1>{page.name}</h1>
+        <p class="tagline">{page.tagline}</p>
+        {page.licences.length > 0 && (
+          <p class="licences">
+            {page.licences.map((licence) => (
+              <span class="licence" data-licence={licence.kind} title={licence.title ?? undefined}>{licence.text}</span>
+            ))}
+          </p>
+        )}
+        {page.install && (
+          <div class="install" data-install-command>
+            <span class="install-label">{page.install.label}</span>
+            <pre><span class="prompt" aria-hidden="true">{page.install.prompt}</span> <code data-command>{page.install.command}</code></pre>
           </div>
         )}
-
-        {about && (
-          <section class="description">
-            <h2 class="z2-band">{site.product.aboutTitle}</h2>
-            {product.description.map((paragraph) => <p>{paragraph}</p>)}
-          </section>
-        )}
-
-        <ManualTabs tabs={tabs} texts={manual} product={product.name}>
-        <a slot="link" class="repo-tab" href={product.repo} target="_blank" rel="noopener" data-repo-link>{site.product.repoLink} <span aria-hidden="true">{site.product.newTabArrow}</span></a>
-        {install && (
-          <section class="install" id="install" data-install>
-            <h2 class="z2-band">{texts.title}</h2>
-            <p class="install-version">{install.version}</p>
-            {install.manifest && (
-              <div class="install-esp">
-                <p>{texts.esp.intro}</p>
-                <EspInstallButton manifest={install.manifest} label={texts.esp.button} />
-              </div>
-            )}
-            {install.groups.map((g) => (
-              <div class="install-download">
-                <ul class="install-links">
-                  {g.links.map((l) => (
-                    <li>
-                      <a class="repo-link" href={l.href} data-download={g.kind}>
-                        <span class="repo-icon" aria-hidden="true">{site.product.downloadArrow}</span>
-                        <span class="repo-url">{l.text}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <p>{g.notice}</p>
-              </div>
-            ))}
-            {install.bench && (
-              <div class="install-bench">
-                <p>{texts.bench.intro}</p>
-                <div class="bench-actions">
-                  <button type="button" class="bench-open" data-bench={install.bench} aria-haspopup="dialog">{texts.bench.button}</button>
-                  <a class="repo-link" href={install.bench} target="_blank" rel="noopener" data-bench-tab>
-                    <span class="repo-icon" aria-hidden="true">{site.product.newTabArrow}</span>
-                    <span class="repo-url">{texts.bench.tab}</span>
-                  </a>
-                </div>
-                <dialog class="bench-dialog" data-bench-dialog aria-label={fill(texts.bench.frame, { product: product.name })}>
-                  <form method="dialog" class="bench-bar">
-                    <button class="bench-close">{texts.bench.close}</button>
-                  </form>
-                  <iframe allow="serial" title={fill(texts.bench.frame, { product: product.name })} data-bench-frame></iframe>
-                </dialog>
-              </div>
-            )}
-          </section>
-        )}
-        </ManualTabs>
+        <nav class="file-tabs" aria-label={page.tabs.label} data-file-tabs>
+          {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab>{tab.text}</a>)}
+          <a class="file-tab file-tab-repo" href={page.tabs.repo.href} target="_blank" rel="noopener" data-repo-link>{page.tabs.repo.text} <span aria-hidden="true">{page.tabs.repo.arrow}</span></a>
+        </nav>
       </div>
-    </main>
-  </div>
+      {page.slip && <MeasurementSlip slip={page.slip} />}
+    </section>
+    {page.measurements && <MeasurementsSection section={page.measurements} conditionsId={ANCHORS.conditions} />}
+    {page.fileStatus && <FileStatusSection section={page.fileStatus} />}
+  </main>
 </V2Layout>
 
-<script>
-  // The bench dialog (ticket #107). Nothing loads before the click: the frame has no `src` until the
-  // dialog opens. Closed (its close button, a <form method="dialog">, or Escape, native to a modal
-  // <dialog>), the frame is emptied: the bench page unloads and gives the serial port back, so that
-  // the « new tab » link, or the next opening, can take it (a port is open in one page at a time).
-  for (const open of document.querySelectorAll<HTMLButtonElement>('button[data-bench]')) {
-    const dialog = open.closest('.install-bench')?.querySelector<HTMLDialogElement>('dialog[data-bench-dialog]');
-    const frame = dialog?.querySelector<HTMLIFrameElement>('iframe[data-bench-frame]');
-    if (!dialog || !frame) continue;
-    open.addEventListener('click', () => {
-      frame.src = open.dataset.bench!;
-      dialog.showModal();
-    });
-    dialog.addEventListener('close', () => {
-      frame.src = 'about:blank';
-    });
-  }
-
-  // The manual's tabs (ticket #111, src/components/v2/ManualTabs.astro): the WAI-ARIA tabs pattern
-  // with automatic activation — a click or an arrow key shows its panel; Left / Right move between
-  // the tabs (wrapping), Home / End go to the first / last; only the selected tab is in the Tab order.
-  // An anchor opens the panel that holds it: a tab's own (`#setup`), or anything inside a panel
-  // (`#install`, in Setup), at load and at every change of the anchor (a manual's link to another
-  // tab is one); without one, the first tab. Choosing a tab writes its anchor in the address, without
-  // scrolling, so that it can be shared.
-  for (const manual of document.querySelectorAll<HTMLElement>('[data-manual]')) {
-    const tabs = [...manual.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls') ?? ''));
-    if (!tabs.length || panels.some((p) => !p)) continue;
-    const select = (i: number) =>
-      tabs.forEach((tab, j) => {
-        tab.setAttribute('aria-selected', String(i === j));
-        tab.tabIndex = i === j ? 0 : -1;
-        panels[j]!.hidden = i !== j;
-      });
-    const choose = (i: number) => {
-      select(i);
-      history.replaceState(null, '', `#${panels[i]!.id}`);
-    };
-    const open = (hash: string) => {
-      let id = '';
-      try {
-        id = decodeURIComponent(hash.replace(/^#/, ''));
-      } catch {
-        return false;
-      }
-      const target = id ? document.getElementById(id) : null;
-      const i = target ? panels.findIndex((p) => p!.contains(target)) : -1;
-      if (i < 0) return false;
-      select(i);
-      (target === panels[i] ? manual : target)!.scrollIntoView();
-      return true;
-    };
-    tabs.forEach((tab, i) => tab.addEventListener('click', () => choose(i)));
-    manual.querySelector('[role="tablist"]')?.addEventListener('keydown', (event) => {
-      const e = event as KeyboardEvent;
-      const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
-      const to = ({ ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key];
-      if (at < 0 || to === undefined) return;
-      e.preventDefault();
-      const i = (to + tabs.length) % tabs.length;
-      choose(i);
-      tabs[i].focus();
-    });
-    window.addEventListener('hashchange', () => open(location.hash));
-    if (!open(location.hash)) select(0);
-  }
-</script>
-
 <style>
-  .hero {
-    padding: 3rem 0 2.5rem;
-    text-align: center;
-  }
-
-  .mount {
+  /* The template's column: 1080 px, its sections 64 px apart. */
+  .file {
     width: 100%;
-    max-width: 520px;
-    margin: 0 auto 1.75rem;
-    padding: 1.25rem;
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 48px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
   }
 
-  /* Square, whole poster — never cropped. */
-  .poster {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1 / 1;
-    border-radius: 4px;
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 48px;
   }
 
-  /* The old card's category line. */
-  .category {
-    margin-bottom: 1rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    color: var(--fg-muted);
+  .head {
+    flex: 1 1 380px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
 
-  .badges {
+  /* The cartouche: three boxes in one brown frame. */
+  .cartouche {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1.5px solid var(--brown);
+    font-family: var(--font-mono);
+  }
+
+  .box {
+    padding: 6px 10px;
+    min-width: 0;
+  }
+
+  .box + .box {
+    border-left: 1.5px solid var(--brown);
+  }
+
+  .box dt {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+  }
+
+  .box dd {
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .tagline {
+    max-width: 30em;
+    font-size: 19px;
+  }
+
+  .licences {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    justify-content: center;
   }
 
-  /* The old card's status labels. */
-  .badge {
-    padding: 0.15rem 0.5rem;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  /* Fill and text from accessibleFill() (≥ 4.5:1), in the product's accent. */
-  .badge-wip {
-    background: var(--badge-fill);
-    color: var(--on-badge);
-  }
-
-  .badge-future {
-    background: rgba(138, 147, 163, 0.15);
-    color: var(--fg-muted);
-  }
-
-  .badge-released {
-    background: rgba(90, 200, 120, 0.15);
-    color: #5ac878;
-  }
-
-  /* The version, the licences, « based on »: quiet labels, the tag in its own case. */
-  .badge-version,
-  .badge-license,
-  .badge-based {
-    background: var(--bg-elev);
-    border-color: var(--border);
-    color: var(--fg-muted);
-  }
-
-  .badge-version {
-    text-transform: none;
-  }
-
-  .sheet {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 0 2rem 0.5rem;
-    border-top: 3px solid var(--product-accent);
-  }
-
-  section {
-    padding: 2rem 0;
-  }
-
-  section + section,
-  :global(.manual) + section {
-    border-top: 1px solid var(--border);
-  }
-
-  /* The row of the GitHub link on a page without a manual: where the manual's would be. */
-  .repo-row {
-    padding-top: 1rem;
-  }
-
-  /* The GitHub link, at the right end of the row of tabs: a link, not a tab. */
-  .repo-tab {
-    margin-left: auto;
-    padding: 0.6rem 0.1rem;
+  .licence {
+    padding: 2px 9px;
+    border: 1px solid var(--brown);
+    background: var(--paper);
+    color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 0.95rem;
-    white-space: nowrap;
+    font-size: 12px;
+    letter-spacing: 0.06em;
   }
 
-  /* An anchor (#install) scrolls it under the sticky header of product pages, not behind it. */
+  /* The install block: its label on a brown tab, the command on ink, an orange edge. */
   .install {
-    scroll-margin-top: 6rem;
-  }
-
-  section h2 {
-    font-size: 1.6rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .lead {
-    padding-top: 2rem;
-  }
-
-  .lead .pitch {
-    max-width: 680px;
-    font-size: 1.2rem;
-    font-weight: 600;
-    line-height: 1.45;
-  }
-
-  .description p,
-  .install p {
-    max-width: 680px;
-    margin-bottom: 1rem;
-    font-size: 1rem;
-    line-height: 1.7;
-    color: var(--fg-muted);
-  }
-
-  .install .install-version {
-    font-family: var(--font-mono);
-    color: var(--fg);
-  }
-
-  .install-esp,
-  .install-download,
-  .install-bench {
-    margin-top: 1.25rem;
-  }
-
-  .bench-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  /* The buttons: the accent, as the old site's links. */
-  .bench-open,
-  .bench-close {
-    cursor: pointer;
-    border: 0;
-    border-radius: 3px;
-    background: var(--accent);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-weight: 600;
-  }
-
-  .bench-open {
-    padding: 0.75rem 1.4rem;
-    font-size: 1rem;
-  }
-
-  .bench-close {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
-  }
-
-  /* Near full screen (95vw × 90vh, Basilisk's measure of what its bench needs). */
-  .bench-dialog {
-    width: 95vw;
-    height: 90vh;
-    max-width: none;
-    max-height: none;
-    margin: auto;
-    padding: 0;
-    border: 1px solid var(--border);
-    background: var(--bg-elev);
-  }
-
-  .bench-dialog[open] {
     display: flex;
     flex-direction: column;
   }
 
-  .bench-dialog::backdrop {
-    background: rgba(12, 13, 16, 0.8);
+  .install-label {
+    align-self: flex-start;
+    padding: 3px 10px;
+    background: var(--brown);
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
   }
 
-  .bench-bar {
-    display: flex;
-    justify-content: flex-end;
-    padding: 0.4rem;
+  .install pre {
+    padding: 13px 16px;
+    background: var(--ink);
+    color: var(--cream);
+    border-left: 6px solid var(--orange);
+    font-size: 14px;
+    overflow-x: auto;
   }
 
-  .bench-dialog iframe {
-    flex: 1;
-    width: 100%;
-    border: 0;
-    background: #fff;
+  .prompt {
+    color: var(--mustard);
   }
 
-  .install-links {
-    list-style: none;
+  /* The filing tabs: trapezoids on a brown rule; « Full file », the repository, in brown. */
+  .file-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin: 0 0 1rem;
-    padding: 0;
-  }
-
-  /* A download or « new tab » link: a bordered box, the arrow in the accent. */
-  .repo-link {
-    display: inline-flex;
-    align-items: stretch;
-    max-width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    color: var(--fg);
+    gap: 4px;
+    padding-top: 4px;
+    border-bottom: 1.5px solid var(--brown);
     font-family: var(--font-mono);
-    overflow-wrap: anywhere;
+    font-size: 13px;
+    letter-spacing: 0.04em;
   }
 
-  .repo-icon {
-    display: grid;
-    place-items: center;
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-size: 1.1rem;
+  .file-tab {
+    padding: 5px 16px 4px;
+    background: var(--manila);
+    color: var(--ink);
+    text-decoration: none;
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
   }
 
-  .repo-url {
-    padding: 0.7rem 1rem 0.7rem 0;
-    font-size: 0.9rem;
+  .file-tab:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .file-tab-repo,
+  .file-tab-repo:hover {
+    background: var(--brown);
+    color: var(--cream);
   }
 
   @media (max-width: 640px) {
-    .hero {
-      padding: 2rem 0;
+    .file {
+      padding: 32px 20px;
+      gap: 48px;
     }
-    .mount {
-      padding: 0.75rem;
+    h1 {
+      font-size: 36px;
     }
-    .sheet {
-      padding: 0 1.25rem 0.25rem;
-    }
-    .lead .pitch {
-      font-size: 1.1rem;
+    .tagline {
+      font-size: 17px;
     }
   }
 </style>

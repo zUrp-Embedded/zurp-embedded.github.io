@@ -110,8 +110,7 @@ export function markdownParagraphs(text) {
 /**
  * content/site.yml: the site's name, tagline, signature, titles, labels and alt texts.
  * `signature` comes back filled (its `{{name}}` / `{{affiliation}}` markers: one source for the
- * affiliation, which the footer's `productLine` shares — that one is filled where its product is
- * known, with `siteView(site)` plus `product`).
+ * affiliation).
  */
 export function siteContent(root) {
   const site = readYaml('site.yml', root);

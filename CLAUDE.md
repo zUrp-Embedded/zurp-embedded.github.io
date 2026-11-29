@@ -3,8 +3,8 @@
 Site vitrine statique de **zUrp Embedded** (librairies et outils de dev pour l'embarqué, low-tech,
 DIY), en Astro, publié sur GitHub Pages (`https://zurp-embedded.github.io`) par
 `.github/workflows/deploy.yml`. Son moteur est celui de `zurp-astro-site` (`main@dca640c`), câblé sur
-l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est celui du site
-d'avant le moteur.
+l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est celui du template
+« Bureau of Measures » retenu par l'humain.
 
 ## Stack
 
@@ -17,25 +17,37 @@ d'avant le moteur.
   (`9_Assets/zurp.yml`, son affiche + releases GitHub, `src/lib/catalog/`). Des fichiers attachés aux
   releases, seule compte UNE release, la plus récente qui porte un fichier installable : son
   `manifest.json` d'ESP Web Tools et les fichiers qu'il nomme sont téléchargés et servis par Pages
-  (`<slug>/firmware/<id>/`, pour le bouton d'ESP Web Tools, épinglé à 10.4.0 dans `package.json`) ;
+  (`<slug>/firmware/<id>/`, ESP Web Tools épinglé à 10.4.0 dans `package.json`) ;
   son banc web (`*_bench.html`, un seul, et seulement à côté d'une installation publiée) est
-  téléchargé et servi tel quel par Pages (`<slug>/bench/<id>/`, ouvert dans une iframe
-  `allow="serial"` de la page) ;
+  téléchargé et servi tel quel par Pages (`<slug>/bench/<id>/`) ;
   ses `.hex` et `.img.xz` sont liés là où GitHub les sert, jamais téléchargés (norme au § 6 de
-  `content/readme-kit/guide.md`). Une page par produit ; le lien « Source » d'un produit est son
-  dépôt. Le manuel d'un produit, `9_Assets/manual/<onglet>.{en,fr}.md` et les images qu'il montre
-  (`src/lib/catalog/manual.mjs`), fait de sa page des onglets, le bloc Install dans Setup (norme au
-  § 7 du guide) ; les onglets possibles sont le vocabulaire de `content/site.yml`
-  (`product.manual.tabs`), leur seule source, et un `.md` hors vocabulaire est signalé au rapport du
-  catalogue, jamais publié ; ses images sont réencodées et servies par Pages
-  (`<slug>/manual/<id>.webp`).
+  `content/readme-kit/guide.md`). Le manuel d'un produit, `9_Assets/manual/<onglet>.{en,fr}.md` et
+  les images qu'il montre (`src/lib/catalog/manual.mjs`), est lu ; les onglets possibles sont le
+  vocabulaire de `content/site.yml` (`product.manual.tabs`), leur seule source, et un `.md` hors
+  vocabulaire est signalé au rapport du catalogue, jamais publié ; ses images sont réencodées et
+  servies par Pages (`<slug>/manual/<id>.webp`).
+- Une page par produit (`src/pages/[slug]/index.astro`), celle du template « Bureau of Measures » :
+  le cartouche (statut, dernière release, catégorie), le nom, la phrase, les licences, le bloc
+  INSTALL (la commande `installCommand` de la fiche), les onglets de classeur et « Full file » (le
+  dépôt), le bordereau de la première mesure, les sections « Measurements » et « File status » —
+  chaque partie seulement quand la fiche porte sa donnée (`src/lib/sheet-page.mjs`, ses textes sous
+  `product` de `content/site.yml`). Elle ne montre ni l'affiche, ni le manuel, ni l'installation
+  ESP, ni le banc : ils restent lus et servis à leurs routes.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par les
   gabarits de `content/readme-kit/` (`scripts/readme-kit.mjs`), et poussé dans
   `zUrp-Embedded/.github` ; `readme-kit/README.md` dit où il est publié.
-- Le style des pages (palette `--bg`, `--fg`, `--accent`…, polices IBM Plex / Space Grotesk) est
-  dans `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. Les images que dessine
+- Le style des pages est celui du template « Bureau of Measures » : crème seulement
+  (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
+  `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
+  `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
+  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), aucun coin arrondi. Il est dans
+  `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque de chaque page —
+  la barre brune de l'en-tête et sa pastille « ZE », les trois bandes, le pied de page — est
+  `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
+  `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
+  (`scripts/lib/check-shell.mjs`). Les images que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`).
 
@@ -45,7 +57,8 @@ d'avant le moteur.
 - `ZURP_CATALOG=simulator npm run build` — build du site dans `dist/` ; `ZURP_CATALOG=github` lit
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
-  produit, cartes d'aperçu, bloc Install, onglets du manuel).
+  produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
+  contre le catalogue construit, coque des pages).
 - `npm run readme-kit` — après un build : écrit le kit README dans `.zurp-catalog/readme-kit/`
   depuis le catalogue construit et les gabarits de `content/readme-kit/`.
 - `npm test` — tests du code de lecture du catalogue et de `content/` (`test/`) ; un seul test :
@@ -86,11 +99,16 @@ d'avant le moteur.
 ## Test
 
 ```sh
-npm ci && ZURP_CATALOG=simulator npm run build && node scripts/check-dist.mjs && npm run readme-kit && npm test
+command -v node >/dev/null && command -v npm >/dev/null && [ "$(node -v)" = "v$(cat .node-version)" ] || { echo "Prérequis absent : node et npm (la version de .node-version)."; exit 75; }
+{ node -v && cat package-lock.json; } | cmp -s - node_modules/.pret || { rm -rf node_modules && npm ci --no-audit --no-fund --no-update-notifier && { node -v && cat package-lock.json; } >node_modules/.pret; } || { echo "Prérequis absent : les dépendances npm de package-lock.json."; exit 75; }
+ZURP_CATALOG=simulator ASTRO_TELEMETRY_DISABLED=1 node_modules/.bin/astro build
+node scripts/check-dist.mjs
+node scripts/readme-kit.mjs
+node --test test/*.test.mjs
 ```
 
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-manual.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/install.test.mjs test/manual.test.mjs test/style.test.mjs
+scripts/check-dist.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/shell.test.mjs test/style.test.mjs
 ```

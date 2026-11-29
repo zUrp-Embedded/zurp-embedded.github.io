@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { cssRules, inlineStyles, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
+import { TILTED, cssRules, inlineStyles, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,15 +24,22 @@ test('1. the rules of a stylesheet: through @media and @supports, not @keyframes
   assert.equal(rules[0].declarations.length, 2);
 });
 
-test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and .lowtech-panel; rotate(0) is straight', () => {
-  // The three exceptions, as the home page and the footer write them, phone layout included.
+test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and the « MEASURED » stamp of a product page (.measured-stamp); rotate(0) is straight', () => {
+  // The exceptions, as the home page and the product page write them, phone layout included.
   const exceptions =
     '.affiche[data-astro-cid-j7pv25f6]{transform:rotate(-1.5deg)}' +
     '.tape[data-astro-cid-j7pv25f6].tl{transform:translate(-42%,-38%) rotate(-42deg)}' +
     '@media (max-width:760px){.cartel[data-astro-cid-j7pv25f6]{transform:rotate(.6deg)}}' +
-    '.lowtech-panel[data-astro-cid-sz7xmlte]{transform:rotate(-2deg)}' +
-    '.stamp[data-astro-cid-j7pv25f6]{transform:rotate(0deg)}';
+    '.stamp[data-astro-cid-j7pv25f6]{transform:rotate(0deg)}' +
+    '.measured-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}';
   assert.deepEqual(check(exceptions), []);
+  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp'], 'one exception added by ticket #10, the stamp; no other');
+  // Only the stamp itself: its parts, and a class that only starts like it, stay straight.
+  assert.match(check('.stamp-title[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}').join('\n'), /tilts/);
+  assert.match(check('.measured-stamps{transform:rotate(-6deg)}').join('\n'), /tilts/);
+  assert.match(check('.measured{transform:rotate(-6deg)}').join('\n'), /tilts/);
+  // The footer's sticker left the list with the sticker itself (ticket #6): it may no longer tilt.
+  assert.match(check('.lowtech-panel[data-astro-cid-sz7xmlte]{transform:rotate(-2deg)}').join('\n'), /`\.lowtech-panel\[data-astro-cid-sz7xmlte\]` tilts/);
   // A title band, a tab, a stamp, a matrix and the `rotate` property: all tilted, all refused.
   assert.match(check('html.z2 .z2-band{transform:rotate(-2.2deg)}').join('\n'), /`html\.z2 \.z2-band` tilts/);
   assert.match(check('.manual-tab[data-astro-cid-a]:nth-child(2n){transform:rotate(.5deg)}').join('\n'), /tilts/);
@@ -45,8 +52,9 @@ test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and .lowt
   assert.match(check('.affiche-img{transform:rotate(1deg)}').join('\n'), /tilts/);
 });
 
-test('3. still under the pointer: no :hover rule moves anything but the footer signature; a state (the selected tab) is not a hover', () => {
-  assert.deepEqual(check('.lowtech-link[data-astro-cid-s]:hover .lowtech-panel[data-astro-cid-s],.lowtech-link[data-astro-cid-s]:focus-visible .lowtech-panel[data-astro-cid-s]{transform:scale(1.1) rotate(1deg)}'), []);
+test('3. still under the pointer: no :hover rule moves anything; a state (the selected tab) is not a hover', () => {
+  // The footer's sticker, once the one exception, is gone with the sticker (ticket #6).
+  assert.match(check('.lowtech-link[data-astro-cid-s]:hover .lowtech-panel[data-astro-cid-s]{transform:scale(1.1)}').join('\n'), /moves under the pointer .* nothing may/);
   assert.deepEqual(check(".manual-tab[data-astro-cid-a][aria-selected=true]{transform:translateY(-3px)}"), []);
   assert.deepEqual(check('.tile[data-astro-cid-t]:hover .poster[data-astro-cid-t]{box-shadow:0 0 0 3px red}.esp-install:hover{transform:none}'), []);
   for (const css of [
@@ -64,7 +72,8 @@ test('4. the CSS a page carries itself: its <style> and its style="" attributes 
 });
 
 test('5. ↗ for a new tab: every link with target="_blank" shows content/site.yml `product.newTabArrow` and has rel="noopener"; no other link shows it', () => {
-  const { newTabArrow, downloadArrow } = siteContent(ROOT).product;
+  const { newTabArrow } = siteContent(ROOT).product;
+  const downloadArrow = '⟶';
   assert.equal(newTabArrow, '↗');
   const html =
     `<a href="https://github.com/o/r" target="_blank" rel="noopener" data-repo-link>GitHub <span aria-hidden="true">${newTabArrow}</span></a>` +

@@ -63,25 +63,42 @@ function manualState(product) {
 }
 
 /**
+ * What the report says a product publishes of the optional data of its sheet (sheet-data.mjs): its
+ * measurements, its file status, its install command — or « no sheet data ».
+ * @param {{ measurements?: null | { results: unknown[] }, fileStatus?: null | unknown[], installCommand?: string | null }} product
+ */
+function sheetDataState(product) {
+  const parts = [];
+  if (product.measurements) parts.push(`${product.measurements.results.length} measurement(s)`);
+  if (product.fileStatus) parts.push(`file status ${product.fileStatus.length} entr${product.fileStatus.length === 1 ? 'y' : 'ies'}`);
+  if (product.installCommand) parts.push('install command');
+  return parts.length ? parts.join(', ') : 'no sheet data';
+}
+
+/**
  * The report of a built catalog.
- * @param {{ read: string, products: Array<{ slug: string, name: string, origin: string, repo: string, install?: any }>, skipped: Array<{ problems: string[] }>, ignoredReleases: Array<{ message: string }>, installRejected?: Array<{ origin: string, problems: string[] }>, benchProblems?: Array<{ origin: string, problems: string[] }>, manualProblems?: Array<{ origin: string, problems: string[] }> }} catalog
+ * @param {{ read: string, products: Array<{ slug: string, name: string, origin: string, repo: string, install?: any }>, skipped: Array<{ problems: string[] }>, ignoredReleases: Array<{ message: string }>, installRejected?: Array<{ origin: string, problems: string[] }>, benchProblems?: Array<{ origin: string, problems: string[] }>, manualProblems?: Array<{ origin: string, problems: string[] }>, sheetDataProblems?: Array<{ origin: string, problems: string[] }> }} catalog
  * @returns {{ lines: string[], warnings: string[], markdown: string }}
  */
-export function catalogReport({ read, products, skipped, ignoredReleases, installRejected = [], benchProblems = [], manualProblems = [] }) {
+export function catalogReport({ read, products, skipped, ignoredReleases, installRejected = [], benchProblems = [], manualProblems = [], sheetDataProblems = [] }) {
   const manualIssues = manualProblems.flatMap((r) => r.problems);
+  const dataIssues = sheetDataProblems.flatMap((r) => r.problems);
   const warnings = [
     ...skipped.map((s) => `product skipped — ${s.problems.join('; ')}`),
     ...ignoredReleases.map((r) => r.message),
     ...installRejected.map((r) => `ESP manifest rejected — ${r.problems.join('; ')}`),
     ...benchProblems.map((r) => `bench not published — ${r.problems.join('; ')}`),
     ...manualIssues.map((p) => `manual problem (product published) — ${p}`),
+    ...dataIssues.map((p) => `sheet data left out (product published) — ${p}`),
   ];
   const withInstall = products.filter((p) => p.install).length;
   const withBench = products.filter((p) => p.install?.bench).length;
   const withManual = products.filter((p) => manualTabs(p)).length;
+  const withMeasurements = products.filter((p) => p.measurements).length;
   // The manual and bench counts before the install counts: the ESP labels end the line, as they did (test 3b).
   const counts =
     `${products.length} product(s) published, ${skipped.length} skipped, ${ignoredReleases.length} release(s) ignored, ` +
+    `${withMeasurements} with measurements, ${dataIssues.length} sheet data item(s) left out, ` +
     `${withManual} with a manual, ${manualIssues.length} manual problem(s), ` +
     `${withBench} bench(es) published, ${benchProblems.length} bench(es) not published, ` +
     `${withInstall} with something to install, ${installRejected.length} ESP manifest(s) rejected`;
@@ -89,7 +106,7 @@ export function catalogReport({ read, products, skipped, ignoredReleases, instal
   const width = (key) => Math.max(0, ...products.map((p) => p[key].length));
   const lines = [
     `catalog of this build — source: ${read} — ${counts}`,
-    ...products.map((p) => `  ${p.slug.padEnd(width('slug'))}  ${p.origin.padEnd(width('origin'))}  ${p.repo}  ${manualState(p)}  ${install(p)}`),
+    ...products.map((p) => `  ${p.slug.padEnd(width('slug'))}  ${p.origin.padEnd(width('origin'))}  ${p.repo}  ${sheetDataState(p)}  ${manualState(p)}  ${install(p)}`),
     ...warnings.map((w) => `  ${w}`),
   ];
 
@@ -99,9 +116,9 @@ export function catalogReport({ read, products, skipped, ignoredReleases, instal
     '',
     `Source: ${cell(read)} — ${counts}.`,
     '',
-    '| Product | Slug | Origin | Source link | Install | Manual |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...products.map((p) => `| ${cell(p.name)} | \`${cell(p.slug)}\` | ${cell(p.origin)} | ${cell(p.repo)} | ${cell(install(p))} | ${cell(manualState(p))} |`),
+    '| Product | Slug | Origin | Source link | Install | Manual | Sheet data |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...products.map((p) => `| ${cell(p.name)} | \`${cell(p.slug)}\` | ${cell(p.origin)} | ${cell(p.repo)} | ${cell(install(p))} | ${cell(manualState(p))} | ${cell(sheetDataState(p))} |`),
     '',
   ];
   const section = (title, items) => (items.length ? [`### ${title}`, '', ...items.map((i) => `- ${cell(i)}`), ''] : []);
@@ -111,6 +128,7 @@ export function catalogReport({ read, products, skipped, ignoredReleases, instal
     ...section('ESP manifests rejected (ESP install not published)', installRejected.flatMap((r) => r.problems)),
     ...section('Benches not published', benchProblems.flatMap((r) => r.problems)),
     ...section('Manual problems (the product is published)', manualIssues),
+    ...section('Sheet data left out (the product is published)', dataIssues),
   );
   return { lines, warnings, markdown: md.join('\n') + '\n' };
 }

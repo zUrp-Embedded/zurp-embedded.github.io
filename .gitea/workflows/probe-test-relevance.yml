@@ -65,11 +65,12 @@ name: probe-test-relevance
 # LE CONTRAT : une suite qui n'a pas pu obtenir un prérequis externe SORT EN 75 — EX_TEMPFAIL de
 # sysexits.h, « échec temporaire ». La sonde rend alors, au témoin comme à la mesure :
 #
-#   verdict=inapplicable reason=prerequisite-unavailable pass=witness|measure
+#   verdict=inapplicable reason=prerequisite-unavailable pass=witness|measure|toolchain
 #
 # jamais `head-suite-red`, `relevant` ni `blind`, et la mesure n'est pas lancée après un témoin qui
 # l'a signalé. Juste avant de sortir, la suite imprime la fin du journal du prérequis : le fait de la
-# sonde vient immédiatement après, et c'est ce que lit qui ouvre le run.
+# sonde vient immédiatement après, et c'est ce que lit qui ouvre le run. `pass=toolchain` : c'est
+# une recette d'une chaîne d'outils qui a signé le contrat, avant le témoin (plus bas, LES CHAÎNES).
 #
 #   · Pourquoi 75 : un exécutant de test ne le rend pas (mix test 2, bats et pytest 1 à 5, une
 #     commande refusée 1 ou 2, un signal 128+n). Le code ne se confond pas avec un rouge.
@@ -78,6 +79,52 @@ name: probe-test-relevance
 #     (`inapplicable`) : elle n'en gagne jamais une fausse.
 #   · Le code traverse la commande `## Test` telle quelle : jouée en `-eo pipefail`, elle sort avec
 #     le code de la commande qui a échoué.
+#
+# ═══ LES CHAÎNES D'OUTILS DU PROJET : CELLES DE SON `ci.yml`, POSÉES AVANT LE TÉMOIN ═══
+#
+# Un projet qui adopte une chaîne d'outils (Rust, Elixir, Python… : `scripts/ci/README.md`) colle
+# ses steps dans la partie `projet : chaînes` de son `ci.yml`. Chacun joue une recette,
+# `scripts/ci/recettes/<chaîne>.sh`, qui publie ses outils pour les steps suivants par
+# `$GITHUB_PATH` et `$GITHUB_ENV`, et la commande de « Suite » sort en 75 quand l'un d'eux manque.
+# Sans ces steps, la sonde rendait `prerequisite-unavailable` à chaque PR d'un tel projet (ci-banc,
+# PR #38, runs 6568, 6577, 6584, 6587). Elle les joue donc, avant le témoin :
+#
+#   · UNE SEULE VÉRITÉ, LE `ci.yml` DE LA TÊTE. La sonde lit, entre les marques `projet : chaînes` de
+#     `.gitea/workflows/ci.yml`, chaque `run: bash scripts/ci/recettes/<recette>.sh <arguments>`, et
+#     les joue dans leur ordre, depuis la racine de la tête : aucune liste à tenir à côté, rien qui
+#     puisse diverger. Ce qu'elle ne rejouerait pas à l'identique — un `run:` d'une autre forme (sur
+#     plusieurs lignes, un argument hors de `[A-Za-z0-9._/-]`), un `uses:`, un `env:` de step, une
+#     clé autre que `name`, `if`, `shell`, `id` et `timeout-minutes`, une marque sans sa paire — rend
+#     `verdict=inapplicable reason=toolchain-unreadable line=<n>` : jouer une partie des steps, ce
+#     serait mesurer sous une autre CI. Les `if:` ne sont pas lus : ils portent sur des sorties de
+#     steps que la sonde n'a pas, et la sonde joue toujours la suite. Pas de `ci.yml`, ou une partie
+#     `chaînes` vide : rien n'est joué, et les faits sont ceux d'avant.
+#   · LES OUTILS DE LA TÊTE SERVENT AUX DEUX PASSES. Posés une fois, sur la tête ; la mesure joue
+#     l'arbre de base sous le harnais ET les outils de la tête.
+#   · CE QUE LA SUITE EN REÇOIT, ET RIEN D'AUTRE. Les lignes que les recettes écrivent dans
+#     `$GITHUB_PATH` passent devant le `PATH` de la suite, la dernière écrite en tête, comme le runner
+#     les pose ; les lignes `NOM=valeur` de `$GITHUB_ENV` passent à son `env -i`, AVANT la liste
+#     blanche, qui l'emporte sur un même nom. Une autre forme (`NOM<<FIN`, un nom illisible) rend
+#     `toolchain-unreadable`. Chaque recette voit ce que les précédentes ont publié, comme un step.
+#   · LE HOME DES RECETTES EST LE HOME VIERGE DE LA SUITE. Ce qu'une recette pose dans `$HOME` pour
+#     les steps suivants — le lien `~/.cargo/config.toml` de Rust, qui seul fait lire à cargo les
+#     crates de l'entrée — est donc celui que la suite lit, aux deux passes, et le vrai `HOME` du job
+#     ne s'ouvre ni à elle ni aux recettes. Le prix : un volume du runner sous le vrai `HOME`
+#     (`~/.cache/pip`, `~/.npm`) n'est pas lu quand c'est la sonde qui prépare une entrée la première
+#     (une version jamais vue par la CI) ; elle télécharge alors ce qu'il aurait servi. Les entrées,
+#     elles, sont celles de la CI : sous `$LCARS_CI_CACHE_DIR/$GITHUB_REPOSITORY/`, une entrée déjà
+#     publiée est relue, rien n'est retéléchargé.
+#   · LE JETON EST DÉJÀ PARTI. Les recettes sont du code de la tête : elles tournent après le retrait
+#     du jeton (remote retiré, `FORGE_TOKEN` effacé), dans l'environnement du job sinon, comme dans
+#     `ci.yml`. C'est la suite que l'`env -i` isole. Chacune tourne dans un sous-shell qui se remplace
+#     par `bash` : la clé du sceau, jamais exportée, ne lui parvient ni par l'environnement ni en
+#     argument (et ce que « CE QUE ÇA NE FERME PAS » dit de la suite vaut pour elle).
+#   · UN ÉCHEC EST UN FAIT. La sortie d'une recette est relue comme celle de la suite (préfixée,
+#     marqueur défait). Une recette qui sort en 75 rend `prerequisite-unavailable pass=toolchain` ;
+#     tout autre échec `verdict=inapplicable reason=toolchain-failed chain=<recette>:<commande>` ;
+#     les deux après `toolchain_exit=<code> chain=…`. La suite n'est pas jouée.
+#   · LA BORNE. Les 15 min du job couvrent des chaînes à chaud et deux passes. Une préparation à
+#     froid peut la dépasser : le job est tué, le rail lit `probe-run-died`, jamais un fait.
 #
 # ═══ LES FAITS SONT SCELLÉS : CE QUE LA SUITE IMPRIME N'EN DEVIENT JAMAIS UN ═══
 #
@@ -148,12 +195,6 @@ jobs:
       run:
         shell: sh
     steps:
-      # Node 24, comme `ci.yml` : la commande `## Test` de ce projet joue `npm ci` et le build Astro,
-      # qui demandent Node 24 (`engines` de package.json). `run_suite` transmet le `PATH` à la suite,
-      # donc le node posé ici est celui qu'elle joue.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       # Pas d'`actions/checkout` : la sonde récupère DEUX états précis (base et tête) et retire le
       # jeton avant de jouer la suite — un clone à la main, avec le `git` de l'image.
       - name: Sonder
@@ -258,6 +299,13 @@ jobs:
           cmd_file="$(pwd)/.lcars-probe-cmd.sh"
           printf '%s\n' "$PROBE_TEST_CMD" > "$cmd_file"
 
+          # Ce que les recettes des chaînes publient (en-tête, LES CHAÎNES), hors du dépôt : leurs
+          # `$GITHUB_PATH` et `$GITHUB_ENV`, et ce qui en est retenu pour les steps suivants et la
+          # suite. Sans chaîne, la suite ne reçoit rien de plus : `/dev/null`, et un `PATH` inchangé.
+          chain_dir="$(pwd)/.lcars-probe-chains"
+          chain_env=/dev/null
+          chain_path=""
+
           # ── LA RÉCUPÉRATION VIT ICI, ET PLUS DANS UNE ÉTAPE À PART ──
           #
           # Elle avait son propre step avec `set -e`. Un `fetch` en échec y avortait le step, Gitea
@@ -350,10 +398,16 @@ jobs:
           rm -rf "$probe_home" && mkdir -p "$probe_home"
 
           # Jouée deux fois, à l'identique. Une seule définition, sinon les deux exécutions dérivent
-          # et la comparaison ne compare plus rien.
+          # et la comparaison ne compare plus rien. Les variables que les chaînes ont publiées
+          # passent AVANT la liste blanche, qui l'emporte sur un même nom (en-tête, LES CHAÎNES).
           run_suite() {
+            set --
+            while IFS= read -r l; do set -- "$@" "$l"; done <"$chain_env"
+            tools_path=$PATH
+            [ -z "$chain_path" ] || tools_path="$chain_path:$PATH"
             env -i \
-              PATH="$PATH" \
+              "$@" \
+              PATH="$tools_path" \
               HOME="$probe_home" \
               TMPDIR="${TMPDIR:-/tmp}" \
               TERM="${TERM:-dumb}" \
@@ -362,6 +416,26 @@ jobs:
               CI=true \
               LCARS_PROBE=1 \
               bash --noprofile --norc -eo pipefail "$cmd_file"
+          }
+
+          # La recette d'une chaîne, celle de `$chain` (`<recette>.sh <arguments>…`), jouée comme son
+          # step de `ci.yml` : dans l'environnement du job (le jeton en est déjà sorti), plus ce que
+          # les recettes d'avant ont publié, sous le HOME de la suite, ses `$GITHUB_PATH` et
+          # `$GITHUB_ENV` dans `$chain_dir`. Par `env`, comme la suite : rien de ce qu'elle reçoit
+          # n'est posé dans le shell de la sonde, qui ne lui passe que ce qu'il exporte. `$chain`
+          # n'est pas quoté : la découpe en mots donne les arguments (`set -f` : sans motifs).
+          run_chain() {
+            set --
+            while IFS= read -r l; do set -- "$@" "$l"; done <"$chain_env"
+            tools_path=$PATH
+            [ -z "$chain_path" ] || tools_path="$chain_path:$PATH"
+            env \
+              "$@" \
+              PATH="$tools_path" \
+              HOME="$probe_home" \
+              GITHUB_PATH="$chain_dir/path" \
+              GITHUB_ENV="$chain_dir/env" \
+              bash scripts/ci/recettes/$chain </dev/null
           }
 
           # ⚠ CE QUI RESTE HORS DE CE FICHIER, et qu'un opérateur doit poser : l'EGRESS. Après ce
@@ -395,6 +469,99 @@ jobs:
             echo "au-dessus, le nomme. Rien n'a été mesuré : ce fait ne dit rien de la livraison,"
             echo "ni du projet."
           }
+
+          # ── 0. LES CHAÎNES D'OUTILS DU PROJET (en-tête) : la partie `chaînes` du `ci.yml` de la tête ──
+          # Une ligne par recette (`<recette>.sh <arguments>`), dans l'ordre du `ci.yml`, ou `? <n>` :
+          # la ligne n que la sonde ne rejoue pas à l'identique (`? fin` : la marque de fin manque).
+          chains=""
+          if [ -f .gitea/workflows/ci.yml ]; then
+            chains=$(LC_ALL=C awk '
+              /^[ \t]*# >>> projet : chaînes[ \t]*$/ {
+                if (dedans || vu) { print "? " NR; fini = 1; exit }
+                dedans = 1; vu = 1; next
+              }
+              /^[ \t]*# <<< projet : chaînes[ \t]*$/ {
+                if (!dedans) { print "? " NR; fini = 1; exit }
+                dedans = 0; next
+              }
+              !dedans { next }
+              /^[ \t]*(#|$)/ { next }
+              /^[ \t]*(-[ \t]+)?run:[ \t]+bash[ \t]+scripts\/ci\/recettes\/[a-z0-9_-]+\.sh([ \t]+[A-Za-z0-9._\/-]+)*[ \t]*$/ {
+                sub(/^[ \t]*(-[ \t]+)?run:[ \t]+bash[ \t]+scripts\/ci\/recettes\//, "")
+                sub(/[ \t]+$/, "")
+                print
+                next
+              }
+              /^[ \t]*(-[ \t]+)?(name|if|shell|id|timeout-minutes):/ { next }
+              { print "? " NR; fini = 1; exit }
+              END { if (dedans && !fini) print "? fin" }
+            ' .gitea/workflows/ci.yml)
+          fi
+          unreadable=$(printf '%s\n' "$chains" | sed -n 's/^? //p' | head -n 1)
+          if [ -n "$unreadable" ]; then
+            fact "verdict=inapplicable reason=toolchain-unreadable line=${unreadable}"
+            echo "La partie « projet : chaînes » de .gitea/workflows/ci.yml porte, ligne ${unreadable},"
+            echo "ce que la sonde ne rejoue pas à l'identique : elle n'y lit que des steps dont le run:"
+            echo "tient sur une ligne, « bash scripts/ci/recettes/<recette>.sh <arguments> » (et leurs"
+            echo "name, if, shell, id, timeout-minutes). Jouer une partie des chaînes, ce serait mesurer"
+            echo "sous une autre CI : rien n'est mesuré."
+            exit 0
+          fi
+
+          if [ -n "$chains" ]; then
+            rm -rf "$chain_dir" && mkdir -p "$chain_dir" && : >"$chain_dir/published" &&
+              printf '%s\n' "$chains" >"$chain_dir/list" || {
+              fact "verdict=inapplicable reason=toolchain-unprepared"
+              echo "Pas de répertoire pour recueillir ce que publient les chaînes : rien n'est joué."
+              exit 0
+            }
+            chain_env="$chain_dir/published"
+            fact "chains=$(awk '{ printf "%s%s:%s", (NR > 1 ? "," : ""), $1, $2 }' "$chain_dir/list")"
+
+            while IFS= read -r chain; do
+              name=$(printf '%s\n' "$chain" | awk '{ print $1 ":" $2 }')
+              echo "===== CHAÎNE : bash scripts/ci/recettes/${chain} ====="
+              : >"$chain_dir/path" && : >"$chain_dir/env" || {
+                fact "verdict=inapplicable reason=toolchain-unprepared"
+                exit 0
+              }
+              run_chain >"$head_out" 2>&1 ; prepared=$?
+              replay
+              if [ "$prepared" -ne 0 ]; then
+                fact "toolchain_exit=${prepared} chain=${name}"
+              fi
+              if [ "$prepared" -eq "$prereq_exit" ]; then
+                prereq_unavailable toolchain
+                echo "C'est la recette de la chaîne ${name} qui l'a signalé, avant le témoin : la suite"
+                echo "n'a pas été jouée."
+                exit 0
+              fi
+              if [ "$prepared" -ne 0 ]; then
+                fact "verdict=inapplicable reason=toolchain-failed chain=${name}"
+                echo "La chaîne ${name} n'a pas pu être posée sur la tête livrée (sa recette sort en"
+                echo "${prepared}, son journal juste au-dessus) : la suite n'est pas jouée, rien n'est"
+                echo "mesuré. Ce fait porte sur la préparation des outils, pas sur la livraison."
+                exit 0
+              fi
+
+              # Ce qu'elle publie vaut pour les recettes suivantes et pour la suite, aux deux passes.
+              while IFS= read -r l || [ -n "$l" ]; do
+                [ -z "$l" ] || chain_path="$l${chain_path:+:$chain_path}"
+              done <"$chain_dir/path"
+              while IFS= read -r l || [ -n "$l" ]; do
+                [ -n "$l" ] || continue
+                case "${l%%=*}" in
+                  "$l" | "" | [0-9]* | *[!A-Za-z0-9_]*)
+                    fact "verdict=inapplicable reason=toolchain-unreadable chain=${name} published=env"
+                    echo "La chaîne ${name} publie par GITHUB_ENV une ligne que la sonde ne lit pas"
+                    echo "(elle ne lit que NOM=valeur) : la suite ne recevrait pas ses outils."
+                    exit 0
+                    ;;
+                esac
+                printf '%s\n' "$l" >>"$chain_env"
+              done <"$chain_dir/env"
+            done <"$chain_dir/list"
+          fi
 
           # ── 1. TÉMOIN — la suite doit être verte AVANT qu'on touche à quoi que ce soit ──
           echo "===== TÉMOIN : la suite sur la tête livrée ====="

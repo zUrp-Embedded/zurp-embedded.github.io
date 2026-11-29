@@ -9,8 +9,10 @@
 //   the label keep their tilt: the one crooked gesture of the site, on purpose
 //
 // The layout of the home page zUrp Embedded had before the engine (src/pages/index.astro of
-// 8c2fc77): a centred hero — the logo (the h1), the subtitle in orange monospaced capitals, the pitch
-// — over a faint orange glow and grid, then the catalog, then the footer. The texts live in content/
+// 8c2fc77): a centred hero — the pitch — then the catalog, in the shell of the « Bureau of
+// Measures » template (ticket #6: its palette and fonts; the big animated header, the glow and the
+// grid are gone with the old theme). The page's one h1 is the site's name, for screen readers: the
+// shell's header (V2Layout) holds no heading. The texts live in content/
 // (src/lib/content.mjs): this page only places them. The catalog comes from src/data/catalog.ts (the
 // product repositories). No manifesto: the engine's was astro copy, the old site's is about LCARS.
 //
@@ -20,14 +22,9 @@
 // without a release by name — src/lib/catalog/assemble.mjs). A section with no product is not drawn.
 // Each shelf lays its cards on the old site's auto-fill grid.
 //
-// The hero's title block (logo, subtitle) is the big header of src/components/v2/SiteHeader.astro
-// (part="full"): it scrolls away with the page and fades out as the compact bar (drawn by V2Layout,
-// `home`) fades in (ticket #31).
-//
 // The social card is the Low-Tech & DIY poster (src/assets/header/low-tech-diy-poster.webp), as a JPEG.
 import { getImage } from 'astro:assets';
 import V2Layout from '../layouts/V2Layout.astro';
-import SiteHeader from '../components/v2/SiteHeader.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, inlineMarkdown, readMarkdown, siteContent } from '../lib/content.mjs';
@@ -58,11 +55,10 @@ const shelves = sections
 ---
 
 <V2Layout title={site.name} ogImage={ogPoster.src} home>
-  <!-- A <div>, not a <header>: the big header inside it is the page's one banner. -->
+  <!-- A <div>, not a <header>: the shell's header (V2Layout) is the page's one banner. -->
   <div class="hero">
-    <!-- The title (logo h1, subtitle): the site's big header. -->
-    <SiteHeader part="full" />
     <div class="z2-container">
+      <h1 class="z2-sr-only">{site.name}</h1>
       <p class="pitch" set:html={pitch} />
     </div>
   </div>
@@ -91,39 +87,17 @@ const shelves = sections
 </V2Layout>
 
 <style>
-  /* The old site's hero: an orange glow and a faint grid behind the centred title block. */
+  /* The old site's hero, the centred pitch, on the cream page. */
   .hero {
-    position: relative;
-    padding: 6rem 0 5rem;
+    padding: 4rem 0 3rem;
     text-align: center;
-    background:
-      radial-gradient(ellipse at 20% 30%, rgba(249, 115, 22, 0.08) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 70%, rgba(249, 115, 22, 0.04) 0%, transparent 50%),
-      var(--bg);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(249, 115, 22, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(249, 115, 22, 0.03) 1px, transparent 1px);
-    background-size: 32px 32px;
-    pointer-events: none;
-  }
-
-  .hero > :global(*) {
-    position: relative;
-    z-index: 1;
   }
 
   .pitch {
     max-width: 620px;
     margin: 0 auto;
-    font-size: 1.1rem;
-    color: var(--fg-muted);
+    font-size: 1.15rem;
+    color: var(--ink-softer);
   }
 
   section.catalog {
@@ -144,7 +118,7 @@ const shelves = sections
     font-weight: 500;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--fg-muted);
+    color: var(--ink-soft);
   }
 
   .grid {
@@ -155,7 +129,7 @@ const shelves = sections
 
   @media (max-width: 640px) {
     .hero {
-      padding: 4rem 0 3rem;
+      padding: 3rem 0 2rem;
     }
     section.catalog {
       padding: 3rem 0;
