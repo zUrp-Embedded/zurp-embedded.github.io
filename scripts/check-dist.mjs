@@ -85,6 +85,10 @@
 //     bar with the filing line (« <Product> · » first on a product page) linking to the GitHub
 //     organisation, and the owner (`shell.footer`); or the CSS the page is served with does not
 //     colour them so, or rounds a corner of the shell.
+//   - (ticket #15, scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded badge:
+//     not exactly one visible <h1>, before <main>, holding the one image marked data-home-badge,
+//     its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
+//     from src/assets/brand/zurp-embedded-badge.png.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -96,6 +100,7 @@ import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './li
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { homeBadgeProblems } from './lib/check-home.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -245,10 +250,14 @@ for (const f of pages) {
 }
 console.log(`Shell: header and footer checked on ${pages.length} page(s)`);
 
+// --- 9. The top of the home page: the badge, its visible title ------------------------------------
+if (found.has(HOME_PAGE)) errors.push(...homeBadgeProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
+console.log('Home page: its title, the badge, checked');
+
 // --- Verdict ---------------------------------------------------------------------------------------
 if (errors.length) {
   console.error(`\nFAIL: ${errors.length} problem(s)`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the badge as the home page\'s title.');

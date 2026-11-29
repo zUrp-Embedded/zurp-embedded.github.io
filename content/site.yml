@@ -22,7 +22,7 @@
 # the product's name; the others are named beside their text). Prose (several sentences) is in the
 # .md files of content/, see content/README.md.
 
-# The name, as everywhere: <title> of the home page (and its h1, for screen readers), og:site_name,
+# The name, as everywhere: <title> of the home page (and the alt text of the badge, its h1), og:site_name,
 # the signature drawn on the social preview cards (/brand/social/<slug>.jpg), the title of the org README.
 name: zUrp Embedded
 

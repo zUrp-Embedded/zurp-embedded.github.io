@@ -11,8 +11,11 @@
 // The layout of the home page zUrp Embedded had before the engine (src/pages/index.astro of
 // 8c2fc77): a centred hero — the pitch — then the catalog, in the shell of the « Bureau of
 // Measures » template (ticket #6: its palette and fonts; the big animated header, the glow and the
-// grid are gone with the old theme). The page's one h1 is the site's name, for screen readers: the
-// shell's header (V2Layout) holds no heading. The texts live in content/
+// grid are gone with the old theme). The page's one h1 is the zUrp Embedded badge
+// (src/assets/brand/zurp-embedded-badge.png, the human's drawing: scaled, never retouched nor
+// cropped), its alt text the site's name; the shell's header (V2Layout) holds no heading, and keeps
+// its « ZE » badge. `data-home-badge` on the <Image> is what scripts/check-dist.mjs keys its home
+// page check on (scripts/lib/check-home.mjs). The texts live in content/
 // (src/lib/content.mjs): this page only places them. The catalog comes from src/data/catalog.ts (the
 // product repositories). No manifesto: the engine's was astro copy, the old site's is about LCARS.
 //
@@ -23,12 +26,13 @@
 // Each shelf lays its cards on the old site's auto-fill grid.
 //
 // The social card is the Low-Tech & DIY poster (src/assets/header/low-tech-diy-poster.webp), as a JPEG.
-import { getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import V2Layout from '../layouts/V2Layout.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, inlineMarkdown, readMarkdown, siteContent } from '../lib/content.mjs';
 import lowTechPoster from '../assets/header/low-tech-diy-poster.webp';
+import badge from '../assets/brand/zurp-embedded-badge.png';
 
 const site = siteContent();
 const { sections } = catalogContent();
@@ -58,7 +62,21 @@ const shelves = sections
   <!-- A <div>, not a <header>: the shell's header (V2Layout) is the page's one banner. -->
   <div class="hero">
     <div class="z2-container">
-      <h1 class="z2-sr-only">{site.name}</h1>
+      <!-- The whole badge, never cropped. Weight budget: widest variant 1520 px (760 px displayed, 2×), `width` pins the fallback src. -->
+      <h1 class="badge">
+        <Image
+          src={badge}
+          alt={site.name}
+          width={1520}
+          widths={[380, 760, 1140, 1520]}
+          sizes="(max-width: 824px) calc(100vw - 64px), 760px"
+          format="webp"
+          quality={78}
+          loading="eager"
+          fetchpriority="high"
+          data-home-badge
+        />
+      </h1>
       <p class="pitch" set:html={pitch} />
     </div>
   </div>
@@ -91,6 +109,19 @@ const shelves = sections
   .hero {
     padding: 4rem 0 3rem;
     text-align: center;
+  }
+
+  /* The badge: the page's title, centred above the pitch, at most 760 px wide, its proportions kept. */
+  .badge {
+    max-width: 760px;
+    margin: 0 auto 2.5rem;
+    line-height: 0;
+  }
+
+  .badge img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .pitch {
@@ -130,6 +161,9 @@ const shelves = sections
   @media (max-width: 640px) {
     .hero {
       padding: 3rem 0 2rem;
+    }
+    .badge {
+      margin-bottom: 1.75rem;
     }
     section.catalog {
       padding: 3rem 0;

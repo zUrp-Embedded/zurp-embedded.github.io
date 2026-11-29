@@ -56,6 +56,11 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
   `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Leurs textes sont
   posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
+- Le titre (`h1`) de l'accueil est le badge zUrp Embedded, `src/assets/brand/zurp-embedded-badge.png`
+  (l'image de l'humain : réencodée et redimensionnée au build, jamais retouchée ni recadrée), son
+  texte alternatif le nom du site ; le même badge est la source de la plaque du pied de page des
+  README, `brand/zurp-plate.webp` (800 px de large). `scripts/check-dist.mjs` contrôle l'accueil
+  (`scripts/lib/check-home.mjs`). L'en-tête de la coque garde sa pastille « ZE ».
 
 ## Commands
 
@@ -64,7 +69,7 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit, coque des pages).
+  contre le catalogue construit, coque des pages, badge de l'accueil).
 - `npm run readme-kit` — après un build : écrit le kit README dans `.zurp-catalog/readme-kit/`
   depuis le catalogue construit et les gabarits de `content/readme-kit/`.
 - `npm test` — tests du code de lecture du catalogue et de `content/` (`test/`) ; un seul test :
@@ -116,5 +121,5 @@ node --test test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
+scripts/check-dist.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
 ```

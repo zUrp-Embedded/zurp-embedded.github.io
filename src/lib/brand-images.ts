@@ -35,9 +35,10 @@
 //                                                                     (an empty SVG when the
 //                                                                     repository declares none)
 // And two with the footer block of the product READMEs (content/readme-kit/product-footer.md, ticket #115):
-//   https://zurp-embedded.github.io/brand/zurp-plate.webp          the zUrp Embedded logo (the plate)
-//                                                                     (the site header's logo), 800 px
-//                                                                     wide WebP (~400 px displayed, 2×)
+//   https://zurp-embedded.github.io/brand/zurp-plate.webp          the zUrp Embedded badge (the plate)
+//                                                                     (the one heading the home page),
+//                                                                     800 px wide WebP (~400 px
+//                                                                     displayed, 2×), its proportions kept
 //   https://zurp-embedded.github.io/brand/signature.png            the signature, drawn from
 //                                                                     content/site.yml (`signature`,
 //                                                                     `header.subtitle`), 800 px wide
@@ -58,7 +59,7 @@
 //                                                 the product repository's sheet)
 //   src/pages/brand/social/[slug].jpg.ts        ← each product's `poster`, `name`, `slogan`
 //                                                 (composition: src/lib/social-card.ts)
-//   src/pages/brand/zurp-plate.webp.ts          ← src/assets/header/logo_zUrp-embedded.png
+//   src/pages/brand/zurp-plate.webp.ts          ← src/assets/brand/zurp-embedded-badge.png
 //   src/pages/brand/signature.png.ts            ← content/site.yml (src/lib/signature-image.mjs)
 //   src/pages/brand/placeholders/[name].webp.ts ← src/lib/placeholder-posters.mjs + content/placeholders.yml
 // The README kit (scripts/readme-kit.mjs → readme-kit/) links these URLs; it mirrors the paths
@@ -82,7 +83,7 @@ export const BRAND_PLATE_PATH = 'brand/zurp-plate.webp';
 /** README sizes: posters ~600 px (a README column), the panel a header-wide 800 px. */
 export const BRAND_POSTER_WIDTH = 600;
 export const BRAND_PANEL_WIDTH = 800;
-/** The README footer's plate (the 4167 × 1667 logo): ~400 px displayed, at double density. */
+/** The README footer's plate (the 2170 × 725 badge, ~3:1): ~400 px displayed, at double density. */
 export const BRAND_PLATE_WIDTH = 800;
 
 /**

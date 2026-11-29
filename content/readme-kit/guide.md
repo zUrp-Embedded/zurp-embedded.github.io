@@ -107,7 +107,7 @@ deux inclus. Il **remplace la signature écrite à la main** : un README n'a pas
 Comme l'en-tête, il ne contient que des adresses, et il **se met à jour seul** : ne le recolle pas,
 ne le modifie pas. Dans l'ordre :
 
-- **La plaque** zUrp Embedded, {{{plateUrl}}}, le logo de l'en-tête du site. Elle mène au site.
+- **La plaque** zUrp Embedded, {{{plateUrl}}}, le badge qui ouvre la page d'accueil du site. Elle mène au site.
 - **La signature**, {{{signatureUrl}}}, une image que le site dessine à chaque build depuis ses
   textes (`content/site.yml` du dépôt du site : `signature` et `header.subtitle`) : changer la
   signature, c'est changer ce fichier, et tous les README suivent au build suivant (après le cache de
