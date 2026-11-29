@@ -1,48 +1,127 @@
 ---
 // The header of every page, drawn by src/layouts/V2Layout.astro before the page: the shell of the
-// « Bureau of Measures » template (ticket #6). A brown bar — on its left the orange « ZE » badge, a
-// link to `/`, then the bureau's name; on its right its motto — and under it three plain 6 px
-// bands: orange, mustard, light brown. Square corners everywhere. In the flow, not sticky: the
-// template's header scrolls away with the page.
+// « Bureau of Measures » template with the zUrp Embedded plate as its signature (charte rév. C, § 2
+// and § 5). The plate is src/assets/brand/zurp-embedded-plaque.png, the plate the charter validated,
+// byte for byte: re-encoded and scaled at build time, never retouched, cropped nor rebuilt; WebP keeps
+// its transparency, so its shape sits on the brown.
 //
-// The texts are content/site.yml's `shell.header`; the badge's accessible name is `header.homeLabel`
-// (the badge alone, « ZE », would not say where it leads).
+// TWO FORMS, the behaviour of zurp-astro:
+//   - THE FULL HEADER, home page only: on the brown of the shell, the plate (the page's one <h1>, a
+//     link to `/`), the motto under it, then the three 6 px bands (orange, mustard, light brown). It
+//     scrolls away with the page;
+//   - THE COMPACT BAR: the plate 168 px wide (120 px under 640 px), a link to `/`, the motto, on the
+//     brown, then the three bands. On a product page it is the page's header, sticky at the top of the
+//     screen. On the home page it is a second, fixed bar after the full header, invisible and inert
+//     at the top of the page; it fades in over 100 px of scroll and the fade ends when its bottom edge
+//     meets the full header's (src/lib/shell-fade.mjs), then it stays on top.
+// While it fades, the full header's plate and motto fade out — ONLY them: the element carrying the
+// full header's brown ground (`.shell-full`) never has its opacity nor a filter changed, so the cream
+// of the page never shows through the brown (scripts/lib/check-shell.mjs fails the build otherwise).
+// Under prefers-reduced-motion the bar switches at the same point, with no fade and no slide.
 //
-// Landmarks: the bar is the page's one <header> (banner). It holds no heading: each page draws its
-// own h1 (home: the site's name; product page: the product's name).
+// The texts are content/site.yml's: the plate's alt text the site's `name`, the motto
+// `shell.header.motto`, the compact bar's link named `header.homeLabel`.
 //
-// scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs): it finds
-// it by its `data-shell` attributes.
+// Landmarks: one <header> (banner) per page — the full header on the home page, the bar elsewhere.
+// The home page's fixed bar is a <div>.
+//
+// scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs) and the home
+// page's title (scripts/lib/check-home.mjs): they find it by its `data-shell` attributes and the
+// `data-home-plate` of the title's image.
+import { Image } from 'astro:assets';
+import plate from '../../assets/brand/zurp-embedded-plaque.png';
 import { siteContent } from '../../lib/content.mjs';
 
 interface Props {
-  /** The home page: the badge is marked as the current page. */
+  /** The home page: the full header, with the plate as the page's <h1>, and the fading bar. */
   home?: boolean;
 }
 
 const { home = false } = Astro.props;
-const { header, shell } = siteContent();
+const { name, header, shell } = siteContent();
+
+// The plate's files: the full header shows it 460 px wide (at most 320 px under 640 px), the compact
+// bar 168 px (120 px under 640 px); every width at double density as well.
+const full = { widths: [460, 920, 1380], width: 920, sizes: '(max-width: 640px) min(86vw, 320px), 460px' };
+const compact = { widths: [168, 336, 504], width: 336, sizes: '(max-width: 640px) 120px, 168px' };
+// The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
+const Bar = home ? 'div' : 'header';
 ---
 
-<header class="shell-bar shell-head" data-shell="header">
-  <div class="shell-inner">
-    <span class="shell-name">
-      <a class="shell-badge" href="/" aria-label={header.homeLabel} aria-current={home ? 'page' : undefined} data-shell="badge">{shell.header.badge}</a>
-      <span>{shell.header.title}</span>
-    </span>
-    <span>{shell.header.motto}</span>
+{
+  home && (
+    <header class="shell-bar shell-full" data-shell="header">
+      <div class="shell-full-inner">
+        <h1 class="shell-full-title">
+          <a class="shell-home" href="/" aria-current="page" data-shell="home">
+            <Image src={plate} alt={name} {...full} format="webp" quality={80} loading="eager" fetchpriority="high" class="shell-plate" data-home-plate />
+          </a>
+        </h1>
+        <p class="shell-motto" data-shell="motto">{shell.header.motto}</p>
+      </div>
+      <div class="shell-bands" aria-hidden="true" data-shell="bands">
+        <div class="shell-band-orange"></div>
+        <div class="shell-band-mustard"></div>
+        <div class="shell-band-brown-light"></div>
+      </div>
+    </header>
+  )
+}
+<Bar class:list={['shell-compact', home ? 'shell-fade' : 'shell-stick']} data-shell={home ? 'bar' : 'header'} inert={home ? true : undefined}>
+  <div class="shell-compact-inner">
+    <a class="shell-home" href="/" aria-label={header.homeLabel} data-shell="home">
+      <Image src={plate} alt={name} {...compact} format="webp" quality={80} loading="eager" class="shell-plate" />
+    </a>
+    <p class="shell-motto" data-shell="motto">{shell.header.motto}</p>
   </div>
-</header>
-<div class="shell-bands" aria-hidden="true" data-shell="bands">
-  <div class="shell-band-orange"></div>
-  <div class="shell-band-mustard"></div>
-  <div class="shell-band-brown-light"></div>
-</div>
+  <div class="shell-bands" aria-hidden="true" data-shell="bands">
+    <div class="shell-band-orange"></div>
+    <div class="shell-band-mustard"></div>
+    <div class="shell-band-brown-light"></div>
+  </div>
+</Bar>
+
+<script>
+  // The home page's bar comes in as the page scrolls (src/lib/shell-fade.mjs); a product page has no
+  // [data-shell="bar"], its header is sticky and this script does nothing.
+  import { INERT_BELOW, fadeProgress } from '../../lib/shell-fade.mjs';
+
+  const bar = document.querySelector<HTMLElement>('[data-shell="bar"]');
+  const full = document.querySelector<HTMLElement>('.shell-full');
+  if (bar && full) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let last = -1;
+    const paint = () => {
+      const p = fadeProgress(window.scrollY, full.offsetHeight, bar.offsetHeight, reduce.matches);
+      if (p === last) return;
+      last = p;
+      // A custom property, read by the bar and by the full header's plate and motto only.
+      bar.style.setProperty('--shell-p', String(p));
+      full.style.setProperty('--shell-p', String(p));
+      bar.classList.toggle('is-shown', p > 0);
+      bar.toggleAttribute('inert', p < INERT_BELOW);
+    };
+    let queued = false;
+    const schedule = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        paint();
+      });
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    reduce.addEventListener('change', paint);
+    paint();
+  }
+</script>
 
 <style is:global>
   /*
-   * Global: the footer (src/components/v2/Footer.astro) draws the same bar and bands, in the reverse
-   * order. The measures are the template's (design/bureau-des-mesures-v1.dc.html).
+   * Global: the footer (src/components/v2/Footer.astro) draws the same brown bar (`.shell-bar`,
+   * `.shell-inner`) and bands, in the reverse order. Square corners everywhere; nothing moves under
+   * the pointer.
    */
   .shell-bar {
     background: var(--brown);
@@ -62,36 +141,6 @@ const { header, shell } = siteContent();
     font-family: var(--font-mono);
     font-size: 13px;
     letter-spacing: 0.08em;
-  }
-
-  .shell-name {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .shell-badge {
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 900;
-    font-size: 15px;
-    letter-spacing: 0.04em;
-    line-height: 1.55;
-    background: var(--orange);
-    color: var(--ink);
-    padding: 3px 9px;
-    border-radius: 0;
-    text-decoration: none;
-  }
-
-  .shell-badge:hover {
-    color: var(--ink);
-    background: var(--mustard);
-  }
-
-  .shell-badge:focus-visible {
-    outline: 2px solid var(--cream);
-    outline-offset: 2px;
   }
 
   .shell-bands {
@@ -115,9 +164,153 @@ const { header, shell } = siteContent();
     background: var(--brown-light);
   }
 
+  /* The plate, a link to the home page: the whole image, its proportions kept, no frame of its own. */
+  .shell-home {
+    display: block;
+    margin: 0 auto;
+    line-height: 0;
+    border-radius: 0;
+  }
+
+  .shell-home:focus-visible {
+    outline: 2px solid var(--mustard);
+    outline-offset: 4px;
+  }
+
+  .shell-plate {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .shell-motto {
+    margin: 0;
+    color: var(--cream);
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /*
+   * The full header. Its brown ground (`.shell-full`, from `.shell-bar`) stays opaque: only what is
+   * inside `.shell-full-inner` — the plate and the motto — fades as the bar comes in.
+   */
+  .shell-full-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 32px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .shell-full-inner > * {
+    opacity: calc(1 - var(--shell-p, 0));
+  }
+
+  .shell-full-title {
+    width: min(100%, 460px);
+    margin: 0;
+    line-height: 0;
+  }
+
+  .shell-full .shell-plate {
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)) drop-shadow(4px 8px 12px rgba(0, 0, 0, 0.45));
+  }
+
+  .shell-full .shell-motto {
+    font-size: 13px;
+    letter-spacing: 0.2em;
+  }
+
+  /* The compact bar: sticky on a product page, fixed and faded in on the home page. */
+  .shell-compact {
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--brown);
+    color: var(--cream);
+    box-shadow: 0 6px 12px -6px rgba(43, 26, 14, 0.55);
+  }
+
+  .shell-compact-inner {
+    padding: 9px 32px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .shell-compact .shell-home {
+    width: 168px;
+  }
+
+  .shell-compact .shell-plate {
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)) drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.45));
+  }
+
+  .shell-compact .shell-motto {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  .shell-stick {
+    position: sticky;
+  }
+
+  /* A link a sticky bar would cover: a product page's sections land under the bar, not behind it. */
+  html:has(.shell-stick) {
+    scroll-padding-top: 128px;
+  }
+
+  .shell-fade {
+    position: fixed;
+    opacity: var(--shell-p, 0);
+    transform: translateY(calc((var(--shell-p, 0) - 1) * 12px));
+    visibility: hidden;
+  }
+
+  .shell-fade.is-shown {
+    visibility: visible;
+  }
+
+  .shell-fade[inert] {
+    pointer-events: none;
+  }
+
   @media (max-width: 640px) {
     .shell-inner {
       padding: 12px 20px;
+    }
+    .shell-full-inner {
+      padding: 28px 20px 22px;
+      gap: 14px;
+    }
+    .shell-full-title {
+      width: min(86%, 320px);
+    }
+    .shell-full .shell-motto {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+    .shell-compact-inner {
+      padding: 9px 20px 8px;
+    }
+    .shell-compact .shell-home {
+      width: 120px;
+    }
+    .shell-compact .shell-motto {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell-fade {
+      transform: none;
     }
   }
 </style>

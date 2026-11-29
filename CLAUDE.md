@@ -44,10 +44,15 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), aucun coin arrondi. Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque de chaque page —
-  la barre brune de l'en-tête et sa pastille « ZE », les trois bandes, le pied de page — est
+  l'en-tête brun et sa plaque zUrp Embedded, sa devise, les trois bandes, le pied de page — est
   `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
-  (`scripts/lib/check-shell.mjs`). Les images que dessine
+  (`scripts/lib/check-shell.mjs`). L'en-tête a deux formes : sur l'accueil, l'en-tête plein (la
+  plaque, son `h1`, puis la devise et les bandes), suivi d'une barre réduite fixe, invisible et
+  inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ; sur une page
+  produit, la barre réduite seule, collée en haut. Pendant le fondu, seules la plaque et la devise
+  de l'en-tête plein s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas
+  transparaître). Les images que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
   du template (ci-dessous).
@@ -56,11 +61,15 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
   `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Leurs textes sont
   posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
-- Le titre (`h1`) de l'accueil est le badge zUrp Embedded, `src/assets/brand/zurp-embedded-badge.png`
-  (l'image de l'humain : réencodée et redimensionnée au build, jamais retouchée ni recadrée), son
-  texte alternatif le nom du site ; le même badge est la source de la plaque du pied de page des
-  README, `brand/zurp-plate.webp` (800 px de large). `scripts/check-dist.mjs` contrôle l'accueil
-  (`scripts/lib/check-home.mjs`). L'en-tête de la coque garde sa pastille « ZE ».
+- La signature du site est la plaque zUrp Embedded de la charte rév. C,
+  `src/assets/brand/zurp-embedded-plaque.png` (identique à l'octet près à celle de l'atelier :
+  réencodée et redimensionnée au build, jamais retouchée, recadrée ni reconstruite, sa transparence
+  gardée). Elle est le titre (`h1`) de l'accueil, son texte alternatif le nom du site ; la même
+  plaque est `brand/zurp-plate.webp` (800 px de large, transparente), au pied des README produit et
+  dans l'en-tête du README de l'org, et la carte de partage de l'accueil et de toute page sans
+  affiche, `brand/site-card.jpg` (la plaque sur le crème). `scripts/check-dist.mjs` contrôle
+  l'accueil (`scripts/lib/check-home.mjs`) et les cartes de partage. Le favicon, l'icône iOS et
+  l'avatar restent tirés du sticker `src/assets/brand/Low_tech_DIY.png` (`src/lib/site-icons.ts`).
 
 ## Commands
 
@@ -69,7 +78,7 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit, coque des pages, badge de l'accueil).
+  contre le catalogue construit, coque des pages, plaque de l'accueil, cartes de partage).
 - `npm run readme-kit` — après un build : écrit le kit README dans `.zurp-catalog/readme-kit/`
   depuis le catalogue construit et les gabarits de `content/readme-kit/`.
 - `npm test` — tests du code de lecture du catalogue et de `content/` (`test/`) ; un seul test :
@@ -101,9 +110,10 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   c'est voulu. Le build sur GitHub échoue tant qu'aucun dépôt de l'org n'a de `9_Assets/zurp.yml`.
 - Les sections du catalogue (`content/catalog.yml`) sont `libraries`, `tools`, `future` : une fiche
   (y compris du simulateur) nomme l'une d'elles dans `section:`.
-- L'en-tête du README de l'org (`content/readme-kit/org-readme.md` : image
-  `/profile/Low_tech_DIY.png` du dépôt `.github`, trois badges) est écrit en clair, tel qu'il était
-  avant le moteur ; `test/catalog.test.mjs` (test 10) compare le README généré à cette référence.
+- L'en-tête du README de l'org (`content/readme-kit/org-readme.md` : la plaque servie par le site,
+  `brand/zurp-plate.webp`, trois badges) est écrit en clair, tel qu'il était avant le moteur, la
+  plaque à la place de l'ancienne image ; `test/catalog.test.mjs` (test 10) compare le README généré
+  à cette référence.
 - Le simulateur (`catalog-simulator/`) est une donnée de test : ses fiches et affiches gardent leurs
   produits astro.
 

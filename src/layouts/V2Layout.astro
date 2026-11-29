@@ -18,12 +18,14 @@
 // (from the engine's first theme, harmless and stable — the scripts and tests that read the pages
 // know them, e.g. `.z2-tabrow`).
 //
-// The shell of every page is the template's: its header (brown bar, the orange « ZE » badge, three
-// bands, src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, and its footer (the
-// three bands reversed, brown bar, src/components/v2/Footer.astro) after it. scripts/check-dist.mjs
+// The shell of every page is the template's: its header (the zUrp Embedded plate on the brown, its
+// motto, three bands: the full header on the home page, the compact bar sticky on top elsewhere,
+// src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, and its footer (the three
+// bands reversed, brown bar, src/components/v2/Footer.astro) after it. scripts/check-dist.mjs
 // checks both on every page (scripts/lib/check-shell.mjs).
 import Footer from '../components/v2/Footer.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
+import { SITE_CARD_PATH } from '../lib/brand-images';
 import { siteContent } from '../lib/content.mjs';
 
 interface Props {
@@ -31,14 +33,14 @@ interface Props {
   /** Meta description; default: the site's tagline (content/site.yml). */
   description?: string;
   /**
-   * Social card image. Every page passes its own JPEG (home: the Low-Tech & DIY poster, product
-   * page: its poster). The default is only a fallback for a future page that forgets: the
-   * Low-Tech & DIY panel at its stable URL (src/lib/brand-images.ts), always in dist/.
+   * Social card image. A product page passes its poster's JPEG. The default — the home page's card,
+   * and the fallback of a future page that passes none — is the whole plate on the page's cream, at
+   * its stable URL (src/lib/brand-images.ts, SITE_CARD_PATH), always in dist/.
    */
   ogImage?: string;
   /** Product name, at the start of the footer's line; omitted on the home page. */
   productName?: string;
-  /** Home page: the header's badge is marked as the current page. */
+  /** Home page: the full header, the plate as the page's title (src/components/v2/SiteHeader.astro). */
   home?: boolean;
 }
 
@@ -46,7 +48,7 @@ const site = siteContent();
 const {
   title,
   description = site.tagline,
-  ogImage = '/brand/low-tech-diy.webp',
+  ogImage = `/${SITE_CARD_PATH}`,
   productName,
   home = false,
 } = Astro.props;

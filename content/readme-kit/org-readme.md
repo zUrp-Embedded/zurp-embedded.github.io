@@ -1,16 +1,16 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-11-24
+Dernière révision: 2026-11-29
 Statut: actif — gabarit du README de l'organisation (zUrp-Embedded/.github → profile/README.md), régénéré à chaque déploiement
 Référencé par: scripts/readme-kit.mjs
-Marqueurs: voir content/README.md — {{x}} échappé pour le HTML, {{{x}}} tel quel ; {{> projects}} = le tableau de projects-table.md
-Note: l'en-tête (image /profile/Low_tech_DIY.png du dépôt .github, trois badges) est écrit en clair, tel que le README de l'org le portait avant le moteur ; seule la liste des projets vient du catalogue.
+Marqueurs: voir content/README.md — {{x}} échappé pour le HTML, {{{x}}} tel quel ; {{> projects}} = le tableau de projects-table.md ; plateUrl (la plaque zUrp Embedded, servie par le site), name (le nom du site, son texte alternatif)
+Note: l'en-tête (la plaque servie par le site, trois badges) est écrit en clair, tel que le README de l'org le portait avant le moteur, la plaque à la place de l'ancienne image ; seule la liste des projets vient du catalogue.
 ---
 
 <!-- zUrp-Embedded/.github → profile/README.md — {{{generated}}}. Copy the whole file. -->
 <div align="center">
 
-<img src="/profile/Low_tech_DIY.png" alt="zUrp Embedded logo — Nyan Cat, Low-Tech & DIY caption" width="320">
+<img src="{{{plateUrl}}}" alt="{{name}}" width="400">
 
 # {{{name}}}
 

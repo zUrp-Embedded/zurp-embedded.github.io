@@ -361,10 +361,12 @@ test('9. the signature image of the README footer is drawn from content/site.yml
 // 10 ------------------------------------------------------------------------------------------------
 // The organisation README as it was before the engine (zUrp-Embedded/.github → profile/README.md,
 // main@beab68d), byte for byte. The engine regenerates it at each deployment: everything but the list
-// of the projects must come out as written here (the human's decision).
+// of the projects must come out as written here (the human's decision) — but for the header's image:
+// the zUrp Embedded plate served by the site, its alt text the site's name, in place of the old
+// Low-Tech & DIY image (charte rév. C: the plate is the public signature, no third-party character).
 const ORG_README_BEFORE = `<div align="center">
 
-<img src="/profile/Low_tech_DIY.png" alt="zUrp Embedded logo — Nyan Cat, Low-Tech & DIY caption" width="320">
+<img src="https://zurp-embedded.github.io/brand/zurp-plate.webp" alt="zUrp Embedded" width="400">
 
 # zUrp Embedded
 
@@ -403,7 +405,7 @@ Welcome to DIY hell. We build embedded systems with the discipline of a space ag
 </div>
 `;
 
-test('10. the organisation README comes out as it was before the engine, but for the list of projects (from the catalog), the qualifier of its WiP title and the generation comment', async () => {
+test('10. the organisation README comes out as it was before the engine, but for the list of projects (from the catalog), the qualifier of its WiP title, the generation comment, and the plate in its header', async () => {
   const root = tempRoot();
   const { snapshotFile, products } = await built(root);
   const out = join(root, 'kit');
@@ -417,6 +419,10 @@ test('10. the organisation README comes out as it was before the engine, but for
   const projects = '## 🚀 Projects\n\n';
   const head = ORG_README_BEFORE.slice(0, ORG_README_BEFORE.indexOf(projects) + projects.length);
   assert.equal(body.slice(0, head.length), head, 'header, image, three badges and « Hi here » as before');
+  // The header's image is the plate the site serves, named by the site's name; the old image is gone.
+  const images = [...body.slice(0, head.length).matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.deepEqual(images, ['<img src="https://zurp-embedded.github.io/brand/zurp-plate.webp" alt="zUrp Embedded" width="400">'], 'one image in the header: the plate');
+  assert.doesNotMatch(generated, /Low_tech_DIY|low-tech-diy|Nyan/i, 'nothing left of the Low-Tech & DIY image');
   // The WiP title, with the qualifier of the architect's decision.
   assert.ok(body.startsWith(`${head}### Work in Progress ⚠ NOT YET VALIDATED ⚠\n\n`), 'the WiP title');
   // The released part and the footer: identical (the simulator holds no released product).

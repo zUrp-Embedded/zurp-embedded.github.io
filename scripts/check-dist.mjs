@@ -40,7 +40,7 @@
 //   - dist/ does not hold exactly `index.html` + `<slug>/index.html` per product of the built catalog;
 //   - a file is missing at a stable URL that the READMEs of the organisation and of the product
 //     repositories link (src/lib/brand-images.ts, src/lib/site-icons.ts — mirrored below):
-//       brand/low-tech-diy.webp, brand/avatar.png
+//       brand/avatar.png
 //       brand/zurp-plate.webp, brand/signature.png                       the footer (ticket #115)
 //       brand/placeholders/<id>.webp, one per provisional poster          (src/lib/placeholder-posters.mjs)
 //       brand/posters/<slug>.webp, brand/social/<slug>.jpg              per product
@@ -80,17 +80,24 @@
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
-//   - (ticket #6, scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html)
-//     has not the shell of the « Bureau of Measures » template: its header — brown bar, the « ZE »
-//     badge linking to `/`, the bureau's name and motto of content/site.yml `shell.header` — then
-//     the three bands orange, mustard, light brown; at its foot the bands reversed, then the brown
-//     bar with the filing line (« <Product> · » first on a product page) linking to the GitHub
-//     organisation, and the owner (`shell.footer`); or the CSS the page is served with does not
-//     colour them so, or rounds a corner of the shell.
-//   - (ticket #15, scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded badge:
-//     not exactly one visible <h1>, before <main>, holding the one image marked data-home-badge,
-//     its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
-//     from src/assets/brand/zurp-embedded-badge.png.
+//   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
+//     shell of the « Bureau of Measures » template: its header — the zUrp Embedded plate linking to
+//     `/` (alt text the site's name), the motto of content/site.yml `shell.header`, then the three
+//     bands orange, mustard, light brown, and nothing else said: the full header on the home page,
+//     the plate in its <h1>, followed by the inert compact bar that fades in; the sticky compact bar
+//     on a product page —; at its foot the bands reversed, then the brown bar with the filing line
+//     (« <Product> · » first on a product page) linking to the GitHub organisation, and the owner
+//     (`shell.footer`); or a page still shows the retired « ZE » badge or its title; or the CSS the
+//     page is served with does not colour them so, does not stick or fix the compact bar, fades or
+//     filters the full header's brown ground, or rounds a corner of the shell.
+//   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
+//     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
+//     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
+//     from src/assets/brand/zurp-embedded-plaque.png, shown 440 to 760 px wide on a wide screen.
+//   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
+//     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
+//     page's is (a product page keeps its poster's card); dist/ serves the retired « Low-Tech & DIY » panel
+//     (brand/low-tech-diy.webp) or a page names it.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -102,7 +109,7 @@ import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './li
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { homeBadgeProblems } from './lib/check-home.mjs';
+import { homePlateProblems } from './lib/check-home.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -113,9 +120,12 @@ import { PLACEHOLDER_IDS, placeholderPath } from '../src/lib/placeholder-posters
 const MAX_IMAGE_BYTES = 600 * 1024; // 614 400
 const IMAGE_EXT = /\.(webp|jpe?g|png|avif|gif|svg|ico)$/i;
 const HOME_PAGE = 'index.html';
+// The site's social card: the home page's, and the default of any page (src/lib/brand-images.ts, SITE_CARD_PATH).
+const SITE_CARD = 'brand/site-card.jpg';
+// The retired « Low-Tech & DIY » panel (its third-party character may not be shown): never served again.
+const RETIRED_PANEL = 'brand/low-tech-diy.webp';
 // Stable URLs that do not depend on the catalog. Mirror of src/lib/brand-images.ts and src/lib/site-icons.ts.
 const FIXED_URLS = [
-  'brand/low-tech-diy.webp',
   'brand/avatar.png',
   // The footer block of the product READMEs (content/readme-kit/product-footer.md, ticket #115).
   'brand/zurp-plate.webp',
@@ -240,7 +250,9 @@ for (const f of pages) {
   const lead = product === undefined ? site.shell.footer.home : fill(site.shell.footer.product, { product });
   errors.push(
     ...shellPageProblems(html, `dist/${f.rel}`, {
-      ...site.shell.header,
+      home: f.rel === HOME_PAGE,
+      name: site.name,
+      motto: site.shell.header.motto,
       homeLabel: site.header.homeLabel,
       filed: `${lead} ${site.shell.footer.orgLink}`,
       orgLink: site.shell.footer.orgLink,
@@ -252,9 +264,29 @@ for (const f of pages) {
 }
 console.log(`Shell: header and footer checked on ${pages.length} page(s)`);
 
-// --- 9. The top of the home page: the badge, its visible title ------------------------------------
-if (found.has(HOME_PAGE)) errors.push(...homeBadgeProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
-console.log('Home page: its title, the badge, checked');
+// --- 9. The top of the home page: the plate, its visible title -----------------------------------
+if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
+console.log('Home page: its title, the plate, checked');
+
+// --- 10. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
+const siteUrl = new URL(`/${SITE_CARD}`, 'https://x.invalid');
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  const og = html.match(/<meta\s+property="og:image"\s+content="([^"]*)"/i)?.[1];
+  if (!og) {
+    errors.push(`dist/${f.rel}: no og:image`);
+    continue;
+  }
+  const path = decodeURIComponent(new URL(og, siteUrl).pathname).replace(/^\/+/, '');
+  if (!existsSync(join(distDir, path))) errors.push(`dist/${f.rel}: its og:image ${og} is not a file of dist/`);
+  if (f.rel === HOME_PAGE && path !== SITE_CARD) errors.push(`dist/${f.rel}: its og:image is ${og}, expected the site's card /${SITE_CARD} (the plate on the cream)`);
+  if (f.rel !== HOME_PAGE && path === SITE_CARD) errors.push(`dist/${f.rel}: its og:image is the site's card, expected its product's poster card`);
+}
+if (!existsSync(join(distDir, SITE_CARD))) errors.push(`missing file: dist/${SITE_CARD}, the site's social card`);
+if (existsSync(join(distDir, RETIRED_PANEL))) errors.push(`dist/${RETIRED_PANEL} is served: the « Low-Tech & DIY » panel is retired`);
+const naming = files.filter((f) => /\.(html|css|js|json|xml|txt|webmanifest)$/i.test(f.rel) && readFileSync(f.abs, 'utf8').includes('low-tech-diy'));
+for (const f of naming) errors.push(`dist/${f.rel} names the retired « Low-Tech & DIY » panel (low-tech-diy)`);
+console.log(`Social cards: ${pages.length} page(s), the plate's card on the home page; the retired panel neither served nor named`);
 
 // --- Verdict ---------------------------------------------------------------------------------------
 if (errors.length) {
@@ -262,4 +294,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the badge as the home page\'s title.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, every social card in place.');

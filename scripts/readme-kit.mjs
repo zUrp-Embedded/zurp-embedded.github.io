@@ -62,7 +62,7 @@
 // and this script: no date, no hash, no build stamp — so the sync only commits in .github when
 // something really changed.
 //
-// URLS. The image URLs mirror the convention of src/lib/brand-images.ts (panel, series 2 posters,
+// URLS. The image URLs mirror the convention of src/lib/brand-images.ts (the plate, series 2 posters,
 // social preview cards) — change both together, or never. scripts/check-dist.mjs fails the build
 // when one of those files is missing from dist/.
 
@@ -99,7 +99,6 @@ if (!products?.length || !sections?.length) throw new Error('readme-kit: empty c
 // --- URLs (mirror of src/lib/brand-images.ts) ---------------------------------------------------------
 
 const ORG_URL = site.org.url.replace(/\/+$/, '');
-const panelUrl = `${SITE}/brand/low-tech-diy.webp`;
 const posterUrl = (p) => `${SITE}/brand/posters/${p.slug}.webp`;
 // The poster as the product repository itself holds it (ticket #83), relative to its README: the
 // product header only. Generated, never checked: the campaign #81 aligns the repositories on it.
@@ -180,8 +179,7 @@ function orgReadme() {
       tagline: site.tagline,
       signature: site.signature,
       pitch: readMarkdown('home/pitch.md', repoRoot).trim(),
-      panelUrl,
-      panelAlt: kit.panelAlt,
+      plateUrl,
       siteHost,
       wipSections: bySection(notReleased.filter((p) => p.section !== FUTURE)),
       future: future.length ? { title: sections.find((s) => s.id === FUTURE).title, products: future.map(projectView) } : null,
