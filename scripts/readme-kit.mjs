@@ -76,6 +76,7 @@ import { MANUAL_LANGS } from '../src/lib/catalog/manual.mjs';
 import { shieldsEndpoint, statusBadgePath } from '../src/lib/status-badge.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
+import { PLACEHOLDER_IDS, PLACEHOLDER_SIZE, placeholderContent, placeholderPath } from '../src/lib/placeholder-posters.mjs';
 import { ESP_CHIP_FAMILIES, ESP_MANIFEST, ESP_WEB_TOOLS_VERSION } from '../src/lib/catalog/install.mjs';
 
 const arg = (name) => {
@@ -116,6 +117,10 @@ const licenseBadgeUrl = (p, kind) => `${SITE}/${licenseBadgePath(p.slug, kind)}`
 const plateUrl = `${SITE}/brand/zurp-plate.webp`;
 const signatureUrl = `${SITE}/${SIGNATURE_PATH}`;
 const siteHost = SITE.replace(/^https?:\/\//, '');
+// The provisional posters (src/lib/placeholder-posters.mjs, published by
+// src/pages/brand/placeholders/[name].webp.ts): their URLs and the titles drawn on them.
+const placeholderTitles = new Map(placeholderContent(repoRoot).posters.map((p) => [p.id, p.title]));
+const placeholders = PLACEHOLDER_IDS.map((id) => ({ url: `${SITE}/${placeholderPath(id)}`, title: placeholderTitles.get(id) }));
 
 /** `zUrp-Embedded/Basilisk` for https://github.com/zUrp-Embedded/Basilisk. */
 const repoPath = (p) => p.repo.replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '');
@@ -243,6 +248,9 @@ function guide() {
     softwareBadgeUrl: `${SITE}/${licenseBadgePath('<produit>', 'software')}`,
     hardwareBadgeUrl: `${SITE}/${licenseBadgePath('<produit>', 'hardware')}`,
     avatarUrl,
+    // § 2, the provisional posters: their URLs and titles, their size.
+    placeholders,
+    placeholderSize: PLACEHOLDER_SIZE,
     orgSettingsUrl: `${ORG_URL.replace('github.com/', 'github.com/organizations/')}/settings/profile`,
     // § 6, publishing a release (ticket #101): what src/lib/catalog/install.mjs reads and accepts.
     espManifest: ESP_MANIFEST,

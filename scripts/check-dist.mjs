@@ -42,6 +42,7 @@
 //     repositories link (src/lib/brand-images.ts, src/lib/site-icons.ts — mirrored below):
 //       brand/low-tech-diy.webp, brand/avatar.png
 //       brand/zurp-plate.webp, brand/signature.png                       the footer (ticket #115)
+//       brand/placeholders/<id>.webp, one per provisional poster          (src/lib/placeholder-posters.mjs)
 //       brand/posters/<slug>.webp, brand/social/<slug>.jpg              per product
 //       brand/status/<slug>.json                                          per product
 //       brand/badges/<slug>/software.svg, brand/badges/<slug>/hardware.svg per product
@@ -98,6 +99,7 @@ import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
+import { PLACEHOLDER_IDS, placeholderPath } from '../src/lib/placeholder-posters.mjs';
 
 const MAX_IMAGE_BYTES = 600 * 1024; // 614 400
 const IMAGE_EXT = /\.(webp|jpe?g|png|avif|gif|svg|ico)$/i;
@@ -109,6 +111,8 @@ const FIXED_URLS = [
   // The footer block of the product READMEs (content/readme-kit/product-footer.md, ticket #115).
   'brand/zurp-plate.webp',
   SIGNATURE_PATH,
+  // The provisional posters a product repository copies until it has its own (content/readme-kit/guide.md, § 2).
+  ...PLACEHOLDER_IDS.map(placeholderPath),
   'favicon.ico',
   'favicon-16.png',
   'favicon-32.png',

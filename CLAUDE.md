@@ -49,7 +49,13 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
   (`scripts/lib/check-shell.mjs`). Les images que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
-  (`src/assets/fonts/BlackOpsOne-Regular.ttf`).
+  (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
+  du template (ci-dessous).
+- Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
+  `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
+  build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
+  `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Leurs textes sont
+  posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
 
 ## Commands
 
@@ -110,5 +116,5 @@ node --test test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/shell.test.mjs test/style.test.mjs
+scripts/check-dist.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
 ```

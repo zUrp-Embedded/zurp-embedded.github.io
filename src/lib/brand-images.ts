@@ -42,6 +42,11 @@
 //                                                                     content/site.yml (`signature`,
 //                                                                     `header.subtitle`), 800 px wide
 //                                                                     opaque PNG (src/lib/signature-image.mjs)
+// And one per provisional poster, the « failed engineering drawings » a product repository copies
+// into its 9_Assets/ until it has its own poster (src/lib/placeholder-posters.mjs, its texts
+// content/placeholders.yml; content/readme-kit/guide.md, § 2):
+//   https://zurp-embedded.github.io/brand/placeholders/<id>.webp   1200 × 1200 px WebP, <id> one of
+//                                                                     PLACEHOLDER_IDS (never renamed)
 //
 // Panel and posters are WebP; the social cards are JPEG (GitHub's upload form takes PNG, JPG or
 // GIF). All well under the 614 400-byte ceiling of scripts/check-dist.mjs.
@@ -55,6 +60,7 @@
 //                                                 (composition: src/lib/social-card.ts)
 //   src/pages/brand/zurp-plate.webp.ts          ← src/assets/header/logo_zUrp-embedded.png
 //   src/pages/brand/signature.png.ts            ← content/site.yml (src/lib/signature-image.mjs)
+//   src/pages/brand/placeholders/[name].webp.ts ← src/lib/placeholder-posters.mjs + content/placeholders.yml
 // The README kit (scripts/readme-kit.mjs → readme-kit/) links these URLs; it mirrors the paths
 // below — change both together, or never.
 // The pixels go through Astro's own configured image service (sharp), the one the pages use.

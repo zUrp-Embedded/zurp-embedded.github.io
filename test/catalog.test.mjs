@@ -44,6 +44,7 @@ import { catalogContent, licenseContent, manualContent, siteContent } from '../s
 import { licenseStamps } from '../src/lib/license-stamp.mjs';
 import { loadBuiltCatalog } from '../scripts/lib/catalog.mjs';
 import { SIGNATURE_WIDTH, signaturePng, signatureTexts } from '../src/lib/signature-image.mjs';
+import { PLACEHOLDER_IDS } from '../src/lib/placeholder-posters.mjs';
 import { catalogReport } from '../src/lib/catalog/report.mjs';
 import { deducedGap, sheetDataSchema } from '../src/lib/catalog/sheet-data.mjs';
 import { z } from 'astro/zod';
@@ -281,6 +282,9 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes('<!-- zurp-readme-footer:begin … -->') && guide.includes('<!-- zurp-readme-footer:end -->'));
   assert.ok(guide.includes('https://zurp-embedded.github.io/brand/zurp-plate.webp') && guide.includes('https://zurp-embedded.github.io/brand/signature.png'));
   assert.ok(!guide.includes('… la signature …'), 'the skeleton shows the footer block, not a hand-written signature');
+  // Ticket #12: § 2 gives the full URL of every provisional poster, and how a repository puts one in place.
+  for (const id of PLACEHOLDER_IDS) assert.ok(guide.includes(`- https://zurp-embedded.github.io/brand/placeholders/${id}.webp (`), id);
+  assert.ok(guide.includes('`9_Assets/<produit>.webp`') && guide.includes('`poster: <produit>.webp`'));
   // Ticket #98: the org's real secret, no placeholder left.
   assert.ok(guide.includes('GH_TOKEN: ${{ secrets.ZURP_SITE_DISPATCH }}'), 'the GitHub expression of the workflow extract, as written');
   assert.ok(!guide.includes('<SECRET>'), 'no <SECRET> placeholder left in the guide');
