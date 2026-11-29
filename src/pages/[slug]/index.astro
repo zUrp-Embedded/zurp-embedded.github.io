@@ -150,8 +150,9 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     gap: 48px;
   }
 
+  /* The left column is never narrower than its filing tabs on one line (below). */
   .head {
-    flex: 1 1 380px;
+    flex: 1 1 450px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -217,7 +218,10 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     letter-spacing: 0.06em;
   }
 
-  /* The install block: its label on a brown tab, the command on ink, an orange edge. */
+  /* The install block: its label on a brown tab, the command on ink, an orange edge. A command longer
+     than the block wraps — at its spaces, and inside a long word (a URL) when it must — so it reads
+     whole without a scroll bar; wrapping inserts no character, the command copies as it is
+     (scripts/lib/check-style.mjs, installCommandStyleProblems). */
   .install {
     display: flex;
     flex-direction: column;
@@ -239,14 +243,19 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     color: var(--cream);
     border-left: 6px solid var(--orange);
     font-size: 14px;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .prompt {
     color: var(--mustard);
   }
 
-  /* The filing tabs: trapezoids on a brown rule; « Full file », the repository, in brown. */
+  /* The filing tabs: trapezoids on a brown rule; « Full file », the repository, in brown. The four
+     hold on one line in a column of about 433 px (39 characters of 13 px mono with their spacing,
+     8.32 px each, 12 px of padding on each side of a tab, three gaps of 4 px): always in two columns,
+     the left one being at least 450 px (`.head`); in one column, from a viewport of about 500 px.
+     Narrower, they wrap; a tab never breaks inside. */
   .file-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -259,7 +268,8 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
   }
 
   .file-tab {
-    padding: 5px 16px 4px;
+    padding: 5px 12px 4px;
+    white-space: nowrap;
     background: var(--manila);
     color: var(--ink);
     text-decoration: none;

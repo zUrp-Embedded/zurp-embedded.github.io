@@ -21,9 +21,10 @@
 //     its four fields (commit, passes, machine, date of the conditions), its validity line; without
 //     measurements, none;
 //   - « MEASUREMENTS »: with measurements, exactly one [data-measurements] section (id
-//     `measurements`) holding one row [data-measure] per measurement of the catalog, in its order:
-//     the quantity linked to its protocol (`protocol.url`), the reference (« — » without a
-//     comparison), the value, the gap (the factor, « — » without a comparison) and who wins,
+//     `measurements`) whose table heads [data-head] are the model's four, in capitals (the product's
+//     column its name, ticket #14), holding one row [data-measure] per measurement of the catalog,
+//     in its order: the quantity linked to its protocol (`protocol.url`), the reference (« — »
+//     without a comparison), the value, the gap (the factor, « — » without a comparison) and who wins,
 //     `data-winner` the catalog's winner; the conditions' sentence (id `conditions`); the stamp
 //     with the date and the commit; without measurements, none of these;
 //   - « FILE STATUS »: with a file status, exactly one [data-file-status] section (id `status`)
@@ -165,6 +166,10 @@ export function productPageProblems(html, product, options) {
     const section = sections[0];
     const w = want.measurements;
     if (section.attrs.id !== w.id) problems.push(`${where}: the « Measurements » section's id is ${show(section.attrs.id ?? null)}, expected ${show(w.id)} (the anchor of its tab)`);
+    const heads = texts(section.inner, 'data-head');
+    if (!same(heads, w.heads.map(textOf))) problems.push(`${where}: the heads of the measurements' table are ${show(heads)}, expected ${show(w.heads)}`);
+    const capitals = heads.filter((h) => h !== h.toUpperCase());
+    if (capitals.length) problems.push(`${where}: the heads ${show(capitals)} of the measurements' table are not in capitals`);
     const rows = elementsWith(section.inner, 'data-measure');
     if (rows.length !== m.results.length || rowsAnywhere.length !== m.results.length) {
       problems.push(`${where}: ${rows.length} measurement row(s) in the section (${rowsAnywhere.length} on the page), the catalog holds ${m.results.length}`);

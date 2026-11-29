@@ -21,6 +21,7 @@ import { formatFactor, productPage, productPageTexts } from '../src/lib/sheet-pa
 import { loadBuiltCatalog } from '../scripts/lib/catalog.mjs';
 import { elementsWith, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
+import { cssRules, inlineStyles } from '../scripts/lib/check-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -73,7 +74,7 @@ function pageHtml(product) {
   const head = (sect) => `<div><h2 id="${sect.id}-title" data-section-title>${esc(sect.title)}</h2><span data-section-ref>${esc(sect.reference)}</span></div>`;
   const m = w.measurements;
   const measurements = m
-    ? `<section id="${m.id}" data-measurements>${head(m)}<table><thead><tr>${m.heads.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    ? `<section id="${m.id}" data-measurements>${head(m)}<table><thead><tr>${m.heads.map((h) => `<th data-head>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
       m.rows
         .map(
           (r) =>
@@ -130,7 +131,7 @@ test('1. Gremlin: the cartouche, the slip of its first measurement (×2.5 agains
   assert.deepEqual(m.rows.map((r) => r.reference), ['ArduinoJson 7 · 1030 µs', 'ArduinoJson 7 · 1.6 MB/s', 'jsmn · 9.8 KB', '—']);
   assert.deepEqual(m.rows.map((r) => r.value), ['412 µs', '3.2 MB/s', '14.2 KB', '312 bytes']);
   assert.deepEqual(m.rows.map((r) => r.protocol), GREMLIN.measurements.results.map((r) => r.protocol.url), 'each line to its protocol');
-  assert.deepEqual(m.heads, ['QUANTITY', 'REFERENCE', 'Gremlin', 'RATIO']);
+  assert.deepEqual(m.heads, ['QUANTITY', 'REFERENCE', 'GREMLIN', 'RATIO'], 'the product\'s column headed by its name in capitals, as the three others');
   assert.equal(m.conditions, 'Measurement conditions: ESP32-S3 at 240 MHz, ESP-IDF 5.3, 50 passes, median. Each quantity links to its protocol, replayable. A line without a protocol is not published.');
   assert.deepEqual(m.stamp, { title: 'MEASURED', line: '2026-11-20 · 3f9c2e1' });
 
@@ -242,6 +243,8 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace('blob/HEAD/7_Docs/footprint.md', 'blob/HEAD/BENCHMARKS.md'), GREMLIN, /measurement row 3 .*: the quantity is not one link to its protocol/);
   fails(g.replace('<td data-cell="value">412 µs</td>', '<td data-cell="value">412</td>'), GREMLIN, /measurement row 1 .*: the value says "412", expected "412 µs"/);
   fails(g.replace('id="conditions" ', ''), GREMLIN, /the conditions' sentence \(id "conditions"\)/);
+  fails(g.replace('<th data-head>GREMLIN</th>', '<th data-head>Gremlin</th>'), GREMLIN, /the heads of the measurements' table are \["QUANTITY","REFERENCE","Gremlin","RATIO"\][\s\S]*the heads \["Gremlin"\] of the measurements' table are not in capitals/);
+  fails(g.replace('<th data-head>RATIO</th>', ''), GREMLIN, /the heads of the measurements' table are \["QUANTITY","REFERENCE","GREMLIN"\]/);
   fails(g.replace('data-stamp-line>2026-11-20 · 3f9c2e1', 'data-stamp-line>2026-11-20'), GREMLIN, /the stamp does not say/);
   fails(g.replace('<section id="measurements"', '<section id="results"'), GREMLIN, /the « Measurements » section's id is "results"/);
 
@@ -347,6 +350,7 @@ test('8. the built page of Gremlin (dist/): its cartouche, its slip, its 4 measu
   assert.equal(textOf(elementsWith(rows[3].inner, 'data-cell', 'reference')[0].inner), '—', 'Peak RAM: no reference');
   assert.deepEqual(rows.map((r) => elementsWith(r.inner, 'data-protocol')[0].attrs.href), GREMLIN.measurements.results.map((r) => r.protocol.url));
   assert.equal(textOf(elementsWith(html, 'data-stamp')[0].inner), 'MEASURED 2026-11-20 · 3f9c2e1');
+  assert.deepEqual(all('data-head'), ['QUANTITY', 'REFERENCE', 'GREMLIN', 'RATIO'], 'the product\'s column in capitals');
   assert.deepEqual(all('data-section-title'), ['1. Measurements', '2. File status']);
   assert.deepEqual(all('data-section-ref'), ['GREMLIN / SECT. 1', 'GREMLIN / SECT. 2'], 'the product\'s name in capitals, no file number');
   assert.ok(!/ZE-014|FILE No\./.test(html), 'no placeholder of the template');
@@ -368,4 +372,48 @@ test('9. the built pages of the products without the three data (dist/): none of
   const kraken = page('kraken');
   assert.equal(textOf(elementsWith(kraken, 'data-licence', 'software')[0].inner), `Software · ${KRAKEN.license.spdx_id}`);
   assert.ok(kraken.includes(esc(KRAKEN.tagline)));
+});
+
+// 10 ------------------------------------------------------------------------------------------------
+/** The declarations of the rule `selector` in the <style> of `file` (a source, unscoped), outside @media. */
+function styleOf(file, selector) {
+  const css = inlineStyles(readFileSync(file, 'utf8')).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  const rule = cssRules(css).find((r) => r.selectors.includes(selector));
+  assert.ok(rule, `${selector} in ${file.slice(ROOT.length + 1)}`);
+  return Object.fromEntries(rule.declarations.map((d) => [d.property, d.value]));
+}
+const px = (v) => parseFloat(v);
+
+test('10. the top of the page (ticket #14): the four filing tabs hold on one line in the narrowest left column; a long field of the slip takes its own line', () => {
+  const PAGE = join(ROOT, 'src', 'pages', '[slug]', 'index.astro');
+  const SLIP = join(ROOT, 'src', 'components', 'v2', 'MeasurementSlip.astro');
+  // The width of the four tabs on one line, from the page's style: IBM Plex Mono advances 0.6 em a
+  // character, the letter spacing is added after each, a tab is padded on both sides, 4 tabs, 3 gaps.
+  const tabs = styleOf(PAGE, '.file-tabs');
+  const tab = styleOf(PAGE, '.file-tab');
+  assert.equal(tab['white-space'], 'nowrap', 'a tab never breaks inside');
+  const size = px(tabs['font-size']);
+  const spacing = tabs['letter-spacing'].endsWith('em') ? px(tabs['letter-spacing']) * size : px(tabs['letter-spacing']);
+  const padding = tab.padding.split(/\s+/).map(px);
+  const sides = padding.length === 1 ? 2 * padding[0] : padding.length === 4 ? padding[1] + padding[3] : 2 * padding[1];
+  const w = productPage(GREMLIN, OPTIONS).tabs;
+  const words = [...w.anchors.map((a) => a.text), `${w.repo.text} ${w.repo.arrow}`];
+  assert.deepEqual(words, ['Measurements', 'Status', 'Conditions', 'Full file ↗']);
+  const chars = words.join('').length;
+  const width = chars * (0.6 * size + spacing) + words.length * sides + (words.length - 1) * px(tabs.gap);
+  // The left column is never narrower than its flex basis while the page is in two columns.
+  const basis = px(styleOf(PAGE, '.head').flex.split(/\s+/)[2]);
+  assert.ok(width <= basis, `the four tabs need ${width.toFixed(1)} px on one line, the left column can be ${basis} px`);
+  assert.ok(width > 400, `${width.toFixed(1)} px: the arithmetic counts every character`);
+
+  // The slip's fields: side by side as long as they hold, each as wide as its value needs (not a
+  // fixed grid of half-width columns, where a machine described in words stacks on three lines).
+  const fields = styleOf(SLIP, '.fields');
+  assert.deepEqual([fields.display, fields['flex-wrap']], ['flex', 'wrap']);
+  assert.equal(fields['grid-template-columns'], undefined);
+  assert.equal(styleOf(SLIP, '.field').flex, '1 1 auto', 'a field starts from its content\'s width and grows to fill its line');
+  // A long machine (libcoadd's) reaches the slip whole, in the field the page shows.
+  const machine = 'Lorem Ipsum workstation, 8 cores at 3.0 GHz';
+  const long = { ...GREMLIN, measurements: { ...GREMLIN.measurements, conditions: { ...GREMLIN.measurements.conditions, machine } } };
+  assert.deepEqual(productPage(long, OPTIONS).slip.fields.find((f) => f.key === 'machine'), { key: 'machine', label: 'MACHINE', value: machine });
 });

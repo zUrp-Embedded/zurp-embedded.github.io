@@ -206,15 +206,20 @@ const { slip } = Astro.props;
     white-space: nowrap;
   }
 
+  /* The fields of the conditions, side by side as long as they hold on their line: two short ones
+     share a line, as in the template; a long one (a machine described in words) takes a whole line,
+     its value on one line as long as it fits, never a narrow column of three. */
   .fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px 18px;
     font-family: var(--font-mono);
     font-size: 12px;
   }
 
   .field {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -222,12 +227,15 @@ const { slip } = Astro.props;
   }
 
   .field dt {
+    flex: none;
     color: var(--ink-soft);
     letter-spacing: 0.08em;
   }
 
   .field dd {
+    min-width: 0;
     text-align: right;
+    overflow-wrap: anywhere;
   }
 
   .valid {
@@ -244,8 +252,8 @@ const { slip } = Astro.props;
     .slip-figure-value {
       font-size: 40px;
     }
-    .fields {
-      grid-template-columns: minmax(0, 1fr);
+    .field {
+      flex-basis: 100%;
     }
   }
 </style>

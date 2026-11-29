@@ -76,6 +76,8 @@
 //     label, and the « MEASURED » stamp of a product page (ticket #10), or moves anything under the pointer (:hover) (the footer's signature left both lists
 //     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
+//   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
+//     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #6, scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html)
 //     has not the shell of the « Bureau of Measures » template: its header — brown bar, the « ZE »
 //     badge linking to `/`, the bureau's name and motto of content/site.yml `shell.header` — then
@@ -92,7 +94,7 @@ import { loadBuiltCatalog } from './lib/catalog.mjs';
 import { benchDirProblems, espDirProblems, strayBenchProblems } from './lib/check-install.mjs';
 import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
-import { inlineStyles, newTabProblems, styleProblems } from './lib/check-style.mjs';
+import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -212,16 +214,18 @@ console.log(
 const sheets = files.filter((f) => f.rel.startsWith('_astro/') && f.rel.endsWith('.css'));
 for (const f of sheets) errors.push(...styleProblems(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
 const pages = files.filter((f) => expected.has(f.rel));
+const sheetsCss = sheets.map((f) => readFileSync(f.abs, 'utf8')).join('\n');
+const installing = new Set(catalog.products.filter((p) => p.installCommand).map((p) => `${p.slug}/index.html`));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
+  if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
 }
-console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read`);
+console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s)`);
 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
-const sheetsCss = sheets.map((f) => readFileSync(f.abs, 'utf8')).join('\n');
 const nameOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p.name]));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');

@@ -20,7 +20,9 @@
 //     2 → ×2.0, 1.449 → ×1.4;
 //   - the sections are numbered in the order of those present, and their reference carries the
 //     product's name in capitals, as the template's « ZE-014 / SECT. n » (no file number: « ZE-014 »
-//     was a placeholder).
+//     was a placeholder);
+//   - the head of the product's column in the « Measurements » table is its name in capitals, as
+//     the three other heads are written (ticket #14).
 
 import { fill } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
@@ -170,7 +172,7 @@ export function productPage(product, { texts, statuses, licences }) {
     },
     measurements: m && {
       ...numberOf(ANCHORS.measurements),
-      heads: [t.measurements.quantity, t.measurements.reference, fill(t.measurements.product, { product: name }), t.measurements.gap],
+      heads: [t.measurements.quantity, t.measurements.reference, fill(t.measurements.product, { product: name.toUpperCase() }), t.measurements.gap],
       rows: m.results.map((r) => ({
         quantity: r.quantity,
         protocol: r.protocol.url,

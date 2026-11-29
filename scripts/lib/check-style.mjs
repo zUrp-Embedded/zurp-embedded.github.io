@@ -17,6 +17,13 @@
 //     A state is not a hover: the selected tab stays raised;
 //   - ↗ FOR A NEW TAB: every link of a page opening a new tab (`target="_blank"`) shows
 //     content/site.yml `product.newTabArrow`; no other link does.
+//   - THE INSTALL COMMAND READS WHOLE (ticket #14): the block of a product page's install command
+//     (`.install pre`, its <code> inside) wraps a command longer than itself — `white-space` keeping
+//     its spaces and wrapping (pre-wrap, break-spaces), a long word (a URL) broken when it must
+//     (`overflow-wrap: anywhere | break-word`, or `word-break: break-all`) — and never scrolls
+//     (no `overflow` / `overflow-x` auto or scroll); nothing inside it forbids the wrap (`nowrap`,
+//     `pre`). Wrapping is the browser's: the command's text, which scripts/lib/check-page.mjs
+//     compares to the sheet's, holds no character more.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> of each page, minified, the
 // scope attribute on each selector): the exceptions are found by their class, the one thing the
 // styles name them by.
@@ -133,6 +140,54 @@ export function styleProblems(css, where) {
       }
     }
   }
+  return problems;
+}
+
+/** The block of the install command, and the elements inside it that hold the command. */
+export const INSTALL_COMMAND = '.install pre';
+const INSIDE_INSTALL = ['.install code', '.install pre code'];
+
+/** A selector as written in the sources: Astro's scope attribute and :where() dropped. */
+const unscoped = (selector) =>
+  selector
+    .replace(/\[data-astro-cid-[\w-]+\]/g, '')
+    .replace(/:where\(\.astro-[\w-]+\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * The problems of the install command's block in the CSS a product page is served with: it wraps a
+ * long command and never scrolls (THE INSTALL COMMAND READS WHOLE, above).
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function installCommandStyleProblems(css, where) {
+  const problems = [];
+  // The last value each property takes on the block, in the order of the rules.
+  const block = {};
+  let found = false;
+  for (const { selectors, declarations } of cssRules(css)) {
+    const bare = selectors.map(unscoped);
+    const onBlock = bare.includes(INSTALL_COMMAND);
+    const inside = bare.some((s) => INSIDE_INSTALL.includes(s));
+    if (!onBlock && !inside) continue;
+    found ||= onBlock;
+    for (const { property, value } of declarations) {
+      if (onBlock) block[property] = value;
+      const what = onBlock ? `\`${INSTALL_COMMAND}\`` : `the command inside \`${INSTALL_COMMAND}\``;
+      if (/^overflow(-x)?$/.test(property) && /\b(auto|scroll)\b/.test(value)) problems.push(`${where}: ${what} scrolls (${property}: ${value}), a long install command must wrap`);
+      if ((property === 'white-space' && /^(pre|nowrap)$/.test(value)) || (/^text-wrap(-mode)?$/.test(property) && value === 'nowrap')) {
+        problems.push(`${where}: ${what} does not wrap (${property}: ${value}), a long install command must`);
+      }
+    }
+  }
+  if (!found) return [`${where}: no rule styles the install command's block (\`${INSTALL_COMMAND}\`)`];
+  if (!/^(pre-wrap|break-spaces)$/.test(block['white-space'] ?? '')) {
+    problems.push(`${where}: \`${INSTALL_COMMAND}\` has white-space ${JSON.stringify(block['white-space'] ?? null)}, expected pre-wrap or break-spaces (the command's spaces kept, a long line wrapped)`);
+  }
+  const breaks = /^(anywhere|break-word)$/.test(block['overflow-wrap'] ?? block['word-wrap'] ?? '') || block['word-break'] === 'break-all';
+  if (!breaks) problems.push(`${where}: \`${INSTALL_COMMAND}\` does not break a long word (overflow-wrap: anywhere or break-word, or word-break: break-all): a URL in the command would overflow`);
   return problems;
 }
 

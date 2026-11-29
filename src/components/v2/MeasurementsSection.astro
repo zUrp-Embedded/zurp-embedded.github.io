@@ -1,7 +1,7 @@
 ---
 // The « Measurements » section of a product page (the « Bureau of Measures » template, ticket #10),
 // only when the product's sheet publishes measurements. Its model is src/lib/sheet-page.mjs
-// (`measurements`): a table of four columns — the quantity, linked to its protocol; the reference,
+// (`measurements`): a table of four columns, their heads in capitals — the quantity, linked to its protocol; the reference,
 // its name and value (« — » without a comparison); the product's value; the gap and who wins (« — »
 // without a comparison) —, the sentence of the measurement conditions under it (the anchor of the
 // « Conditions » tab), and the « MEASURED » stamp beside it, with the date and the commit measured.
@@ -35,7 +35,7 @@ const { section, conditionsId } = Astro.props;
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>{section.heads.map((head) => <th scope="col">{head}</th>)}</tr>
+            <tr>{section.heads.map((head) => <th scope="col" data-head>{head}</th>)}</tr>
           </thead>
           <tbody>
             {section.rows.map((row) => (

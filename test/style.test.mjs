@@ -12,7 +12,9 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { TILTED, cssRules, inlineStyles, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
+import { readFileSync } from 'node:fs';
+
+import { INSTALL_COMMAND, TILTED, cssRules, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -83,4 +85,30 @@ test('5. ↗ for a new tab: every link with target="_blank" shows content/site.y
   assert.match(newTabProblems(html.replace(`<span>${newTabArrow}</span><span>Ouvrir`, `<span>${downloadArrow}</span><span>Ouvrir`), 'p', newTabArrow).join('\n'), /"\/r\/bench\/x\/" opens a new tab without ↗/);
   assert.match(newTabProblems(`<a href="/x">x ${newTabArrow}</a>`, 'p', newTabArrow).join('\n'), /shows ↗, it does not open a new tab/);
   assert.match(newTabProblems(`<a href="/x" target="_blank">x ${newTabArrow}</a>`, 'p', newTabArrow).join('\n'), /without rel="noopener"/);
+});
+
+test('6. the install command reads whole (ticket #14): its block wraps a long command, breaks a long URL, never scrolls; the product page\'s own style passes', () => {
+  const install = (css) => installCommandStyleProblems(css, 'p').join('\n');
+  // As Astro minifies the product page's style, and as the page's source writes it.
+  const block = '.install[data-astro-cid-p] pre[data-astro-cid-p]{padding:13px 16px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}';
+  assert.equal(install(block), '');
+  const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
+  assert.equal(install(page), '', 'src/pages/[slug]/index.astro');
+  assert.equal(INSTALL_COMMAND, '.install pre');
+  assert.equal(install('.install pre{white-space:break-spaces;word-break:break-all}'), '');
+  // The style of the page before ticket #14: a scroll bar under a command cut at the block's edge.
+  const before = install('.install[data-astro-cid-p] pre[data-astro-cid-p]{padding:13px 16px;font-size:14px;overflow-x:auto}');
+  assert.match(before, /`\.install pre` scrolls \(overflow-x: auto\)/);
+  assert.match(before, /white-space null, expected pre-wrap or break-spaces/);
+  assert.match(before, /does not break a long word/);
+  // Each half of the rule is needed: the spaces wrapped, a URL broken.
+  assert.match(install('.install pre{white-space:pre-wrap}'), /does not break a long word/);
+  assert.match(install('.install pre{overflow-wrap:anywhere}'), /white-space null/);
+  assert.match(install('.install pre{white-space:pre;overflow-wrap:anywhere}'), /does not wrap \(white-space: pre\)/);
+  // A later rule, a phone layout, or the command inside the block undoing the wrap.
+  assert.match(install(`${block}@media (max-width:640px){.install[data-astro-cid-p] pre[data-astro-cid-p]{overflow:scroll}}`), /scrolls \(overflow: scroll\)/);
+  assert.match(install(`${block}.install[data-astro-cid-p] code[data-astro-cid-p]{white-space:nowrap}`), /the command inside `\.install pre` does not wrap \(white-space: nowrap\)/);
+  assert.match(install(`${block}.install[data-astro-cid-p] pre[data-astro-cid-p]{white-space:pre}`), /white-space "pre", expected pre-wrap/);
+  // No rule for the block at all.
+  assert.match(install('.other pre{white-space:pre-wrap;overflow-wrap:anywhere}'), /no rule styles the install command's block/);
 });

@@ -71,8 +71,8 @@ home:
 # Product pages, the « Bureau of Measures » template's page of a library. The licence stamps are in
 # licences.yml (ticket #75), the status labels in catalog.yml (`statuses`). The markers: {{product}}
 # the product's name, the others named where they are used. A label in capitals is written in
-# capitals here; the page sets in capitals only the product's name, in its title and in the reference
-# of each section, as the template does.
+# capitals here; the page sets in capitals only the product's name, in its title, in the reference
+# of each section and in the head of its column of the measurements, as the template does.
 product:
   title: '{{product}} — zUrp Embedded'
   # The cartouche on top of the page: three boxes, each a label over a value. STATUS shows the label
@@ -133,7 +133,7 @@ product:
     title: '{{n}}. {{title}}'
     reference: '{{product}} / SECT. {{n}}'
   # The section of the measurements: its title, the heads of the four columns of its table
-  # ({{product}} in `product`), the sentence of the conditions under it ({{machine}}, {{runs}},
+  # ({{product}} in `product`: the product's name in capitals), the sentence of the conditions under it ({{machine}}, {{runs}},
   # {{statistic}}), and the stamp beside it (`stampLine`: {{date}}, {{commit}}).
   measurements:
     title: Measurements
