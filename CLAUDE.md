@@ -42,17 +42,28 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
-  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), aucun coin arrondi. Il est dans
-  `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque de chaque page —
-  l'en-tête brun et sa plaque zUrp Embedded, sa devise, les trois bandes, le pied de page — est
+  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), aucun coin arrondi hors du cadre de la
+  coque. Il est dans `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
+  de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
+  par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream` ; l'en-tête
+  et le pied sont sur la tuile brun rouille, l'en-tête plein et le pied posés dans la page (12 px de
+  crème autour), aux coins arrondis, bordés du cadre usé (`border-image` en 9 parties) — seuls coins
+  arrondis de la coque. Ces quatre textures sont dans `src/assets/matiere/`, identiques à l'octet
+  près à celles de l'atelier (`test/shell.test.mjs`), réencodées en WebP à leur taille et servies à
+  `texture/<id>.webp` (`src/lib/shell-textures.mjs`). La coque — l'en-tête brun et sa plaque zUrp
+  Embedded, son titre « Bureau of Measures », sa devise, ses bandes, le pied de page — est
   `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
-  (`scripts/lib/check-shell.mjs`). L'en-tête a deux formes : sur l'accueil, l'en-tête plein (la
-  plaque, son `h1`, puis la devise et les bandes), suivi d'une barre réduite fixe, invisible et
-  inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ; sur une page
-  produit, la barre réduite seule, collée en haut. Pendant le fondu, seules la plaque et la devise
-  de l'en-tête plein s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas
-  transparaître). Les images que dessine
+  (`scripts/lib/check-shell.mjs`). L'en-tête a deux formes : sur l'accueil, l'en-tête plein (trois
+  colonnes, empilées sous 860 px : la plaque, son `h1` ; le titre en lettres crème usées ; la devise
+  sur trois lignes derrière un filet crème), puis un filet crème et les bandes orange, moutarde,
+  brun clair de 10 px séparées par des filets crème de 2 px ; il est suivi d'une barre réduite fixe,
+  invisible et inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ;
+  sur une page produit, la barre réduite seule, collée en haut. La barre réduite est carrée, pleine
+  largeur : la plaque, le titre, la devise (masquée sous 640 px), puis 4 px de crème et les trois
+  bandes collées de 5 px. Pendant le fondu, seuls la plaque, le titre et la devise de l'en-tête plein
+  s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas transparaître). Les
+  images que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
   du template (ci-dessous).
@@ -119,6 +130,14 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   à cette référence.
 - Le simulateur (`catalog-simulator/`) est une donnée de test : ses fiches et affiches gardent leurs
   produits astro.
+- Les textures de la coque sont nommées dans le CSS par leur URL absolue (`/texture/<id>.webp`),
+  servie par un endpoint : Vite avertit au build qu'elle « didn't resolve at build time », c'est
+  attendu. Leurs PNG se lisent par leur chemin depuis la racine du dépôt, jamais par un `import`
+  (`src/pages/texture/[id].webp.ts`) : Astro copie tel quel dans `dist/_astro/` une image importée,
+  et celui de la tuile brune dépasse le plafond de poids de `scripts/check-dist.mjs`.
+- Le fond de la page (`html`) s'écrit en propriétés longues (`background-color`,
+  `background-image`) : `scripts/lib/check-a11y.mjs` lit le fond du tampon MEASURED jusqu'à `html`
+  et ne sait pas lire un raccourci `background` qui porte une image.
 
 ## Test
 

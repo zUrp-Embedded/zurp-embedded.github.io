@@ -81,15 +81,19 @@
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
-//     shell of the « Bureau of Measures » template: its header — the zUrp Embedded plate linking to
-//     `/` (alt text the site's name), the motto of content/site.yml `shell.header`, then the three
-//     bands orange, mustard, light brown, and nothing else said: the full header on the home page,
-//     the plate in its <h1>, followed by the inert compact bar that fades in; the sticky compact bar
-//     on a product page —; at its foot the bands reversed, then the brown bar with the filing line
-//     (« <Product> · » first on a product page) linking to the GitHub organisation, and the owner
-//     (`shell.footer`); or a page still shows the retired « ZE » badge or its title; or the CSS the
-//     page is served with does not colour them so, does not stick or fix the compact bar, fades or
-//     filters the full header's brown ground, or rounds a corner of the shell.
+//     shell of the « Bureau chaleureux » mock-up: its header — on the brown ground, the zUrp Embedded
+//     plate linking to `/` (alt text the site's name), the title and the motto's lines of
+//     content/site.yml `shell.header`, then its bands, and nothing else said: the framed full header
+//     on the home page, the plate in its <h1>, followed by the inert compact bar that fades in; the
+//     square, sticky compact bar on a product page —; at its foot the bands reversed, then the framed
+//     brown footer with the filing line (« <Product> · » first on a product page) linking to the
+//     GitHub organisation, and the owner (`shell.footer`); or a page still shows the retired « ZE »
+//     badge or its title; or the CSS the page is served with does not lay the page on the paper tile
+//     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
+//     header's title, colour and size the bands, stick or fix the compact bar; or it fades or filters
+//     a ground of the shell, or rounds a corner of the shell but the frame's;
+//   - (src/lib/shell-textures.mjs) a texture of the shell is not served at texture/<id>.webp, at the
+//     size of its source in src/assets/matiere/, with an alpha channel exactly when its source has one.
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -122,7 +126,7 @@ import { benchDirProblems, espDirProblems, strayBenchProblems } from './lib/chec
 import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
-import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems } from './lib/check-home.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
 import { fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
@@ -132,6 +136,7 @@ import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
 import { PLACEHOLDER_IDS, placeholderPath } from '../src/lib/placeholder-posters.mjs';
+import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 
 const MAX_IMAGE_BYTES = 600 * 1024; // 614 400
 const IMAGE_EXT = /\.(webp|jpe?g|png|avif|gif|svg|ico)$/i;
@@ -268,6 +273,7 @@ for (const f of pages) {
     ...shellPageProblems(html, `dist/${f.rel}`, {
       home: f.rel === HOME_PAGE,
       name: site.name,
+      title: site.shell.header.title,
       motto: site.shell.header.motto,
       homeLabel: site.header.homeLabel,
       filed: `${lead} ${site.shell.footer.orgLink}`,
@@ -278,7 +284,22 @@ for (const f of pages) {
   );
   errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s)`);
+// The textures the shell's CSS names: each served, at its source's size, its transparency kept.
+const { default: sharp } = await import('sharp');
+const served = new Set(SHELL_TEXTURES.map(({ id }) => `/${texturePath(id)}`));
+for (const url of Object.values(SHELL_TEXTURE_URLS)) if (!served.has(url)) errors.push(`the shell's CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
+for (const { id } of SHELL_TEXTURES) {
+  const abs = join(distDir, texturePath(id));
+  if (!existsSync(abs)) {
+    errors.push(`missing texture of the shell: dist/${texturePath(id)}`);
+    continue;
+  }
+  const [source, out] = await Promise.all([sharp(join(repoRoot, textureSource(id))).metadata(), sharp(abs).metadata()]);
+  if (out.format !== 'webp') errors.push(`dist/${texturePath(id)} is ${out.format}, expected webp`);
+  if (out.width !== source.width || out.height !== source.height) errors.push(`dist/${texturePath(id)} is ${out.width} × ${out.height}, expected ${source.width} × ${source.height}, the size of ${textureSource(id)}`);
+  if (out.hasAlpha !== source.hasAlpha) errors.push(`dist/${texturePath(id)} ${out.hasAlpha ? 'has' : 'has no'} alpha channel, ${textureSource(id)} ${source.hasAlpha ? 'has one' : 'has none'}`);
+}
+console.log(`Shell: header and footer checked on ${pages.length} page(s); ${SHELL_TEXTURES.length} texture(s) served`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
