@@ -13,7 +13,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { shellPageProblems, shellStyleProblems } from '../scripts/lib/check-shell.mjs';
-import { FADE_SPAN, INERT_BELOW, fadeProgress } from '../src/lib/shell-fade.mjs';
+import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const WANT = {
   home: true,
@@ -193,4 +196,28 @@ test('9. the bar\'s fade: over 100 px of scroll, ending when its bottom edge mee
   assert.deepEqual([0, 20, 40].map((y) => fadeProgress(y, 152, 112)), [0, 0.5, 1]);
   // Inert below half-way: the bar takes no focus while it is mostly transparent.
   assert.equal(INERT_BELOW, 0.5);
+});
+
+test('10. the focus never falls on <body> under the bar: turning inert while it holds the focus, the bar hands it to the full header\'s plate first', () => {
+  // The decision: the bar turns inert (under INERT_BELOW) while the focus is inside it.
+  assert.equal(handsFocusBack(0, true), true, 'back at the top of the page (Home), the focus in the bar');
+  assert.equal(handsFocusBack(0.49, true), true, 'just under the inert threshold');
+  assert.equal(handsFocusBack(INERT_BELOW, true), false, 'at the threshold the bar is not inert: the focus stays in it');
+  assert.equal(handsFocusBack(1, true), false, 'the bar shown: the focus stays in it');
+  assert.equal(handsFocusBack(0, false), false, 'the focus elsewhere on the page: it is not moved');
+  assert.equal(handsFocusBack(0.3, false), false);
+  // Along a scroll back to the top (a 300 px header, a 112 px bar), the focus in the bar is handed
+  // back exactly where the bar turns inert, never while it may still hold it.
+  for (let y = 400; y >= 0; y--) {
+    const p = fadeProgress(y, 300, 112);
+    assert.equal(handsFocusBack(p, true), p < INERT_BELOW, `at ${y} px`);
+  }
+  // The page's script: the decision taken before the bar is hidden or made inert, the focus given to
+  // the full header's plate (the link of [data-shell="home"] inside .shell-full), without a scroll.
+  const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src/components/v2/SiteHeader.astro'), 'utf8');
+  const script = source.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const call = script.search(/if \(handsFocusBack\(p, bar\.contains\(document\.activeElement\)\)\) plate\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.ok(call > 0, 'the script hands the focus back to the plate when handsFocusBack says so');
+  assert.ok(call < script.indexOf("bar.toggleAttribute('inert'") && call < script.indexOf("bar.classList.toggle('is-shown'"), 'before the bar turns inert or hidden');
+  assert.match(script, /const plate = full\?\.querySelector<HTMLElement>\('\[data-shell="home"\]'\)/, 'the plate of the full header');
 });

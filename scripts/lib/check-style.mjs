@@ -35,7 +35,7 @@ export const MOVING_ON_HOVER = [];
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
 
 /** `text` split on `sep` outside of quotes, parentheses and brackets. */
-function splitTop(text, sep) {
+export function splitTop(text, sep) {
   const out = [];
   let depth = 0;
   let quote = null;
@@ -77,10 +77,12 @@ function closing(css, open) {
  * The style rules of a stylesheet: each with its selectors and its declarations, through the
  * conditional at-rules (@media, @supports, @layer, @container); @keyframes and @font-face are not
  * rules of an element and are left out.
+ * Each rule carries `at`, the preludes of the at-rules it sits in, outermost first (empty at the top).
  * @param {string} css
- * @returns {Array<{ selectors: string[], declarations: Array<{ property: string, value: string }> }>}
+ * @param {string[]} [at] the at-rules around `css` (the recursion's)
+ * @returns {Array<{ selectors: string[], declarations: Array<{ property: string, value: string }>, at: string[] }>}
  */
-export function cssRules(css) {
+export function cssRules(css, at = []) {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [];
   let i = 0;
@@ -92,13 +94,13 @@ export function cssRules(css) {
     const end = closing(text, open);
     const body = text.slice(open + 1, end);
     if (prelude.startsWith('@')) {
-      if (/^@(media|supports|layer|container|scope|document)\b/i.test(prelude)) rules.push(...cssRules(body));
+      if (/^@(media|supports|layer|container|scope|document)\b/i.test(prelude)) rules.push(...cssRules(body, [...at, prelude]));
     } else {
       const declarations = splitTop(body, ';')
         .map((d) => d.match(/^([-\w]+)\s*:\s*([\s\S]*)$/))
         .filter(Boolean)
         .map(([, property, value]) => ({ property: property.toLowerCase(), value: value.replace(/\s*!important\s*$/i, '').trim() }));
-      rules.push({ selectors: splitTop(prelude, ','), declarations });
+      rules.push({ selectors: splitTop(prelude, ','), declarations, at });
     }
     i = end + 1;
   }

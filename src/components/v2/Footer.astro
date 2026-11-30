@@ -53,7 +53,10 @@ const lead = productName ? fill(shell.footer.product, { product: productName }) 
     color: var(--mustard);
   }
 
+  /* On the brown: the cream ring alone (9.95:1), at its offset of before, not the light grounds' ink edge. */
   .shell-foot a:focus-visible {
     outline-color: var(--cream);
+    outline-offset: 3px;
+    box-shadow: none;
   }
 </style>

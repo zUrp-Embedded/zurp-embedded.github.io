@@ -78,7 +78,10 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit, coque des pages, plaque de l'accueil, cartes de partage).
+  contre le catalogue construit, coque des pages, plaque de l'accueil, cartes de partage, palette et
+  polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
+  sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
+  découpés, tampon MEASURED à 4,5:1, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs`).
 - `npm run readme-kit` — après un build : écrit le kit README dans `.zurp-catalog/readme-kit/`
   depuis le catalogue construit et les gabarits de `content/readme-kit/`.
 - `npm test` — tests du code de lecture du catalogue et de `content/` (`test/`) ; un seul test :
@@ -131,5 +134,5 @@ node --test test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/catalog.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/a11y.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
 ```

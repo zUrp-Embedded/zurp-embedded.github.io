@@ -8,6 +8,12 @@
 // the page, its top at the top of the document). Under prefers-reduced-motion it switches at that same
 // point, with no fade.
 //
+// THE FOCUS. The bar holds no focus while it is inert. When it turns inert again while it holds the
+// focus — back at the top of the page by the `Home` key or a scroll —, the browser would drop the
+// focus on <body> and the next Tab would skip the full header's plate (WCAG 2.4.3, the linbench audit
+// of 2026-11-30): the page's script first hands the focus to that plate, the link to the same place
+// (`handsFocusBack`), then makes the bar inert.
+//
 // No import, no DOM: the page's script passes the measures, and test/shell.test.mjs calls it as is.
 
 /** The length of the fade, in px of scroll. */
@@ -30,4 +36,15 @@ export function fadeProgress(scrollY, fullHeight, barHeight, reduce = false) {
   const start = Math.max(0, end - FADE_SPAN);
   const p = Math.min(1, Math.max(0, (scrollY - start) / (end - start)));
   return Math.round(p * 1000) / 1000;
+}
+
+/**
+ * Whether painting `progress` must first hand the focus back to the full header's plate: the bar
+ * turns inert (under INERT_BELOW) while it holds the focus.
+ * @param {number} progress the bar's progress about to be painted (fadeProgress)
+ * @param {boolean} barHoldsFocus the focused element is inside the bar
+ * @returns {boolean}
+ */
+export function handsFocusBack(progress, barHoldsFocus) {
+  return barHoldsFocus === true && progress < INERT_BELOW;
 }

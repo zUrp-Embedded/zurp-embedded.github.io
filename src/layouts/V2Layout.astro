@@ -170,10 +170,17 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     color: var(--brown);
   }
 
+  /* The focus on the light grounds (cream, paper, even row, manila): a 2 px orange ring edged with
+     1 px of ink on both sides. The ink carries the contrast (13.4:1 on the cream, 10.4:1 on the
+     manila), the orange the identity. The shadow is the ink, the outline over it the orange: the
+     shadow's 4 px from the element's edge, the outline at 1 to 3 px, leaving the ink at 0–1 and 3–4.
+     The brown grounds (the header's plate, the footer) keep their own ring and drop the shadow
+     (SiteHeader.astro, Footer.astro). scripts/lib/check-a11y.mjs fails the build without the ink. */
   a:focus-visible,
   button:focus-visible {
     outline: 2px solid var(--orange);
-    outline-offset: 3px;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 4px var(--ink);
   }
 
   img {

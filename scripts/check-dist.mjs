@@ -98,6 +98,20 @@
 //     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
 //     page's is (a product page keeps its poster's card); dist/ serves the retired « Low-Tech & DIY » panel
 //     (brand/low-tech-diy.webp) or a page names it.
+//   - (scripts/lib/check-charte.mjs, the charte rév. C § 10, COL-01 and TYPO-01 read without a browser)
+//     the CSS a page is served with does not declare the 12 tokens on :root at their values, or gives
+//     one another value; the site's CSS (dist/_astro/*.css, the <style> and style="" of the pages) has
+//     a dark theme (a @media on prefers-color-scheme: dark, a color-scheme or a <meta name=
+//     "color-scheme"> naming dark, light-dark()), a literal colour neither one of the 12 nor an
+//     exception of its list at the exception's own selectors, a colour token outside the 12, a family outside the charte's three, a
+//     width but 125 % or 112–118 %, a weight outside its family's range; a page's font request does
+//     not load Archivo up to the width 125 at 800–900, IBM Plex Sans and Mono at 400–600.
+//   - (scripts/lib/check-a11y.mjs, the charte rév. C § 10, A11Y-01 and A11Y-02 read without a browser,
+//     ticket #24) the CSS a page is served with does not draw the light grounds' focus ring orange
+//     edged with ink, or another focus rule than the brown grounds' redraws a ring; on a product page,
+//     a rule clips a filing tab (or cuts their row), or the tab's trapezoid is no longer its ::before;
+//     the « MEASURED » stamp's text, its opacity and mixes resolved, is under 4.5:1 on its ground; a
+//     table has no header cell, or the « File status » table has no name of its own.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -110,6 +124,8 @@ import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems } from './lib/check-home.mjs';
+import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
+import { fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -268,7 +284,33 @@ console.log(`Shell: header and footer checked on ${pages.length} page(s)`);
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
 console.log('Home page: its title, the plate, checked');
 
-// --- 10. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
+// --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
+const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];
+for (const f of sheets) errors.push(...charte(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  errors.push(...charte(inlineStyles(html), `dist/${f.rel} (inline)`));
+  errors.push(...tokenProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  errors.push(...darkSchemePageProblems(html, `dist/${f.rel}`));
+  errors.push(...fontRequestProblems(html, `dist/${f.rel}`));
+}
+console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette and its exceptions, the three families, their widths and weights, the font request — ${sheets.length} stylesheet(s), ${pages.length} page(s)`);
+
+// --- 10b. The charte rév. C, § 10, read without a browser: A11Y-01 and A11Y-02 (the linbench audit) --
+let stamped = 0;
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  const css = `${sheetsCss}\n${inlineStyles(html)}`;
+  errors.push(...focusRingProblems(css, `dist/${f.rel}`));
+  if (f.rel === HOME_PAGE) continue;
+  errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
+  errors.push(...stampContrastProblems(html, css, `dist/${f.rel}`));
+  errors.push(...tableProblems(html, `dist/${f.rel}`));
+  if (/\bdata-stamp\b/.test(html)) stamped++;
+}
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}`);
+
+// --- 11. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
 const siteUrl = new URL(`/${SITE_CARD}`, 'https://x.invalid');
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
@@ -294,4 +336,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, every social card in place.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');

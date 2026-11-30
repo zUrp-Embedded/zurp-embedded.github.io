@@ -196,7 +196,10 @@ const { section, conditionsId } = Astro.props;
     padding: 18px 0;
   }
 
-  /* The « MEASURED » stamp, double-ruled in vermilion, tilted as in the template. */
+  /* The « MEASURED » stamp, double-ruled in vermilion, tilted as in the template. Its vermilion is
+     the token itself, not faded: 5.2:1 on the cream, where its date and commit line needs 4.5:1
+     (the template's `opacity: 0.9` gave 4.4:1, the linbench audit of 2026-11-30, A11Y-01).
+     scripts/lib/check-a11y.mjs fails the build if an opacity or a mix brings it under 4.5:1. */
   .measured-stamp {
     display: flex;
     flex-direction: column;
@@ -205,7 +208,6 @@ const { section, conditionsId } = Astro.props;
     border: 3px double var(--vermilion);
     color: var(--vermilion);
     text-align: center;
-    opacity: 0.9;
     transform: rotate(-6deg);
   }
 

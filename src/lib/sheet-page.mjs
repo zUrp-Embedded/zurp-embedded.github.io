@@ -80,6 +80,8 @@ const TEXT_KEYS = [
   'measurements.stampLine',
   'measurements.illustrative',
   'fileStatus.title',
+  'fileStatus.state',
+  'fileStatus.item',
   ...FILE_STATES.map((s) => `fileStatus.states.${s}`),
 ];
 
@@ -196,6 +198,7 @@ export function productPage(product, { texts, statuses, licences }) {
     },
     fileStatus: product.fileStatus && {
       ...numberOf(ANCHORS.status),
+      heads: [t.fileStatus.state, t.fileStatus.item],
       entries: product.fileStatus.map((e) => ({ state: e.state, label: t.fileStatus.states[e.state], text: e.text })),
     },
   };

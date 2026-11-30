@@ -4,6 +4,11 @@
 // its state — done: solid brown; in progress: solid orange; not started: dashed; out of scope:
 // hatched. Its model is src/lib/sheet-page.mjs (`fileStatus`); the `data-*` attributes are what
 // scripts/lib/check-page.mjs reads: keep them.
+//
+// A table of data (the state of each item of the file): its two columns have their header cells,
+// the state and the item, for a screen reader only — the pills and the texts say it to the eye, and
+// the table looks as the template draws it —, and the table is named by its section's title.
+// scripts/lib/check-a11y.mjs fails the build on a table without header cells, or this one unnamed.
 import SectionHead from './SectionHead.astro';
 
 interface Props {
@@ -11,6 +16,7 @@ interface Props {
     id: string;
     title: string;
     reference: string;
+    heads: string[];
     entries: Array<{ state: string; label: string; text: string }>;
   };
 }
@@ -21,7 +27,10 @@ const { section } = Astro.props;
 <section class="sect" id={section.id} aria-labelledby={`${section.id}-title`} data-file-status>
   <SectionHead id={`${section.id}-title`} title={section.title} reference={section.reference} />
   <div class="table-wrap">
-    <table>
+    <table aria-labelledby={`${section.id}-title`}>
+      <thead class="heads">
+        <tr>{section.heads.map((head) => <th scope="col"><span class="unseen">{head}</span></th>)}</tr>
+      </thead>
       <tbody>
         {section.entries.map((entry) => (
           <tr data-file-entry data-state={entry.state}>
@@ -55,6 +64,24 @@ const { section } = Astro.props;
   td {
     padding: 10px 12px;
     border: 1px solid var(--brown);
+  }
+
+  /* The header cells, for a screen reader only: a row of no height, its texts out of sight. */
+  .heads th {
+    padding: 0;
+    border: 0;
+  }
+
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   .state-cell {

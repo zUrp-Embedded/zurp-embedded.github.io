@@ -150,9 +150,13 @@ product:
     # When the sheet declares its measurements test data (`measurements.illustrative: true`): the
     # notice the slip and this section show, in place of the stamp (the charter rév. C, § 8).
     illustrative: ILLUSTRATIVE DATA — NOT A MEASUREMENT
-  # The section of the file status: its title, and the label of each of the four states.
+  # The section of the file status: its title, the heads of the two columns of its table (read by
+  # a screen reader, not shown: the pills and the texts say it to the eye), and the label of each of
+  # the four states.
   fileStatus:
     title: File status
+    state: State
+    item: Item
     states:
       done: DONE
       in-progress: IN PROGRESS

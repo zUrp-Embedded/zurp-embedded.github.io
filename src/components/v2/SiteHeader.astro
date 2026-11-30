@@ -84,10 +84,13 @@ const Bar = home ? 'div' : 'header';
 <script>
   // The home page's bar comes in as the page scrolls (src/lib/shell-fade.mjs); a product page has no
   // [data-shell="bar"], its header is sticky and this script does nothing.
-  import { INERT_BELOW, fadeProgress } from '../../lib/shell-fade.mjs';
+  // Turning inert while it holds the focus, the bar first hands it to the full header's plate, the
+  // link to the same place: the focus never falls on <body> (src/lib/shell-fade.mjs, THE FOCUS).
+  import { INERT_BELOW, fadeProgress, handsFocusBack } from '../../lib/shell-fade.mjs';
 
   const bar = document.querySelector<HTMLElement>('[data-shell="bar"]');
   const full = document.querySelector<HTMLElement>('.shell-full');
+  const plate = full?.querySelector<HTMLElement>('[data-shell="home"]');
   if (bar && full) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let last = -1;
@@ -95,6 +98,8 @@ const Bar = home ? 'div' : 'header';
       const p = fadeProgress(window.scrollY, full.offsetHeight, bar.offsetHeight, reduce.matches);
       if (p === last) return;
       last = p;
+      // The focus first, before the bar is hidden or inert under it.
+      if (handsFocusBack(p, bar.contains(document.activeElement))) plate?.focus({ preventScroll: true });
       // A custom property, read by the bar and by the full header's plate and motto only.
       bar.style.setProperty('--shell-p', String(p));
       full.style.setProperty('--shell-p', String(p));
@@ -172,9 +177,11 @@ const Bar = home ? 'div' : 'header';
     border-radius: 0;
   }
 
+  /* On the brown: the mustard ring alone (4.95:1), not the light grounds' ink edge. */
   .shell-home:focus-visible {
     outline: 2px solid var(--mustard);
     outline-offset: 4px;
+    box-shadow: none;
   }
 
   .shell-plate {
