@@ -26,18 +26,24 @@
 //     in its order: the quantity linked to its protocol (`protocol.url`), the reference (« — »
 //     without a comparison), the value, the gap (the factor, « — » without a comparison) and who wins,
 //     `data-winner` the catalog's winner; the conditions' sentence (id `conditions`); the stamp
-//     with the date and the commit; without measurements, none of these;
-//   - TEST DATA (ticket #19; the charter rév. C, § 5.1 and § 8): when the catalog's measurements are
-//     `illustrative`, the notice (content/site.yml `product.measurements.illustrative`) is in the
-//     slip AND in the « Measurements » section — exactly one [data-illustrative] in each, two on the
-//     page —, as text (its text the notice's, not hidden, not aria-hidden), and the page carries no
-//     stamp at all: no [data-stamp], no element of class `measured-stamp`. Otherwise, no
-//     [data-illustrative] anywhere on the page, and the stamp as above;
+//     MEASURED ([data-stamp]) with the date and the commit; without measurements, none of these;
+//   - TEST DATA (ticket #19, then #29; the charter rév. C, § 5.1 and § 8): when the catalog's
+//     measurements are `illustrative`, exactly one notice [data-illustrative] on the page, in the slip,
+//     as text (its text content/site.yml `product.measurements.illustrative`, not hidden, not
+//     aria-hidden) — none in the « Measurements » section, nor the notice's words there: its band of
+//     the notice was replaced by the SPECIMEN stamp (the human, 2026-11-30) —; exactly one SPECIMEN
+//     stamp [data-specimen] on the page, in the « Measurements » section, saying the word
+//     `product.measurements.specimen` and nothing else (no line under the word); and no MEASURED
+//     stamp at all: no [data-stamp], no element of class `measured-stamp`. Otherwise (measurements,
+//     or none), no [data-illustrative] and no [data-specimen] anywhere on the page, and the MEASURED
+//     stamp as above;
 //   - « FILE STATUS »: with a file status, exactly one [data-file-status] section (id `status`)
 //     holding one entry [data-file-entry] per entry of the catalog, in its order, `data-state` its
 //     state, its pill the state's label, its text; without one, none;
-//   - THE SECTION TITLES: the sections present, numbered from 1 in that order, each with its
-//     reference (« <PRODUCT> / SECT. n »), the product's name in capitals;
+//   - THE SECTION TITLES: the sections present, in that order, each in its block's band
+//     (src/components/v2/Block.astro): its title [data-section-title], its number from 1
+//     ([data-block="number"]), and its reference [data-section-ref] (« <PRODUCT> / SECT. n »), the
+//     product's name in capitals;
 //   - NOTHING INHERITED: no ESP Web Tools button (<esp-web-install-button>), no #install block of a
 //     release ([data-install]), nothing of a web bench ([data-bench], [data-bench-tab],
 //     [data-bench-frame]), no manual tabs ([data-manual], role="tab"): the page does not show them
@@ -214,8 +220,15 @@ export function productPageProblems(html, product, options) {
     if (conditions.length !== 1 || text(conditions[0]) !== textOf(w.conditions) || conditions[0].attrs.id !== 'conditions') {
       problems.push(`${where}: the conditions' sentence (id "conditions") is not ${show(w.conditions)}`);
     }
-    if (m.illustrative) problems.push(...noticeProblems(elementsWith(section.inner, 'data-illustrative'), w.notice, where, 'the « Measurements » section'));
-    else {
+    if (m.illustrative) {
+      // The SPECIMEN stamp, the word alone; the band of the notice gone from the section.
+      const specimens = elementsWith(section.inner, 'data-specimen');
+      if (specimens.length !== 1) problems.push(`${where}: ${specimens.length} SPECIMEN stamp(s) [data-specimen] in the « Measurements » section, expected 1 (the catalog's measurements are illustrative)`);
+      else if (spaced(specimens[0]) !== textOf(w.specimen.word)) problems.push(`${where}: the SPECIMEN stamp says ${show(spaced(specimens[0]))}, expected ${show(w.specimen.word)} alone (content/site.yml \`product.measurements.specimen\`, no line under the word)`);
+      const bands = elementsWith(section.inner, 'data-illustrative');
+      if (bands.length) problems.push(`${where}: ${bands.length} notice(s) [data-illustrative] in the « Measurements » section, expected none: the SPECIMEN stamp replaced the band of the notice (the notice is the slip's line)`);
+      else if (textOf(section.inner).includes(textOf(want.slip.notice))) problems.push(`${where}: the « Measurements » section says the notice ${show(want.slip.notice)}: the SPECIMEN stamp replaced the band of the notice (the notice is the slip's line)`);
+    } else {
       const stamp = elementsWith(section.inner, 'data-stamp');
       if (stamp.length !== 1 || !same(texts(stamp[0].inner, 'data-stamp-line'), [textOf(w.stamp.line)]) || !spaced(stamp[0]).startsWith(textOf(w.stamp.title))) {
         problems.push(`${where}: the stamp does not say ${show(`${w.stamp.title} ${w.stamp.line}`)}`);
@@ -223,15 +236,20 @@ export function productPageProblems(html, product, options) {
     }
   }
 
-  // Test data: the notice, and never a stamp; real measurements (or none): no notice.
+  // Test data: one notice (the slip's), one SPECIMEN, never MEASURED; real measurements (or none): no
+  // notice, no SPECIMEN.
   const notices = elementsWith(html, 'data-illustrative');
+  const specimens = elementsWith(html, 'data-specimen');
   if (m?.illustrative) {
-    if (notices.length !== 2) problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] on the page, expected 2 (one in the slip, one in the « Measurements » section)`);
+    if (notices.length !== 1) problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] on the page, expected 1 (the slip's line; the « Measurements » section carries the SPECIMEN stamp)`);
+    if (specimens.length !== 1) problems.push(`${where}: ${specimens.length} SPECIMEN stamp(s) [data-specimen] on the page, expected 1 (in the « Measurements » section)`);
     const stamps = elementsWith(html, 'data-stamp');
     const stamped = [...html.matchAll(/<[a-z][a-z0-9-]*\b([^>]*)>/gi)].filter((t) => (attributesOf(t[1]).class ?? '').split(/\s+/).includes('measured-stamp'));
     if (stamps.length || stamped.length) problems.push(`${where}: ${stamps.length} stamp(s) [data-stamp] and ${stamped.length} element(s) of class measured-stamp, expected none (the catalog's measurements are illustrative: never stamped MEASURED)`);
-  } else if (notices.length) {
-    problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] of test data, expected none (${m ? "the catalog's measurements are not illustrative" : why})`);
+  } else {
+    const reason = m ? "the catalog's measurements are not illustrative" : why;
+    if (notices.length) problems.push(`${where}: ${notices.length} notice(s) [data-illustrative] of test data, expected none (${reason})`);
+    if (specimens.length) problems.push(`${where}: ${specimens.length} SPECIMEN stamp(s) [data-specimen], expected none (${reason})`);
   }
 
   // « File status ».
@@ -257,6 +275,11 @@ export function productPageProblems(html, product, options) {
   const wantSections = [want.measurements, want.fileStatus].filter(Boolean);
   if (!same(titles, wantSections.map((s) => textOf(s.title))) || !same(refs, wantSections.map((s) => textOf(s.reference)))) {
     problems.push(`${where}: section titles ${show(titles)} and references ${show(refs)}, expected ${show(wantSections.map((s) => s.title))} and ${show(wantSections.map((s) => s.reference))}`);
+  }
+  const parts = [[sections, want.measurements], [files, want.fileStatus]].filter(([found, w]) => w && found.length === 1);
+  for (const [[el], w] of parts) {
+    const numbers = texts(el.inner, 'data-block', 'number');
+    if (!same(numbers, [String(w.n)])) problems.push(`${where}: the « ${w.title} » section is numbered ${show(numbers)}, expected ${show([String(w.n)])} (its place among the sections present)`);
   }
   const capitals = product.name.toUpperCase();
   for (const ref of refs) if (!ref.includes(capitals)) problems.push(`${where}: the section reference ${show(ref)} does not carry the product's name in capitals (${show(capitals)})`);

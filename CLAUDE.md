@@ -26,13 +26,31 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   vocabulaire de `content/site.yml` (`product.manual.tabs`), leur seule source, et un `.md` hors
   vocabulaire est signalé au rapport du catalogue, jamais publié ; ses images sont réencodées et
   servies par Pages (`<slug>/manual/<id>.webp`).
-- Une page par produit (`src/pages/[slug]/index.astro`), celle du template « Bureau of Measures » :
-  le cartouche (statut, dernière release, catégorie), le nom, la phrase, les licences, le bloc
-  INSTALL (la commande `installCommand` de la fiche), les onglets de classeur et « Full file » (le
-  dépôt), le bordereau de la première mesure, les sections « Measurements » et « File status » —
+- Une page par produit (`src/pages/[slug]/index.astro`), celle du template « Bureau of Measures »
+  dans la matière de la maquette « Bureau chaleureux » v11 : le cartouche (statut, dernière release,
+  catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
+  (seul `h1`, Archivo 900 à 125 %), la phrase, les licences (mono, `--ink-soft`), le bloc INSTALL (la
+  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde), les
+  onglets de classeur (Archivo 800 en capitales, bord brun, coins de 4 px) et « Full file » (le
+  dépôt), la fiche de mesure de la première mesure, les sections « Measurements » et « File status »,
+  chacune dans un bloc dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / SECT. n » —
   chaque partie seulement quand la fiche porte sa donnée (`src/lib/sheet-page.mjs`, ses textes sous
-  `product` de `content/site.yml`). Elle ne montre ni l'affiche, ni le manuel, ni l'installation
-  ESP, ni le banc : ils restent lus et servis à leurs routes.
+  `product` de `content/site.yml`). La fiche de mesure (`MeasurementSlip.astro`) est recomposée des
+  pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
+  haut, la perforation répétée en `round` — un nombre entier de fois, jamais coupée —, la pièce du
+  bas), la feuille sur `fiche-papier`, son titre sur `fiche-titre` étirée, les barres de la référence
+  et du produit sur `fiche-barre-brune` et `fiche-barre-orange`, et une fiche d'ombre en papier
+  bordée de `--brown-light` (`scripts/lib/check-slip.mjs`). Le tableau des mesures est dans un cadre
+  `--brown-light` qui défile seul sur un écran étroit, son en-tête sur manila grainé ; les états du
+  dossier sont des puces (fait : crème sur brun rouille ; en cours : encre sur orange ; pas commencé :
+  bord brun tireté ; hors champ : tireté et hachures manila), leur texte à 4,5:1 au moins. Le tampon :
+  MEASURED (vermillon, avec sa ligne date · commit) sur de vraies mesures ; **SPECIMEN** sur des
+  données illustratives (`measurements.illustrative: true`, décision de l'humain du 2026-11-30) — le
+  mot seul (`product.measurements.specimen`), à la taille et à l'inclinaison de MEASURED, en
+  `--brown-light`, à la place de l'ancien bandeau moutarde de la section ; la fiche de mesure garde
+  sa ligne `ILLUSTRATIVE DATA — NOT A MEASUREMENT`, et aucun MEASURED n'y paraît
+  (`scripts/lib/check-page.mjs`). Elle ne montre ni l'affiche, ni le manuel, ni l'installation ESP,
+  ni le banc : ils restent lus et servis à leurs routes.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par les
@@ -43,7 +61,9 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
-  de la coque, aux blocs (10 px) et aux affiches des tuiles (6 px). Il est dans
+  de la coque, aux blocs (10 px), aux affiches des tuiles (6 px) et, sur la page produit, aux
+  petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces : 6 px
+  au plus). Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
   de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
   par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream` ; l'en-tête
@@ -52,8 +72,10 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   arrondis de la coque. Les textures de la matière sont dans `src/assets/matiere/`, identiques à
   l'octet près à celles de l'atelier (`design/matiere/p0/`, empreintes dans `test/shell.test.mjs`),
   réencodées en WebP à leur taille et servies à `texture/<id>.webp` (`src/lib/shell-textures.mjs`) :
-  celles de la coque (brun rouille, papier crème, cadre usé, usure des lettres) et celles des blocs
-  (`papier-carte`, la carte ; `bandeau`, le bandeau brun en vague). Les tuiles répétées (papier
+  celles de la coque (brun rouille, papier crème, cadre usé, usure des lettres), celles des blocs
+  (`papier-carte`, la carte ; `bandeau`, le bandeau brun en vague) et les sept pièces de la fiche de
+  mesure (`src/assets/matiere/fiche/`, identiques à l'octet près à `design/matiere/fiche/` de
+  l'atelier, empreintes dans `test/slip.test.mjs` ; opaques, servies sans canal alpha). Les tuiles répétées (papier
   crème, brun rouille, papier-carte) sont encodées en WebP qualité 100, quasi sans perte : un
   encodage plus lisse efface le grain et laisse une couture droite à chaque raccord ;
   `scripts/check-dist.mjs` mesure chaque tuile servie (couture au plus deux fois le grain, grain au
@@ -74,7 +96,7 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas transparaître).
 - Sous la coque, l'accueil est celui de la maquette : l'accroche (`content/home/pitch.md`, Archivo
   800, en vermillon, choix de l'humain), puis le Catalogue dans un **bloc**
-  (`src/components/v2/Block.astro`, réutilisable pour une section de page produit) : une carte de
+  (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
   papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
   milieu répété en `round`) qui porte son titre, un `h2` crème en capitales, et à sa droite une
@@ -82,7 +104,9 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   (`PosterTile.astro` : l'affiche entière bordée de brun, le nom, la phrase). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
   0,45 px, titres d'étagère et référence 0,25 px, titre de l'en-tête plein 0,8 px (son
-  `drop-shadow`), aucune sur le texte courant. `scripts/check-dist.mjs` contrôle les blocs, la
+  `drop-shadow`), aucune sur le texte courant ; sur une page produit, titres et numéros de bandeau
+  0,5 px, nom du produit, chiffre de la fiche et mot du tampon 0,45 px, étiquettes, libellés de fiche,
+  licences et références 0,25 px, aucune sur le corps et les valeurs (`PRODUCT_INK`). `scripts/check-dist.mjs` contrôle les blocs, la
   diffusion et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
   que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
@@ -114,7 +138,9 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
-  découpés, tampon MEASURED à 4,5:1, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs`).
+  découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, tableaux avec
+  leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche de mesure et ses pièces —
+  `scripts/lib/check-slip.mjs`).
 - `npm run readme-kit` — après un build : écrit le kit README dans `.zurp-catalog/readme-kit/`
   depuis le catalogue construit et les gabarits de `content/readme-kit/`.
 - `npm test` — tests du code de lecture du catalogue et de `content/` (`test/`) ; un seul test :
@@ -175,5 +201,5 @@ node --test test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs test/texture.test.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs
 ```

@@ -25,7 +25,10 @@
 // human's dosage (2026-11-30) — on each selector of INK its radius, and on each one of NO_INK (running
 // text and values) none, under any media query; the full header's title keeps its 0.8 px, the
 // first layer `drop-shadow(0 0 0.8px …)` of its filter (its letters are a clipped texture: a
-// text-shadow would cover it).
+// text-shadow would cover it). On a product page (ticket #29), the same dosage on its own parts:
+// PRODUCT_INK and PRODUCT_NO_INK — the bands' titles and numbers 0.5 px (the slip's title too, as the
+// mock-up inks it), the name, the slip's figure and the stamp's word 0.45 px, the labels, the slip's
+// wordings, the licences and the references 0.25 px, the body and the values none.
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { inner, tags, textOf } from './check-shell.mjs';
@@ -50,6 +53,33 @@ export const INK = {
 
 /** Running text and values: no spread of the ink. */
 export const NO_INK = ['.pitch', '.tile-tagline'];
+
+/**
+ * The spread of the ink on a product page (src/pages/[slug]/index.astro, Block.astro,
+ * MeasurementSlip.astro, MeasurementsSection.astro), by selector, in px.
+ */
+export const PRODUCT_INK = {
+  // The bands' titles (and their numbers); the slip's title.
+  '.block-title': 0.5,
+  '.block-n': 0.5,
+  '.slip-title': 0.5,
+  // The name, the slip's figure, the stamp's word (MEASURED or SPECIMEN).
+  '.product-name': 0.45,
+  '.slip-figure': 0.45,
+  '.stamp-title': 0.45,
+  // The labels, the slip's wordings, the licences, the references.
+  '.cartouche-label': 0.25,
+  '.install-label': 0.25,
+  '.licence': 0.25,
+  '.slip-line': 0.25,
+  '.rule-label': 0.25,
+  '.field-label': 0.25,
+  '.valid': 0.25,
+  '.block-ref': 0.25,
+};
+
+/** The body and the values of a product page: no spread of the ink. */
+export const PRODUCT_NO_INK = ['.tagline', '.cartouche-value', '.field-value', '.rule-value', '.conditions', '.entry-text', '.num', '.stamp-line', '.illustrative'];
 
 /** The full header's title: its spread, the first drop-shadow of its filter. */
 export const TITLE_SPREAD = { selector: '.shell-full .shell-title', radius: 0.8 };

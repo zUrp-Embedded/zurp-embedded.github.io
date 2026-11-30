@@ -9,6 +9,16 @@
 //   - cadre-use: the worn frame, in 9 parts (`border-image`), its centre transparent;
 //   - usure-lettres: the pits of the letters of the full header's title, on transparency;
 //   - bandeau: the brown band with a wavy lower edge capping a block, in 9 parts (`border-image`).
+// And the pieces of the measurement slip (src/components/v2/MeasurementSlip.astro, ticket #29), cut by
+// the human in the perforated panel of the workshop (design/matiere/fiche/), kept byte for byte in
+// src/assets/matiere/fiche/ — their sha256 are written in test/slip.test.mjs:
+//   - fiche-perfo-haut, fiche-perfo-pas, fiche-perfo-bas: the perforated strip on the slip's left
+//     edge — its top, one perforation (the panel's period, 112 px), its bottom;
+//   - fiche-papier: the slip's sheet (and the shadow sheet behind it); fiche-titre: the orange strip
+//     under the slip's title, stretched;
+//   - fiche-barre-brune, fiche-barre-orange: the bars of the reference and of the product.
+// The pieces are opaque (RGBA, every pixel at 255): served without an alpha channel (src/pages/
+// texture/[id].webp.ts drops the alpha of an opaque source), drawn once each, quality 90.
 // src/pages/texture/[id].webp.ts serves each one re-encoded as a WebP at `texture/<id>.webp`, at its own
 // size (nothing cropped nor scaled), its transparency kept, its PNG read by its path, never imported:
 // the brown tile's PNG (615 125 bytes) is over the weight ceiling of scripts/check-dist.mjs, which
@@ -29,7 +39,12 @@
 //
 // No import: scripts/check-dist.mjs reads it.
 
-/** The textures, by id: the file name in src/assets/matiere/ (PNG) and in dist/texture/ (WebP), and its WebP options. */
+const PIECE = { quality: 90 };
+
+/**
+ * The textures, by id: the file name in src/assets/matiere/ (PNG; in its sub-folder `dir` when it has
+ * one) and in dist/texture/ (WebP), and its WebP options.
+ */
 export const SHELL_TEXTURES = [
   { id: 'brun-rouille', tile: true, webp: { quality: 100 } },
   { id: 'papier-creme', tile: true, webp: { quality: 100 } },
@@ -37,10 +52,20 @@ export const SHELL_TEXTURES = [
   { id: 'cadre-use', tile: false, webp: { quality: 90, alphaQuality: 100 } },
   { id: 'usure-lettres', tile: false, webp: { quality: 90, alphaQuality: 100 } },
   { id: 'bandeau', tile: false, webp: { quality: 90, alphaQuality: 100 } },
+  { id: 'fiche-perfo-haut', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-perfo-pas', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-perfo-bas', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-titre', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-papier', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-barre-brune', dir: 'fiche', tile: false, webp: PIECE },
+  { id: 'fiche-barre-orange', dir: 'fiche', tile: false, webp: PIECE },
 ];
 
 /** The source of a texture, relative to the repository. */
-export const textureSource = (id) => `src/assets/matiere/${id}.png`;
+export const textureSource = (id) => {
+  const dir = SHELL_TEXTURES.find((t) => t.id === id)?.dir;
+  return `src/assets/matiere/${dir ? `${dir}/` : ''}${id}.png`;
+};
 
 /** The published path of a texture, relative to the site root. */
 export const texturePath = (id) => `texture/${id}.webp`;

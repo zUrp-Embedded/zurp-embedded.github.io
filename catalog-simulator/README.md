@@ -69,7 +69,8 @@ tampon MEASURED.
 test et le déclare (`measurements.illustrative: true`), comme libcoadd avant son banc. Ses mesures
 — une où le produit gagne, une où la référence gagne, une sans comparaison — nomment des références
 fictives (Lorem Stack, Ipsum Coadd) ; sa page montre la mention `ILLUSTRATIVE DATA — NOT A
-MEASUREMENT` sur la fiche de mesure et dans la section des mesures, et aucun tampon. Elle n'a ni
+MEASUREMENT` sur la fiche de mesure, le tampon SPECIMEN dans la section des mesures, et aucun
+tampon MEASURED. Elle n'a ni
 état du dossier, ni commande d'installation, ni release, ni manuel, ni licence ; son statut est
 `wip`. Les autres fiches ne portent aucune de ces données.
 

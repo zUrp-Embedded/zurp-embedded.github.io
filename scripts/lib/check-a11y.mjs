@@ -19,9 +19,10 @@
 //     2.56:1 there; the cream is 5.15:1;
 //   - THE FILING TABS (A11Y-02, focus visible): no rule clips a tab of a product page (`.file-tab`)
 //     or their row (`.file-tabs`) — a clip-path or a mask on the tab, an overflow cutting the row —
-//     since it would cut the tab's ring; the trapezoid of a tab is the clip-path of its ::before,
-//     the template's (TAB_SHAPE), unchanged;
-//   - THE « MEASURED » STAMP (A11Y-01, text): the effective colour of each text of the stamp — its
+//     since it would cut the tab's ring. (The tabs are no longer trapezoids clipped on their ::before:
+//     the mock-up « Bureau chaleureux » draws them edged and rounded, ticket #29.);
+//   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
+//     ticket #29), each read alike: the effective colour of each text of the stamp — its
 //     colour, its opacity and its ancestors', a color-mix() resolved — over the ground it lies on is
 //     at least 4.5:1 (its date and commit line is 13 px, normal weight). THE LIMIT: every rule whose
 //     selector matches an element of the stamp's path — its last compound the element, the others
@@ -30,7 +31,13 @@
 //     that cannot be read (a calc(), a variable outside the 12) is said, never passed;
 //   - THE TABLES (A11Y-02, semantic tables): every <table> of a product page has header cells (<th>);
 //     the « File status » table ([data-file-status]) has a name of its own: a <caption> with text, an
-//     `aria-label`, or an `aria-labelledby` to an element of the page that has text.
+//     `aria-label`, or an `aria-labelledby` to an element of the page that has text;
+//   - THE PILLS OF THE FILE STATUS (A11Y-01, text; ticket #29): the text of each state's pill
+//     (`.state-<state>`, else `.state`) is at least 4.5:1 on every ground it may lie on — the colours of
+//     the backgrounds of `.state`, `.state-<state>` and its ::before (a gradient's colours each, the
+//     paper of the card where it is transparent, the paper too without any background), the rusty
+//     tile at its LIGHTEST pixel as dist/ serves it. A colour or a texture that cannot be read is
+//     said, never passed.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
@@ -54,11 +61,21 @@ export const BROWN_FOCUS = [
 export const RING_CONTRAST = 3;
 export const RING_WIDTH = 2;
 
-/** The trapezoid of a filing tab, as the template draws it (src/pages/[slug]/index.astro). */
-export const TAB_SHAPE = 'polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%)';
-
 /** The contrast the stamp's text needs (WCAG 1.4.3, its 13 px line). */
 export const STAMP_CONTRAST = 4.5;
+
+/** The stamps of a product page: the attribute that marks each, its word for the messages. */
+export const STAMPS = [
+  { attribute: 'data-stamp', word: 'MEASURED' },
+  { attribute: 'data-specimen', word: 'SPECIMEN' },
+];
+
+/** The four states of a file entry (src/lib/sheet-page.mjs, FILE_STATES), and the contrast of their pills' text. */
+export const PILL_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
+export const PILL_CONTRAST = 4.5;
+
+/** The rusty tile, as the CSS names it: its ground is measured at its lightest pixel. */
+export const RUST_TILE = '/texture/brun-rouille.webp';
 
 const WIDE = /^(none|initial|unset|inherit|revert|revert-layer)$/i;
 
@@ -245,7 +262,6 @@ function subject(selector) {
 
 const hasClass = (compound, name) => new RegExp(`\\.${name}(?![-\\w])`).test(compound);
 const CLIPS = /^(-webkit-)?(clip-path|mask|mask-image|mask-border|mask-border-source)$|^clip$/;
-const squashed = (value) => value.replace(/\s+/g, '').toLowerCase();
 
 /**
  * The problems of the filing tabs' styles in the CSS a product page is served with (THE FILING TABS, above).
@@ -255,7 +271,6 @@ const squashed = (value) => value.replace(/\s+/g, '').toLowerCase();
  */
 export function fileTabClipProblems(css, where) {
   const problems = [];
-  let shaped = false;
   for (const { selectors, declarations } of cssRules(css)) {
     for (const s of selectors.map(unscoped)) {
       const { compound, pseudo } = subject(s);
@@ -263,12 +278,9 @@ export function fileTabClipProblems(css, where) {
       const row = hasClass(compound, 'file-tabs');
       if (!tab && !row) continue;
       for (const { property, value } of declarations) {
-        if (pseudo) {
-          if (tab && (pseudo === 'before' || pseudo === 'after') && property === 'clip-path' && squashed(value) === squashed(TAB_SHAPE)) shaped = true;
-          continue;
-        }
+        if (pseudo) continue;
         if (CLIPS.test(property) && !WIDE.test(value) && !/^auto$/i.test(value)) {
-          problems.push(`${where}: \`${s}\` clips ${tab ? 'a filing tab' : 'the row of the filing tabs'} (${property}: ${value}): it cuts the tab's focus ring — the trapezoid is the clip-path of .file-tab::before`);
+          problems.push(`${where}: \`${s}\` clips ${tab ? 'a filing tab' : 'the row of the filing tabs'} (${property}: ${value}): it cuts the tab's focus ring`);
         }
         if (row && /^overflow(-x|-y|-block|-inline)?$/.test(property) && /\b(hidden|clip|auto|scroll)\b/.test(value)) {
           problems.push(`${where}: \`${s}\` cuts what passes the row of the filing tabs (${property}: ${value}): the focus ring of a tab passes it`);
@@ -276,7 +288,6 @@ export function fileTabClipProblems(css, where) {
       }
     }
   }
-  if (!shaped) problems.push(`${where}: no rule draws the trapezoid of a filing tab (\`.file-tab::before\` with clip-path ${TAB_SHAPE}): its shape at rest changed`);
   return problems;
 }
 
@@ -356,8 +367,8 @@ const opacityOf = (value) => {
 };
 
 /**
- * The problems of the « MEASURED » stamp's contrast on a product page (THE « MEASURED » STAMP, above).
- * Without a stamp ([data-stamp]) on the page, none.
+ * The problems of the stamps' contrast on a product page (THE STAMPS, above): « MEASURED »
+ * ([data-stamp]) and « SPECIMEN » ([data-specimen]). Without a stamp on the page, none.
  * @param {string} html the page
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
@@ -404,53 +415,114 @@ export function stampContrastProblems(html, css, where) {
     if (!c) unreadable.add(`${what} ${value}`);
     return c;
   };
-  for (const el of pathsWithin(html, 'data-stamp')) {
-    const declared = el.path.map(on);
-    // The text's colours: the element's own, else the nearest ancestor's (inherited), the page's ink by default.
-    let colours = [];
-    for (let i = declared.length - 1; i >= 0 && !colours.length; i--) {
-      colours = declared[i].filter((d) => d.property === 'color' && !/^(inherit|currentcolor|unset)$/i.test(d.value)).map((d) => read(d.value, 'colour'));
-    }
-    if (!colours.length) colours = [parseColour(PALETTE.ink)];
-    // The opacity: the product along the path, each element at its lowest.
-    let alpha = 1;
-    for (const ds of declared) {
-      const opacities = ds.flatMap((d) => {
-        const opacity = (value) => {
-          const o = opacityOf(value);
-          if (o === null) unreadable.add(`opacity ${value}`);
-          return o ?? 1;
-        };
-        if (d.property === 'opacity') return [opacity(d.value)];
-        if (d.property === 'filter') return [...d.value.matchAll(/opacity\(([^)]*)\)/gi)].map((f) => opacity(f[1]));
-        return [];
-      });
-      if (opacities.length) alpha *= Math.min(...opacities);
-    }
-    // The ground: the nearest opaque background along the path, the translucent ones over it; the cream by default.
-    let ground = parseColour(PALETTE.cream);
-    const layers = [];
-    for (let i = declared.length - 1; i >= 0; i--) {
-      const grounds = declared[i].filter((d) => /^background(-color)?$/.test(d.property) && !WIDE.test(d.value)).map((d) => read(d.value, 'background'));
-      if (!grounds.length) continue;
-      const c = grounds[grounds.length - 1];
-      if (!c) break;
-      if (c.a === 0) continue;
-      layers.unshift(c);
-      if (c.a === 1) break;
-    }
-    if (layers[0]?.a === 1) ground = layers.shift();
-    for (const l of layers) ground = over(l, l.a, ground);
-    for (const c of colours.filter(Boolean)) {
-      const seen = over(c, c.a * alpha, ground);
-      const ratio = contrast(seen, ground);
-      if (ratio < STAMP_CONTRAST - 1e-9) {
-        const name = el.classes.length ? `.${el.classes.join('.')}` : `<${el.tag}>`;
-        problems.push(`${where}: the « MEASURED » stamp's text (${name}) is ${hex(seen)} on ${hex(ground)}, ${ratio.toFixed(2)}:1 — under ${STAMP_CONTRAST}:1 (its colour ${hex(c)}${alpha < 1 ? ` at opacity ${+alpha.toFixed(3)}` : ''}${c.a < 1 ? ` with alpha ${+c.a.toFixed(3)}` : ''})`);
+  for (const { attribute, word } of STAMPS) {
+    for (const el of pathsWithin(html, attribute)) {
+      const declared = el.path.map(on);
+      // The text's colours: the element's own, else the nearest ancestor's (inherited), the page's ink by default.
+      let colours = [];
+      for (let i = declared.length - 1; i >= 0 && !colours.length; i--) {
+        colours = declared[i].filter((d) => d.property === 'color' && !/^(inherit|currentcolor|unset)$/i.test(d.value)).map((d) => read(d.value, 'colour'));
+      }
+      if (!colours.length) colours = [parseColour(PALETTE.ink)];
+      // The opacity: the product along the path, each element at its lowest.
+      let alpha = 1;
+      for (const ds of declared) {
+        const opacities = ds.flatMap((d) => {
+          const opacity = (value) => {
+            const o = opacityOf(value);
+            if (o === null) unreadable.add(`opacity ${value}`);
+            return o ?? 1;
+          };
+          if (d.property === 'opacity') return [opacity(d.value)];
+          if (d.property === 'filter') return [...d.value.matchAll(/opacity\(([^)]*)\)/gi)].map((f) => opacity(f[1]));
+          return [];
+        });
+        if (opacities.length) alpha *= Math.min(...opacities);
+      }
+      // The ground: the nearest opaque background along the path, the translucent ones over it; the cream by default.
+      let ground = parseColour(PALETTE.cream);
+      const layers = [];
+      for (let i = declared.length - 1; i >= 0; i--) {
+        const grounds = declared[i].filter((d) => /^background(-color)?$/.test(d.property) && !WIDE.test(d.value)).map((d) => read(d.value, 'background'));
+        if (!grounds.length) continue;
+        const c = grounds[grounds.length - 1];
+        if (!c) break;
+        if (c.a === 0) continue;
+        layers.unshift(c);
+        if (c.a === 1) break;
+      }
+      if (layers[0]?.a === 1) ground = layers.shift();
+      for (const l of layers) ground = over(l, l.a, ground);
+      for (const c of colours.filter(Boolean)) {
+        const seen = over(c, c.a * alpha, ground);
+        const ratio = contrast(seen, ground);
+        if (ratio < STAMP_CONTRAST - 1e-9) {
+          const name = el.classes.length ? `.${el.classes.join('.')}` : `<${el.tag}>`;
+          problems.push(`${where}: the « ${word} » stamp's text (${name}) is ${hex(seen)} on ${hex(ground)}, ${ratio.toFixed(2)}:1 — under ${STAMP_CONTRAST}:1 (its colour ${hex(c)}${alpha < 1 ? ` at opacity ${+alpha.toFixed(3)}` : ''}${c.a < 1 ? ` with alpha ${+c.a.toFixed(3)}` : ''})`);
+        }
       }
     }
+    for (const u of unreadable) problems.push(`${where}: the « ${word} » stamp's ${u} cannot be read: its contrast cannot be checked`);
+    unreadable.clear();
   }
-  for (const u of unreadable) problems.push(`${where}: the « MEASURED » stamp's ${u} cannot be read: its contrast cannot be checked`);
+  return problems;
+}
+
+// --- The pills of the file status ----------------------------------------------------------------
+
+/** The declarations of the rules naming exactly `selector` (scope dropped, `::before` with two colons), outside any at-rule. */
+const declarationsOf = (rules, selector) =>
+  rules.filter((r) => r.at.length === 0 && r.selectors.some((s) => unscoped(s).replace(/(?<!:):(before|after)\b/g, '::$1') === selector)).flatMap((r) => r.declarations);
+
+/**
+ * The problems of the pills' contrast in the CSS a product page with a file status is served with
+ * (THE PILLS OF THE FILE STATUS, above).
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function pillContrastProblems(css, rust, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const base = declarationsOf(rules, '.state');
+  const paper = parseColour(PALETTE.paper);
+  for (const state of PILL_STATES) {
+    const own = declarationsOf(rules, `.state-${state}`);
+    const before = declarationsOf(rules, `.state-${state}::before`);
+    const colourValue = [...base, ...own].filter((d) => d.property === 'color').pop()?.value ?? null;
+    const text = colourValue === null ? parseColour(PALETTE.ink) : colourOf(colourValue);
+    if (!text || text.a !== 1) {
+      problems.push(`${where}: the « ${state} » pill's text colour ${colourValue} cannot be read as an opaque colour: its contrast cannot be checked`);
+      continue;
+    }
+    // Its grounds: every colour of its backgrounds, the rusty tile at its lightest pixel, the paper
+    // where they leave it (a transparent stop, no background at all).
+    const grounds = [];
+    let bare = true;
+    for (const d of [...base, ...own, ...before]) {
+      if (!/^background(-color|-image)?$/.test(d.property) || WIDE.test(d.value)) continue;
+      bare = false;
+      const urls = [...d.value.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)].map((u) => u[1]);
+      for (const url of urls) {
+        if (url === RUST_TILE) grounds.push({ name: `the rusty tile's lightest pixel ${hex(rust)}`, colour: rust });
+        else problems.push(`${where}: the « ${state} » pill lies on the texture ${url}, which cannot be read: its contrast cannot be checked`);
+      }
+      const rest = d.value.replace(/url\([^)]*\)/gi, ' ');
+      for (const token of rest.match(/var\(\s*--[\w-]+\s*\)|#[0-9a-f]{3,8}\b|\btransparent\b|(?:rgba?|hsla?)\([^)]*\)/gi) ?? []) {
+        const c = colourOf(token);
+        if (!c) problems.push(`${where}: the « ${state} » pill's ground ${token} cannot be read: its contrast cannot be checked`);
+        else if (c.a === 0) grounds.push({ name: 'the paper of the card, where its ground is transparent', colour: paper });
+        else if (c.a < 1) problems.push(`${where}: the « ${state} » pill's ground ${token} is translucent: its contrast cannot be checked`);
+        else grounds.push({ name: hex(c), colour: c });
+      }
+    }
+    if (bare) grounds.push({ name: 'the paper of the card', colour: paper });
+    for (const g of grounds) {
+      const ratio = contrast(text, g.colour);
+      if (ratio < PILL_CONTRAST - 1e-9) problems.push(`${where}: the « ${state} » pill's text ${colourValue ?? 'ink'} is ${ratio.toFixed(2)}:1 on ${g.name}, under ${PILL_CONTRAST}:1`);
+    }
+  }
   return problems;
 }
 

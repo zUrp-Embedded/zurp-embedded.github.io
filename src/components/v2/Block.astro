@@ -11,6 +11,15 @@
 // its height stretched. Its corners are drawn at their size, never deformed. On it, the block's
 // title, an <h2> in cream capitals with the ink's offset print and a 0.5 px spread of the ink; at its
 // right end, an optional reference (IBM Plex Mono, manila; `reference`), for a section that has one.
+// A numbered section (a product page's, ticket #29) gives its `number` and its `separator`: the band
+// then reads « 1 / MEASUREMENTS » — the number in Archivo 900, inked as the title, the separator
+// hidden from a screen reader, which reads the number, then the title. Without them (the home page's
+// catalog), the band is the title alone.
+//
+// What a page needs to find its parts is passed through: `anchor`, the id of the <section> (a filing
+// tab's target); `titleAttrs` on the title, `refAttrs` on the reference (a product page's
+// `data-section-title`, `data-section-ref`); any other attribute on the <section> itself
+// (`data-measurements`).
 //
 // The texts are the page's (content/): this component places them. scripts/check-dist.mjs checks
 // every block of the site (scripts/lib/check-block.mjs): it finds it by its `data-block` attributes,
@@ -22,15 +31,29 @@ interface Props {
   title: string;
   /** A reference at the right end of the band (« LIBCOADD / SECT. 1 »); none by default. */
   reference?: string;
+  /** The id of the block itself (an anchor); none by default. */
+  anchor?: string;
+  /** The number of a numbered section, before its title; none by default. */
+  number?: number | string;
+  /** What separates the number from the title (« / »), with a number only. */
+  separator?: string;
+  /** Attributes of the title (<h2>), and of the reference. */
+  titleAttrs?: Record<string, string>;
+  refAttrs?: Record<string, string>;
+  [attribute: string]: unknown;
 }
 
-const { id, title, reference } = Astro.props;
+const { id, anchor, title, reference, number, separator, titleAttrs = {}, refAttrs = {}, ...rest } = Astro.props;
+// The scope Astro passes from the page that lays the block is not an attribute of the block: spread,
+// it would let the page's scoped rules reach the block.
+const attrs = Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith('data-astro-cid-')));
+const numbered = number !== undefined && number !== null && number !== '';
 ---
 
-<section class="block" aria-labelledby={id} data-block="block">
+<section class="block" id={anchor} aria-labelledby={id} data-block="block" {...attrs}>
   <div class="block-band" data-block="band">
-    <h2 id={id} class="block-title" data-block="title">{title}</h2>
-    {reference && <span class="block-ref" data-block="ref">{reference}</span>}
+    {numbered && <span class="block-n" data-block="number">{number}</span>}{numbered && separator && <span class="block-s" aria-hidden="true">{separator}</span>}<h2 id={id} class="block-title" data-block="title" {...titleAttrs}>{title}</h2>
+    {reference && <span class="block-ref" data-block="ref" {...refAttrs}>{reference}</span>}
   </div>
   <div class="block-body" data-block="body">
     <slot />
@@ -96,6 +119,25 @@ const { id, title, reference } = Astro.props;
     text-transform: uppercase;
     color: var(--cream);
     text-shadow: 0 0 0.5px currentColor, 1px 1px 0 var(--ink);
+  }
+
+  /* The number of a numbered section, inked as the title; the separator lighter, in the text's font. */
+  .block-n {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 900;
+    font-size: 20px;
+    line-height: 1.2;
+    color: var(--cream);
+    text-shadow: 0 0 0.5px currentColor, 1px 1px 0 var(--ink);
+  }
+
+  .block-s {
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 19px;
+    line-height: 1.2;
+    color: var(--cream);
   }
 
   .block-ref {

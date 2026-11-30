@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, TAB_SHAPE, contrast, fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,19 +75,16 @@ test('3. no other focus rule redraws the ring; the brown grounds keep theirs, wi
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px;box-shadow:0 0 0 7px var(--ink)')), /draws a shadow .* on the brown/);
 });
 
-// The filing tabs as the build writes them: the trapezoid on ::before.
+// The filing tabs as the build writes them (ticket #29): edged and rounded, nothing on ::before.
 const TABS =
-  '.file-tabs[data-astro-cid-x]{display:flex;flex-wrap:wrap;gap:4px;padding-top:4px;border-bottom:1.5px solid var(--brown)}' +
-  '.file-tab[data-astro-cid-x]{position:relative;isolation:isolate;padding:5px 12px 4px;white-space:nowrap;color:var(--ink);text-decoration:none}' +
-  '.file-tab[data-astro-cid-x]:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--manila);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}' +
-  '.file-tab-repo[data-astro-cid-x],.file-tab-repo[data-astro-cid-x]:hover{color:var(--cream)}.file-tab-repo[data-astro-cid-x]:before{background:var(--brown)}';
+  '.file-tabs[data-astro-cid-x]{display:flex;flex-wrap:wrap;gap:8px}' +
+  '.file-tab[data-astro-cid-x]{padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
+  '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}.file-tab-repo[data-astro-cid-x]{background-color:var(--brown)}.file-tab-repo[data-astro-cid-x],.file-tab-repo[data-astro-cid-x]:hover{color:var(--cream)}';
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
-test('4. the filing tabs: never clipped, so a focused tab shows its whole ring; the trapezoid on ::before, unchanged', () => {
+test('4. the filing tabs: never clipped, so a focused tab shows its whole ring', () => {
   assert.equal(tabs(SITE_CSS), '', 'the styles of src/ as written');
   assert.equal(tabs(TABS), '');
-  assert.equal(tabs(TABS.replace(':before', '::before')), '');
-  assert.equal(TAB_SHAPE, 'polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%)', 'the template\'s trapezoid, validated by the human');
   // The tab of before the audit: the link itself clipped, its ring with it.
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}'), /`\.file-tab` clips a filing tab \(clip-path/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:focus-visible{clip-path:inset(0)}'), /clips a filing tab/);
@@ -96,11 +93,13 @@ test('4. the filing tabs: never clipped, so a focused tab shows its whole ring; 
   // The row cut: a ring passes it.
   assert.match(tabs(TABS + '.file-tabs[data-astro-cid-x]{overflow:hidden}'), /cuts what passes the row/);
   assert.match(tabs(TABS + '.file-tabs[data-astro-cid-x]{clip-path:inset(0)}'), /clips the row of the filing tabs/);
-  // `clip-path: none` clips nothing.
+  // `clip-path: none` clips nothing; a shape on a pseudo-element does not touch the link's ring.
   assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]{clip-path:none}'), '');
-  // The shape at rest: gone, or another one, fails.
-  assert.match(tabs(TABS.replace(/clip-path:polygon\([^}]*\)(?=\})/, 'clip-path:none')), /no rule draws the trapezoid/);
-  assert.match(tabs(TABS.replace('8px 0,calc(100% - 8px)', '12px 0,calc(100% - 12px)')), /no rule draws the trapezoid/);
+  assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]:before{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}'), '');
+  // The sources: the tabs of the mock-up, edged and rounded, never clipped (ticket #29).
+  const page = styles('src/pages/[slug]/index.astro');
+  assert.match(page, /\.file-tab \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 4px;[^}]*font-family: var\(--font-display\);[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
+  assert.doesNotMatch(page, /clip-path/, 'nothing clipped on the page');
 });
 
 // A product page's stamp as the build writes it, and its CSS.
@@ -154,9 +153,9 @@ test('6. what fades the stamp\'s text fails: an opacity on it or around it, a fi
 });
 
 // The tables of a product page as the build writes them.
-const MEASURES = '<section class="sect" id="measurements" aria-labelledby="measurements-title" data-measurements><h2 id="measurements-title" data-section-title>1. Measurements</h2><table><thead><tr><th scope="col" data-head>QUANTITY</th></tr></thead><tbody><tr data-measure><td>a</td></tr></tbody></table></section>';
+const MEASURES = '<section class="block" id="measurements" aria-labelledby="measurements-title" data-measurements><h2 id="measurements-title" data-section-title>Measurements</h2><table><thead><tr><th scope="col" data-head>QUANTITY</th></tr></thead><tbody><tr data-measure><td>a</td></tr></tbody></table></section>';
 const STATUS =
-  '<section class="sect" id="status" aria-labelledby="status-title" data-file-status><div class="sect-head"><h2 id="status-title" data-section-title>2. File status</h2></div><div class="table-wrap">' +
+  '<section class="block" id="status" aria-labelledby="status-title" data-block="block" data-file-status><div class="block-band" data-block="band"><span class="block-n" data-block="number">2</span><h2 id="status-title" data-section-title>File status</h2></div><div class="table-wrap">' +
   '<table aria-labelledby="status-title"><thead class="heads"><tr><th scope="col"><span class="unseen">State</span></th><th scope="col"><span class="unseen">Item</span></th></tr></thead>' +
   '<tbody><tr data-file-entry data-state="done"><td class="state-cell"><span class="state state-done" data-state-label>DONE</span></td><td data-entry-text>Driver</td></tr></tbody></table></div></section>';
 const page = (body) => `<!DOCTYPE html><html lang="en"><body><main class="file">${body}</main></body></html>`;
@@ -200,4 +199,60 @@ test('8. the rings on the brown: a solid ring of 2 px at least 3:1 on the lighte
   assert.match(rings(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px solid var(--glow)')), /cannot be read as an opaque colour/);
   // A lighter tile makes the same ring fail: the measure is on the ground given.
   assert.match(rings(RING + BROWN, { r: 200, g: 190, b: 170 }), /is 1\.\d\d:1 on the lightest pixel of the rusty tile #c8beaa/);
+});
+
+// The SPECIMEN stamp of a page of test data, as the build writes it (ticket #29).
+const SPECIMEN_PAGE = STAMP_PAGE.replace(
+  /<div class="measured-stamp"[\s\S]*?<\/div>/,
+  '<div class="specimen-stamp" data-astro-cid-m data-specimen><span class="stamp-title" data-astro-cid-m>SPECIMEN</span></div>',
+);
+const SPECIMEN = '.specimen-stamp[data-astro-cid-m]{display:flex;border:3px double var(--brown-light);color:var(--brown-light);text-align:center;transform:rotate(-6deg)}';
+
+test('9. the « SPECIMEN » stamp (ticket #29): its word at 4.5:1 on its ground at least, measured as MEASURED is; faded or lighter, it fails', () => {
+  assert.ok(SPECIMEN_PAGE.includes('data-specimen') && !SPECIMEN_PAGE.includes('data-stamp'));
+  assert.equal(stamp(SPECIMEN, SPECIMEN_PAGE), '');
+  assert.equal(stampContrastProblems(SPECIMEN_PAGE, styles('src/layouts/V2Layout.astro') + styles('src/components/v2/MeasurementsSection.astro'), 'p').join('\n'), '', 'the styles of src/ as written');
+  // The --brown-light of the mock-up: 5.96:1 on the cream, 6.29:1 on the paper.
+  assert.equal(contrast(token('brown-light'), token('cream')).toFixed(2), '5.96');
+  assert.equal(contrast(token('brown-light'), token('paper')).toFixed(2), '6.29');
+  // The mock-up's opacity .9 still passes (5.1:1); at .7 it fails, named SPECIMEN; a lighter colour fails.
+  assert.equal(stamp(SPECIMEN.replace('text-align:center', 'text-align:center;opacity:.9'), SPECIMEN_PAGE), '');
+  assert.match(stamp(SPECIMEN.replace('text-align:center', 'text-align:center;opacity:.7'), SPECIMEN_PAGE), /the « SPECIMEN » stamp's text \(\.stamp-title\) is #\w{6} on #efe6d0, \d\.\d\d:1 — under 4\.5:1 \(its colour #7a4a26 at opacity 0\.7\)/);
+  assert.match(stamp(SPECIMEN + '.specimen-stamp[data-astro-cid-m]{color:var(--mustard)}', SPECIMEN_PAGE), /the « SPECIMEN » stamp's text .* under 4\.5:1/);
+  assert.match(stamp(SPECIMEN + '.specimen-stamp[data-astro-cid-m]{color:var(--spec)}', SPECIMEN_PAGE), /the « SPECIMEN » stamp's colour var\(--spec\) cannot be read/);
+});
+
+// The pills of the file status as the build writes them (ticket #29).
+const PILLS =
+  '.state[data-astro-cid-f]{position:relative;display:block;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:13px}' +
+  '.state-done[data-astro-cid-f]{color:var(--cream)}.state-done[data-astro-cid-f]:before{content:"";position:absolute;inset:0;z-index:-1;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp)}' +
+  '.state-in-progress[data-astro-cid-f]{background-color:var(--orange);border-color:var(--orange);color:var(--ink)}' +
+  '.state-not-started[data-astro-cid-f]{border-style:dashed}' +
+  '.state-out-of-scope[data-astro-cid-f]{border-style:dashed;background-image:repeating-linear-gradient(-45deg,transparent 0 5px,var(--manila) 5px 6.5px)}';
+const pills = (css, ground = RUST_LIGHTEST) => pillContrastProblems(css, ground, 'p').join('\n');
+
+test('10. the pills of the file status (ticket #29): the text of each of the four at 4.5:1 at least on each of its grounds — the rusty tile at its lightest pixel, the orange, the paper, the manila of the hatching', () => {
+  assert.deepEqual(PILL_STATES, ['done', 'in-progress', 'not-started', 'out-of-scope']);
+  assert.equal(PILL_CONTRAST, 4.5);
+  assert.equal(pills(PILLS), '');
+  assert.equal(pills(styles('src/components/v2/FileStatusSection.astro')), '', 'the styles of src/ as written');
+  // The contrasts the pills are chosen for.
+  assert.equal(contrast(token('cream'), RUST_LIGHTEST).toFixed(2), '5.15');
+  assert.equal(contrast(token('ink'), token('orange')).toFixed(2), '4.99');
+  assert.equal(contrast(token('brown'), token('paper')).toFixed(2), '10.51');
+  assert.equal(contrast(token('brown'), token('manila')).toFixed(2), '7.67');
+  // Done: the mustard on the rust fails on its lightest pixel; a lighter tile makes the cream fail too.
+  assert.match(pills(PILLS + '.state-done[data-astro-cid-f]{color:var(--mustard)}'), /the « done » pill's text var\(--mustard\) is 2\.56:1 on the rusty tile's lightest pixel #7e563b, under 4\.5:1/);
+  assert.match(pills(PILLS, { r: 200, g: 190, b: 170 }), /the « done » pill's text var\(--cream\) is 1\.\d\d:1 on the rusty tile's lightest pixel #c8beaa/);
+  // In progress: the cream of the mock-up's done on the orange fails.
+  assert.match(pills(PILLS + '.state-in-progress[data-astro-cid-f]{color:var(--cream)}'), /the « in-progress » pill's text var\(--cream\) is 2\.\d\d:1 on #e8641b/);
+  // Not started: the soft ink on nothing but the paper passes; the orange fails.
+  assert.match(pills(PILLS + '.state-not-started[data-astro-cid-f]{color:var(--orange)}'), /the « not-started » pill's text var\(--orange\) is 2\.\d\d:1 on the paper of the card/);
+  // Out of scope: a hatching in --brown-light under brown text fails; its transparent stops leave the paper.
+  assert.match(pills(PILLS.replace('var(--manila) 5px', 'var(--brown-light) 5px')), /the « out-of-scope » pill's text var\(--brown\) is 1\.\d\d:1 on #7a4a26/);
+  assert.match(pills(PILLS.replace('var(--manila) 5px', 'var(--ink-soft) 5px')), /the « out-of-scope » pill's text var\(--brown\) is \d\.\d\d:1 on #6b5236/);
+  // A texture, a translucent ground, a colour it cannot read: said, never passed.
+  assert.match(pills(PILLS + '.state-done[data-astro-cid-f]:before{background-image:url(/texture/papier-carte.webp)}'), /the « done » pill lies on the texture \/texture\/papier-carte\.webp, which cannot be read/);
+  assert.match(pills(PILLS + '.state-in-progress[data-astro-cid-f]{background-color:#e8641b80}'), /the « in-progress » pill's ground #e8641b80 is translucent/);
+  assert.match(pills(PILLS + '.state-not-started[data-astro-cid-f]{color:var(--pill)}'), /the « not-started » pill's text colour var\(--pill\) cannot be read/);
 });

@@ -132,15 +132,16 @@ product:
     machine: MACHINE
     date: DATE
     valid: VALID FOR THE COMMIT ABOVE ONLY.
-  # The title of a section, numbered from 1 in the order of the sections the page has ({{n}},
-  # {{title}}), and the reference written at its right ({{product}}: the product's name in capitals,
-  # {{n}}).
+  # The band of a section (the block's): its number, from 1 in the order of the sections the page
+  # has, then `separator`, then its title (`measurements.title`, `fileStatus.title`); the reference
+  # written at its right end ({{product}}: the product's name in capitals, {{n}}).
   section:
-    title: '{{n}}. {{title}}'
+    separator: /
     reference: '{{product}} / SECT. {{n}}'
   # The section of the measurements: its title, the heads of the four columns of its table
   # ({{product}} in `product`: the product's name in capitals), the sentence of the conditions under it ({{machine}}, {{runs}},
-  # {{statistic}}), and the stamp beside it (`stampLine`: {{date}}, {{commit}}).
+  # {{statistic}}), and the stamp beside it: `stamp` on measurements, with `stampLine` ({{date}},
+  # {{commit}}); `specimen` on test data, the word alone.
   measurements:
     title: Measurements
     quantity: QUANTITY
@@ -154,7 +155,9 @@ product:
     stamp: MEASURED
     stampLine: '{{date}} · {{commit}}'
     # When the sheet declares its measurements test data (`measurements.illustrative: true`): the
-    # notice the slip and this section show, in place of the stamp (the charter rév. C, § 8).
+    # stamp of this section, in place of MEASURED, the word alone (the human, 2026-11-30); and the
+    # notice the measurement slip shows, the line that says it in words (the charter rév. C, § 8).
+    specimen: SPECIMEN
     illustrative: ILLUSTRATIVE DATA — NOT A MEASUREMENT
   # The section of the file status: its title, the heads of the two columns of its table (read by
   # a screen reader, not shown: the pills and the texts say it to the eye), and the label of each of

@@ -4,9 +4,9 @@
 # noms de référence sont ceux de son jeu de test, des noms en lorem qui ne désignent aucun projet réel.
 #
 # Elle exerce la page d'une fiche illustrative : la mention « ILLUSTRATIVE DATA — NOT A MEASUREMENT »
-# sur la fiche de mesure et dans la section des mesures, aucun tampon MEASURED ; l'écart reste déduit
-# (une mesure où le produit gagne, une où la référence gagne, une sans comparaison). Gremlin est le
-# cas contraire : des mesures sans le champ, tamponnées MEASURED.
+# sur la fiche de mesure, le tampon SPECIMEN dans la section des mesures, aucun tampon MEASURED ;
+# l'écart reste déduit (une mesure où le produit gagne, une où la référence gagne, une sans
+# comparaison). Gremlin est le cas contraire : des mesures sans le champ, tamponnées MEASURED.
 
 name: Mirage
 tagline: A frame-stacking library whose sheet holds test data, not measurements.

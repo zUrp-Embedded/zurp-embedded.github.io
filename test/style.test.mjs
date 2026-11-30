@@ -26,16 +26,18 @@ test('1. the rules of a stylesheet: through @media and @supports, not @keyframes
   assert.equal(rules[0].declarations.length, 2);
 });
 
-test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and the « MEASURED » stamp of a product page (.measured-stamp); rotate(0) is straight', () => {
+test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and the « MEASURED » and « SPECIMEN » stamps of a product page (.measured-stamp, .specimen-stamp); rotate(0) is straight', () => {
   // The exceptions, as the home page and the product page write them, phone layout included.
   const exceptions =
     '.affiche[data-astro-cid-j7pv25f6]{transform:rotate(-1.5deg)}' +
     '.tape[data-astro-cid-j7pv25f6].tl{transform:translate(-42%,-38%) rotate(-42deg)}' +
     '@media (max-width:760px){.cartel[data-astro-cid-j7pv25f6]{transform:rotate(.6deg)}}' +
     '.stamp[data-astro-cid-j7pv25f6]{transform:rotate(0deg)}' +
-    '.measured-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}';
+    '.measured-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}' +
+    '.specimen-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}';
   assert.deepEqual(check(exceptions), []);
-  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp'], 'one exception added by ticket #10, the stamp; no other');
+  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp'], 'the stamp added by ticket #10, its SPECIMEN twin by ticket #29; no other');
+  assert.match(check('.specimen[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}').join('\n'), /tilts/, 'only the stamp\'s own class');
   // Only the stamp itself: its parts, and a class that only starts like it, stay straight.
   assert.match(check('.stamp-title[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}').join('\n'), /tilts/);
   assert.match(check('.measured-stamps{transform:rotate(-6deg)}').join('\n'), /tilts/);

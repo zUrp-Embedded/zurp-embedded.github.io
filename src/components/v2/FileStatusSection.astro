@@ -1,19 +1,24 @@
 ---
-// The « File status » section of a product page (the « Bureau of Measures » template, ticket #10),
-// only when the product's sheet writes one: its entries in the sheet's order, each with the pill of
-// its state — done: solid brown; in progress: solid orange; not started: dashed; out of scope:
-// hatched. Its model is src/lib/sheet-page.mjs (`fileStatus`); the `data-*` attributes are what
-// scripts/lib/check-page.mjs reads: keep them.
+// The « File status » section of a product page, only when the product's sheet writes one: a block
+// of the mock-up « Bureau chaleureux » v11 (src/components/v2/Block.astro, ticket #29) — its band
+// says the section's number, the separator, its title, and its reference. Its entries in the sheet's
+// order, each with the pill of its state, in Archivo 800: done, cream on the rusty brown; in progress,
+// ink on orange; not started, a dashed brown edge; out of scope, the dashed edge over a hatching in
+// manila — tokens only, no color-mix(). Each pill's text is at 4.5:1 at least on its ground
+// (scripts/lib/check-a11y.mjs, pillContrastProblems). Its model is src/lib/sheet-page.mjs
+// (`fileStatus`); the `data-*` attributes are what scripts/lib/check-page.mjs reads: keep them.
 //
 // A table of data (the state of each item of the file): its two columns have their header cells,
-// the state and the item, for a screen reader only — the pills and the texts say it to the eye, and
-// the table looks as the template draws it —, and the table is named by its section's title.
-// scripts/lib/check-a11y.mjs fails the build on a table without header cells, or this one unnamed.
-import SectionHead from './SectionHead.astro';
+// the state and the item, for a screen reader only — the pills and the texts say it to the eye —,
+// and the table is named by its section's title. scripts/lib/check-a11y.mjs fails the build on a
+// table without header cells, or this one unnamed.
+import Block from './Block.astro';
 
 interface Props {
   section: {
     id: string;
+    n: number;
+    separator: string;
     title: string;
     reference: string;
     heads: string[];
@@ -22,12 +27,22 @@ interface Props {
 }
 
 const { section } = Astro.props;
+const titleId = `${section.id}-title`;
 ---
 
-<section class="sect" id={section.id} aria-labelledby={`${section.id}-title`} data-file-status>
-  <SectionHead id={`${section.id}-title`} title={section.title} reference={section.reference} />
+<Block
+  id={titleId}
+  anchor={section.id}
+  title={section.title}
+  number={section.n}
+  separator={section.separator}
+  reference={section.reference}
+  titleAttrs={{ 'data-section-title': '' }}
+  refAttrs={{ 'data-section-ref': '' }}
+  data-file-status=""
+>
   <div class="table-wrap">
-    <table aria-labelledby={`${section.id}-title`}>
+    <table aria-labelledby={titleId}>
       <thead class="heads">
         <tr>{section.heads.map((head) => <th scope="col"><span class="unseen">{head}</span></th>)}</tr>
       </thead>
@@ -35,35 +50,30 @@ const { section } = Astro.props;
         {section.entries.map((entry) => (
           <tr data-file-entry data-state={entry.state}>
             <td class="state-cell"><span class={`state state-${entry.state}`} data-state-label>{entry.label}</span></td>
-            <td data-entry-text>{entry.text}</td>
+            <td class="entry-text" data-entry-text>{entry.text}</td>
           </tr>
         ))}
       </tbody>
     </table>
   </div>
-</section>
+</Block>
 
 <style>
-  .sect {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    scroll-margin-top: 1rem;
-  }
-
   .table-wrap {
     overflow-x: auto;
   }
 
+  /* The entries 10 px apart, the pill's column 150 px, the text beside it. */
   table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 15px;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+    margin: -10px 0;
   }
 
   td {
-    padding: 10px 12px;
-    border: 1px solid var(--brown);
+    padding: 0;
+    vertical-align: middle;
   }
 
   /* The header cells, for a screen reader only: a row of no height, its texts out of sight. */
@@ -86,35 +96,61 @@ const { section } = Astro.props;
 
   .state-cell {
     width: 150px;
+    padding-right: 16px;
+  }
+
+  .entry-text {
+    font-size: 15px;
   }
 
   .state {
-    display: inline-block;
-    padding: 2px 9px;
-    border: 1px solid var(--brown);
+    position: relative;
+    isolation: isolate;
+    display: block;
+    padding: 6px 8px;
+    border: 1.5px solid var(--brown);
+    border-radius: 4px;
     color: var(--brown);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-align: center;
     white-space: nowrap;
   }
 
+  /* Done: cream on the rusty brown of the shell (5.15:1 on its lightest pixel). */
   .state-done {
-    background: var(--brown);
     color: var(--cream);
   }
 
+  .state-done::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 2.5px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+  }
+
+  /* In progress: ink on orange (4.99:1). */
   .state-in-progress {
-    background: var(--orange);
+    background-color: var(--orange);
     border-color: var(--orange);
     color: var(--ink);
   }
 
+  /* Not started: a dashed brown edge, brown on the card (10.5:1 on the paper). */
   .state-not-started {
     border-style: dashed;
   }
 
+  /* Out of scope: the dashed edge over a hatching in manila (the brown 7.6:1 on it). */
   .state-out-of-scope {
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--brown) 16%, transparent) 0 3px, transparent 3px 7px);
+    border-style: dashed;
+    background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--manila) 5px 6.5px);
   }
 </style>

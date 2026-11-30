@@ -67,15 +67,16 @@
 //     the install block with the sheet's command (none without one), the measurement slip of its
 //     first measurement (factor or value, the rules only with a comparison, who wins, the
 //     conditions), the « Measurements » section (one row per measurement: protocol link, reference,
-//     value, gap and who wins; the conditions; the stamp — for measurements the sheet declares
-//     test data, no stamp anywhere and the notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT » in the
-//     slip and in the section, ticket #19), the « File status » section (its entries,
-//     their states), each present exactly when its datum is; the section titles numbered in order;
+//     value, gap and who wins; the conditions; the stamp MEASURED — for measurements the sheet
+//     declares test data, no MEASURED anywhere, the notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT »
+//     once, in the slip, and the SPECIMEN stamp in the section, ticket #19 then #29), the « File
+//     status » section (its entries, their states), each present exactly when its datum is; the
+//     section titles numbered in order, each in its block's band;
 //     a filing tab per section present; and not exactly one repository link, « Full file ↗ »
 //     (content/site.yml) in a new tab, last on the row of the filing tabs;
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
-//     label, and the « MEASURED » stamp of a product page (ticket #10), or moves anything under the pointer (:hover) (the footer's signature left both lists
+//     label, and the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29), or moves anything under the pointer (:hover) (the footer's signature left both lists
 //     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
@@ -92,9 +93,10 @@
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
 //     header's title, colour and size the bands, stick or fix the compact bar; or it fades or filters
 //     a ground of the shell, or rounds a corner of the shell but the frame's;
-//   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks') is not served at
-//     texture/<id>.webp, at the size of its source in src/assets/matiere/, with an alpha channel
-//     exactly when its source has one; or a repeatable tile served there (papier-creme, brun-rouille,
+//   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks', the pieces of the
+//     measurement slip of ticket #29) is not served at texture/<id>.webp, at the size of its source in
+//     src/assets/matiere/, with an alpha channel exactly when its source has a pixel that is not
+//     opaque; or the CSS names a texture it does not serve; or a repeatable tile served there (papier-creme, brun-rouille,
 //     papier-carte; ticket #28, scripts/lib/check-texture.mjs) shows its seam — the gap of the
 //     neighbouring columns (rows) at its edge more than twice their gap inside it — or lost its grain —
 //     the gap inside it under 70 % of its source's;
@@ -106,7 +108,15 @@
 //     cream, the reference manila; or, on the home page, the spread of the ink is not the human's
 //     dosage (0 0 <r> currentColor: the block's title 0.5 px, a tile's name 0.45 px, a shelf's title
 //     and the reference 0.25 px, the pitch and the taglines none, the full header's title its
-//     drop-shadow of 0.8 px), or the pitch is not vermilion (scripts/lib/check-home.mjs);
+//     drop-shadow of 0.8 px), or the pitch is not vermilion (scripts/lib/check-home.mjs); or, on a
+//     product page, the spread of the ink is not the same dosage on its parts (ticket #29,
+//     PRODUCT_INK: the bands' titles 0.5 px, the name, the slip's figure, the stamp's word 0.45 px,
+//     the labels, licences and references 0.25 px, the body and the values none);
+//   - (scripts/lib/check-slip.mjs, ticket #29) the measurement slip of a product page is not in its
+//     wrap, without its perforated strip (hidden from a screen reader) left of its sheet, its title
+//     not first on its sheet; or the CSS does not lay the strip's three pieces on the manila, the
+//     perforation repeated `round` down (never cut), the sheet on its paper piece, the title on its
+//     piece stretched, the bars on their pieces, the shadow sheet on the paper edged --brown-light;
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -128,9 +138,10 @@
 //     edged with ink, or another focus rule than the brown grounds' redraws a ring, or a brown
 //     ground's ring is not a solid ring of 2 px at least 3:1 on the lightest pixel of the rusty tile
 //     as dist/ serves it (ticket #28); on a product page,
-//     a rule clips a filing tab (or cuts their row), or the tab's trapezoid is no longer its ::before;
-//     the « MEASURED » stamp's text, its opacity and mixes resolved, is under 4.5:1 on its ground; a
-//     table has no header cell, or the « File status » table has no name of its own.
+//     a rule clips a filing tab (or cuts their row); the « MEASURED » or « SPECIMEN » stamp's text, its
+//     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the
+//     « File status » table has no name of its own; the text of a pill of the file status is under
+//     4.5:1 on one of its grounds (the rusty tile at its lightest pixel, ticket #29).
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -143,10 +154,11 @@ import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
-import { BLOCK_TEXTURES, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
+import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
+import { SLIP_PIECES, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { brownRingProblems, fileTabClipProblems, focusRingProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -304,7 +316,7 @@ for (const f of pages) {
 // The textures the shell's CSS names: each served, at its source's size, its transparency kept.
 const { default: sharp } = await import('sharp');
 const served = new Set(SHELL_TEXTURES.map(({ id }) => `/${texturePath(id)}`));
-for (const url of [...Object.values(SHELL_TEXTURE_URLS), ...Object.values(BLOCK_TEXTURES)]) if (!served.has(url)) errors.push(`the CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
+for (const url of [...Object.values(SHELL_TEXTURE_URLS), ...Object.values(BLOCK_TEXTURES), ...Object.values(SLIP_PIECES)]) if (!served.has(url)) errors.push(`the CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
 /** The raw pixels of an image file: { data, width, height, channels }. */
 const pixels = async (file) => {
   const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
@@ -318,10 +330,12 @@ for (const { id, tile } of SHELL_TEXTURES) {
     errors.push(`missing texture of the matter: dist/${texturePath(id)}`);
     continue;
   }
-  const [source, out] = await Promise.all([sharp(join(repoRoot, textureSource(id))).metadata(), sharp(abs).metadata()]);
+  const [source, out, stats] = await Promise.all([sharp(join(repoRoot, textureSource(id))).metadata(), sharp(abs).metadata(), sharp(join(repoRoot, textureSource(id))).stats()]);
   if (out.format !== 'webp') errors.push(`dist/${texturePath(id)} is ${out.format}, expected webp`);
   if (out.width !== source.width || out.height !== source.height) errors.push(`dist/${texturePath(id)} is ${out.width} × ${out.height}, expected ${source.width} × ${source.height}, the size of ${textureSource(id)}`);
-  if (out.hasAlpha !== source.hasAlpha) errors.push(`dist/${texturePath(id)} ${out.hasAlpha ? 'has' : 'has no'} alpha channel, ${textureSource(id)} ${source.hasAlpha ? 'has one' : 'has none'}`);
+  // Its transparency: an alpha channel exactly when its source has a pixel that is not opaque.
+  const transparent = source.hasAlpha && !stats.isOpaque;
+  if (out.hasAlpha !== transparent) errors.push(`dist/${texturePath(id)} ${out.hasAlpha ? 'has' : 'has no'} alpha channel, ${textureSource(id)} ${transparent ? 'has transparent pixels' : 'is opaque'}`);
   // A repeatable tile: its seam and its grain, served against its source (ticket #28).
   if (tile) {
     const [got, want] = await Promise.all([pixels(abs), pixels(join(repoRoot, textureSource(id)))]);
@@ -343,9 +357,20 @@ for (const f of pages) {
   if (home) {
     errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
     errors.push(...pitchProblems(css, `dist/${f.rel}`));
-  }
+  } else errors.push(...inkProblems(css, `dist/${f.rel}`, { ink: PRODUCT_INK, none: PRODUCT_NO_INK }));
 }
-console.log(`Blocks: checked on ${pages.length} page(s); the home page's ink and pitch`);
+console.log(`Blocks: checked on ${pages.length} page(s); the ink at the human's dosage on every page, the home page's pitch`);
+
+// --- 8c. The measurement slip of a product page: its perforated strip, its sheet, its pieces ----------
+let slipped = 0;
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  if (!/\bdata-slip\b/.test(html)) continue;
+  slipped++;
+  errors.push(...slipPageProblems(html, `dist/${f.rel}`));
+  errors.push(...slipStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+}
+console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s)`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
@@ -365,6 +390,8 @@ console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette
 
 // --- 10b. The charte rév. C, § 10, read without a browser: A11Y-01 and A11Y-02 (the linbench audit) --
 let stamped = 0;
+let specimens = 0;
+let pilled = 0;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
@@ -375,9 +402,14 @@ for (const f of pages) {
   errors.push(...stampContrastProblems(html, css, `dist/${f.rel}`));
   errors.push(...tableProblems(html, `dist/${f.rel}`));
   if (/\bdata-stamp\b/.test(html)) stamped++;
+  if (/\bdata-specimen\b/.test(html)) specimens++;
+  if (/\bdata-file-status\b/.test(html)) {
+    pilled++;
+    if (brownGround) errors.push(...pillContrastProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
+  }
 }
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}`);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 11. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
 const siteUrl = new URL(`/${SITE_CARD}`, 'https://x.invalid');

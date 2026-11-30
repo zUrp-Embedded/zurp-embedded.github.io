@@ -11,7 +11,8 @@
 //     property) other than the ones tilted on purpose, one gesture in one place each:
 //     the home page's poster (`.affiche`) and the tape at its corners (`.tape`), its label
 //     (`.cartel`); the « MEASURED » stamp of a product page (`.measured-stamp`, ticket #10: the
-//     template's stamp, tilted as the human validated it). (The footer's signature, `.lowtech-panel`,
+//     template's stamp, tilted as the human validated it), and its « SPECIMEN » stamp on test data
+//     (`.specimen-stamp`, ticket #29: the same stamp, the same tilt). (The footer's signature, `.lowtech-panel`,
 //     left the list with the sticker when the footer became the « Bureau of Measures » shell, ticket #6.);
 //   - STILL UNDER THE POINTER: no `:hover` rule moves anything (transform, translate, rotate, scale).
 //     A state is not a hover: the selected tab stays raised;
@@ -29,7 +30,7 @@
 // styles name them by.
 
 /** The classes allowed to tilt, and those allowed to move under the pointer (none). */
-export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp'];
+export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp'];
 export const MOVING_ON_HOVER = [];
 
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);

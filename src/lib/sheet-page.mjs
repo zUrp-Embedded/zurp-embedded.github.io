@@ -18,15 +18,18 @@
 //     value and its unit, no rule;
 //   - the factor is the catalog's (`comparison.factor`, never recomputed), shown with one decimal:
 //     2 → ×2.0, 1.449 → ×1.4;
-//   - the sections are numbered in the order of those present, and their reference carries the
-//     product's name in capitals, as the template's « ZE-014 / SECT. n » (no file number: « ZE-014 »
-//     was a placeholder);
+//   - the sections are numbered in the order of those present — their band says the number, the
+//     separator, the title (ticket #29: « 1 / Measurements », the mock-up « Bureau chaleureux ») —,
+//     and their reference carries the product's name in capitals, as the template's « ZE-014 / SECT.
+//     n » (no file number: « ZE-014 » was a placeholder);
 //   - the head of the product's column in the « Measurements » table is its name in capitals, as
 //     the three other heads are written (ticket #14).
 //   - measurements the sheet declares test data (`measurements.illustrative`, ticket #19) are shown
-//     as any others — the gap still deduced —, but the slip and the « Measurements » section each
-//     carry the notice `measurements.illustrative` (the charter rév. C, § 8), and the section has no
-//     « MEASURED » stamp (`stamp: null`): test data are never stamped measured (§ 5.1).
+//     as any others — the gap still deduced —, but the slip carries the notice
+//     `measurements.illustrative` (the charter rév. C, § 8), and the « Measurements » section the
+//     SPECIMEN stamp (`specimen`, the word `measurements.specimen` alone) in place of MEASURED
+//     (`stamp: null`): test data are never stamped measured (§ 5.1). The SPECIMEN stamp replaced the
+//     section's band of the notice (the human, 2026-11-30, ticket #29).
 
 import { fill } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
@@ -67,7 +70,7 @@ const TEXT_KEYS = [
   'slip.machine',
   'slip.date',
   'slip.valid',
-  'section.title',
+  'section.separator',
   'section.reference',
   'measurements.title',
   'measurements.quantity',
@@ -78,6 +81,7 @@ const TEXT_KEYS = [
   'measurements.conditions',
   'measurements.stamp',
   'measurements.stampLine',
+  'measurements.specimen',
   'measurements.illustrative',
   'fileStatus.title',
   'fileStatus.state',
@@ -133,7 +137,8 @@ export function productPage(product, { texts, statuses, licences }) {
   const sections = present.map((s, i) => ({
     id: s.id,
     n: i + 1,
-    title: fill(t.section.title, { n: i + 1, title: s.title }),
+    separator: t.section.separator,
+    title: s.title,
     reference: fill(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
   }));
   const numberOf = (id) => sections.find((s) => s.id === id) ?? null;
@@ -193,8 +198,8 @@ export function productPage(product, { texts, statuses, licences }) {
         wins: r.comparison ? winsText(r.comparison, product, t) : null,
       })),
       conditions: fill(t.measurements.conditions, { machine: conditions.machine, runs: conditions.runs, statistic: conditions.statistic }),
-      notice,
       stamp: illustrative ? null : { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit }) },
+      specimen: illustrative ? { word: t.measurements.specimen } : null,
     },
     fileStatus: product.fileStatus && {
       ...numberOf(ANCHORS.status),

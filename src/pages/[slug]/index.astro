@@ -33,18 +33,29 @@
 //   content/site.yml marks `replacesAbout` (Overview), no tab named here
 //
 // THE PAGE is the « Bureau of Measures » template's page of a library (ticket #10, the template the
-// human chose on 2026-11-28; design/bureau-des-mesures-v1.dc.html of the workshop, its <main>). It
-// shows the product's sheet as the built catalog carries it, and only what the template shows:
-//   - on top, in two columns that stack on a narrow screen: on the left the cartouche (STATUS: the
-//     status label of content/catalog.yml; REVISION: the tag of the latest release, or « no
-//     release »; CLASS: the category), the name (the page's only h1), the sentence, the licence
-//     stamps, the install block (the sheet's install command, only when it has one) and the filing
-//     tabs — an anchor per section present, then « Full file ↗ », the repository in a new tab; on the
-//     right the measurement slip (src/components/v2/MeasurementSlip.astro), only with measurements:
-//     without them, one column;
-//   - the sections, each only when its datum exists, numbered in their order: « Measurements »
-//     (src/components/v2/MeasurementsSection.astro) and « File status »
-//     (src/components/v2/FileStatusSection.astro).
+// human chose on 2026-11-28), in the matter of the mock-up « Bureau chaleureux » v11 the human
+// validated on 2026-11-30 (ticket #29; design/matiere/maquette-bureau-chaleureux.html of the
+// workshop, its product page). It shows the product's sheet as the built catalog carries it, and only
+// what the template shows:
+//   - on top, on the page's cream, in two columns that stack on a narrow screen: on the left the
+//     cartouche — each label (STATUS, REVISION, CLASS) a cream tag on the rusty brown in Archivo 800,
+//     its value in mono: the status label of content/catalog.yml, the tag of the latest release or
+//     « no release », the category —, the name (the page's only h1, Archivo 900 at 125 %), the
+//     sentence, the licences (mono, --ink-soft), the install block (the sheet's install command,
+//     only when it has one: cream mono on the rusty brown, the prompt in mustard, a long command
+//     wrapping) and the filing tabs (Archivo 800 capitals, a brown edge, 4 px corners) — an anchor per
+//     section present, then « Full file ↗ », the repository in a new tab, filled brown; on the right
+//     the measurement slip (src/components/v2/MeasurementSlip.astro, recomposed from the pieces of
+//     the human's perforated panel), only with measurements: without them, one column;
+//   - the sections, each only when its datum exists, numbered in their order, each a block of the
+//     mock-up (src/components/v2/Block.astro: the paper card under the brown wavy band, which says
+//     « n / Title » and the reference « <PRODUCT> / SECT. n »): « Measurements »
+//     (src/components/v2/MeasurementsSection.astro: the table on its manila heads, the conditions, the
+//     stamp — MEASURED on measurements, SPECIMEN on test data) and « File status »
+//     (src/components/v2/FileStatusSection.astro: the pills of the four states).
+// The ink spreads into the paper at the human's dosage (scripts/lib/check-block.mjs, PRODUCT_INK):
+// the bands' titles 0.5 px, the name, the slip's figure and the stamp's word 0.45 px, the labels, the
+// licences and the references 0.25 px, the running text and the values none.
 // What each part says is computed by src/lib/sheet-page.mjs from the catalog and the texts of
 // content/ (site.yml `product`, catalog.yml, licences.yml): no word is written here.
 //
@@ -99,12 +110,12 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
         <dl class="cartouche">
           {page.cartouche.map((box) => (
             <div class="box">
-              <dt>{box.label}</dt>
-              <dd data-cartouche-value={box.key}>{box.value}</dd>
+              <dt class="cartouche-label">{box.label}</dt>
+              <dd class="cartouche-value" data-cartouche-value={box.key}>{box.value}</dd>
             </div>
           ))}
         </dl>
-        <h1>{page.name}</h1>
+        <h1 class="product-name">{page.name}</h1>
         <p class="tagline">{page.tagline}</p>
         {page.licences.length > 0 && (
           <p class="licences">
@@ -132,117 +143,140 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
 </V2Layout>
 
 <style>
-  /* The template's column: 1080 px, its sections 64 px apart. */
+  /* The mock-up's column: 1240 px, the top and the blocks 22 px apart. */
   .file {
     width: 100%;
-    max-width: 1080px;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 48px 32px;
+    padding: 24px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     flex-direction: column;
-    gap: 64px;
+    gap: 22px;
   }
 
   .top {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 48px;
+    gap: 28px;
   }
 
-  /* The left column is never narrower than its filing tabs on one line (below). */
   .head {
-    flex: 1 1 450px;
+    flex: 1 1 440px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
   }
 
-  /* The cartouche: three boxes in one brown frame. */
+  /* The cartouche: each label a cream tag on the rusty brown, its value beside it. */
   .cartouche {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1.5px solid var(--brown);
-    font-family: var(--font-mono);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
   }
 
   .box {
-    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
   }
 
-  .box + .box {
-    border-left: 1.5px solid var(--brown);
+  .cartouche-label {
+    position: relative;
+    isolation: isolate;
+    padding: 4px 10px;
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 0.25px currentColor;
   }
 
-  .box dt {
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    color: var(--ink-soft);
+  .cartouche-label::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 3px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
   }
 
-  .box dd {
-    font-size: 15px;
+  .cartouche-value {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
     font-weight: 600;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
 
-  h1 {
-    font-size: 48px;
+  .product-name {
+    font-family: var(--font-display);
+    font-stretch: 125%;
     font-weight: 900;
-    line-height: 1.02;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1;
     overflow-wrap: anywhere;
+    text-shadow: 0 0 0.45px currentColor;
   }
 
   .tagline {
-    max-width: 30em;
-    font-size: 19px;
+    max-width: 52ch;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    line-height: 1.45;
   }
 
   .licences {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 4px 18px;
   }
 
   .licence {
-    padding: 2px 9px;
-    border: 1px solid var(--brown);
-    background: var(--paper);
     color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
+    line-height: 1.3;
     letter-spacing: 0.06em;
+    text-shadow: 0 0 0.25px currentColor;
   }
 
-  /* The install block: its label on a brown tab, the command on ink, an orange edge. A command longer
-     than the block wraps — at its spaces, and inside a long word (a URL) when it must — so it reads
-     whole without a scroll bar; wrapping inserts no character, the command copies as it is
-     (scripts/lib/check-style.mjs, installCommandStyleProblems). */
+  /* The install block: its label above, the command in cream mono on the rusty brown, the prompt in
+     mustard. A command longer than the block wraps — at its spaces, and inside a long word (a URL)
+     when it must — so it reads whole without a scroll bar and the page never passes 320 px; wrapping
+     inserts no character, the command copies as it is (scripts/lib/check-style.mjs,
+     installCommandStyleProblems). */
   .install {
     display: flex;
     flex-direction: column;
+    gap: 6px;
   }
 
   .install-label {
-    align-self: flex-start;
-    padding: 3px 10px;
-    background: var(--brown);
-    color: var(--cream);
+    color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
     letter-spacing: 0.14em;
+    text-shadow: 0 0 0.25px currentColor;
   }
 
   .install pre {
-    padding: 13px 16px;
-    background: var(--ink);
+    padding: 14px 20px;
+    border-radius: 5px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
     color: var(--cream);
-    border-left: 6px solid var(--orange);
-    font-size: 14px;
+    font-size: 17px;
+    line-height: 1.35;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -251,42 +285,30 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     color: var(--mustard);
   }
 
-  /* The filing tabs: trapezoids on a brown rule; « Full file », the repository, in brown. The four
-     hold on one line in a column of about 433 px (39 characters of 13 px mono with their spacing,
-     8.32 px each, 12 px of padding on each side of a tab, three gaps of 4 px): always in two columns,
-     the left one being at least 450 px (`.head`); in one column, from a viewport of about 500 px.
-     Narrower, they wrap; a tab never breaks inside. */
+  /* The filing tabs: Archivo 800 capitals, a brown edge, 4 px corners; « Full file », the
+     repository, filled brown. A tab never breaks inside; the row wraps between tabs. Nothing clips a
+     tab nor cuts the row: the focus ring (V2Layout.astro) shows whole around a tab
+     (scripts/lib/check-a11y.mjs, the linbench audit of 2026-11-30, A11Y-02). */
   .file-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding-top: 4px;
-    border-bottom: 1.5px solid var(--brown);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.04em;
+    gap: 8px;
   }
 
-  /* The trapezoid is the tab's ::before, cut by the clip-path, under the tab's text; the link itself
-     is never clipped, so its focus ring (V2Layout.astro) shows whole around it. Clipping the link
-     cut the ring away (the linbench audit of 2026-11-30, A11Y-02): scripts/lib/check-a11y.mjs fails
-     the build if a rule clips .file-tab again. */
   .file-tab {
-    position: relative;
-    isolation: isolate;
-    padding: 5px 12px 4px;
-    white-space: nowrap;
-    color: var(--ink);
+    padding: 6px 12px;
+    border: 1.5px solid var(--brown);
+    border-radius: 4px;
+    color: var(--brown);
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     text-decoration: none;
-  }
-
-  .file-tab::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--manila);
-    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+    white-space: nowrap;
   }
 
   .file-tab:hover {
@@ -294,25 +316,12 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     text-decoration: underline;
   }
 
+  .file-tab-repo {
+    background-color: var(--brown);
+  }
+
   .file-tab-repo,
   .file-tab-repo:hover {
     color: var(--cream);
-  }
-
-  .file-tab-repo::before {
-    background: var(--brown);
-  }
-
-  @media (max-width: 640px) {
-    .file {
-      padding: 32px 20px;
-      gap: 48px;
-    }
-    h1 {
-      font-size: 36px;
-    }
-    .tagline {
-      font-size: 17px;
-    }
   }
 </style>

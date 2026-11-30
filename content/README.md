@@ -13,7 +13,7 @@ changement part au déploiement suivant (push sur `main`).
 
 | Fichier | Ce qu'il porte | Où ça sort |
 |---|---|---|
-| `site.yml` | le nom, l'accroche, l'affiliation (« a subsidiary of… », écrite une fois : la signature la reprend), la signature, l'organisation GitHub, les textes de la coque de chaque page (`shell` : le titre de l'en-tête, « Bureau of Measures », entre la plaque et la devise, et la devise, une ligne de la liste par ligne de l'en-tête plein de l'accueil ; la ligne du pied de page — `home` sur l'accueil, `product` sur une page produit, suivie du lien `orgLink` vers l'organisation —, et `owner`), les titres, libellés et textes alternatifs des pages ; les mots de la page d'un produit (`product` : le cartouche, le bloc INSTALL, les onglets de classeur et « Full file », le bordereau de mesure, les titres et références des sections, les colonnes du tableau des mesures, la phrase des conditions, le tampon « MEASURED », les quatre états du dossier) ; le vocabulaire des onglets du manuel d'un produit (`product.manual.tabs` : pour chaque onglet son identifiant, son titre et ce qu'il porte, dans l'ordre du § 7 du guide) | tout le site ; nom, accroche et signature aussi dans le README de l'org, le nom aussi sur les cartes d'aperçu ; la signature et le sous-titre (`header.subtitle`) aussi sur l'image de signature du pied de page des README produit (`/brand/signature.png`) |
+| `site.yml` | le nom, l'accroche, l'affiliation (« a subsidiary of… », écrite une fois : la signature la reprend), la signature, l'organisation GitHub, les textes de la coque de chaque page (`shell` : le titre de l'en-tête, « Bureau of Measures », entre la plaque et la devise, et la devise, une ligne de la liste par ligne de l'en-tête plein de l'accueil ; la ligne du pied de page — `home` sur l'accueil, `product` sur une page produit, suivie du lien `orgLink` vers l'organisation —, et `owner`), les titres, libellés et textes alternatifs des pages ; les mots de la page d'un produit (`product` : le cartouche, le bloc INSTALL, les onglets de classeur et « Full file », le bordereau de mesure, les titres et références des sections, les colonnes du tableau des mesures, la phrase des conditions, le tampon « MEASURED » sur des mesures et le tampon « SPECIMEN » sur des données de test (`measurements.specimen`), la ligne des données de test de la fiche de mesure, les quatre états du dossier) ; le vocabulaire des onglets du manuel d'un produit (`product.manual.tabs` : pour chaque onglet son identifiant, son titre et ce qu'il porte, dans l'ordre du § 7 du guide) | tout le site ; nom, accroche et signature aussi dans le README de l'org, le nom aussi sur les cartes d'aperçu ; la signature et le sous-titre (`header.subtitle`) aussi sur l'image de signature du pied de page des README produit (`/brand/signature.png`) |
 | `catalog.yml` | les sections (ordre, titres), les libellés de statut (et la couleur de leur badge README), les textes du badge de statut (`statusBadge`) | accueil, pages produit, README de l'org et JSON de statut des badges (`/brand/status/<slug>.json`, rendu par shields.io dans l'en-tête de chaque README produit) |
 | `licences.yml` | le vocabulaire des deux licences d'un produit : le texte des tampons « Software · … » et « Hardware · … », le libellé générique d'une licence non reconnue, le libellé et la couleur des badges de licence, la table des titres de licences matérielles (titre officiel → libellé court, nom complet) | pages produit (tampons), en-tête de README de chaque produit (badges `/brand/badges/<slug>/software.svg` et `hardware.svg`) |
 | `placeholders.yml` | les textes des affiches provisoires, les « plans d'ingénieur ratés » : le slogan, le bandeau, le tampon, les libellés du cartouche ; pour chaque dessin (par `id`, le nom de son fichier, qui ne change jamais), son titre, son cartouche, ses notes et ses cotes et légendes (`dims`, par clé : le dessin les place, une clé manquante ou en trop fait échouer le build) | les affiches `/brand/placeholders/<id>.webp`, que le § 2 du guide du kit liste |
@@ -85,13 +85,20 @@ sa fiche, dans son dépôt.
 
 ## La page d'un produit
 
-La page d'un produit (`/<slug>/`) est celle du template « Bureau of Measures » : elle montre la fiche
-du produit telle que le catalogue la porte, et rien d'autre. En haut, le cartouche (STATUS : le
-libellé du statut de `catalog.yml` ; REVISION : le tag de la dernière release, ou `noRelease` ;
-CLASS : la catégorie), le nom, la phrase, les tampons de licence, le bloc INSTALL (la commande
-d'installation de la fiche) et les onglets de classeur ; à côté, le bordereau de mesure, pour la
-première mesure de la fiche. Puis les sections « Measurements » et « File status », numérotées dans
-l'ordre de celles qui existent. Chaque partie n'existe que si sa donnée existe : une fiche sans
+La page d'un produit (`/<slug>/`) est celle du template « Bureau of Measures », dans la matière de
+la maquette « Bureau chaleureux » : elle montre la fiche du produit telle que le catalogue la porte,
+et rien d'autre. En haut, le cartouche (STATUS : le libellé du statut de `catalog.yml` ; REVISION :
+le tag de la dernière release, ou `noRelease` ; CLASS : la catégorie), le nom, la phrase, les
+licences, le bloc INSTALL (la commande d'installation de la fiche) et les onglets de classeur ; à
+côté, la fiche de mesure (`slip`), pour la première mesure de la fiche, recomposée des pièces du
+panneau perforé de l'humain. Puis les sections « Measurements » et « File status », chacune dans un
+bloc dont le bandeau dit son numéro, `section.separator` et son titre (« 1 / Measurements »), et sa
+référence (`section.reference`), numérotées dans l'ordre de celles qui existent. Sur de vraies
+mesures, la section « Measurements » porte le tampon `measurements.stamp` (MEASURED) et sa ligne
+`stampLine` ; sur des données de test (`illustrative: true` dans la fiche), elle porte à la place le
+tampon `measurements.specimen` (SPECIMEN), le mot seul, et la fiche de mesure dit
+`measurements.illustrative` (« ILLUSTRATIVE DATA — NOT A MEASUREMENT ») en toutes lettres ; aucun
+bandeau d'avertissement au-dessus du tableau. Chaque partie n'existe que si sa donnée existe : une fiche sans
 mesures n'a ni bordereau, ni section « Measurements », ni onglets « Measurements » et
 « Conditions ». Tous les mots de la page sont ici (`site.yml`, `product`) ; les marqueurs de chaque
 texte sont dits dans les commentaires du fichier : `{{product}}` est le nom du produit, `{{factor}}`
