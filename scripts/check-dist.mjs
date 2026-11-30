@@ -92,8 +92,21 @@
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
 //     header's title, colour and size the bands, stick or fix the compact bar; or it fades or filters
 //     a ground of the shell, or rounds a corner of the shell but the frame's;
-//   - (src/lib/shell-textures.mjs) a texture of the shell is not served at texture/<id>.webp, at the
-//     size of its source in src/assets/matiere/, with an alpha channel exactly when its source has one.
+//   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks') is not served at
+//     texture/<id>.webp, at the size of its source in src/assets/matiere/, with an alpha channel
+//     exactly when its source has one; or a repeatable tile served there (papier-creme, brun-rouille,
+//     papier-carte; ticket #28, scripts/lib/check-texture.mjs) shows its seam — the gap of the
+//     neighbouring columns (rows) at its edge more than twice their gap inside it — or lost its grain —
+//     the gap inside it under 70 % of its source's;
+//   - (scripts/lib/check-block.mjs, ticket #28) a block of a page (the home page's catalog) is not the
+//     paper card capped by its band: its band not first, its title (an <h2>) not in its band, the
+//     block not named by it; the home page's blocks not titled `site.home.catalogTitle`; or the CSS
+//     does not draw the band with its asset (bandeau, its centre filled, its middle repeated across),
+//     the card on the paper under its tile with its 1.5 px brown edge and 10 px corners, the title
+//     cream, the reference manila; or, on the home page, the spread of the ink is not the human's
+//     dosage (0 0 <r> currentColor: the block's title 0.5 px, a tile's name 0.45 px, a shelf's title
+//     and the reference 0.25 px, the pitch and the taglines none, the full header's title its
+//     drop-shadow of 0.8 px), or the pitch is not vermilion (scripts/lib/check-home.mjs);
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -112,7 +125,9 @@
 //     not load Archivo up to the width 125 at 800–900, IBM Plex Sans and Mono at 400–600.
 //   - (scripts/lib/check-a11y.mjs, the charte rév. C § 10, A11Y-01 and A11Y-02 read without a browser,
 //     ticket #24) the CSS a page is served with does not draw the light grounds' focus ring orange
-//     edged with ink, or another focus rule than the brown grounds' redraws a ring; on a product page,
+//     edged with ink, or another focus rule than the brown grounds' redraws a ring, or a brown
+//     ground's ring is not a solid ring of 2 px at least 3:1 on the lightest pixel of the rusty tile
+//     as dist/ serves it (ticket #28); on a product page,
 //     a rule clips a filing tab (or cuts their row), or the tab's trapezoid is no longer its ::before;
 //     the « MEASURED » stamp's text, its opacity and mixes resolved, is under 4.5:1 on its ground; a
 //     table has no header cell, or the « File status » table has no name of its own.
@@ -127,9 +142,11 @@ import { manualDirProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './li
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { homePlateProblems } from './lib/check-home.mjs';
+import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
+import { BLOCK_TEXTURES, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
+import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
-import { fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { brownRingProblems, fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -287,19 +304,48 @@ for (const f of pages) {
 // The textures the shell's CSS names: each served, at its source's size, its transparency kept.
 const { default: sharp } = await import('sharp');
 const served = new Set(SHELL_TEXTURES.map(({ id }) => `/${texturePath(id)}`));
-for (const url of Object.values(SHELL_TEXTURE_URLS)) if (!served.has(url)) errors.push(`the shell's CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
-for (const { id } of SHELL_TEXTURES) {
+for (const url of [...Object.values(SHELL_TEXTURE_URLS), ...Object.values(BLOCK_TEXTURES)]) if (!served.has(url)) errors.push(`the CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
+/** The raw pixels of an image file: { data, width, height, channels }. */
+const pixels = async (file) => {
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+};
+const measured = [];
+let brownGround = null;
+for (const { id, tile } of SHELL_TEXTURES) {
   const abs = join(distDir, texturePath(id));
   if (!existsSync(abs)) {
-    errors.push(`missing texture of the shell: dist/${texturePath(id)}`);
+    errors.push(`missing texture of the matter: dist/${texturePath(id)}`);
     continue;
   }
   const [source, out] = await Promise.all([sharp(join(repoRoot, textureSource(id))).metadata(), sharp(abs).metadata()]);
   if (out.format !== 'webp') errors.push(`dist/${texturePath(id)} is ${out.format}, expected webp`);
   if (out.width !== source.width || out.height !== source.height) errors.push(`dist/${texturePath(id)} is ${out.width} × ${out.height}, expected ${source.width} × ${source.height}, the size of ${textureSource(id)}`);
   if (out.hasAlpha !== source.hasAlpha) errors.push(`dist/${texturePath(id)} ${out.hasAlpha ? 'has' : 'has no'} alpha channel, ${textureSource(id)} ${source.hasAlpha ? 'has one' : 'has none'}`);
+  // A repeatable tile: its seam and its grain, served against its source (ticket #28).
+  if (tile) {
+    const [got, want] = await Promise.all([pixels(abs), pixels(join(repoRoot, textureSource(id)))]);
+    const [m, src] = [tileMeasure(got), tileMeasure(want)];
+    errors.push(...tileProblems(m, src, `dist/${texturePath(id)}`));
+    measured.push(`${id} R ${m.columns.ratio.toFixed(2)}/${m.rows.ratio.toFixed(2)}, G ${m.grain.toFixed(2)} (source ${src.grain.toFixed(2)})`);
+    if (id === 'brun-rouille') brownGround = lightestPixel(got);
+  }
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s); ${SHELL_TEXTURES.length} texture(s) served`);
+console.log(`Shell: header and footer checked on ${pages.length} page(s); ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}`);
+
+// --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  const home = f.rel === HOME_PAGE;
+  const css = `${sheetsCss}\n${inlineStyles(html)}`;
+  errors.push(...blockPageProblems(html, `dist/${f.rel}`, home ? { titles: [site.home.catalogTitle] } : {}));
+  if (/\bdata-block="block"/.test(html)) errors.push(...blockStyleProblems(css, `dist/${f.rel}`));
+  if (home) {
+    errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
+    errors.push(...pitchProblems(css, `dist/${f.rel}`));
+  }
+}
+console.log(`Blocks: checked on ${pages.length} page(s); the home page's ink and pitch`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
@@ -323,13 +369,15 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
   errors.push(...focusRingProblems(css, `dist/${f.rel}`));
+  if (brownGround) errors.push(...brownRingProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
   errors.push(...stampContrastProblems(html, css, `dist/${f.rel}`));
   errors.push(...tableProblems(html, `dist/${f.rel}`));
   if (/\bdata-stamp\b/.test(html)) stamped++;
 }
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}`);
+if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}`);
 
 // --- 11. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
 const siteUrl = new URL(`/${SITE_CARD}`, 'https://x.invalid');

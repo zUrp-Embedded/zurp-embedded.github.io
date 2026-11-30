@@ -122,11 +122,11 @@ function attributesOf(text) {
 }
 
 /** Every opening tag of `html`: its name, attributes, offset and end. */
-const tags = (html) =>
+export const tags = (html) =>
   [...html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)].map((m) => ({ tag: m[1].toLowerCase(), attrs: attributesOf(m[2]), at: m.index, end: m.index + m[0].length }));
 
 /** The element opened by `open` (a tag of `tags`): its inner HTML, up to the `</tag>` closing it. */
-function inner(html, open) {
+export function inner(html, open) {
   const re = new RegExp(`<(/?)${open.tag}\\b[^>]*>`, 'gi');
   re.lastIndex = open.end;
   let depth = 1;

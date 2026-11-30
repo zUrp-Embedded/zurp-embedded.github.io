@@ -2,8 +2,8 @@
 //
 // Pure check, called by scripts/check-dist.mjs on dist/index.html and tested by test/home.test.mjs.
 // It returns the list of its problems, empty when the page keeps its plate. No import but
-// scripts/lib/check-shell.mjs (itself without a dependency): the tests run without the site's
-// dependencies.
+// scripts/lib/check-shell.mjs, check-style.mjs and check-charte.mjs (none with a dependency): the
+// tests run without the site's dependencies.
 //
 // THE RULE (charte rév. C, § 2 and § 5): the page has exactly one <h1>, visible (not the
 // `z2-sr-only` class, no `hidden`, no `aria-hidden`), before the page's <main> (the pitch and the
@@ -17,6 +17,8 @@
 // on a wide screen (the last length of the list), a width between PLATE_WIDTH.min and .max px.
 
 import { textOf } from './check-shell.mjs';
+import { cssRules } from './check-style.mjs';
+import { PALETTE } from './check-charte.mjs';
 
 /** The name of the plate's source file, without its extension (src/assets/brand/). */
 export const HOME_PLATE = 'zurp-embedded-plaque';
@@ -90,5 +92,36 @@ export function homePlateProblems(html, where, { name, plate = HOME_PLATE }) {
   if (px === undefined || Number(px) < PLATE_WIDTH.min || Number(px) > PLATE_WIDTH.max) {
     problems.push(`${where}: the plate is shown ${JSON.stringify(wide)} wide on a wide screen (its sizes), expected ${PLATE_WIDTH.min} to ${PLATE_WIDTH.max} px`);
   }
+  return problems;
+}
+
+/** The pitch's colour: vermilion (the human's, 2026-11-30; the mock-up had it orange). */
+export const PITCH_COLOUR = 'vermilion';
+
+/**
+ * The problems of the pitch's style (THE PITCH, src/pages/index.astro): the colour of every rule whose
+ * subject is the pitch (`.pitch`, its scope aside), under any media query or state, is vermilion
+ * (`var(--vermilion)`, or its value); and one rule outside any at-rule gives it.
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function pitchProblems(css, where) {
+  const problems = [];
+  const want = PALETTE[PITCH_COLOUR];
+  let set = false;
+  for (const { selectors, declarations, at } of cssRules(css)) {
+    for (const s of selectors) {
+      const subject = s.replace(/\[data-astro-cid-[\w-]+\]/g, '').trim().split(/\s*[\s>+~]\s*/).pop() ?? '';
+      if (!/^\.pitch(?![-\w])/.test(subject)) continue;
+      for (const d of declarations.filter((x) => x.property === 'color')) {
+        const v = d.value.trim().toLowerCase();
+        const got = v.match(/^var\(\s*--([\w-]+)\s*\)$/) ? PALETTE[v.slice(4, -1).trim().slice(2)] : v;
+        if (got !== want) problems.push(`${where}: the pitch (\`${s.replace(/\[data-astro-cid-[\w-]+\]/g, '')}\`${at.length ? ` ${at.join(' ')}` : ''}) is ${d.value}, expected vermilion (var(--${PITCH_COLOUR}), ${want})`);
+        else if (!at.length && subject === '.pitch') set = true;
+      }
+    }
+  }
+  if (!set) problems.push(`${where}: no rule gives the pitch (\`.pitch\`) its colour, expected vermilion (var(--${PITCH_COLOUR}))`);
   return problems;
 }

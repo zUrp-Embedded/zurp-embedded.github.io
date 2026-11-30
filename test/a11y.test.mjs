@@ -13,19 +13,19 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, STAMP_CONTRAST, TAB_SHAPE, contrast, fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, TAB_SHAPE, contrast, fileTabClipProblems, focusRingProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The <style> blocks of a source file of src/, as written. */
 const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/components/v2/Footer.astro', 'src/components/v2/PosterTile.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
+const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/components/v2/Footer.astro', 'src/components/v2/PosterTile.astro', 'src/components/v2/Block.astro', 'src/pages/index.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
 const SITE_CSS = SOURCES.map(styles).join('\n');
 const token = (name) => parseColour(PALETTE[name]);
 
 // The focus rules as the build writes them.
 const RING = 'a:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-offset:1px;box-shadow:0 0 0 4px var(--ink)}';
-const BROWN = '.shell-home:focus-visible{outline:2px solid var(--mustard);outline-offset:4px;box-shadow:none}.shell-foot[data-astro-cid-sz7xmlte] a[data-astro-cid-sz7xmlte]:focus-visible{outline-color:var(--cream);outline-offset:3px;box-shadow:none}';
+const BROWN = '.shell-home:focus-visible{outline:2px solid var(--cream);outline-offset:4px;box-shadow:none}.shell-foot[data-astro-cid-sz7xmlte] a[data-astro-cid-sz7xmlte]:focus-visible{outline-color:var(--cream);outline-offset:3px;box-shadow:none}';
 const focus = (css) => focusRingProblems(css, 'p').join('\n');
 
 test('1. the focus ring of the light grounds: orange, edged with ink beyond it — the sources and the build as they are pass', () => {
@@ -62,11 +62,13 @@ test('2. the ring that loses its ink edge fails: no shadow, a shadow in another 
 });
 
 test('3. no other focus rule redraws the ring; the brown grounds keep theirs, without the ink edge', () => {
-  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'mustard'], ['.shell-foot a:focus-visible', 'cream']]);
+  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'cream'], ['.shell-foot a:focus-visible', 'cream']]);
   assert.match(focus(RING + BROWN + '.tile[data-astro-cid-t]:focus-visible{outline:none}'), /`\.tile:focus-visible` redraws the focus ring \(outline: none\)/);
   assert.match(focus(RING + BROWN + '.file-tab[data-astro-cid-x]:focus{box-shadow:0 0 0 2px var(--orange)}'), /`\.file-tab:focus` redraws the focus ring/);
   // The brown grounds: their colour, no shadow.
-  assert.match(focus(RING + BROWN.replace('var(--mustard)', 'var(--orange)')), /`\.shell-home:focus-visible` has the ring colour var\(--orange\), expected var\(--mustard\)/);
+  assert.match(focus(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px solid var(--orange)')), /`\.shell-home:focus-visible` has the ring colour var\(--orange\), expected var\(--cream\)/);
+  // The plate's ring of before ticket #28, the mustard alone: no longer the brown ground's colour.
+  assert.match(focus(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px solid var(--mustard)')), /`\.shell-home:focus-visible` has the ring colour var\(--mustard\), expected var\(--cream\)/);
   assert.match(focus(RING + BROWN.replace('outline-color:var(--cream)', 'outline-color:var(--orange)')), /`\.shell-foot a:focus-visible` has the ring colour/);
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px')), /`\.shell-home:focus-visible` does not drop the light grounds' ink edge/);
   assert.match(focus(RING + BROWN.replace('outline-offset:3px;box-shadow:none', 'outline-offset:3px')), /`\.shell-foot a:focus-visible` does not drop/);
@@ -174,4 +176,28 @@ test('7. the tables of a product page: every one with its header cells; the « F
   assert.equal(tables(STATUS.replace('<table aria-labelledby="status-title">', '<table aria-label="File status">')), '');
   assert.equal(tables(STATUS.replace('<table aria-labelledby="status-title">', '<table><caption>File status</caption>')), '');
   assert.match(tables(STATUS.replace('<table aria-labelledby="status-title">', '<table><caption> </caption>')), /has no name of its own/);
+});
+
+// The lightest pixel of the rusty tile, src/assets/matiere/brun-rouille.png; test/texture.test.mjs
+// measures the ring on the tile dist/ serves.
+const RUST_LIGHTEST = { r: 126, g: 86, b: 59 };
+const rings = (css, ground = RUST_LIGHTEST) => brownRingProblems(css, ground, 'p').join('\n');
+
+test('8. the rings on the brown: a solid ring of 2 px at least 3:1 on the lightest pixel of the rusty tile (ticket #28)', () => {
+  // The contrasts: the mustard of before fails there, the cream passes (and the brown token is darker than the tile's lightest pixel).
+  assert.equal(contrast(token('mustard'), RUST_LIGHTEST).toFixed(2), '2.56');
+  assert.equal(contrast(token('cream'), RUST_LIGHTEST).toFixed(2), '5.15');
+  assert.ok(contrast(token('mustard'), token('brown')) > RING_CONTRAST, 'the mustard passes on the token, not on the tile');
+  assert.equal(rings(RING + BROWN), '');
+  assert.equal(rings(SITE_CSS), '', 'the styles of src/ as written');
+  // The plate's ring of before: the mustard alone, 2.56:1.
+  assert.match(rings(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px solid var(--mustard)')), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.56:1 on the lightest pixel of the rusty tile #7e563b, expected at least 3:1/);
+  assert.match(rings(SITE_CSS + '.shell-home:focus-visible{outline-color:var(--mustard)}'), /2\.56:1/, 'a later rule');
+  assert.match(rings(RING + BROWN.replace('outline-color:var(--cream)', 'outline-color:var(--orange)')), /`\.shell-foot a:focus-visible`'s ring \(var\(--orange\)\) is \d\.\d\d:1/);
+  // A thinner or a dotted ring, a colour that cannot be read.
+  assert.match(rings(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:1px solid var(--cream)')), /ring is "1px solid", expected a solid ring of at least 2 px/);
+  assert.match(rings(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px dotted var(--cream)')), /expected a solid ring/);
+  assert.match(rings(RING + BROWN.replace('outline:2px solid var(--cream)', 'outline:2px solid var(--glow)')), /cannot be read as an opaque colour/);
+  // A lighter tile makes the same ring fail: the measure is on the ground given.
+  assert.match(rings(RING + BROWN, { r: 200, g: 190, b: 170 }), /is 1\.\d\d:1 on the lightest pixel of the rusty tile #c8beaa/);
 });

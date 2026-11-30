@@ -58,6 +58,23 @@ titre officiel à `hardware.titles`.
   `{{#badge}}libellé|message|couleur{{/badge}}` écrit un badge shields.io. Ce que chaque gabarit
   reçoit est listé dans son en-tête (`Marqueurs`).
 
+## L'accueil
+
+Sous l'en-tête, l'accueil place deux textes d'ici : l'accroche (`home/pitch.md`, en vermillon, à
+gauche), puis le Catalogue, dans un **bloc** — une carte de papier coiffée d'un bandeau brun en
+vague, qui porte le titre du bloc. Ce titre est `home.catalogTitle` de `site.yml` ; dans le bloc,
+une étagère par section de `catalog.yml`, titrée par son `title`, avec les tuiles de ses produits
+(l'affiche, le nom et la phrase de la fiche). Un bloc peut porter à droite de son bandeau une
+référence courte (« LIBCOADD / SECT. 1 ») : l'accueil n'en a pas.
+
+Le bandeau et la carte ne sont pas des textes : ce sont deux textures de la matière choisie par
+l'humain, `bandeau` et `papier-carte`, rangées à l'octet près dans `src/assets/matiere/` avec celles
+de la coque (`src/components/v2/Block.astro` les pose). Elles ne s'éditent pas ici : on les change
+dans l'atelier (`design/matiere/p0/`), et leur empreinte avec. Le code les sert à
+`/texture/<id>.webp` ; les tuiles qui se répètent (papier crème, brun rouille, papier-carte) y sont
+encodées quasi sans perte (WebP qualité 100), pour que leur grain reste visible et qu'aucune couture
+ne se voie à leur raccord — `scripts/check-dist.mjs` le mesure à chaque build.
+
 ## Les produits : dans leur dépôt, pas ici
 
 Aucun produit n'est décrit dans ce dossier. Chaque produit a son dépôt dans l'organisation, qui porte

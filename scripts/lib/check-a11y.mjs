@@ -13,6 +13,10 @@
 //     2.70:1 on the cream, under the 3:1 of WCAG 1.4.11; the ink is 13.4:1. Every other rule of a
 //     focus state that draws a ring (outline, box-shadow) is one of the brown grounds' (BROWN_FOCUS),
 //     which keep their own colour and draw no ink edge;
+//   - THE FOCUS RING ON THE BROWN (A11Y-01, ticket #28): the ring of each brown ground's rule is a
+//     solid outline of at least 2 px, at least 3:1 on the LIGHTEST pixel of the rusty tile as dist/
+//     serves it, not on the brown token (the tile is lighter than it in places): the mustard was
+//     2.56:1 there; the cream is 5.15:1;
 //   - THE FILING TABS (A11Y-02, focus visible): no rule clips a tab of a product page (`.file-tab`)
 //     or their row (`.file-tabs`) — a clip-path or a mask on the tab, an overflow cutting the row —
 //     since it would cut the tab's ring; the trapezoid of a tab is the clip-path of its ::before,
@@ -37,11 +41,18 @@ import { attributesOf, textOf } from './check-install.mjs';
 /** The light grounds' focus rule, by its selectors. */
 export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
 
-/** The brown grounds' focus rules: their selector, the token of their ring. Their ring passes as it is. */
+/**
+ * The brown grounds' focus rules: their selector, the token of their ring. Their ring is drawn alone,
+ * without the ink edge; brownRingProblems measures it on the lightest pixel of the rusty tile.
+ */
 export const BROWN_FOCUS = [
-  { selector: '.shell-home:focus-visible', token: 'mustard', where: 'the plate of the header (SiteHeader.astro), 4.95:1 on the brown' },
-  { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), 9.95:1 on the brown' },
+  { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), 5.15:1 on the lightest pixel of the rusty tile' },
+  { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), 5.15:1 on the lightest pixel of the rusty tile' },
 ];
+
+/** The contrast a focus indicator needs on its ground (WCAG 2.2, 1.4.11 and 2.4.13), and its width. */
+export const RING_CONTRAST = 3;
+export const RING_WIDTH = 2;
 
 /** The trapezoid of a filing tab, as the template draws it (src/pages/[slug]/index.astro). */
 export const TAB_SHAPE = 'polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%)';
@@ -184,6 +195,42 @@ export function focusRingProblems(css, where) {
     if (!on.length) continue; // a page without that ground
     const shadow = on.flatMap((r) => r.declarations).filter((d) => d.property === 'box-shadow').pop();
     if (!shadow) problems.push(`${where}: \`${b.selector}\` does not drop the light grounds' ink edge (box-shadow: none): its ring is ${b.token} alone (${b.where})`);
+  }
+  return problems;
+}
+
+/**
+ * The problems of the brown grounds' rings against the brown they lie on (THE FOCUS RING ON THE
+ * BROWN, above): each rule of BROWN_FOCUS the CSS holds draws a solid outline at least RING_WIDTH px
+ * wide whose colour is at least RING_CONTRAST:1 on `ground` — the lightest pixel of the rusty tile
+ * as dist/ serves it (scripts/check-dist.mjs decodes it).
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number }} ground the lightest pixel of the brown
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function brownRingProblems(css, ground, where) {
+  const problems = [];
+  const rules = cssRules(css).filter((r) => r.at.length === 0);
+  const groundHex = hex(ground);
+  for (const b of BROWN_FOCUS) {
+    const on = rules.filter((r) => r.selectors.map(unscoped).includes(b.selector));
+    if (!on.length) continue; // a page without that ground
+    // Its outline over the light grounds' rule it overrides (`a:focus-visible`: a 2 px solid ring).
+    const light = rules.filter((r) => r.selectors.map(unscoped).some((s) => FOCUS_SELECTORS.includes(s))).flatMap((r) => r.declarations);
+    const o = outlineOf(on.flatMap((r) => r.declarations), outlineOf(light));
+    const colour = o.color === undefined ? null : colourOf(o.color);
+    if (!colour || colour.a !== 1) {
+      problems.push(`${where}: \`${b.selector}\` has the ring colour ${JSON.stringify(o.color ?? null)}, which cannot be read as an opaque colour: its contrast on the brown cannot be checked`);
+      continue;
+    }
+    const ratio = contrast(colour, ground);
+    if (ratio < RING_CONTRAST) {
+      problems.push(`${where}: \`${b.selector}\`'s ring (${o.color}) is ${ratio.toFixed(2)}:1 on the lightest pixel of the rusty tile ${groundHex}, expected at least ${RING_CONTRAST}:1 (${b.where})`);
+    }
+    if (o.style !== 'solid' || !(o.width >= RING_WIDTH)) {
+      problems.push(`${where}: \`${b.selector}\`'s ring is ${JSON.stringify(`${o.width ?? '?'}px ${o.style ?? '?'}`)}, expected a solid ring of at least ${RING_WIDTH} px`);
+    }
   }
   return problems;
 }

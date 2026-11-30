@@ -250,9 +250,12 @@ const Bar = home ? 'div' : 'header';
     line-height: 0;
   }
 
-  /* On the brown: the mustard ring alone (4.95:1), not the light grounds' ink edge. */
+  /*
+   * On the brown: a cream ring alone, not the light grounds' ink edge — 5.15:1 on the lightest pixel of
+   * the rusty tile (the mustard was 2.56:1 there, under the 3:1 of a focus indicator).
+   */
   .shell-home:focus-visible {
-    outline: 2px solid var(--mustard);
+    outline: 2px solid var(--cream);
     outline-offset: 4px;
     box-shadow: none;
   }

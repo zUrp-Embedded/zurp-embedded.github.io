@@ -311,7 +311,7 @@ test('10. the focus never falls on <body> under the bar: turning inert while it 
   assert.match(script, /const plate = full\?\.querySelector<HTMLElement>\('\[data-shell="home"\]'\)/, 'the plate of the full header');
 });
 
-test('11. the textures of the shell: byte for byte the workshop\'s files (design/matiere/ of 2026-11-30)', () => {
+test('11. the textures of the matter, the shell\'s and the blocks\': byte for byte the workshop\'s files (design/matiere/ of 2026-11-30)', () => {
   // The sha256 of the files the human's mock-up « Bureau chaleureux » v11 was validated with, written
   // here by hand: a texture retouched, re-exported or swapped fails.
   const WORKSHOP = {
@@ -319,6 +319,9 @@ test('11. the textures of the shell: byte for byte the workshop\'s files (design
     'papier-creme.png': 'd076bd6e80074ba94f9be15211e98f14c4844b446cf7132cd1c5183876433167',
     'cadre-use.png': '5917311ceeb29ef2432910bcba08f2ee2613acd31807234a3f13247d7a1f3f12',
     'usure-lettres.png': '52b5273b12c9be46829299a2f4520199e8c399cd9491f5c6bb95dd20842e7e5f',
+    // The blocks' (ticket #28): design/matiere/p0/bandeau.png (1063 × 84, RGBA) and papier-carte.png (627 × 627, RGB).
+    'bandeau.png': '4d6ab2323406ddb01ff460ee34d3f5b588ae25ebcd4a4bf870318c98ad0713b7',
+    'papier-carte.png': '08324078a8f210b575b704f7c3eb3552b9f786646d438b4296fbdcd1cb0dbc5e',
   };
   const dir = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src/assets/matiere');
   for (const [file, sha256] of Object.entries(WORKSHOP)) {

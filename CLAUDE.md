@@ -42,15 +42,24 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
-  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), aucun coin arrondi hors du cadre de la
-  coque. Il est dans `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
+  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
+  de la coque, aux blocs (10 px) et aux affiches des tuiles (6 px). Il est dans
+  `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
   de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
   par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream` ; l'en-tête
   et le pied sont sur la tuile brun rouille, l'en-tête plein et le pied posés dans la page (12 px de
   crème autour), aux coins arrondis, bordés du cadre usé (`border-image` en 9 parties) — seuls coins
-  arrondis de la coque. Ces quatre textures sont dans `src/assets/matiere/`, identiques à l'octet
-  près à celles de l'atelier (`test/shell.test.mjs`), réencodées en WebP à leur taille et servies à
-  `texture/<id>.webp` (`src/lib/shell-textures.mjs`). La coque — l'en-tête brun et sa plaque zUrp
+  arrondis de la coque. Les textures de la matière sont dans `src/assets/matiere/`, identiques à
+  l'octet près à celles de l'atelier (`design/matiere/p0/`, empreintes dans `test/shell.test.mjs`),
+  réencodées en WebP à leur taille et servies à `texture/<id>.webp` (`src/lib/shell-textures.mjs`) :
+  celles de la coque (brun rouille, papier crème, cadre usé, usure des lettres) et celles des blocs
+  (`papier-carte`, la carte ; `bandeau`, le bandeau brun en vague). Les tuiles répétées (papier
+  crème, brun rouille, papier-carte) sont encodées en WebP qualité 100, quasi sans perte : un
+  encodage plus lisse efface le grain et laisse une couture droite à chaque raccord ;
+  `scripts/check-dist.mjs` mesure chaque tuile servie (couture au plus deux fois le grain, grain au
+  moins 70 % de celui de la source : `scripts/lib/check-texture.mjs`). Le contour de focus de la
+  plaque sur le brun est crème (au moins 3:1 sur le pixel le plus clair de la tuile brun rouille
+  servie, `scripts/lib/check-a11y.mjs`). La coque — l'en-tête brun et sa plaque zUrp
   Embedded, son titre « Bureau of Measures », sa devise, ses bandes, le pied de page — est
   `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
@@ -62,8 +71,20 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   sur une page produit, la barre réduite seule, collée en haut. La barre réduite est carrée, pleine
   largeur : la plaque, le titre, la devise (masquée sous 640 px), puis 4 px de crème et les trois
   bandes collées de 5 px. Pendant le fondu, seuls la plaque, le titre et la devise de l'en-tête plein
-  s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas transparaître). Les
-  images que dessine
+  s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas transparaître).
+- Sous la coque, l'accueil est celui de la maquette : l'accroche (`content/home/pitch.md`, Archivo
+  800, en vermillon, choix de l'humain), puis le Catalogue dans un **bloc**
+  (`src/components/v2/Block.astro`, réutilisable pour une section de page produit) : une carte de
+  papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
+  bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
+  milieu répété en `round`) qui porte son titre, un `h2` crème en capitales, et à sa droite une
+  référence facultative (mono, manila). Dans le bloc, une étagère par section, et les tuiles
+  (`PosterTile.astro` : l'affiche entière bordée de brun, le nom, la phrase). L'encre diffuse dans le
+  papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
+  0,45 px, titres d'étagère et référence 0,25 px, titre de l'en-tête plein 0,8 px (son
+  `drop-shadow`), aucune sur le texte courant. `scripts/check-dist.mjs` contrôle les blocs, la
+  diffusion et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
+  que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
   du template (ci-dessous).
@@ -89,7 +110,8 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit, coque des pages, plaque de l'accueil, cartes de partage, palette et
+  contre le catalogue construit, coque des pages, textures servies et grain des tuiles, blocs et
+  accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés, tampon MEASURED à 4,5:1, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs`).
@@ -130,7 +152,7 @@ l'organisation GitHub **zUrp-Embedded** ; le site est en anglais, son style est 
   à cette référence.
 - Le simulateur (`catalog-simulator/`) est une donnée de test : ses fiches et affiches gardent leurs
   produits astro.
-- Les textures de la coque sont nommées dans le CSS par leur URL absolue (`/texture/<id>.webp`),
+- Les textures de la matière (coque et blocs) sont nommées dans le CSS par leur URL absolue (`/texture/<id>.webp`),
   servie par un endpoint : Vite avertit au build qu'elle « didn't resolve at build time », c'est
   attendu. Leurs PNG se lisent par leur chemin depuis la racine du dépôt, jamais par un `import`
   (`src/pages/texture/[id].webp.ts`) : Astro copie tel quel dans `dist/_astro/` une image importée,
@@ -153,5 +175,5 @@ node --test test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs test/a11y.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/style.test.mjs test/texture.test.mjs
 ```
