@@ -1,15 +1,15 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-11-30
+Dernière révision: 2026-12-01
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`), pas du moteur. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : celui où une exigence de nature bloque le contrôle) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies, manualLangs et releasedStatus viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`), pas du moteur. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
 
 **Date** : 2026-10-03
-**Dernière révision** : 2026-11-30
+**Dernière révision** : 2026-12-01
 **Statut** : généré par `zurp-o-matic/readme-kit.mjs` (dépôt du site) à chaque déploiement — ne pas éditer à la main
 **Référencé par** : `.github/workflows/deploy.yml` du site (job « README de l'org »), `readme-kit/README.md` du site
 
@@ -22,11 +22,19 @@ slogans, statuts, sections, ordre, « based on » et liens sont ceux du site en 
 N'édite aucun de ces fichiers : ils sont écrasés au déploiement suivant. Pour changer un texte,
 change la fiche du produit (`9_Assets/zurp.yml` de son dépôt).
 
+Ce dossier porte aussi ce qu'un dépôt produit pose **une fois** hors de son README (§ 5) :
+{{#signal}}[`{{{file}}}`]({{{file}}}), le workflow qui signale le site quand le dépôt change ;
+{{/signal}}[`{{{check.file}}}`]({{{check.file}}}), l'étape de CI qui lance le contrôle d'un membre ;
+et [`check/`](check/), le contrôle et la configuration de l'organisation que cette étape récupère à
+chaque exécution. Elle les récupère sans jeton : le dépôt `{{{orgReadmeRepo}}}` est public, et doit
+le rester.
+
 Le travail est fait par le workflow GitHub Actions `.github/workflows/deploy.yml` du dépôt du
 site : construction, déploiement, puis copie du kit ici (job « README de l'org »). Il tourne à chaque
-push sur `main` du site, à chaque signal `zurp-catalog` envoyé par un dépôt produit (release
-publiée, `9_Assets/` modifié), ou à la main (onglet **Actions** du site → « Deploy to GitHub
-Pages » → **Run workflow**).
+push sur `main` du site, à chaque signal{{#signal}} `{{{event}}}`{{/signal}} envoyé par un dépôt
+produit (son workflow de signal : release publiée, dépubliée ou supprimée, ce que le site lit du
+dépôt modifié sur `main` — § 5, « Le workflow de signal »), ou à la main (onglet **Actions** du
+site → « Deploy to GitHub Pages » → **Run workflow**).
 
 ## 1. README de l'organisation
 
@@ -263,6 +271,11 @@ fichier de plus de 100 Mo.
 | `8_References/` | documents de référence externes (normes, projets amont) | Ce que le projet consulte, pas ce qu'il produit. |
 | `9_Assets/` | images des README et de la doc ; vitrine du site (`zurp.yml` + affiche, ou une affiche provisoire du site en attendant la sienne : § 2) ; manuel du produit, publié par le site (`manual/`, § 7) | Les ressources pour l'extérieur, et la vitrine lue par le site. |
 
+Hors de cette arborescence, chaque dépôt produit porte ce que donne ce kit pour ses workflows, posé
+une fois et jamais retouché : {{#signal}}le workflow de signal, `{{{workflow}}}` (plus bas, « Le
+workflow de signal »), et {{/signal}}la CI qui lance le contrôle d'un membre, `{{{check.ci}}}`
+(plus bas, « Le contrôle en CI »).
+
 ### Fichiers de carte (`1_Board/`)
 
 `<Produit>-v<version>_<n>-<Nature>.<ext>`, où `n` dit la nature du fichier :
@@ -310,6 +323,61 @@ ASSEMBLAGE
 POINTS D'ATTENTION
   - <à remplir>
 ```
+
+### Les natures du projet (`kinds`)
+
+La fiche (`{{{members.sheet}}}`) dit ce qu'est le projet : ses **natures**, dans
+le champ facultatif `kinds`, une liste. Il en existe cinq, chacune avec son **exigence**, ce que le
+dépôt doit porter pour la tenir :
+
+| nature | exigence |
+|---|---|
+| `hardware` | une page `assembly` du manuel : `{{{members.manual}}}/assembly.<langue>.md` |
+| `firmware` | une page `setup` du manuel : `{{{members.manual}}}/setup.<langue>.md` |
+| `software` | une page `docs` du manuel (`{{{members.manual}}}/docs.<langue>.md`), **ou** le champ `docs` de la fiche |
+| `web` | le champ `url` de la fiche |
+| `custom` | aucune : la nature d'un projet que les quatre autres ne disent pas ; la fiche porte son libellé, le champ `custom` |
+
+Une page du manuel tient l'exigence quand elle est lisible et pas vide une fois son en-tête `---`
+retiré ; une seule langue suffit. Trois champs facultatifs vont avec `kinds` :
+
+- **`custom`** — un texte non vide, le libellé de la nature `custom` (ce qu'est le projet) : écrit
+  quand `kinds` porte `custom`, et seulement alors ;
+- **`url`** — une adresse `https://`, la page du projet ;
+- **`docs`** — une adresse `https://`, la documentation du projet, là où elle vit.
+
+```yaml
+kinds: [hardware, firmware]        # [] : aucune nature déclarée
+# custom: Star tracker mount       # seulement quand kinds porte custom
+# url: https://…                   # la page du projet (exigence de web)
+# docs: https://…                  # sa documentation (une des deux exigences de software)
+```
+
+Ce qu'en font le build du site et le contrôle en CI (plus bas, « Le contrôle en CI ») :
+
+- **Un champ mal formé écarte le produit**, comme tout champ de la fiche : `kinds` qui n'est pas une
+  liste ou qui porte une nature vide, `custom` vide, `url` ou `docs` qui n'est pas une adresse
+  `https://`. Le build saute le produit et son rapport nomme le champ ; le contrôle échoue.
+- **Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit
+  le statut du projet** : une nature inconnue, une nature écrite deux fois, `custom` dans `kinds`
+  sans le champ `custom`, ou le champ `custom` sans `custom` dans `kinds`. Le build publie le produit
+  avec ses natures telles qu'écrites, et son rapport signale la faute.
+{{#releasedStatus}}
+- **Une exigence non remplie ne bloque qu'au statut publié, `{{{releasedStatus}}}`** : le contrôle
+  échoue pour un projet `status: {{{releasedStatus}}}` qui ne la tient pas, et l'écrit en
+  avertissement à tout autre statut. Le build ne la vérifie pas : il publie le produit.
+{{/releasedStatus}}
+{{^releasedStatus}}
+- **Une exigence non remplie ne bloque jamais** : l'organisation ne publie aucun statut, le contrôle
+  l'écrit en avertissement. Le build ne la vérifie pas : il publie le produit.
+{{/releasedStatus}}
+- **Aucune nature déclarée** (`kinds` absent ou vide) : un avertissement du contrôle, jamais un
+  échec.
+
+**Le contrôle lit le manuel comme le moteur, pas comme le site.** Une page `docs` tient l'exigence
+de `software`, mais `docs` n'est pas un onglet du site (§ 7) : le site ne la publie pas, et son build
+la signale. De même, une page `assembly` ou `setup` écrite dans une autre langue que {{{manualLangs}}}
+tient l'exigence de sa nature, mais le site ne la montre pas.
 
 ### Les données facultatives de la fiche (`9_Assets/zurp.yml`)
 
@@ -388,6 +456,81 @@ sans protocole, des conditions incomplètes ou un `illustrative` qui n'est ni `t
 et le rapport du catalogue (résumé du job `build` du déploiement du site, onglet **Actions**) les
 nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
 
+### Le workflow de signal
+
+{{#signal}}
+Le site relit ses dépôts produit à chaque déploiement ; un dépôt lui dit qu'il a changé en lui
+envoyant un signal. Copie [`{{{file}}}`]({{{file}}}) (ce dossier) **tel quel** en `{{{workflow}}}`
+du dépôt produit, **une seule fois**, et ne l'édite pas : le kit le tient à jour ici. À chaque
+release publiée, dépubliée ou supprimée, et à chaque push sur `main` qui touche ce que le site lit
+du dépôt (`{{{members.assets}}}/`{{#repoFiles}}{{#paths}}, `{{{path}}}`{{/paths}}{{/repoFiles}} ou le
+workflow lui-même), il envoie l'événement `{{{event}}}` au dépôt du site,
+[{{{siteRepo}}}](https://github.com/{{{siteRepo}}}), avec le secret de l'organisation `{{{secret}}}`
+(un jeton autorisé à envoyer un événement à ce dépôt), que le dépôt produit doit pouvoir lire. Le
+workflow de release du § 6 envoie le même signal, avec le même secret.
+{{/signal}}
+{{^signal}}
+Le kit n'écrit aucun workflow de signal : il ne connaît pas le dépôt du site. Un dépôt produit
+attend le déploiement suivant du site.
+{{/signal}}
+
+### Le contrôle en CI
+
+Le contrôle d'un membre dit, dans la CI du dépôt produit, ce que le build du site fera de lui : sa
+fiche, son affiche, son manuel, les natures qu'il déclare et leurs exigences (plus haut, « Les
+natures du projet »). Il n'est pas copié dans le dépôt : chaque déploiement du site le publie dans
+[`check/`](check/) (ce dossier), avec la configuration de l'organisation qu'il lit, et la CI les
+récupère à chaque exécution.
+
+Colle l'étape de [`{{{check.file}}}`]({{{check.file}}}) **une seule fois** dans `{{{check.ci}}}` du
+dépôt produit, sous les `steps:` d'un job qui a récupéré le dépôt (checkout) ; il lui faut `node`.
+Ne modifie pas sa ligne : le build la cherche, telle quelle, dans `{{{check.ci}}}` (plus bas, « Ce
+que le build compare au kit »).
+
+```yaml
+{{{check.step}}}
+```
+
+Sa ligne est la même pour tous les dépôts produit, et ne change pas. À chaque exécution, elle
+récupère `{{{check.script}}}` et `{{{check.config}}}` à <{{{check.source}}}> (les fichiers bruts de
+GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
+
+- **elle échoue** quand le contrôle trouve une erreur, son journal nommant le fichier et le champ :
+  ce pour quoi le build écarterait le produit (sa fiche, son slug, son affiche), une affiche dont l'extension
+  n'est pas le format de ses octets, une faute de déclaration des natures quel que soit le statut,
+  {{#releasedStatus}}une exigence de nature non remplie au statut `{{{releasedStatus}}}`{{/releasedStatus}}{{^releasedStatus}}jamais une exigence de nature{{/releasedStatus}} ; elle échoue aussi
+  quand la configuration de l'organisation est refusée ;
+- **elle passe** sinon, les avertissements dans son journal : une exigence non remplie à un autre
+  statut, aucune nature déclarée, ce que le build publierait sans (un fichier ou une image du
+  manuel). Un dépôt sans `{{{members.sheet}}}` n'est pas un membre : le
+  contrôle le dit en une ligne, et passe ;
+- **quand le contrôle ne peut pas être récupéré** (pas de réseau, GitHub injoignable, une erreur
+  HTTP, plus de 60 secondes), elle avertit que **no check ran** (`NO CHECK RAN` dans son journal), et
+  passe : aucun contrôle n'a tourné, ce vert ne dit rien du dépôt.
+
+**Un changement des règles met jusqu'à 5 minutes** à atteindre la CI des dépôts produit : GitHub
+garde un fichier brut en cache 5 minutes. Rien ne change dans le dépôt : l'exécution suivante
+récupère les fichiers à nouveau.
+
+### Ce que le build compare au kit
+
+À chaque build, le site compare chaque dépôt produit publié à ce kit. Chaque écart est signalé, avec
+le dépôt et le fichier, dans le journal de l'étape « README kit » et le résumé du job `build` du
+déploiement du site (onglet **Actions**). **Un écart n'empêche jamais la publication du produit**,
+et ne fait jamais échouer le build : le produit est publié quand même. Les écarts :
+
+- `README.md` absent, ou sans le bloc d'en-tête de son produit (§ 2), ou avec ce bloc retouché ;
+- de même pour le bloc de pied de page (§ 2) ;
+{{#signal}}
+- `{{{workflow}}}` absent, ou différent de [`{{{file}}}`]({{{file}}}) (plus haut, « Le workflow de
+  signal ») ;
+{{/signal}}
+- `{{{check.ci}}}` absent, ou sans la ligne de [`{{{check.file}}}`]({{{check.file}}}) (plus haut,
+  « Le contrôle en CI »).
+
+Tout est comparé tel quel : une différence est un écart, même dans un commentaire, même une fin de
+ligne. Recolle le bloc, ou recopie le workflow.
+
 ## 6. Publier un logiciel
 
 Un produit publie le logiciel de sa carte dans une release GitHub, construite par GitHub Actions. Le
@@ -407,12 +550,13 @@ Pi. Ce qui suit est le contrat entre le site et les produits ; le site le vérif
    carte. Par exemple : `basilisk_1.2.0_esp32s3.bin`, `maelstrom_1.2.0_stm32f411.hex`,
    `cyclops_1.2.0_rpi4.img.xz`. **Seule exception : le manifeste ESP**, reconnu par son nom exact
    `{{{espManifest}}}`.
-4. **Le workflow envoie ensuite le signal `zurp-catalog`** au site, avec `ZURP_SITE_DISPATCH`, le
-   secret de l'org qu'utilisent déjà les signaux de `zurp-site.yml`. Tant que ce signal n'est pas
-   parti, la release n'apparaît pas : le build que lance la publication de la release peut partir
-   avant que les fichiers soient attachés.
+4. **Le workflow envoie ensuite le signal{{#signal}} `{{{event}}}`{{/signal}}** au site{{#signal}}, avec
+   `{{{secret}}}`{{/signal}}, le secret de l'org qu'utilise déjà le workflow de signal du dépôt (§ 5,
+   « Le workflow de signal »). Tant que ce signal n'est pas parti, la release n'apparaît pas : le
+   build que lance la publication de la release peut partir avant que les fichiers soient attachés.
 
 {{=<% %>=}}
+<%#signal%>
 ```yaml
 on:
   push:
@@ -431,11 +575,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: out/*
-      - name: Signal the site (zurp-catalog)
+      - name: Signal the site (<%& event %>)
         env:
-          GH_TOKEN: ${{ secrets.ZURP_SITE_DISPATCH }}
-        run: gh api repos/<%& siteRepo %>/dispatches -f event_type=zurp-catalog
+          GH_TOKEN: ${{ secrets.<%& secret %> }}
+        run: gh api repos/<%& siteRepo %>/dispatches -f event_type=<%& event %>
 ```
+<%/signal%>
 <%={{ }}=%>
 
 **La release retenue.** La plus récente release publiée (brouillons exclus, prereleases comprises)
@@ -533,9 +678,15 @@ produits), `<slug>` remplacé par le slug du produit :
   Install it from your browser on the [product page]({{{siteUrl}}}/<slug>/).
   ```
 
+{{#signal}}
 Le signal à la main, avec `gh` connecté sous un compte qui peut écrire dans le dépôt du site :
-`gh api repos/{{{siteRepo}}}/dispatches -f event_type=zurp-catalog` — ou, dans l'onglet **Actions**
+`gh api repos/{{{siteRepo}}}/dispatches -f event_type={{{event}}}` — ou, dans l'onglet **Actions**
 du site, « Deploy to GitHub Pages » → **Run workflow**.
+{{/signal}}
+{{^signal}}
+Le déploiement à la main : dans l'onglet **Actions** du site, « Deploy to GitHub Pages » → **Run
+workflow**.
+{{/signal}}
 
 ## 7. Le manuel d'un produit
 
@@ -547,8 +698,9 @@ cette norme est signalé au build, jamais corrigé en silence.
 ### Les fichiers
 
 Les onglets forment un **vocabulaire commun**, tenu par l'agence (l'architecte du site) et le même
-pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fichier facultatif
-de `9_Assets/manual/`, au nom fixe :
+pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fichier de
+`9_Assets/manual/`, au nom fixe, facultatif pour le site — une nature du projet peut en exiger un
+(§ 5, « Les natures du projet ») :
 
 | onglet | fichier | ce qu'il porte |
 |---|---|---|
@@ -560,7 +712,8 @@ de `9_Assets/manual/`, au nom fixe :
   `<onglet>.<langue>.md`, avec un onglet de ce vocabulaire et une langue parmi {{{manualLangs}}}
   (`api.en.md`, `Overview.md`, `setup.md`, `notes.en.md`…), n'est pas publié, et il est **signalé
   au build** (voir plus bas). Les images du manuel, et ce qui est rangé dans un sous-dossier, ne
-  sont pas concernés.
+  sont pas concernés. Un tel fichier peut pourtant tenir une exigence de nature : une page `docs`
+  tient celle de `software` sans être publiée (§ 5, « Les natures du projet »).
 - **Les titres des onglets sont ceux du site**, pas ceux du projet : le fichier n'en porte pas.
 - **Un onglet sans fichier n'apparaît pas.** Un produit sans aucun fichier de manuel garde sa page
   sans onglets : la présentation de sa fiche (`description` de `zurp.yml`), puis son bloc Install.
@@ -569,7 +722,9 @@ de `9_Assets/manual/`, au nom fixe :
 
 Chaque fichier existe en anglais, `<onglet>.en.md`, et en français, `<onglet>.fr.md`. La page montre
 l'anglais ; quand il manque (ou qu'il est illisible), elle montre le français à sa place, marqué
-comme tel. Le site est en anglais : un `.fr.md` seul est un repli, pas une traduction.
+comme tel. Le site est en anglais : un `.fr.md` seul est un repli, pas une traduction. Une page
+dans une autre langue n'est pas montrée, même quand elle tient l'exigence d'une nature du projet
+(§ 5, « Les natures du projet »).
 
 ### Le Markdown
 

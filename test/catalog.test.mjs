@@ -34,9 +34,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -47,6 +47,7 @@ import { artifactFile, readAndSnapshot } from '../zurp-o-matic/catalog/loader.mj
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { catalogReport } from '../zurp-o-matic/catalog/report.mjs';
 import { publishableSnapshot } from '../zurp-o-matic/publish-gate.mjs';
+import { CHECK_STEP, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW } from '../zurp-o-matic/catalog/member-kit.mjs';
 import { licenseContent, manualContent, siteContent } from '../src/lib/content.mjs';
 import { licenseStamps } from '../src/lib/license-stamp.mjs';
 import { pageSheetData, withInterpretation } from '../src/lib/interpretation.mjs';
@@ -311,9 +312,12 @@ test('7. the README kit is generated from the built catalog: one header per prod
   const headers = readdirSync(join(out, 'readme-kit', 'repos')).sort();
   assert.deepEqual(headers, products.map((p) => `${p.slug}.md`).sort(), 'one header per product of the built catalog');
   const files = ['profile/README.md', 'readme-kit/README.md', 'readme-kit/footer.md', ...headers.map((h) => `readme-kit/repos/${h}`)];
+  // The step of the check of a member, as the kit writes it (readme-kit/member-check.yml): its line
+  // holds `}}` (a program of node), text and not a marker — taken out of the guide before its markers are looked for.
+  const step = readFileSync(join(out, CHECK_STEP), 'utf8').trim();
   for (const f of files) {
     // A GitHub Actions expression `${{ … }}` of a workflow extract is text, not a marker (guide, § 6).
-    const text = readFileSync(join(out, f), 'utf8').replace(/\$\{\{ [^{}]+ \}\}/g, '');
+    const text = readFileSync(join(out, f), 'utf8').replace(step, '').replace(/\$\{\{ [^{}]+ \}\}/g, '');
     assert.doesNotMatch(text, /\{\{|\}\}|<%|%>/, `${f}: a marker left as is`);
     assert.doesNotMatch(text, /="\s*"|\]\(\s*\)|!\[\s*\]|<a href="[^"]+">\s*<\/a>|<!--\s*—/, `${f}: a marker filled with nothing`);
   }
@@ -363,6 +367,47 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes(`| onglet | fichier | ce qu'il porte |\n|---|---|---|\n${rows}\n\n`), 'the table of § 7, row by row from the vocabulary');
   assert.ok(guide.includes(`: ${tabs.map((t) => `\`https://zurp-embedded.github.io/<slug>/#${t.id}\``).join(', ')}.\n`), 'the anchors of § 7');
   assert.ok(guide.includes('### Demander un onglet') && guide.includes("à l'architecte du site"), 'how to ask for a tab');
+  // Ticket #37: what the engine 2eff520 asks of a member and checks — its natures (a), the signal
+  // workflow (b), the check in its CI (c), what the build compares with the kit (d) — read on the
+  // guide as rendered, its line breaks folded.
+  const flat = guide.replace(/\s+/g, ' ');
+  const released = CONFIG.readmeKit.releasedStatus;
+  // (a) The natures: `kinds`, its five natures and the requirement of each, `custom`, `url`, `docs`, and the rules.
+  assert.ok(flat.includes('### Les natures du projet (`kinds`)'), '(a) the natures have their section');
+  for (const row of [
+    '| `hardware` | une page `assembly` du manuel : `9_Assets/manual/assembly.<langue>.md` |',
+    '| `firmware` | une page `setup` du manuel : `9_Assets/manual/setup.<langue>.md` |',
+    '| `software` | une page `docs` du manuel (`9_Assets/manual/docs.<langue>.md`), **ou** le champ `docs` de la fiche |',
+    '| `web` | le champ `url` de la fiche |',
+    '| `custom` | aucune :',
+  ]) assert.ok(flat.includes(row), `(a) the requirement of a nature: ${row}`);
+  for (const field of ['**`custom`** —', '**`url`** — une adresse `https://`', '**`docs`** — une adresse `https://`']) assert.ok(flat.includes(field), `(a) ${field}`);
+  assert.ok(flat.includes("**Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit le statut du projet**"), '(a) a fault of declaration fails the check whatever the status');
+  assert.ok(flat.includes('Le build publie le produit avec ses natures telles qu\'écrites'), '(a) the build publishes the product despite it');
+  assert.ok(flat.includes(`**Une exigence non remplie ne bloque qu'au statut publié, \`${released}\`**`), '(a) a requirement not met blocks at the status published only');
+  assert.ok(flat.includes('**Un champ mal formé écarte le produit**'), '(a) an ill-typed field leaves the product out');
+  // (b) The signal workflow: copied as is, once, never edited; its event, the site's repository, the secret — the view's.
+  assert.ok(existsSync(join(out, 'readme-kit', basename(SIGNAL_WORKFLOW))), '(b) the kit writes the signal workflow');
+  const file = basename(SIGNAL_WORKFLOW);
+  assert.ok(flat.includes(`Copie [\`${file}\`](${file}) (ce dossier) **tel quel** en \`${SIGNAL_WORKFLOW}\` du dépôt produit, **une seule fois**, et ne l'édite pas`), '(b) copy the signal workflow as is, once');
+  assert.ok(flat.includes(`il envoie l'événement \`${SIGNAL_EVENT}\` au dépôt du site, [zUrp-Embedded/zurp-embedded.github.io](https://github.com/zUrp-Embedded/zurp-embedded.github.io), avec le secret de l'organisation \`${SIGNAL_SECRET}\``), '(b) its event, the site\'s repository, its secret');
+  // § 6 sends to the passage on the signal workflow.
+  assert.ok(flat.includes("le secret de l'org qu'utilise déjà le workflow de signal du dépôt (§ 5, « Le workflow de signal »)"), '§ 6 sends to the signal workflow');
+  // (c) The check in CI: the step of the kit, byte for byte, rendered from the view; where, when it fails or passes, no check ran, 5 minutes.
+  assert.ok(guide.includes('```yaml\n' + step + '\n```\n'), '(c) the guide holds the step of readme-kit/member-check.yml, byte for byte');
+  assert.ok(flat.includes(`Colle l'étape de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)}) **une seule fois** dans \`${MEMBER_CI}\` du dépôt produit, sous les \`steps:\` d'un job qui a récupéré le dépôt`), '(c) where to paste the step');
+  assert.ok(flat.includes('**elle échoue** quand le contrôle trouve une erreur') && flat.includes('**elle passe** sinon'), '(c) when the step fails, when it passes');
+  assert.ok(flat.includes('elle avertit que **no check ran**') && flat.includes('et passe'), '(c) no check ran');
+  assert.ok(flat.includes('**Un changement des règles met jusqu\'à 5 minutes**'), '(c) 5 minutes');
+  // (d) What the build compares with the kit: never a reason to leave the product out.
+  assert.ok(flat.includes("**Un écart n'empêche jamais la publication du produit**"), '(d) a gap never stops the publication');
+  for (const gap of [
+    '`README.md` absent, ou sans le bloc d\'en-tête de son produit (§ 2), ou avec ce bloc retouché',
+    'de même pour le bloc de pied de page',
+    `\`${SIGNAL_WORKFLOW}\` absent, ou différent de [\`${file}\`](${file})`,
+    `\`${MEMBER_CI}\` absent, ou sans la ligne de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)})`,
+    'même dans un commentaire',
+  ]) assert.ok(flat.includes(gap), `(d) ${gap}`);
   assert.ok(guide.includes('**signalé\n  au build**'), 'a name outside the vocabulary is reported');
   const template = readFileSync(join(ROOT, 'content', 'readme-kit', 'guide.md'), 'utf8');
   for (const t of tabs) assert.ok(!template.includes(`\`${t.id}.en.md\``) && !template.includes(`#${t.id}\``), `${t.id}: not written by hand in the template`);

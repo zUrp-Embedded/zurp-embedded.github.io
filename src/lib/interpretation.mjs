@@ -113,7 +113,9 @@ export function pageSheetData(fields, slug) {
  * The values of this organisation's domain the README kit's guide shows (content/readme-kit/guide.md):
  * § 2, the provisional posters (their ids and the titles drawn on them, content/placeholders.yml;
  * their side in px); § 6, the ESP manifest's exact name, the ESP Web Tools version the site loads,
- * its chip families; § 7, the languages a manual file is shown in. The URLs are the templates'.
+ * its chip families; § 7, the languages a manual file is shown in; § 5, the status published
+ * (`readmeKit.releasedStatus` of zurp-o-matic.yml, null when none), the one at which a requirement of
+ * a nature fails the check of a member. The URLs are the templates'.
  */
 const placeholderTitles = new Map(placeholderContent(process.cwd()).posters.map((p) => [p.id, p.title]));
 export const readmeKitValues = Object.freeze({
@@ -123,4 +125,5 @@ export const readmeKitValues = Object.freeze({
   espWebToolsVersion: ESP_WEB_TOOLS_VERSION,
   espChipFamilies: ESP_CHIP_FAMILIES.map((f) => `\`${f}\``).join(', '),
   manualLangs: MANUAL_LANGS_SHOWN.map((l) => `\`${l}\``).join(', '),
+  releasedStatus: readConfig(process.cwd()).readmeKit?.releasedStatus ?? null,
 });
