@@ -25,11 +25,13 @@
 // site (`site` https://<org>.github.io: the repository <org>/<org>.github.io); for a site served
 // elsewhere, without it, the kit writes no signal workflow and says so — it never guesses one.
 //
-// WHAT THE KIT COSTS AT EACH BUILD. Besides the catalog, the build reads two files of each published
-// member, its README.md and its signal workflow (.github/workflows/zurp-site.yml), for the README
-// kit to check them (catalog/member-kit.mjs): on GitHub, TWO requests of the contents endpoint more
-// per member and per build, out of the 1,000 per hour of the build's token
-// (.github/workflows/deploy.yml). Whatever the configuration: no key turns it off.
+// WHAT THE KIT COSTS AT EACH BUILD. Besides the catalog, the build reads three files of each
+// published member, its README.md, its signal workflow (.github/workflows/zurp-site.yml) and its CI
+// (.gitea/workflows/ci.yml, for the line of the check), for the README kit to check them
+// (catalog/member-kit.mjs): on GitHub, THREE requests of the contents endpoint more per member and
+// per build, out of the 1,000 per hour of the build's token (.github/workflows/deploy.yml). Whatever
+// the configuration: no key turns it off. The line of the check, in a member's CI, costs the API
+// nothing: it fetches from raw.githubusercontent.com.
 //
 // A malformed configuration is refused with every problem named by its key: it is the
 // organisation's file, edited by hand.
@@ -407,9 +409,10 @@ export function parseConfig(raw, { root, file = join(root, CONFIG_FILE) }) {
  * The configuration of the site at `root` (default: the site holding this engine): its
  * zurp-o-matic.yml, checked. Throws when it is missing or malformed — never a default.
  * @param {string} [root]
+ * @param {string} [file] the configuration's file, when it is not `root`'s zurp-o-matic.yml: the
+ *   check of a member is given the organisation's (member-check/check.mjs)
  */
-export function readConfig(root = siteRoot) {
-  const file = join(root, CONFIG_FILE);
+export function readConfig(root = siteRoot, file = join(root, CONFIG_FILE)) {
   if (!existsSync(file)) throw new Error(`zurp-o-matic: no configuration at ${file} — the organisation's ${CONFIG_FILE} sits at the site's root`);
   let raw;
   try {
