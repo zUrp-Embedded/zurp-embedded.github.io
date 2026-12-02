@@ -19,7 +19,12 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   README (`readme-kit.mjs`), la vérification de ses URL du site contre `dist/` (`kit-urls.mjs`) et la
   porte de publication (`publish-gate.mjs` : seul un snapshot lu sur GitHub se publie). Il ne connaît
   aucun format et ne rend rien. C'est une copie : il se met à jour en remplaçant son dossier par
-  celui de zurp-o-matic, jamais en le modifiant ici. Le site l'importe par chemin relatif.
+  celui de zurp-o-matic, jamais en le modifiant ici. Le site l'importe par chemin relatif. Il porte
+  aussi `zurp-o-matic/setup/`, la mise en place du moteur dans une organisation GitHub, d'une org
+  vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
+  (`deploy.yml`, à copier en `.github/workflows/deploy.yml` d'un site) : de la documentation du
+  moteur, que le site ne lit ni ne lance — son déploiement est son propre
+  `.github/workflows/deploy.yml`.
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
   `astro.config.mjs`), le dépôt du README d'org, les dossiers d'un dépôt membre, le vocabulaire du
   catalogue (sections, statuts, onglets du manuel : leurs textes sont dans `content/`, les deux se
@@ -89,10 +94,17 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par le moteur
-  (`zurp-o-matic/readme-kit.mjs`) et les gabarits de `content/readme-kit/` (qui remplacent tous ceux
-  du moteur sauf `signal-workflow.md` et `member-check.md` : le workflow de signal et l'étape de CI
-  du contrôle des membres sont ceux du moteur ; le kit publie aussi le contrôle d'un membre et la
-  configuration que cette étape récupère, `readme-kit/check/`), et
+  (`zurp-o-matic/readme-kit.mjs`) et les gabarits de `content/readme-kit/`, qui remplacent ceux du
+  moteur de même nom ; quatre gabarits du moteur restent les siens, le site n'en ayant pas :
+  `signal-workflow.md` (le workflow de signal), `member-check.md` (l'étape de CI du contrôle des
+  membres), `member-sheet.md` (l'exemple de fiche, `readme-kit/9_Assets/zurp.yml.example`) et
+  `member-readme.md` (le squelette de README, `readme-kit/member-readme.md`), en anglais. Outre le
+  README de l'org, les en-têtes, le pied de page et le mode d'emploi, le kit publie ces quatre
+  fichiers et `readme-kit/check/` (le contrôle d'un membre et la configuration que son étape
+  récupère). Le mode d'emploi (`content/readme-kit/guide.md`) dit les natures et leurs exigences
+  depuis la vue du moteur (`natures`, `releasedStatus`), jamais d'une liste écrite à la main ; seules
+  les valeurs de `readmeKitValues` (`src/lib/interpretation.mjs`) viennent du site, et aucune ne
+  porte un nom que la vue du moteur a déjà (le moteur refuse le doublon). Le kit est
   poussé dans `zUrp-Embedded/.github` avec le snapshot du catalogue et son rapport ;
   `readme-kit/README.md` dit où il est publié. Ses URL du site s'écrivent dans les gabarits
   (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de

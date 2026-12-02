@@ -34,7 +34,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,8 @@ import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { catalogReport } from '../zurp-o-matic/catalog/report.mjs';
 import { publishableSnapshot } from '../zurp-o-matic/publish-gate.mjs';
 import { CHECK_STEP, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW } from '../zurp-o-matic/catalog/member-kit.mjs';
+import { CUSTOM_FIELD, CUSTOM_NATURE } from '../zurp-o-matic/catalog/natures.mjs';
+import { manualPath } from '../zurp-o-matic/catalog/manual.mjs';
 import { licenseContent, manualContent, siteContent } from '../src/lib/content.mjs';
 import { licenseStamps } from '../src/lib/license-stamp.mjs';
 import { pageSheetData, withInterpretation } from '../src/lib/interpretation.mjs';
@@ -303,6 +305,46 @@ const FOOTER = `<!-- zurp-readme-footer:begin — paste this block once, at the 
 <p align="center"><a href="https://zurp-embedded.github.io/">Website</a> · <a href="https://github.com/zUrp-Embedded">GitHub organisation</a></p>
 <!-- zurp-readme-footer:end -->`;
 
+// The table of the natures of the guide's § 5 (ticket #45), as the template says them in French
+// from the view (`natures`), here from the natures the engine resolves (`natures` of a configuration):
+// a requirement by its form, those of an `anyOf` one of which is enough, an `anyOf` in an `anyOf`
+// said one level down — deeper, not said; `custom`, its label's field.
+function requirementSaid(req, depth = 0) {
+  if ('manual' in req) return `une page \`${req.manual}\` du manuel : \`${manualPath(CONFIG.members.manual, req.manual, '<lang>')}\``;
+  if ('field' in req) return `le champ \`${req.field}\` de la fiche`;
+  if ('repoFile' in req) return `le fichier \`${req.repoFile}\` à la racine du dépôt`;
+  if (depth === 0) return `au choix, ${req.anyOf.map((r) => requirementSaid(r, 1)).join(', **ou** ')}`;
+  if (depth === 1) return `l'un de ceux-ci : ${req.anyOf.map((r) => requirementSaid(r, 2)).join(', ou ')}`;
+  return '';
+}
+const natureRows = (natures) =>
+  Object.entries(natures)
+    .map(([id, { requires }]) =>
+      id === CUSTOM_NATURE
+        ? `| \`${id}\` | aucune : la nature d'un projet que les autres ne disent pas ; la fiche porte son libellé, le champ \`${CUSTOM_FIELD}\` |`
+        : `| \`${id}\` | ${requires.length ? requires.map((r) => requirementSaid(r)).join(' ; **et** ') : 'aucune'} |`,
+    )
+    .join('\n');
+
+// The natures of a test configuration (ticket #45): one of the engine's given a requirement more, a
+// nature of the organisation's own with every form of a requirement, an `anyOf` in an `anyOf` included.
+const TEST_NATURES = `natures:
+  web:
+    requires:
+      - field: url
+      - repoFile: LICENSE-HARDWARE
+  kiln:
+    requires:
+      - manual: usage
+      - field: slogan
+      - anyOf:
+          - field: tagline
+          - anyOf:
+              - manual: overview
+              - repoFile: LICENSE-HARDWARE
+`;
+const KILN_ROW = "| `kiln` | une page `usage` du manuel : `9_Assets/manual/usage.<lang>.md` ; **et** le champ `slogan` de la fiche ; **et** au choix, le champ `tagline` de la fiche, **ou** l'un de ceux-ci : une page `overview` du manuel : `9_Assets/manual/overview.<lang>.md`, ou le fichier `LICENSE-HARDWARE` à la racine du dépôt |";
+
 // 7 -------------------------------------------------------------------------------------------------
 test('7. the README kit is generated from the built catalog: one header per product, no Mustache marker left empty', async () => {
   const root = tempRoot();
@@ -372,20 +414,25 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // guide as rendered, its line breaks folded.
   const flat = guide.replace(/\s+/g, ' ');
   const released = CONFIG.readmeKit.releasedStatus;
-  // (a) The natures: `kinds`, its five natures and the requirement of each, `custom`, `url`, `docs`, and the rules.
+  // (a) The natures (ticket #45): the table of § 5 is the view's `natures` — the configuration's,
+  // resolved by the engine (CONFIG.natures) —, one row per nature in its order, each requirement said
+  // in French from its form; the template writes none of them by hand (below).
   assert.ok(flat.includes('### Les natures du projet (`kinds`)'), '(a) the natures have their section');
-  for (const row of [
-    '| `hardware` | une page `assembly` du manuel : `9_Assets/manual/assembly.<langue>.md` |',
-    '| `firmware` | une page `setup` du manuel : `9_Assets/manual/setup.<langue>.md` |',
-    '| `software` | une page `docs` du manuel (`9_Assets/manual/docs.<langue>.md`), **ou** le champ `docs` de la fiche |',
-    '| `web` | le champ `url` de la fiche |',
-    '| `custom` | aucune :',
-  ]) assert.ok(flat.includes(row), `(a) the requirement of a nature: ${row}`);
-  for (const field of ['**`custom`** —', '**`url`** — une adresse `https://`', '**`docs`** — une adresse `https://`']) assert.ok(flat.includes(field), `(a) ${field}`);
-  assert.ok(flat.includes("**Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit le statut du projet**"), '(a) a fault of declaration fails the check whatever the status');
+  assert.ok(guide.includes(`| nature | exigence |\n|---|---|\n${natureRows(CONFIG.natures)}\n\n`), '(a) the table of § 5, row by row from the natures of the engine');
+  for (const field of [`**\`${CUSTOM_FIELD}\`** — un texte non vide, le libellé de la nature \`${CUSTOM_NATURE}\``, '**`url`** — une adresse `https://`', '**`docs`** — une adresse `https://`']) assert.ok(flat.includes(field), `(a) ${field}`);
+  // The rules of ticket #37, which the engine 8519c0f confirms (catalog/natures.mjs, NATURE_REASONS), the status from the view.
+  assert.ok(flat.includes(`**Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit le statut du projet** : une nature inconnue, une nature écrite deux fois, \`${CUSTOM_NATURE}\` dans \`kinds\` sans le champ \`${CUSTOM_FIELD}\`, ou le champ \`${CUSTOM_FIELD}\` sans \`${CUSTOM_NATURE}\` dans \`kinds\`.`), '(a) a fault of declaration fails the check whatever the status');
   assert.ok(flat.includes('Le build publie le produit avec ses natures telles qu\'écrites'), '(a) the build publishes the product despite it');
-  assert.ok(flat.includes(`**Une exigence non remplie ne bloque qu'au statut publié, \`${released}\`**`), '(a) a requirement not met blocks at the status published only');
+  assert.ok(flat.includes(`**Une exigence non remplie ne bloque qu'au statut publié, \`${released}\`** : le contrôle échoue pour un projet \`status: ${released}\` qui ne la tient pas, et l'écrit en avertissement à tout autre statut.`), '(a) a requirement not met blocks at the status published only');
+  assert.ok(flat.includes('**Aucune nature déclarée** (`kinds` absent ou vide) : un avertissement du contrôle, jamais un échec.'), '(a) no nature declared is a warning');
   assert.ok(flat.includes('**Un champ mal formé écarte le produit**'), '(a) an ill-typed field leaves the product out');
+  // Ticket #45: a new member starts from the example of a sheet and the skeleton of a README the kit
+  // publishes — the guide links each by its path in the kit, in its section « Démarrer un projet ».
+  const sheetExample = `${SHEET}.example`;
+  assert.ok(existsSync(join(out, 'readme-kit', sheetExample)) && existsSync(join(out, 'readme-kit', 'member-readme.md')), 'the kit writes the example of a sheet and the skeleton of a README');
+  const start = flat.slice(flat.indexOf('## Démarrer un projet'), flat.indexOf('## 1. README de l\'organisation'));
+  assert.ok(start.includes(`[\`${sheetExample}\`](${sheetExample}) (ce dossier) est l'**exemple de fiche**`) && start.includes(`Copie-le en \`${SHEET}\` du dépôt`), 'the example of a sheet, where a project starts');
+  assert.ok(start.includes("[`member-readme.md`](member-readme.md) (ce dossier) est le **squelette de README**") && start.includes('Copie-le en `README.md`'), 'the skeleton of a README, where a project starts');
   // (b) The signal workflow: copied as is, once, never edited; its event, the site's repository, the secret — the view's.
   assert.ok(existsSync(join(out, 'readme-kit', basename(SIGNAL_WORKFLOW))), '(b) the kit writes the signal workflow');
   const file = basename(SIGNAL_WORKFLOW);
@@ -397,7 +444,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes('```yaml\n' + step + '\n```\n'), '(c) the guide holds the step of readme-kit/member-check.yml, byte for byte');
   assert.ok(flat.includes(`Colle l'étape de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)}) **une seule fois** dans \`${MEMBER_CI}\` du dépôt produit, sous les \`steps:\` d'un job qui a récupéré le dépôt`), '(c) where to paste the step');
   assert.ok(flat.includes('**elle échoue** quand le contrôle trouve une erreur') && flat.includes('**elle passe** sinon'), '(c) when the step fails, when it passes');
-  assert.ok(flat.includes('elle avertit que **no check ran**') && flat.includes('et passe'), '(c) no check ran');
+  assert.ok(flat.includes("elle avertit que **no check ran** (`NO CHECK RAN` dans son journal), et passe : aucun contrôle n'a tourné"), '(c) no check ran, and the step passes');
   assert.ok(flat.includes('**Un changement des règles met jusqu\'à 5 minutes**'), '(c) 5 minutes');
   // (d) What the build compares with the kit: never a reason to leave the product out.
   assert.ok(flat.includes("**Un écart n'empêche jamais la publication du produit**"), '(d) a gap never stops the publication');
@@ -411,6 +458,28 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes('**signalé\n  au build**'), 'a name outside the vocabulary is reported');
   const template = readFileSync(join(ROOT, 'content', 'readme-kit', 'guide.md'), 'utf8');
   for (const t of tabs) assert.ok(!template.includes(`\`${t.id}.en.md\``) && !template.includes(`#${t.id}\``), `${t.id}: not written by hand in the template`);
+  // Ticket #45: the template writes none of the values of the signal (its event, its secret, its
+  // workflow), nor the host of GitHub's raw files — each comes from the view —, and its section on
+  // the natures (its table, its rules, its example) names no nature by hand, its Mustache tags aside.
+  for (const value of [SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, basename(SIGNAL_WORKFLOW), MEMBER_CI, 'raw.githubusercontent.com']) {
+    assert.ok(!template.includes(value), `${value}: not written by hand in the template`);
+  }
+  const naturesSection = template.slice(template.indexOf('### Les natures du projet'), template.indexOf('### Les données facultatives'));
+  assert.ok(naturesSection.includes('{{#natures}}'), 'the section on the natures walks the view');
+  const naturesText = naturesSection.replace(/\{\{[^{}]*\}\}\}?/g, '');
+  for (const id of Object.keys(CONFIG.natures)) assert.doesNotMatch(naturesText, new RegExp(`\\b${id}\\b`), `${id}: no nature written by hand in the section on the natures`);
+  // Ticket #45: the natures are the configuration's — one of the engine's given a requirement more and
+  // a nature added, in the configuration of a test site, change the rendered guide, its template the same.
+  writeFileSync(join(root, 'zurp-o-matic.yml'), `${readFileSync(join(ROOT, 'zurp-o-matic.yml'), 'utf8')}\n${TEST_NATURES}`);
+  symlinkSync(join(ROOT, 'src'), join(root, 'src'));
+  const testNatures = readConfig(root).natures;
+  assert.deepEqual(Object.keys(testNatures), [...Object.keys(CONFIG.natures), 'kiln'], 'the test configuration adds a nature');
+  const outNatures = join(root, 'kit-natures');
+  execFileSync(process.execPath, [join(ROOT, 'zurp-o-matic', 'readme-kit.mjs'), '--root', root, '--catalog', snapshotFile, '--out', outNatures], { stdio: 'pipe' });
+  const guideNatures = readFileSync(join(outNatures, 'readme-kit', 'README.md'), 'utf8');
+  assert.ok(guideNatures.includes(`| nature | exigence |\n|---|---|\n${natureRows(testNatures)}\n\n`), 'the table of § 5 follows the natures of the configuration');
+  assert.ok(guideNatures.includes(KILN_ROW) && guideNatures.includes('| `web` | le champ `url` de la fiche ; **et** le fichier `LICENSE-HARDWARE` à la racine du dépôt |'), 'the nature added and the requirement added, said');
+  assert.ok(!guide.includes('`kiln`') && !guide.includes('`web` | le champ `url` de la fiche ;'), 'the site\'s guide is not the test configuration\'s');
   const org = readFileSync(join(out, 'profile', 'README.md'), 'utf8');
   for (const p of products) assert.ok(org.includes(`>${p.name}</a>`), `${p.name} in the organisation README`);
   // Every product has its repository (ticket #92): its GitHub badge links it, none is left without.
