@@ -30,10 +30,20 @@
 //     its title « ZURP EMBEDDED · BUREAU OF MEASURES », in any case;
 //   - THE FOOTER: the bands again (data-shell="foot-bands"), FOOTER_BANDS, right before exactly one
 //     <footer data-shell="footer">, the last element of <body> (scripts aside), itself the framed brown
-//     ground (`shell-ground`, `shell-framed`); in it the filing line (data-shell="filed") —
-//     `shell.footer.home`, or `shell.footer.product` with the product's name, then the one link, to
-//     `org.url`, saying `shell.footer.orgLink`, in the same tab — and the owner (data-shell="owner",
-//     `shell.footer.owner`).
+//     ground (`shell-ground`, `shell-framed`), in two sides (ticket #35):
+//       · on the left, who we are (data-shell="identity"), in this order: on a product page only, the
+//         filing line (data-shell="filed", `shell.footer.filed` with the product's name and the title
+//         of its section); the site's name (data-shell="name", `name`); its motto (data-shell="devise",
+//         `header.subtitle`); the owner (data-shell="owner", `shell.footer.owner`); the link to the
+//         organisation (data-shell="org": an <a> to `org.url`, in the same tab, saying
+//         `shell.footer.orgLink`) — and nothing else;
+//       · on the right, after it, the stamp (data-shell="stamp"): `shell.footer.stamp.by`
+//         (data-shell="stamp-by"), `.engine` (data-shell="stamp-engine"), and its line
+//         (data-shell="stamp-line", `.line` with the build's date and rev: one of the lines the guard
+//         is given); a link to the engine's page (an <a>, same tab) exactly when it is given one, else
+//         no link at all — and nothing else;
+//     the footer says those two sides and nothing else (no credit, no joke); and no page says « filed
+//     with » anywhere, in any case: the footer's line before ticket #35.
 //   Each band is one element: its colour its `shell-band-<colour>` class, its height its
 //   `shell-band-h<px>` class; the cream between the bands is a band of its own, so nothing between
 //   them is transparent.
@@ -229,12 +239,13 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
  * The problems of the shell of one page.
  * @param {string} html the page
  * @param {string} where the page, for the messages
- * @param {{ home: boolean, name: string, title: string, motto: string[], homeLabel: string, filed: string, orgLink: string, orgUrl: string, owner: string }} want
+ * @param {{ home: boolean, name: string, title: string, motto: string[], homeLabel: string, filed: string | null, devise: string, owner: string, orgLink: string, orgUrl: string, stamp: { by: string, engine: string, lines: string[], href: string | null } }} want
  *   the page's kind (the home page, or a product page) and the texts of content/site.yml (`name`,
- *   `shell.header.title`, the lines of `shell.header.motto`, `header.homeLabel`, `shell.footer`,
- *   `org.url`); `filed` is the whole
- *   filing line as the reader reads it, link text included (« Filed with zUrp Embedded »,
- *   « <Name> · filed with zUrp Embedded »)
+ *   `shell.header.title`, the lines of `shell.header.motto`, `header.homeLabel`, `header.subtitle`
+ *   as `devise`, `shell.footer`, `org.url`): `filed` the product page's filing line as the reader
+ *   reads it (« <Name> · filed under <Section> »), null on the home page; `stamp.lines` the lines the
+ *   stamp may say (the build's date — today's or yesterday's, a build just before midnight — and its
+ *   rev), `stamp.href` the engine's page it links to, or null when it is not a link
  * @returns {string[]}
  */
 export function shellPageProblems(html, where, want) {
@@ -300,29 +311,100 @@ export function shellPageProblems(html, where, want) {
       problems.push(...bandProblems(bandsHtml, `${where}: the footer's bands`, FOOTER_BANDS));
     }
     if (!classed(foot, 'shell-ground') || !classed(foot, 'shell-framed')) problems.push(`${where}: the shell footer is not the framed brown ground (classes shell-ground and shell-framed)`);
-    const inFoot = tags(footHtml);
-    const filed = inFoot.filter((t) => t.attrs['data-shell'] === 'filed');
-    if (filed.length !== 1) problems.push(`${where}: ${filed.length} filing line(s) [data-shell="filed"] in the footer, expected 1`);
-    else {
-      const lineHtml = inner(footHtml, filed[0]).html;
-      const text = textOf(lineHtml);
-      if (text !== want.filed) problems.push(`${where}: the footer's line says ${JSON.stringify(text)}, expected ${JSON.stringify(want.filed)}`);
-      const links = tags(lineHtml).filter((t) => t.tag === 'a');
-      if (links.length !== 1) problems.push(`${where}: ${links.length} link(s) in the footer's line, expected 1 (to the organisation)`);
-      else {
-        const [link] = links;
-        const linkText = textOf(inner(lineHtml, link).html);
-        if (link.attrs.href !== want.orgUrl) problems.push(`${where}: the footer's link goes to ${JSON.stringify(link.attrs.href ?? null)}, expected ${JSON.stringify(want.orgUrl)}`);
-        if (linkText !== want.orgLink) problems.push(`${where}: the footer's link says ${JSON.stringify(linkText)}, expected ${JSON.stringify(want.orgLink)}`);
-        if ('target' in link.attrs) problems.push(`${where}: the footer's link opens elsewhere (target=${JSON.stringify(link.attrs.target)}), expected the same tab`);
-      }
-    }
-    const owner = inFoot.filter((t) => t.attrs['data-shell'] === 'owner');
-    const ownerText = owner.length === 1 ? textOf(inner(footHtml, owner[0]).html) : null;
-    if (ownerText !== want.owner) problems.push(`${where}: the footer's owner says ${JSON.stringify(ownerText)}, expected ${JSON.stringify(want.owner)}`);
+    problems.push(...footerProblems(footHtml, where, want));
   }
+  if (/\bfiled\s+with\b/i.test(textOf(html.slice(body.end, bodyEnd < 0 ? html.length : bodyEnd)))) problems.push(`${where}: the page says « filed with », the footer's line before the stamp of zurp-o-matic`);
 
   if (headers[0] && footers[0] && headers[0].at > footers[0].at) problems.push(`${where}: the shell footer comes before the header`);
+  return problems;
+}
+
+/**
+ * The problems of the footer's two sides (THE FOOTER, above), in its inner HTML.
+ * @param {string} footHtml the footer's inner HTML
+ * @param {string} where the page, for the messages
+ * @param {object} want as shellPageProblems's
+ * @returns {string[]}
+ */
+function footerProblems(footHtml, where, want) {
+  const problems = [];
+  const inFoot = tags(footHtml);
+  const of = (value) => inFoot.filter((t) => t.attrs['data-shell'] === value);
+  const one = (value, what) => {
+    const found = of(value);
+    if (found.length !== 1) problems.push(`${where}: ${found.length} ${what} [data-shell="${value}"] in the footer, expected 1`);
+    return found.length === 1 ? found[0] : null;
+  };
+  const textIn = (t) => textOf(inner(footHtml, t).html);
+  // What a side says, its white space aside (the lines are elements of their own: the page may or may
+  // not write a space between them).
+  const squash = (text) => text.replace(/\s+/g, '');
+  const says = (t, what, expected) => {
+    if (t && textIn(t) !== expected) problems.push(`${where}: the footer's ${what} says ${JSON.stringify(textIn(t))}, expected ${JSON.stringify(expected)}`);
+  };
+
+  // The left side: who we are, in order.
+  const identity = one('identity', 'left side(s) (who we are)');
+  const filed = of('filed');
+  if (want.filed === null && filed.length) problems.push(`${where}: the footer has a filing line [data-shell="filed"] (${JSON.stringify(textIn(filed[0]))}), expected none on the home page`);
+  if (want.filed !== null && filed.length !== 1) problems.push(`${where}: ${filed.length} filing line(s) [data-shell="filed"] in the footer, expected 1 on a product page (${JSON.stringify(want.filed)})`);
+  if (want.filed !== null && filed.length === 1) says(filed[0], 'filing line', want.filed);
+  const name = one('name', "site's name(s)");
+  const devise = one('devise', 'motto(s)');
+  const owner = one('owner', 'owner(s)');
+  const org = one('org', 'link(s) to the organisation');
+  says(name, "site's name", want.name);
+  says(devise, 'motto', want.devise);
+  says(owner, 'owner', want.owner);
+  if (org) {
+    if (org.tag !== 'a') problems.push(`${where}: the footer's link to the organisation is a <${org.tag}>, expected a link <a>`);
+    if (org.attrs.href !== want.orgUrl) problems.push(`${where}: the footer's link goes to ${JSON.stringify(org.attrs.href ?? null)}, expected ${JSON.stringify(want.orgUrl)}`);
+    says(org, 'link', want.orgLink);
+    if ('target' in org.attrs) problems.push(`${where}: the footer's link opens elsewhere (target=${JSON.stringify(org.attrs.target)}), expected the same tab`);
+  }
+  const lines = want.filed === null ? [name, devise, owner, org] : [filed.length === 1 ? filed[0] : null, name, devise, owner, org];
+  const placed = lines.filter(Boolean);
+  if (identity) {
+    const close = inner(footHtml, identity).close;
+    if (!placed.every((t) => identity.at < t.at && t.at < close)) problems.push(`${where}: the footer's left side [data-shell="identity"] does not hold its filing line, name, motto, owner and link`);
+    const wantText = [want.filed, want.name, want.devise, want.owner, want.orgLink].filter((x) => x !== null).join(' ');
+    if (squash(textIn(identity)) !== squash(wantText)) problems.push(`${where}: the footer's left side says ${JSON.stringify(textIn(identity))}, expected ${JSON.stringify(wantText)} and nothing else`);
+  }
+  if (placed.length === lines.length && placed.some((t, i) => i && placed[i - 1].at > t.at)) {
+    problems.push(`${where}: the footer's left side is not ${want.filed === null ? '' : 'the filing line, '}the name, the motto, the owner, then the link, in this order`);
+  }
+
+  // The right side: the stamp.
+  const stamp = one('stamp', 'stamp(s)');
+  if (stamp) {
+    const stampHtml = inner(footHtml, stamp).html;
+    const inStamp = tags(stampHtml);
+    const part = (value, what) => {
+      const found = inStamp.filter((t) => t.attrs['data-shell'] === value);
+      if (found.length !== 1) problems.push(`${where}: ${found.length} ${what} [data-shell="${value}"] in the footer's stamp, expected 1`);
+      return found.length === 1 ? textOf(inner(stampHtml, found[0]).html) : null;
+    };
+    const by = part('stamp-by', 'line(s) « by »');
+    const engine = part('stamp-engine', "engine's name(s)");
+    const line = part('stamp-line', 'line(s) of the build');
+    if (by !== null && by !== want.stamp.by) problems.push(`${where}: the footer's stamp says ${JSON.stringify(by)}, expected ${JSON.stringify(want.stamp.by)}`);
+    if (engine !== null && engine !== want.stamp.engine) problems.push(`${where}: the footer's stamp names ${JSON.stringify(engine)}, expected ${JSON.stringify(want.stamp.engine)}`);
+    if (line !== null && !want.stamp.lines.includes(line)) problems.push(`${where}: the footer's stamp dates the build ${JSON.stringify(line)}, expected ${want.stamp.lines.map((l) => JSON.stringify(l)).join(' or ')} (the day of the build, UTC, and the commit built)`);
+    if (by !== null && engine !== null && line !== null && squash(textOf(stampHtml)) !== squash(`${by}${engine}${line}`)) problems.push(`${where}: the footer's stamp says ${JSON.stringify(textOf(stampHtml))}, expected its three lines and nothing else`);
+    if (identity && stamp.at < inner(footHtml, identity).close) problems.push(`${where}: the footer's stamp is not after its left side: it is the right side`);
+    const links = inStamp.filter((t) => t.tag === 'a');
+    if (want.stamp.href) {
+      if (stamp.tag !== 'a' || stamp.attrs.href !== want.stamp.href) problems.push(`${where}: the footer's stamp is ${stamp.tag === 'a' ? `a link to ${JSON.stringify(stamp.attrs.href ?? null)}` : `a <${stamp.tag}>`}, expected a link to the engine's page ${JSON.stringify(want.stamp.href)}`);
+      else if ('target' in stamp.attrs) problems.push(`${where}: the footer's stamp opens elsewhere (target=${JSON.stringify(stamp.attrs.target)}), expected the same tab`);
+    } else if (stamp.tag === 'a' || links.length) problems.push(`${where}: the footer's stamp is a link (${JSON.stringify((stamp.tag === 'a' ? stamp : links[0]).attrs.href ?? null)}), expected none: the catalog has no page of the engine, a link would be dead`);
+  }
+
+  // Nothing else said.
+  if (identity && stamp) {
+    const said = textOf(footHtml);
+    const sides = `${textIn(identity)} ${textOf(inner(footHtml, stamp).html)}`;
+    if (squash(said) !== squash(sides)) problems.push(`${where}: the footer says ${JSON.stringify(said)}, expected its two sides and nothing else (${JSON.stringify(sides)})`);
+  }
   return problems;
 }
 

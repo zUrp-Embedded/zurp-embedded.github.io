@@ -3,27 +3,52 @@
 // « Bureau chaleureux » mock-up, the full header's treatment (src/components/v2/SiteHeader.astro). Set in
 // the page with a 12 px cream margin: the bands of the header in the reverse order — light brown,
 // mustard, orange, 10 px each, parted by 2 px cream rules, then a cream rule —, then the footer itself,
-// rounded, on the framed brown ground: on its left the filing line, whose « zUrp Embedded » is the link
-// to the GitHub organisation (same tab, as the footer's org link has always been: a new tab would need
-// ↗, scripts/lib/check-style.mjs); on its right the owner.
-// On a product page the line starts with the product's name: « <Name> · filed with zUrp Embedded ».
+// rounded, on the framed brown ground, in two sides (the human's mock-up of the footer, ticket #35):
+//   - ON THE LEFT, who we are, one line each: on a product page first « <Name> · filed under
+//     <Section> » (the title of its section in content/catalog.yml); then the site's name, its motto
+//     (`header.subtitle`), the owner, and « GitHub · @zUrp-Embedded », the link to the GitHub
+//     organisation (same tab, as the footer's org link has always been: a new tab would need ↗,
+//     scripts/lib/check-style.mjs);
+//   - ON THE RIGHT, the stamp of zurp-o-matic, the engine that stamps and files the catalog:
+//     « STAMPED & FILED BY / ZURP-O-MATIC », then the day of the build and the commit built
+//     (src/lib/build-stamp.mjs: no rev when the build cannot read its commit, never a made-up one). It
+//     links to the engine's own page when the catalog has one (slug `zurp-o-matic`), and is not a link
+//     otherwise — the simulator's catalog has none: a link there would be dead. A double cream rule
+//     around it, square: the shell's only rounded corners are its frame's.
+// Under 640 px the two sides wrap, the stamp under the left side; nothing in them is wider than a
+// 320 px screen. No credit and no joke: the footer says these lines and nothing else.
 //
-// The texts are content/site.yml's `shell.footer` (`home` or `product` before the link, `orgLink`
-// for the link, `owner`), the link's address `org.url`. The ground, the frame and the bands share their
-// style with the header (src/components/v2/SiteHeader.astro, global).
+// The texts are content/site.yml's: `name`, `header.subtitle`, `shell.footer` (`filed`, `owner`,
+// `orgLink`, `stamp`), the link's address `org.url`. The ground, the frame and the bands share their
+// style with the header (src/components/v2/SiteHeader.astro, global). Every text is cream on the
+// rusty brown (5.15:1 at its lightest pixel, under the pointer too), and the links keep the brown
+// grounds' cream ring (scripts/lib/check-a11y.mjs).
 //
 // scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs): it finds
 // it by its `data-shell` attributes.
-import { fill, siteContent } from '../../lib/content.mjs';
+import { getCatalog } from '../../data/catalog';
+import { ENGINE_SLUG, buildStamp } from '../../lib/build-stamp.mjs';
+import { catalogContent, fill, siteContent } from '../../lib/content.mjs';
 
 interface Props {
-  productName?: string;
+  /** The product of a product page, for the line « <Name> · filed under <Section> »; none on the home page. */
+  product?: { name: string; section: string };
 }
 
-const { productName } = Astro.props;
+const { product } = Astro.props;
 
-const { org, shell } = siteContent();
-const lead = productName ? fill(shell.footer.product, { product: productName }) : shell.footer.home;
+const { name, header, org, shell } = siteContent();
+const { footer } = shell;
+let filed: string | null = null;
+if (product) {
+  const section = catalogContent().sections.find((s: { id: string; title: string }) => s.id === product.section);
+  if (!section) throw new Error(`Footer: the section ${JSON.stringify(product.section)} of ${product.name} is not one of content/catalog.yml`);
+  filed = fill(footer.filed, { product: product.name, section: section.title });
+}
+const { date, rev } = buildStamp();
+const line = fill(footer.stamp.line, { date, rev });
+const engineHref = (await getCatalog()).some((p) => p.slug === ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : undefined;
+const Stamp = engineHref ? 'a' : 'div';
 ---
 
 <div class="shell-bands shell-foot-bands" aria-hidden="true" data-shell="foot-bands">
@@ -36,8 +61,18 @@ const lead = productName ? fill(shell.footer.product, { product: productName }) 
 </div>
 <footer class="shell-ground shell-framed shell-foot" data-shell="footer">
   <div class="shell-inner">
-    <span data-shell="filed">{lead} <a href={org.url}>{shell.footer.orgLink}</a></span>
-    <span data-shell="owner">{shell.footer.owner}</span>
+    <div class="shell-foot-id" data-shell="identity">
+      {filed && <p class="shell-foot-filed" data-shell="filed">{filed}</p>}
+      <p class="shell-foot-name" data-shell="name">{name}</p>
+      <p data-shell="devise">{header.subtitle}</p>
+      <p data-shell="owner">{footer.owner}</p>
+      <p><a href={org.url} data-shell="org">{footer.orgLink}</a></p>
+    </div>
+    <Stamp class="shell-stamp" href={engineHref} data-shell="stamp">
+      <span class="shell-stamp-by" data-shell="stamp-by">{footer.stamp.by}</span>
+      <span class="shell-stamp-engine" data-shell="stamp-engine">{footer.stamp.engine}</span>
+      <span class="shell-stamp-line" data-shell="stamp-line">{line}</span>
+    </Stamp>
   </div>
 </footer>
 
@@ -56,7 +91,63 @@ const lead = productName ? fill(shell.footer.product, { product: productName }) 
   .shell-foot .shell-inner {
     padding-top: 22px;
     padding-bottom: 22px;
-    align-items: baseline;
+    gap: 18px 32px;
+    align-items: center;
+  }
+
+  /* The left side: one line each, the name in Archivo, the filing line of a product page over it. */
+  .shell-foot-id {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .shell-foot-id p {
+    overflow-wrap: anywhere;
+  }
+
+  .shell-foot-filed {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .shell-foot-name {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 20px;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+
+  /* The right side: the stamp, a double cream rule around three lines in capitals. */
+  .shell-stamp {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 10px 16px;
+    border: 4px double var(--cream);
+    color: var(--cream);
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .shell-stamp-by,
+  .shell-stamp-line {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+  }
+
+  .shell-stamp-engine {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 20px;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
   }
 
   .shell-foot a {
@@ -64,8 +155,15 @@ const lead = productName ? fill(shell.footer.product, { product: productName }) 
     text-decoration-color: var(--mustard);
   }
 
+  /* Under the pointer the text stays cream (the mustard is 2.56:1 on the brown's lightest pixel): the
+     link's underline turns cream, the stamp's rule mustard. */
   .shell-foot a:hover {
-    color: var(--mustard);
+    color: var(--cream);
+    text-decoration-color: var(--cream);
+  }
+
+  .shell-foot .shell-stamp:hover {
+    border-color: var(--mustard);
   }
 
   /* On the brown: the cream ring alone (9.95:1), at its offset of before, not the light grounds' ink edge. */
@@ -73,5 +171,16 @@ const lead = productName ? fill(shell.footer.product, { product: productName }) 
     outline-color: var(--cream);
     outline-offset: 3px;
     box-shadow: none;
+  }
+
+  /* A narrow screen: the sides one under the other, the stamp's padding tighter. */
+  @media (max-width: 640px) {
+    .shell-foot .shell-inner {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .shell-stamp {
+      padding: 8px 12px;
+    }
   }
 </style>

@@ -43,8 +43,9 @@ org:
   url: https://github.com/zUrp-Embedded
 
 # `homeLabel`: the accessible name of the compact bar's plate, a link to the home page (`shell`
-# below). `subtitle`: drawn on the signature image of the product READMEs' footer
-# (/brand/signature.png); no longer shown on the pages.
+# below). `subtitle`: the motto of the site, under its name on the left of every page's footer
+# (`shell.footer`), and drawn on the signature image of the product READMEs' footer
+# (/brand/signature.png).
 header:
   homeLabel: zUrp Embedded — home
   subtitle: Low-tech · DIY · Moon-shot embedded
@@ -61,14 +62,22 @@ shell:
       - Measured.
       - Stamped.
       - Filed.
-  # The brown bar at the foot. Its left line is `home` (home page) or `product` (a product page,
-  # `{{product}}` is the product's name), followed by `orgLink`, the link to the GitHub organisation
-  # (`org.url`); its right line is `owner`.
+  # The brown footer, in two sides. On the left, who we are, one line each: on a product page first
+  # `filed` (`{{product}}` the product's name, `{{section}}` the title of its section, catalog.yml);
+  # then the site's `name`, its motto `header.subtitle`, `owner`, and `orgLink`, the link to the
+  # GitHub organisation (`org.url`). On the right, the stamp of the engine that files the catalog:
+  # `stamp.by`, `stamp.engine`, then `stamp.line` — `{{date}}` the day of the build (UTC,
+  # YYYY-MM-DD), `{{rev}}` the commit built, short; the part between `{{#rev}}` and `{{/rev}}` shows
+  # only when the build knows its commit. The footer sets the stamp in capitals; the stamp links to
+  # the engine's page when the catalog has one.
   footer:
-    home: Filed with
-    product: '{{product}} · filed with'
-    orgLink: zUrp Embedded
+    filed: '{{product}} · filed under {{section}}'
     owner: A zUrp Industries subsidiary
+    orgLink: GitHub · @zUrp-Embedded
+    stamp:
+      by: Stamped & filed by
+      engine: zurp-o-matic
+      line: '{{date}}{{#rev}} · rev {{rev}}{{/rev}}'
 
 # Home page: the title of the catalog, under the header and the pitch (content/home/pitch.md).
 home:

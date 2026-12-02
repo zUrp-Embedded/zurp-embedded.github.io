@@ -29,6 +29,12 @@
 // PRODUCT_INK and PRODUCT_NO_INK — the bands' titles and numbers 0.5 px (the slip's title too, as the
 // mock-up inks it), the name, the slip's figure and the stamp's word 0.45 px, the labels, the slip's
 // wordings, the licences and the references 0.25 px, the body and the values none.
+// THE BAND'S EDGE (bandEdgeProblems), on the pixels of the band as dist/ serves it
+// (/texture/bandeau.webp, decoded by scripts/check-dist.mjs): it ends on its torn cream edge, never on
+// the beige-orange rim the human's source has under it (src/lib/shell-textures.mjs, THE BAND'S CROP) —
+// each of its BAND_EDGE.rows last rows, the mean of its pixels of alpha at least 128, has a blue of at
+// least BAND_EDGE.blue: the cream's (rows 77 to 79 of the source: 190, 194, 188), not the rim's (rows
+// 81 to 83: 170, 148, 111).
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { inner, tags, textOf } from './check-shell.mjs';
@@ -39,6 +45,47 @@ export const BLOCK_TEXTURES = {
   band: '/texture/bandeau.webp',
   card: '/texture/papier-carte.webp',
 };
+
+/** The band's last rows, and the least blue each one's mean has: the cream edge, not the rim. */
+export const BAND_EDGE = { rows: 3, blue: 180, alpha: 128 };
+
+/**
+ * The mean colour of each of the last `rows` rows of an image, over its pixels of alpha at least
+ * `alpha` (all of them without an alpha channel): [{ row, r, g, b, n }], top to bottom.
+ * @param {{ data: Uint8Array, width: number, height: number, channels: number }} image raw pixels
+ */
+export function lastRows({ data, width, height, channels }, { rows = BAND_EDGE.rows, alpha = BAND_EDGE.alpha } = {}) {
+  const out = [];
+  for (let y = Math.max(0, height - rows); y < height; y++) {
+    let [r, g, b, n] = [0, 0, 0, 0];
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * channels;
+      if (channels === 4 && data[i + 3] < alpha) continue;
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+      n++;
+    }
+    out.push({ row: y, r: n ? r / n : 0, g: n ? g / n : 0, b: n ? b / n : 0, n });
+  }
+  return out;
+}
+
+/**
+ * The problems of the band's lower edge (THE BAND'S EDGE, above): each of its last rows cream.
+ * @param {{ data: Uint8Array, width: number, height: number, channels: number }} image the band's raw pixels
+ * @param {string} where the file, for the messages
+ * @returns {string[]}
+ */
+export function bandEdgeProblems(image, where) {
+  const problems = [];
+  for (const { row, r, g, b, n } of lastRows(image)) {
+    const mean = `(${[r, g, b].map((c) => Math.round(c)).join(',')})`;
+    if (!n) problems.push(`${where}: row ${row} of the band has no opaque pixel: its lower edge cannot be read`);
+    else if (b < BAND_EDGE.blue) problems.push(`${where}: row ${row} of the band is ${mean}, blue ${b.toFixed(1)} under ${BAND_EDGE.blue}: the band ends on the beige-orange rim under its cream edge (a thin orange line under every block's band), expected the cream edge`);
+  }
+  return problems;
+}
 
 /** The card's radius and edge. */
 export const CARD = { radius: '10px', edge: '1.5px' };

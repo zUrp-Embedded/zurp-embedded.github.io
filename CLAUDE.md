@@ -62,13 +62,21 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   chaque partie seulement quand la fiche porte sa donnée (`src/lib/sheet-page.mjs`, ses textes sous
   `product` de `content/site.yml`). La fiche de mesure (`MeasurementSlip.astro`) est recomposée des
   pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
-  haut, la perforation répétée en `round` — un nombre entier de fois, jamais coupée —, la pièce du
-  bas), la feuille sur `fiche-papier`, son titre sur `fiche-titre` étirée, les barres de la référence
-  et du produit sur `fiche-barre-brune` et `fiche-barre-orange`, et une fiche d'ombre en papier
-  bordée de `--brown-light` (`scripts/lib/check-slip.mjs`). Le tableau des mesures est dans un cadre
-  `--brown-light` qui défile seul sur un écran étroit, son en-tête sur manila grainé ; les états du
-  dossier sont des puces (fait : crème sur brun rouille ; en cours : encre sur orange ; pas commencé :
-  bord brun tireté ; hors champ : tireté et hachures manila), leur texte à 4,5:1 au moins. Le tampon :
+  haut, la perforation répétée un nombre entier de fois, jamais coupée, la pièce du bas ; les deux
+  pièces posées par-dessus les extrémités de la perforation, sans jour ; le nombre compté par des
+  paliers `@container` sur la hauteur de la bande, le plus proche entier à chaque hauteur, jamais
+  laissé au `round` que WebKit n'arrondit pas — `round` reste le repli hors des paliers :
+  `perforationProblems` de `scripts/lib/check-slip.mjs`), la feuille sur `fiche-papier`, son titre
+  sur `fiche-titre` étirée, les barres de la référence et du produit sur `fiche-barre-brune` et
+  `fiche-barre-orange`, et une fiche d'ombre en papier bordée de `--brown-light`
+  (`scripts/lib/check-slip.mjs`). Le tableau des mesures est dans un cadre
+  `--brown-light` qui défile seul sur un écran étroit, son en-tête sur manila grainé ; celui de l'état
+  du dossier défile seul en travers, jamais en hauteur : il tient dans son cadre, ses entrées espacées
+  de 10 px par le padding de leurs cellules (ni marge négative ni `border-spacing` vertical, que la
+  rangée d'en-tête invisible prendrait une fois de plus : `fileTableProblems` de
+  `scripts/lib/check-style.mjs`) ; les états du dossier sont des puces (fait : crème sur brun
+  rouille ; en cours : encre sur orange ; pas commencé : bord brun tireté ; hors champ : tireté et
+  hachures manila), leur texte à 4,5:1 au moins. Le tampon :
   MEASURED (vermillon, avec sa ligne date · commit) sur de vraies mesures ; **SPECIMEN** sur des
   données illustratives (`measurements.illustrative: true`, décision de l'humain du 2026-11-30) — le
   mot seul (`product.measurements.specimen`), à la taille et à l'inclinaison de MEASURED, en
@@ -102,7 +110,10 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   crème autour), aux coins arrondis, bordés du cadre usé (`border-image` en 9 parties) — seuls coins
   arrondis de la coque. Les textures de la matière sont dans `src/assets/matiere/`, identiques à
   l'octet près à celles de l'atelier (`design/matiere/p0/`, empreintes dans `test/shell.test.mjs`),
-  réencodées en WebP à leur taille et servies à `texture/<id>.webp` (`src/lib/shell-textures.mjs`) :
+  réencodées en WebP à leur taille — sauf le bandeau, servi recadré de ses lignes 0 à 79 pour finir
+  sur son bord déchiré crème, sans le liseré beige-orange de la source (`crop`, seule exception,
+  déclarée ; ses dernières lignes servies mesurées crème par `bandEdgeProblems` de
+  `scripts/lib/check-block.mjs`) — et servies à `texture/<id>.webp` (`src/lib/shell-textures.mjs`) :
   celles de la coque (brun rouille, papier crème, cadre usé, usure des lettres), celles des blocs
   (`papier-carte`, la carte ; `bandeau`, le bandeau brun en vague) et les sept pièces de la fiche de
   mesure (`src/assets/matiere/fiche/`, identiques à l'octet près à `design/matiere/fiche/` de
@@ -116,8 +127,17 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   Embedded, son titre « Bureau of Measures », sa devise, ses bandes, le pied de page — est
   `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
-  (`scripts/lib/check-shell.mjs`). L'en-tête a deux formes : sur l'accueil, l'en-tête plein (trois
-  colonnes, empilées sous 860 px : la plaque, son `h1` ; le titre en lettres crème usées ; la devise
+  (`scripts/lib/check-shell.mjs`). Le pied de page a deux côtés (maquette de l'humain) : à gauche
+  l'identité — sur une page produit d'abord « <Nom> · filed under <Section> » (le titre de sa section,
+  `content/catalog.yml`), puis le nom du site, sa devise `header.subtitle`, « A zUrp Industries
+  subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation dans le même onglet — ; à
+  droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) et `rev` du commit
+  construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
+  `src/lib/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
+  quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
+  d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur la tuile brun
+  rouille, au survol aussi (`footerContrastProblems` de `scripts/lib/check-a11y.mjs`). L'en-tête a
+  deux formes : sur l'accueil, l'en-tête plein (trois colonnes, empilées sous 860 px : la plaque, son `h1` ; le titre en lettres crème usées ; la devise
   sur trois lignes derrière un filet crème), puis un filet crème et les bandes orange, moutarde,
   brun clair de 10 px séparées par des filets crème de 2 px ; il est suivi d'une barre réduite fixe,
   invisible et inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ;
@@ -169,9 +189,11 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
-  découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, tableaux avec
-  leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche de mesure et ses pièces —
-  `scripts/lib/check-slip.mjs`).
+  découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
+  à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
+  de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
+  `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
+  dans son cadre — `scripts/lib/check-style.mjs`).
 - `npm run readme-kit` (`node zurp-o-matic/readme-kit.mjs`) — après un build : écrit le kit README
   dans `.zurp-catalog/readme-kit/` depuis le catalogue construit et les gabarits de
   `content/readme-kit/` ; échoue sans rien écrire si un gabarit nomme une valeur absente de sa vue.

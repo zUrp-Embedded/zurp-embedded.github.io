@@ -1,6 +1,7 @@
 // The tests of the product page in the matter of the mock-up « Bureau chaleureux » v11 (ticket #29):
 // the pieces of the measurement slip — byte for byte the human's, served as textures —, the guard of
-// the slip (scripts/lib/check-slip.mjs: its perforated strip, its sheet, its title, its bars), the
+// the slip (scripts/lib/check-slip.mjs: its perforated strip, its sheet, its title, its bars; the
+// geometry of its perforation, its joins covered and its perforations counted by tiers), the
 // spread of the ink on a product page (scripts/lib/check-block.mjs, PRODUCT_INK), the two stamps of
 // one size, and what the page's CSS must hold for its top, its table, its pills and a 320 px screen.
 // Run with `npm test`; scripts/check-dist.mjs runs the same guards on the real dist/. Tests 8 and 9
@@ -21,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { SLIP_PIECES, backgroundOf, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
+import { MAX_OVERLAP, SLIP_PIECES, STRIP_HEIGHTS, backgroundOf, perforationProblems, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
@@ -83,38 +84,56 @@ test('1. the pieces of the slip: byte for byte the workshop\'s files (design/mat
 });
 
 // 2 ------------------------------------------------------------------------------------------------
-// The slip's pieces as the build writes them (minified, scoped).
-const CSS =
+// The slip's pieces as the build writes them (minified, scoped): the strip on the manila, its two
+// pieces on its ::after, its run of perforations, then the tiers that count them (TIERS, below).
+const BASE =
   '.slip-wrap[data-astro-cid-s]{flex:0 1 400px;min-width:0;position:relative;padding:0 6px 6px 0}' +
   '.slip-wrap[data-astro-cid-s]:before{content:"";position:absolute;inset:6px 0 0 6px;background-color:var(--paper);background-image:url(/texture/fiche-papier.webp);background-position:50%;background-size:cover;border:1.5px solid var(--brown-light)}' +
-  '.holes[data-astro-cid-s]{flex:none;width:40px;position:relative;background-color:var(--manila);background-image:url(/texture/fiche-perfo-haut.webp),url(/texture/fiche-perfo-bas.webp);background-position:top,bottom;background-size:100% auto;background-repeat:no-repeat}' +
-  '.holes[data-astro-cid-s]:before{content:"";position:absolute;left:0;right:0;top:32px;bottom:32px;background-image:url(/texture/fiche-perfo-pas.webp);background-position:0 0;background-size:100% auto;background-repeat:no-repeat round}' +
+  '.holes[data-astro-cid-s]{flex:none;width:40px;position:relative;container-type:size;background-color:var(--manila)}' +
+  '.holes[data-astro-cid-s]:after{content:"";position:absolute;inset:0;background-image:url(/texture/fiche-perfo-haut.webp),url(/texture/fiche-perfo-bas.webp);background-position:top,bottom;background-size:100% auto;background-repeat:no-repeat}' +
+  '.holes-run[data-astro-cid-s]{position:absolute;left:0;right:0;top:31px;bottom:31px;background-image:url(/texture/fiche-perfo-pas.webp);background-position:0 0;background-size:100% auto;background-repeat:no-repeat round}' +
   '.sheet[data-astro-cid-s]{flex:1;min-width:0;background-color:var(--paper);background-image:url(/texture/fiche-papier.webp);background-position:50%;background-size:cover}' +
   '.slip-title[data-astro-cid-s]{padding:7px 16px;background-color:var(--orange);background-image:url(/texture/fiche-titre.webp);background-position:50%;background-size:100% 100%}' +
   '.fill[data-astro-cid-s]{display:block;height:14px;background-position:50%;background-size:100% 100%}' +
   '.fill-reference[data-astro-cid-s]{background-color:var(--brown);background-image:url(/texture/fiche-barre-brune.webp)}' +
   '.fill-product[data-astro-cid-s]{background-color:var(--orange);background-image:url(/texture/fiche-barre-orange.webp)}';
+// One tier per number n of perforations, from the strip's height where n is the nearest whole number
+// (62 px of joins, a perforation 112 × 40 / 166 px), and the last one back to `round`.
+const STEP = (112 * 40) / 166;
+const tier = (n) => `@container (min-height:${(62 + STEP * (n - 0.5)).toFixed(2)}px){.holes-run[data-astro-cid-s]{background-size:100% calc(100% / ${n});background-repeat:no-repeat repeat}}`;
+const TIERS = [...Array.from({ length: 80 }, (_, i) => tier(i + 1)), `@container (min-height:${(62 + STEP * 80.5).toFixed(2)}px){.holes-run[data-astro-cid-s]{background-size:100% auto;background-repeat:no-repeat round}}`].join('');
+const CSS = BASE + TIERS;
 const slipCss = (css) => slipStyleProblems(css, 'p').join('\n');
+/** The fixture with `from`, written once in its rules outside the tiers, replaced by `to`. */
 const without = (from, to = '') => {
-  assert.equal(CSS.split(from).length, 2, `once in the fixture: ${from}`);
-  return CSS.replace(from, to);
+  assert.equal(BASE.split(from).length, 2, `once in the fixture: ${from}`);
+  return BASE.replace(from, to) + TIERS;
 };
+
+// The strip of main before ticket #35: its two pieces on .holes, its run on .holes::before from 32 px
+// to 32 px, `round` alone.
+const MAIN_STRIP_RULES =
+  '.holes[data-astro-cid-s]{flex:none;width:40px;position:relative;background-color:var(--manila);background-image:url(/texture/fiche-perfo-haut.webp),url(/texture/fiche-perfo-bas.webp);background-position:top,bottom;background-size:100% auto;background-repeat:no-repeat}' +
+  '.holes[data-astro-cid-s]:before{content:"";position:absolute;left:0;right:0;top:32px;bottom:32px;background-image:url(/texture/fiche-perfo-pas.webp);background-position:0 0;background-size:100% auto;background-repeat:no-repeat round}';
+const MAIN_STRIP = BASE.replace(/\.holes\[data-astro-cid-s\]\{[^}]*\}\.holes\[data-astro-cid-s\]:after\{[^}]*\}\.holes-run\[data-astro-cid-s\]\{[^}]*\}/, MAIN_STRIP_RULES);
 
 test('2. the perforated strip: its top and bottom pieces on the manila, the perforation repeated round down and never across; a strip without one of its pieces, or a perforation repeated otherwise, fails', () => {
   assert.equal(slipCss(CSS), '');
   assert.equal(slipCss(SLIP_CSS), '', 'the styles of src/ as written');
   // The shorthands the minifier may write pass as well.
   assert.equal(slipCss(without('background-image:url(/texture/fiche-perfo-pas.webp);background-position:0 0;background-size:100% auto;background-repeat:no-repeat round', 'background:url(/texture/fiche-perfo-pas.webp) 0 0/100% auto no-repeat round')), '');
-  assert.equal(slipCss(without('background-color:var(--manila);background-image:url(/texture/fiche-perfo-haut.webp),url(/texture/fiche-perfo-bas.webp);background-position:top,bottom;background-size:100% auto;background-repeat:no-repeat', 'background:url(/texture/fiche-perfo-haut.webp) top/100% auto no-repeat,url(/texture/fiche-perfo-bas.webp) bottom/100% auto no-repeat var(--manila)')), '');
-  assert.deepEqual(backgroundOf([{ property: 'background', value: 'url(/a.webp) 0 0/100% auto no-repeat round' }]).layers, [{ image: 'url(/a.webp)', repeat: ['no-repeat', 'round'], size: '100% auto' }]);
+  assert.equal(slipCss(without('background-image:url(/texture/fiche-perfo-haut.webp),url(/texture/fiche-perfo-bas.webp);background-position:top,bottom;background-size:100% auto;background-repeat:no-repeat', 'background:url(/texture/fiche-perfo-haut.webp) top/100% auto no-repeat,url(/texture/fiche-perfo-bas.webp) bottom/100% auto no-repeat')), '');
+  assert.deepEqual(backgroundOf([{ property: 'background', value: 'url(/a.webp) 0 0/100% auto no-repeat round' }]).layers, [{ image: 'url(/a.webp)', repeat: ['no-repeat', 'round'], size: '100% auto', position: '0 0' }]);
+  // The strip of main before ticket #35 — its pieces on .holes, its run on .holes::before — is still a strip of its three pieces.
+  assert.equal(slipCss(MAIN_STRIP), '');
   // A strip without one of its three pieces.
-  assert.match(slipCss(without('url(/texture/fiche-perfo-haut.webp),')), /the perforated strip \(`\.holes`\) has no top piece \/texture\/fiche-perfo-haut\.webp: a strip is its three pieces/);
+  assert.match(slipCss(without('url(/texture/fiche-perfo-haut.webp),')), /the perforated strip \(`\.holes`, or its ::after\) has no top piece \/texture\/fiche-perfo-haut\.webp: a strip is its three pieces/);
   assert.match(slipCss(without(',url(/texture/fiche-perfo-bas.webp)')), /has no bottom piece \/texture\/fiche-perfo-bas\.webp/);
-  assert.match(slipCss(without('background-image:url(/texture/fiche-perfo-pas.webp);')), /\(`\.holes::before`\) has no perforation \/texture\/fiche-perfo-pas\.webp/);
-  assert.match(slipCss(CSS + '.holes[data-astro-cid-s]:before{background:none}'), /has no perforation/, 'a later rule wins');
-  assert.match(slipCss(without('background-color:var(--manila);', 'background-color:var(--paper);')), /lies on "#f4ecd8", expected the manila #e3c98f/);
+  assert.match(slipCss(without('background-image:url(/texture/fiche-perfo-pas.webp);')), /\(`\.holes-run`, or `\.holes::before`\) has no perforation \/texture\/fiche-perfo-pas\.webp/);
+  assert.match(slipCss(CSS + '.holes-run[data-astro-cid-s]{background:none}'), /has no perforation/, 'a later rule wins');
+  assert.match(slipCss(without('background-color:var(--manila)', 'background-color:var(--paper)')), /lies on "#f4ecd8", expected the manila #e3c98f/);
   // The perforation repeated otherwise down: cut (repeat), spaced, alone; or across.
-  assert.match(slipCss(without('no-repeat round', 'no-repeat repeat')), /the perforation \(`\.holes::before`\) is repeated down `repeat`, expected `round`: a whole number of perforations, never one cut/);
+  assert.match(slipCss(without('no-repeat round', 'no-repeat repeat')), /the perforation \(`\.holes-run`\) is repeated down `repeat`, expected `round`: a whole number of perforations, never one cut/);
   assert.match(slipCss(without('no-repeat round', 'repeat-y')), /repeated down `repeat`, expected `round`/);
   assert.match(slipCss(without('no-repeat round', 'no-repeat space')), /repeated down `space`/);
   assert.match(slipCss(without('no-repeat round', 'no-repeat')), /repeated down `no-repeat`/);
@@ -133,6 +152,52 @@ test('3. the sheet on its paper piece, the title on its piece stretched, the bar
   assert.match(slipCss(without('height:14px;background-position:50%;background-size:100% 100%', 'height:14px;background-position:50%')), /the bar `\.fill-reference` is sized "auto", expected stretched/);
   assert.match(slipCss(without('background-image:url(/texture/fiche-papier.webp);background-position:50%;background-size:cover;border')), /the shadow sheet \(`\.slip-wrap::before`\) has no piece/);
   assert.match(slipCss(without('border:1.5px solid var(--brown-light)', 'border:1.5px solid var(--brown)')), /the shadow sheet \(`\.slip-wrap::before`\) is edged "1\.5px solid var\(--brown\)", expected --brown-light/);
+});
+
+// 3b -----------------------------------------------------------------------------------------------
+// The pieces of the strip, their sizes (src/assets/matiere/fiche/, test 1 reads them).
+const PIECES = { top: { width: 166, height: 133 }, step: { width: 166, height: 112 }, bottom: { width: 166, height: 132 } };
+const perfo = (css) => perforationProblems(css, 'p', PIECES).join('\n');
+
+test('3b. the perforation\'s geometry (ticket #35): both joins covered, by at most 4 px; the perforations counted by tiers, each the whole number nearest to the run, from 200 px to 1500 px at least, closed by `round`; the CSS of main before ticket #35 fails', async () => {
+  // The pieces' sizes, read in their files.
+  for (const [name, id] of [['top', 'fiche-perfo-haut'], ['step', 'fiche-perfo-pas'], ['bottom', 'fiche-perfo-bas']]) {
+    const { width, height } = await sharp(join(ROOT, 'src', 'assets', 'matiere', 'fiche', `${id}.png`)).metadata();
+    assert.deepEqual({ width, height }, PIECES[name], id);
+  }
+  assert.equal(perfo(CSS), '');
+  assert.equal(perfo(SLIP_CSS), '', 'the styles of src/ as written');
+  assert.equal(MAX_OVERLAP, 4);
+  assert.deepEqual(STRIP_HEIGHTS, [200, 1500]);
+  // main before ticket #35: the bottom piece (132 × 40 / 166 = 31.81 px) stopped 0.19 px over a run
+  // ending 32 px from the bottom — the light seam of the linbench audit —, and `round` counted alone.
+  const before = perfo(MAIN_STRIP);
+  assert.match(before, /the bottom piece of the strip \(31\.81 px high at 40 px wide\) stops 0\.19 px short of the run's end \(`\.holes::before` bottom: 32px\): a gap where the manila shows/);
+  assert.doesNotMatch(before, /the top piece of the strip .* stops/, 'the top piece (32.05 px) covered its join by 0.05 px');
+  assert.match(before, /not a size container/);
+  assert.match(before, /has no tier \(@container\): its number is left to `round`, which WebKit does not round/);
+  // The joins: a gap, or a cover cutting a hole.
+  assert.match(perfo(without('top:31px', 'top:33px')), /the top piece of the strip \(32\.05 px high at 40 px wide\) stops 0\.95 px short of the run's start/);
+  assert.match(perfo(without('bottom:31px', 'bottom:26px')), /the bottom piece of the strip \(31\.81 px high\) covers 5\.81 px of the run .* more than 4 px: it cuts a hole/);
+  assert.match(perfo(without('background-size:100% auto;background-repeat:no-repeat}', 'background-size:100% 30px;background-repeat:no-repeat}')), /the top piece of the strip \(30\.00 px high at 40 px wide\) stops 1\.00 px short[\s\S]*the bottom piece .* stops 1\.00 px short/);
+  assert.match(perfo(without('background-position:top,bottom', 'background-position:top,top')), /the bottom piece of the strip \(`\.holes::after`\) lies at "top", expected at the bottom/);
+  assert.equal(perfo(without('top:31px;bottom:31px', 'inset:31px 0')), '', 'the run written with inset');
+  assert.equal(perfo(without('background-position:top,bottom', 'background-position:50% 0,50% 100%')), '', 'the positions in percentages');
+  // The tiers as a minifier may write them: `height>=`, the fraction folded, `repeat-y`.
+  const minified = TIERS.replace(/min-height:/g, 'height>=').replace(/calc\(100% \/ (\d+)\)/g, (m, n) => `${+(100 / n).toFixed(4)}%`).replace(/no-repeat repeat\}/g, 'repeat-y}').replace('background-size:100% auto;', 'background-size:100%;');
+  assert.match(minified, /background-size:100%;background-repeat:no-repeat round\}\}$/, 'the fallback tier, its `auto` dropped');
+  assert.equal(perfo(BASE + minified), '');
+  // A tier that is not a whole number, that repeats otherwise, that starts too early; a missing tier;
+  // the ladder not closed, stopping short, or out of order; no container.
+  assert.match(perfo(CSS.replace('calc(100% / 7)', 'calc(100% / 6.5)')), /sizes the perforation to 15\.3846 % of the run: not a whole number of perforations \(6\.500\), one is cut/);
+  assert.match(perfo(CSS.replace(/(calc\(100% \/ 7\);background-repeat:)no-repeat repeat/, '$1no-repeat space')), /repeats the perforation "no-repeat space", expected no-repeat repeat/);
+  assert.match(perfo(CSS.replace(tier(10), tier(10).replace(/min-height:[\d.]+px/, 'min-height:300px'))), /the tier of 10 perforation\(s\) \(@container \(min-height:300px\)\) starts at 300 px, where 9 are nearer/);
+  assert.match(perfo(CSS.replace(tier(10), '')), /the tier of 9 perforation\(s\) .* holds up to 345\.37 px, where 10 are nearer: a perforation stretched to 31\.49 px/);
+  assert.match(perfo(BASE + TIERS.replace(/@container \(min-height:2234\.53px\)\{[^}]*\}\}$/, '')), /the last tier of the perforation .* 80 of them\) holds every taller strip/);
+  assert.match(perfo(BASE + Array.from({ length: 40 }, (_, i) => tier(i + 1)).join('') + `@container (min-height:${(62 + STEP * 40.5).toFixed(2)}px){.holes-run[data-astro-cid-s]{background-size:100% auto;background-repeat:no-repeat round}}`), /the tiers of the perforation stop at 1155\.0\d px: a strip up to 1500 px is left to `round`/);
+  assert.match(perfo(BASE + Array.from({ length: 70 }, (_, i) => tier(i + 10)).join('') + `@container (min-height:3000px){.holes-run[data-astro-cid-s]{background-size:100% auto;background-repeat:no-repeat round}}`), /the tiers of the perforation start at 318\.\d+ px: a strip from 200 px is left to `round`/);
+  assert.match(perfo(BASE + tier(2) + tier(1) + TIERS), /not in increasing order/);
+  assert.match(perfo(without('container-type:size;')), /the perforated strip \(`\.holes`\) is not a size container/);
 });
 
 // 4 ------------------------------------------------------------------------------------------------
@@ -293,11 +358,12 @@ test('8. the pieces dist/ serves: each a WebP at /texture/<id>.webp, the size of
     const css = [...sheets, ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
     assert.equal(slipPageProblems(html, slug).join('\n'), '', slug);
     assert.equal(slipStyleProblems(css, slug).join('\n'), '', slug);
+    assert.equal(perforationProblems(css, slug, PIECES).join('\n'), '', slug);
     assert.equal(ink(css), '', slug);
   }
 });
 
-test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
+test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -319,6 +385,17 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     assert.equal(r.status, 1, r.stdout);
     assert.ok(r.stderr.includes('is repeated down `repeat`, expected `round`'), r.stderr);
     writeFileSync(perforation, before);
+    // The perforations no longer counted by tiers: left to `round`.
+    const tiered = holding(/@container[^{]*\{[^{}]*holes-run/);
+    assert.ok(tiered, 'the tiers of the perforation in the built CSS');
+    const ladder = readFileSync(tiered, 'utf8');
+    const untiered = ladder.replace(/@container[^{]*\{[^{}]*holes-run[^{}]*\{[^}]*\}\}/g, '');
+    assert.notEqual(untiered, ladder);
+    writeFileSync(tiered, untiered);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('has no tier (@container): its number is left to `round`'), r.stderr);
+    writeFileSync(tiered, ladder);
     // Mirage without its SPECIMEN stamp.
     const mirage = join(copy, 'mirage', 'index.html');
     const html = readFileSync(mirage, 'utf8');

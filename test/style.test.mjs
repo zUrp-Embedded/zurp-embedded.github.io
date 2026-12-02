@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readFileSync } from 'node:fs';
 
-import { INSTALL_COMMAND, TILTED, cssRules, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
+import { INSTALL_COMMAND, TILTED, cssRules, fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,4 +113,55 @@ test('6. the install command reads whole (ticket #14): its block wraps a long co
   assert.match(install(`${block}.install[data-astro-cid-p] pre[data-astro-cid-p]{white-space:pre}`), /white-space "pre", expected pre-wrap/);
   // No rule for the block at all.
   assert.match(install('.other pre{white-space:pre-wrap;overflow-wrap:anywhere}'), /no rule styles the install command's block/);
+});
+
+// The « File status » section as the build writes it (src/components/v2/FileStatusSection.astro, its
+// scope `f`; the « Measurements » table beside it, scope `m`).
+const FILE_PAGE =
+  '<main class="file"><section class="block" aria-labelledby="measurements-title" data-astro-cid-b data-measurements><div class="table-wrap" data-astro-cid-m><table data-astro-cid-m><thead><tr><th data-astro-cid-m>Quantity</th></tr></thead><tbody><tr><td data-astro-cid-m>1</td></tr></tbody></table></div></section>' +
+  '<section class="block" id="status" aria-labelledby="status-title" data-astro-cid-b data-file-status><div class="block-band" data-astro-cid-b data-block="band"><h2 id="status-title" data-block="title">File status</h2></div><div class="block-body" data-astro-cid-b data-block="body">' +
+  '<div class="table-wrap" data-astro-cid-f><table aria-labelledby="status-title" data-astro-cid-f><thead class="heads" data-astro-cid-f><tr data-astro-cid-f><th scope="col" data-astro-cid-f><span class="unseen" data-astro-cid-f>State</span></th><th scope="col" data-astro-cid-f><span class="unseen" data-astro-cid-f>Item</span></th></tr></thead>' +
+  '<tbody data-astro-cid-f><tr data-file-entry data-state="done" data-astro-cid-f><td class="state-cell" data-astro-cid-f><span class="state state-done" data-astro-cid-f>DONE</span></td><td class="entry-text" data-astro-cid-f>Core</td></tr>' +
+  '<tr data-file-entry data-state="in-progress" data-astro-cid-f><td class="state-cell" data-astro-cid-f><span class="state state-in-progress" data-astro-cid-f>IN PROGRESS</span></td><td class="entry-text" data-astro-cid-f>Docs</td></tr></tbody></table></div></div></section></main>';
+// The CSS of main before ticket #35: the entries spaced by border-spacing under a negative margin.
+const BEFORE =
+  '.table-wrap[data-astro-cid-f]{overflow-x:auto}table[data-astro-cid-f]{width:100%;border-collapse:separate;border-spacing:0 10px;margin:-10px 0}' +
+  'td[data-astro-cid-f]{padding:0;vertical-align:middle}.heads[data-astro-cid-f] th[data-astro-cid-f]{padding:0;border:0}';
+const AFTER =
+  '.table-wrap[data-astro-cid-f]{overflow-x:auto}table[data-astro-cid-f]{width:100%;border-collapse:separate;border-spacing:0;margin:0}' +
+  'td[data-astro-cid-f]{padding:0;vertical-align:middle}tbody[data-astro-cid-f] tr[data-astro-cid-f]+tr[data-astro-cid-f]>td[data-astro-cid-f]{padding-top:10px}.heads[data-astro-cid-f] th[data-astro-cid-f]{padding:0;border:0}';
+// The other table's rules, of another scope: they do not reach the « File status » table.
+const OTHER = '.table-wrap[data-astro-cid-m]{overflow-x:auto}table[data-astro-cid-m]{margin:-4px 0;border-spacing:0 6px}th[data-astro-cid-m]{padding:8px 12px}';
+const fileTable = (css, html = FILE_PAGE) => fileTableProblems(html, css, 'p').join('\n');
+
+test('7. the « File status » table holds in its frame (ticket #35): no negative margin, no vertical border-spacing, header cells of no height; its frame scrolls across; the CSS of before fails', () => {
+  assert.equal(fileTable(AFTER), '');
+  assert.equal(fileTable(`${OTHER}${AFTER}`), '', 'another scope\'s table rules do not reach it');
+  assert.equal(fileTable(AFTER, '<main class="file"></main>'), '', 'a page without a file status has nothing to say');
+  // main before ticket #35: border-spacing 0 10px under margin -10px 0 — the frame scrolled 10 px down.
+  const before = fileTable(BEFORE);
+  assert.match(before, /`table\[data-astro-cid-f\]` gives the « File status » table a negative margin-top \(margin: -10px 0\)/);
+  assert.match(before, /negative margin-bottom \(margin: -10px 0\): the table stands out of its frame/);
+  assert.match(before, /`table\[data-astro-cid-f\]` spaces the rows of the « File status » table vertically \(border-spacing: 0 10px\): the row of its header cells, of no height, takes one spacing more/);
+  // Each alone, and written otherwise; under a media query too.
+  assert.match(fileTable(`${AFTER}table[data-astro-cid-f]{margin-block:-10px 0}`), /negative margin-top \(margin-block: -10px 0\)/);
+  assert.match(fileTable(`${AFTER}@media (max-width:640px){table[data-astro-cid-f]{margin-bottom:-.5rem}}`), /`table\[data-astro-cid-f\]` \(@media \(max-width:640px\)\) gives the « File status » table a negative margin-bottom/);
+  assert.match(fileTable(`${AFTER}table[data-astro-cid-f]{border-spacing:10px}`), /spaces the rows .* vertically \(border-spacing: 10px\)/);
+  assert.equal(fileTable(`${AFTER}table[data-astro-cid-f]{border-spacing:8px 0}`), '', 'a horizontal spacing alone adds no height');
+  assert.equal(fileTable(`${AFTER}table[data-astro-cid-f]{border-collapse:collapse;border-spacing:0 10px}`), '', 'collapsed borders have no spacing');
+  assert.match(fileTable(`${AFTER}table{margin:-1px 0}`), /`table` gives the « File status » table a negative margin-top/, 'an unscoped rule reaches it');
+  // The header cells: no height of their own.
+  assert.match(fileTable(`${AFTER}.heads[data-astro-cid-f] th[data-astro-cid-f]{padding:4px 0}`), /gives the header cells of the « File status » table a height \(padding: 4px 0\)/);
+  assert.match(fileTable(`${AFTER}th[data-astro-cid-f]{border-bottom:1px solid var(--brown)}`), /header cells .* a height \(border-bottom: 1px solid var\(--brown\)\)/);
+  assert.match(fileTable(`${AFTER}th[data-astro-cid-f]{min-height:20px}`), /header cells .* a height \(min-height: 20px\)/);
+  assert.equal(fileTable(`${AFTER}th[data-astro-cid-f]{padding:0 8px}`), '', 'a side padding adds no height');
+  // The frame: it scrolls across by itself.
+  assert.match(fileTable(AFTER.replace('.table-wrap[data-astro-cid-f]{overflow-x:auto}', '')), /the frame of the « File status » table \(`\.table-wrap`\) has overflow-x null, expected auto/);
+  assert.match(fileTable(`${AFTER}.table-wrap[data-astro-cid-f]{overflow:hidden}`), /has overflow-x "hidden", expected auto/);
+  assert.match(fileTable(AFTER, FILE_PAGE.replace('<div class="table-wrap" data-astro-cid-f>', '<div data-astro-cid-f>')), /is not in its frame/);
+  // The source as written passes.
+  const source = [...readFileSync(resolve(ROOT, 'src/components/v2/FileStatusSection.astro'), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+  const html = FILE_PAGE.replaceAll(' data-astro-cid-f', '');
+  assert.equal(fileTable(source, html), '', 'src/components/v2/FileStatusSection.astro as written');
+  assert.match(fileTable(source.replace('border-spacing: 0;', 'border-spacing: 0 10px;'), html), /spaces the rows/);
 });

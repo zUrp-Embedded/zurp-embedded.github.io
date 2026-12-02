@@ -8,7 +8,8 @@
 //   - papier-carte: the repeatable tile of a block's paper card;
 //   - cadre-use: the worn frame, in 9 parts (`border-image`), its centre transparent;
 //   - usure-lettres: the pits of the letters of the full header's title, on transparency;
-//   - bandeau: the brown band with a wavy lower edge capping a block, in 9 parts (`border-image`).
+//   - bandeau: the brown band with a wavy lower edge capping a block, in 9 parts (`border-image`) —
+//     served CROPPED, the one texture that is not served at its source's size (`crop`, below).
 // And the pieces of the measurement slip (src/components/v2/MeasurementSlip.astro, ticket #29), cut by
 // the human in the perforated panel of the workshop (design/matiere/fiche/), kept byte for byte in
 // src/assets/matiere/fiche/ — their sha256 are written in test/slip.test.mjs:
@@ -20,11 +21,12 @@
 // The pieces are opaque (RGBA, every pixel at 255): served without an alpha channel (src/pages/
 // texture/[id].webp.ts drops the alpha of an opaque source), drawn once each, quality 90.
 // src/pages/texture/[id].webp.ts serves each one re-encoded as a WebP at `texture/<id>.webp`, at its own
-// size (nothing cropped nor scaled), its transparency kept, its PNG read by its path, never imported:
-// the brown tile's PNG (615 125 bytes) is over the weight ceiling of scripts/check-dist.mjs, which
-// checks every one of them in dist/ (present, the size of its source, with an alpha channel exactly
-// when its source has one). The CSS names them by these URLs (scripts/lib/check-shell.mjs,
-// SHELL_TEXTURES; scripts/lib/check-block.mjs, BLOCK_TEXTURES).
+// size (nothing scaled; nothing cropped but the band, by its declared `crop`), its transparency kept,
+// its PNG read by its path, never imported: the brown tile's PNG (615 125 bytes) is over the weight
+// ceiling of scripts/check-dist.mjs, which checks every one of them in dist/ (present, the size of its
+// source — the band's crop for the band —, with an alpha channel exactly when its source has one).
+// The CSS names them by these URLs (scripts/lib/check-shell.mjs, SHELL_TEXTURES;
+// scripts/lib/check-block.mjs, BLOCK_TEXTURES).
 //
 // THE ENCODING OF THE TILES (`tile: true`, ticket #28): a repeatable tile keeps its grain, and its seam
 // stays as smooth as the rest of it. A lossy WebP smooths the grain inside the tile and keeps the step
@@ -37,13 +39,23 @@
 // its seam at most twice its grain, its grain at least 70 % of its source's). The frame, the pits and
 // the band are drawn once, not repeated edge to edge: quality 90.
 //
+// THE BAND'S CROP, the one exception to « at its source's size ». The human's bandeau.png (1063 × 84)
+// ends, under its torn cream edge (rows 76 to 80, blue 183 to 194), on a beige-orange rim (rows 81 to
+// 83: (240,213,170), (232,196,148), (206,161,111)), which drew a thin orange line under every block's
+// band. The source stays as it is (its sha256 in test/shell.test.mjs); the band is SERVED from its rows
+// 0 to 79 only (`crop: { height: 80 }`, taken from the top), so that it ends on the cream edge.
+// scripts/check-dist.mjs expects the served band at that size, and measures its last rows
+// (scripts/lib/check-block.mjs, bandEdgeProblems): each one cream (blue at least 180), never the rim.
+// Block.astro keeps its slices (10 30 15 30): the bottom slice then holds rows 65 to 79 of the source.
+//
 // No import: scripts/check-dist.mjs reads it.
 
 const PIECE = { quality: 90 };
 
 /**
  * The textures, by id: the file name in src/assets/matiere/ (PNG; in its sub-folder `dir` when it has
- * one) and in dist/texture/ (WebP), and its WebP options.
+ * one) and in dist/texture/ (WebP), and its WebP options; `crop`, the band's alone: the height of the
+ * source served, from its top (THE BAND'S CROP, above).
  */
 export const SHELL_TEXTURES = [
   { id: 'brun-rouille', tile: true, webp: { quality: 100 } },
@@ -51,7 +63,7 @@ export const SHELL_TEXTURES = [
   { id: 'papier-carte', tile: true, webp: { quality: 100 } },
   { id: 'cadre-use', tile: false, webp: { quality: 90, alphaQuality: 100 } },
   { id: 'usure-lettres', tile: false, webp: { quality: 90, alphaQuality: 100 } },
-  { id: 'bandeau', tile: false, webp: { quality: 90, alphaQuality: 100 } },
+  { id: 'bandeau', tile: false, webp: { quality: 90, alphaQuality: 100 }, crop: { height: 80 } },
   { id: 'fiche-perfo-haut', dir: 'fiche', tile: false, webp: PIECE },
   { id: 'fiche-perfo-pas', dir: 'fiche', tile: false, webp: PIECE },
   { id: 'fiche-perfo-bas', dir: 'fiche', tile: false, webp: PIECE },
@@ -65,6 +77,15 @@ export const SHELL_TEXTURES = [
 export const textureSource = (id) => {
   const dir = SHELL_TEXTURES.find((t) => t.id === id)?.dir;
   return `src/assets/matiere/${dir ? `${dir}/` : ''}${id}.png`;
+};
+
+/**
+ * The size a texture is served at, given its source's: the source's, or its declared crop (from the
+ * top, the whole width).
+ */
+export const servedSize = (id, { width, height }) => {
+  const crop = SHELL_TEXTURES.find((t) => t.id === id)?.crop;
+  return crop ? { width, height: Math.min(height, crop.height) } : { width, height };
 };
 
 /** The published path of a texture, relative to the site root. */

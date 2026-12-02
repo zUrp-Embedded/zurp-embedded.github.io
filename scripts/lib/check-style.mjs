@@ -25,6 +25,16 @@
 //     (no `overflow` / `overflow-x` auto or scroll); nothing inside it forbids the wrap (`nowrap`,
 //     `pre`). Wrapping is the browser's: the command's text, which scripts/lib/check-page.mjs
 //     compares to the sheet's, holds no character more.
+//   - THE « FILE STATUS » TABLE HOLDS IN ITS FRAME (fileTableProblems): its frame (`.table-wrap`, the
+//     table's parent) scrolls across by itself (`overflow-x: auto` or `scroll`), and the table's box
+//     holds in it, top to bottom: no rule that reaches the table gives it a negative vertical margin
+//     or, its borders separate, a vertical border-spacing — the row of its header cells, of no height
+//     of its own, takes one spacing more, which a negative margin does not take back: the frame then
+//     scrolled down 10 px and clipped the table's top (the linbench audit of 0a53c90, observation A4);
+//     and no rule gives its header cells a vertical padding, border or height. A rule reaches an
+//     element of the table when its last compound matches it — its tag, its classes, its attributes
+//     (Astro's scope among them: another component's `table` rule does not reach it) —, under any
+//     media query.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> of each page, minified, the
 // scope attribute on each selector): the exceptions are found by their class, the one thing the
 // styles name them by.
@@ -217,6 +227,131 @@ export function newTabProblems(html, where, arrow) {
     if (blank && !shows) problems.push(`${where}: the link to ${JSON.stringify(href)} opens a new tab without ${arrow}`);
     if (!blank && shows) problems.push(`${where}: the link to ${JSON.stringify(href)} shows ${arrow}, it does not open a new tab`);
     if (blank && !/\brel\s*=\s*["'][^"']*\bnoopener\b/i.test(m[1])) problems.push(`${where}: the link to ${JSON.stringify(href)} opens a new tab without rel="noopener"`);
+  }
+  return problems;
+}
+
+// --- The « File status » table in its frame -----------------------------------------------------------
+
+/** The opening tags of `html`: each { tag, attrs (names lower-cased → values), classes, at, end }. */
+function openTags(html) {
+  return [...html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)].map((m) => {
+    const attrs = Object.fromEntries([...m[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
+    return { tag: m[1].toLowerCase(), attrs, classes: (attrs.class ?? '').split(/\s+/).filter(Boolean), at: m.index, end: m.index + m[0].length };
+  });
+}
+
+/** The offset of the `</tag>` closing the element opened by `open` (a tag of openTags). */
+function closeOf(html, open) {
+  const re = new RegExp(`<(/?)${open.tag}\\b[^>]*>`, 'gi');
+  re.lastIndex = open.end;
+  let depth = 1;
+  for (let m; (m = re.exec(html)); ) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return m.index;
+  }
+  return html.length;
+}
+
+/**
+ * Whether the last compound of a selector can match the element { tag, classes, attrs }: its tag,
+ * its classes and its attributes the element's (`:where(.x)` read as `.x`, other pseudo-classes
+ * passed); a pseudo-element is not the element.
+ */
+function subjectMatches(selector, el) {
+  const compound = selector.trim().split(/\s*[>+~]\s*|\s+/).pop() ?? '';
+  if (/::|:(before|after|marker|placeholder|first-line|first-letter)\b/i.test(compound)) return false;
+  const c = compound.replace(/:where\(([^()]*)\)/g, '$1').replace(/:[-\w]+(\([^()]*\))?/g, '');
+  if (/#/.test(c)) return false;
+  const tag = c.match(/^[a-z][a-z0-9-]*/i)?.[0];
+  if (tag && tag.toLowerCase() !== el.tag) return false;
+  const classes = [...c.matchAll(/\.([-\w]+)/g)].map((m) => m[1]);
+  const attrs = [...c.matchAll(/\[\s*([-\w]+)\s*(?:[~|^$*]?=[^\]]*)?\]/g)].map((m) => m[1].toLowerCase());
+  if (!tag && !classes.length && !attrs.length && !c.startsWith('*')) return false;
+  return classes.every((k) => el.classes.includes(k)) && attrs.every((a) => a in el.attrs);
+}
+
+/** A length in px of a value (`0`, `-10px`, `.5rem` at 16 px), or null. */
+function lengthPx(token) {
+  const m = token.trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(px|rem|em)?$/i);
+  if (!m || (!m[2] && parseFloat(m[1]) !== 0)) return null;
+  return parseFloat(m[1]) * (/r?em/i.test(m[2] ?? '') ? 16 : 1);
+}
+
+/** The top and bottom of a box property's declaration (`margin`, `padding`, `margin-block`, `margin-top`…), as written. */
+function verticalSides(property, value, box) {
+  const v = splitTop(value, ' ');
+  if (property === box) return [v[0], v[2] ?? v[0]];
+  if (property === `${box}-block`) return [v[0], v[1] ?? v[0]];
+  if (property === `${box}-top` || property === `${box}-block-start`) return [v[0], null];
+  if (property === `${box}-bottom` || property === `${box}-block-end`) return [null, v[0]];
+  return [null, null];
+}
+
+/**
+ * The problems of the « File status » table of a product page in the CSS it is served with (THE
+ * « FILE STATUS » TABLE HOLDS IN ITS FRAME, above). A page without one has none.
+ * @param {string} html the page
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileTableProblems(html, css, where) {
+  const all = openTags(html);
+  const section = all.find((t) => t.tag === 'section' && 'data-file-status' in t.attrs);
+  if (!section) return [];
+  const sectionEnd = closeOf(html, section);
+  const inside = all.filter((t) => t.at > section.at && t.at < sectionEnd);
+  const table = inside.find((t) => t.tag === 'table');
+  if (!table) return [`${where}: the « File status » section holds no <table>`];
+  const problems = [];
+  const tableEnd = closeOf(html, table);
+  const heads = inside.filter((t) => t.tag === 'th' && t.at > table.at && t.at < tableEnd);
+  const wrap = inside.filter((t) => t.at < table.at && closeOf(html, t) > tableEnd).pop();
+  const rules = cssRules(css);
+  const on = (el) => rules.flatMap((r) => (r.selectors.some((s) => subjectMatches(s, el)) ? r.declarations.map((d) => ({ ...d, selector: r.selectors.join(','), at: r.at })) : []));
+  const said = (d) => `\`${d.selector}\`${d.at.length ? ` (${d.at.join(' ')})` : ''}`;
+
+  // The frame: the table's parent, scrolling across by itself.
+  if (!wrap || !wrap.classes.includes('table-wrap')) problems.push(`${where}: the « File status » table is not in its frame (an element of class table-wrap around it)`);
+  else {
+    const overflow = on(wrap).filter((d) => d.property === 'overflow-x' || d.property === 'overflow').map((d) => splitTop(d.value, ' ')[0]).pop();
+    if (!/^(auto|scroll)$/.test(overflow ?? '')) problems.push(`${where}: the frame of the « File status » table (\`.table-wrap\`) has overflow-x ${JSON.stringify(overflow ?? null)}, expected auto: a table wider than a narrow screen scrolls in its frame, the page does not`);
+  }
+
+  // The table: no negative vertical margin; its borders separate, no vertical spacing.
+  const declared = on(table);
+  for (const d of declared) {
+    const [top, bottom] = verticalSides(d.property, d.value, 'margin');
+    for (const [side, v] of [['top', top], ['bottom', bottom]]) {
+      if (v === null) continue;
+      const n = lengthPx(v);
+      if (n === null && !/^(auto|initial|unset|inherit|revert)$/i.test(v)) problems.push(`${where}: ${said(d)} gives the « File status » table the margin-${side} ${v}, which cannot be read: whether it holds in its frame cannot be checked`);
+      else if (n !== null && n < 0) problems.push(`${where}: ${said(d)} gives the « File status » table a negative margin-${side} (${d.property}: ${d.value}): the table stands out of its frame, which scrolls down and clips it`);
+    }
+  }
+  const collapse = declared.filter((d) => d.property === 'border-collapse').pop()?.value === 'collapse';
+  if (!collapse) {
+    for (const d of declared.filter((x) => x.property === 'border-spacing')) {
+      const v = splitTop(d.value, ' ');
+      const vertical = lengthPx(v[1] ?? v[0]);
+      if (vertical !== 0) problems.push(`${where}: ${said(d)} spaces the rows of the « File status » table vertically (border-spacing: ${d.value}): the row of its header cells, of no height, takes one spacing more — space its entries by their cells' padding`);
+    }
+  }
+
+  // Its header cells: no height of their own.
+  const seen = new Set();
+  for (const th of heads) {
+    for (const d of on(th)) {
+      const key = `${d.selector}|${d.property}|${d.value}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const sides = d.property.startsWith('padding') ? verticalSides(d.property, d.value, 'padding') : [null, null];
+      const border = /^border(-top|-bottom|-block(-start|-end)?)?(-width)?$/.test(d.property) && !/^(0|none|0px|hidden)(\s|$)/.test(d.value.trim()) ? [d.value] : [];
+      const height = /^(min-)?height$/.test(d.property) && !/^(0|0px|auto)$/.test(d.value.trim()) ? [d.value] : [];
+      const padded = sides.filter((v) => v !== null && lengthPx(v) !== 0);
+      if (padded.length || border.length || height.length) problems.push(`${where}: ${said(d)} gives the header cells of the « File status » table a height (${d.property}: ${d.value}): their row is for a screen reader only, and takes no room`);
+    }
   }
   return problems;
 }

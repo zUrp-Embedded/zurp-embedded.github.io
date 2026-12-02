@@ -102,7 +102,7 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
   title={fill(texts.title, { product: product.name })}
   description={product.tagline}
   ogImage={ogPoster.src}
-  productName={product.name}
+  product={{ name: product.name, section: product.section }}
 >
   <main class="file">
     <section class="top">

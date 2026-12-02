@@ -1,7 +1,8 @@
 // The tests of the guard of the charte rév. C, § 10, A11Y-01 and A11Y-02, in the part read without a
 // browser (scripts/lib/check-a11y.mjs): the focus ring orange edged with ink on the light grounds, the
 // filing tabs never clipped, the « MEASURED » stamp's text at 4.5:1, the tables with their header
-// cells and the « File status » table named — the points of the linbench audit of 2026-11-30.
+// cells and the « File status » table named — the points of the linbench audit of 2026-11-30 —; and
+// every text of the footer, its stamp of zurp-o-matic included, at 4.5:1 in every state (ticket #35).
 //
 // Run with `npm test`. The CSS below is written as Astro minifies it (scope attributes, no spaces);
 // the styles of the sources (src/) are read as well, so that a test fails when a source loses a rule;
@@ -13,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -255,4 +256,55 @@ test('10. the pills of the file status (ticket #29): the text of each of the fou
   assert.match(pills(PILLS + '.state-done[data-astro-cid-f]:before{background-image:url(/texture/papier-carte.webp)}'), /the « done » pill lies on the texture \/texture\/papier-carte\.webp, which cannot be read/);
   assert.match(pills(PILLS + '.state-in-progress[data-astro-cid-f]{background-color:#e8641b80}'), /the « in-progress » pill's ground #e8641b80 is translucent/);
   assert.match(pills(PILLS + '.state-not-started[data-astro-cid-f]{color:var(--pill)}'), /the « not-started » pill's text colour var\(--pill\) cannot be read/);
+});
+
+// The footer as the build writes it (src/components/v2/Footer.astro, its scope `f`), and the rules that
+// reach it: the layout's links, the shell's ground, the footer's own.
+const FOOT_HTML = (stamp = 'a') =>
+  '<!DOCTYPE html><html lang="en"><body><main>Page</main><footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-f><div class="shell-inner" data-astro-cid-f>' +
+  '<div class="shell-foot-id" data-shell="identity" data-astro-cid-f><p class="shell-foot-filed" data-shell="filed" data-astro-cid-f>Basilisk · filed under Libraries</p><p class="shell-foot-name" data-shell="name" data-astro-cid-f>zUrp Embedded</p>' +
+  '<p data-shell="devise" data-astro-cid-f>Low-tech · DIY · Moon-shot embedded</p><p data-shell="owner" data-astro-cid-f>A zUrp Industries subsidiary</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
+  `<${stamp} class="shell-stamp"${stamp === 'a' ? ' href="/zurp-o-matic/"' : ''} data-shell="stamp" data-astro-cid-f><span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-f>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-f>zurp-o-matic</span>` +
+  `<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-f>2026-12-01 · rev 4218de0</span></${stamp}></div></footer></body></html>`;
+const FOOT_CSS =
+  'a{color:var(--vermilion);text-decoration:underline}a:hover{color:var(--brown)}' +
+  '.shell-ground{position:relative;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp);color:var(--cream)}' +
+  '.shell-inner{display:flex;font-family:var(--font-mono);text-shadow:1px 1px 0 var(--ink)}' +
+  '.shell-stamp[data-astro-cid-f]{display:grid;border:4px double var(--cream);color:var(--cream);text-decoration:none;text-transform:uppercase}' +
+  '.shell-foot[data-astro-cid-f] a[data-astro-cid-f]{color:var(--cream);text-decoration-color:var(--mustard)}' +
+  '.shell-foot[data-astro-cid-f] a[data-astro-cid-f]:hover{color:var(--cream);text-decoration-color:var(--cream)}' +
+  '.shell-foot[data-astro-cid-f] .shell-stamp[data-astro-cid-f]:hover{border-color:var(--mustard)}';
+// The rusty tile's lightest pixel, as dist/ serves it (scripts/check-dist.mjs prints it): cream is 5.15:1 on it.
+const RUST_LIGHT = { r: 0x6e, g: 0x47, b: 0x2c };
+const foot = (css, html = FOOT_HTML()) => footerContrastProblems(html, css, RUST_LIGHT, 'p').join('\n');
+
+test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the rusty tile\'s lightest pixel and the brown token — at rest, under the pointer, focused, pressed; the cascade decides, scope included; under 4.5:1 fails', () => {
+  assert.ok(contrast(token('cream'), RUST_LIGHT) >= STAMP_CONTRAST, `cream on the lightest pixel: ${contrast(token('cream'), RUST_LIGHT).toFixed(2)}`);
+  assert.equal(foot(FOOT_CSS), '');
+  assert.equal(foot(FOOT_CSS, FOOT_HTML('div')), '', 'the stamp without a link (the simulator)');
+  assert.equal(foot(SITE_CSS, FOOT_HTML().replaceAll(' data-astro-cid-f', '')), '', 'the styles of src/ as written');
+  // The layout's `a:hover` (brown) does not reach the footer's links: the footer's own rule is more specific.
+  assert.doesNotMatch(foot(FOOT_CSS), /brown/);
+  // The footer's scoped `a` rule outranks the layout's `a:hover` even without its own hover rule ((0,3,1)
+  // over (0,1,1)); unscoped and written before it, it is outranked under the pointer: brown on brown.
+  assert.equal(foot(FOOT_CSS.replace('.shell-foot[data-astro-cid-f] a[data-astro-cid-f]:hover{color:var(--cream);text-decoration-color:var(--cream)}', '')), '');
+  const unscoped = '.shell-ground{background-color:var(--brown);background-image:url(/texture/brun-rouille.webp);color:var(--cream)}.shell-foot a{color:var(--cream)}a{color:var(--vermilion)}a:hover{color:var(--brown)}';
+  const early = foot(unscoped, FOOT_HTML().replaceAll(' data-astro-cid-f', ''));
+  assert.match(early, /the footer's text « GitHub · @zUrp-Embedded » \(<a>\[data-shell="org"\]\) is #4a2e1b on the rusty tile's lightest pixel #6e472c, 1\.\d\d:1 under the pointer — under 4\.5:1/);
+  assert.doesNotMatch(early, /at rest/, 'at rest the later `a` rule is less specific: the footer\'s cream wins');
+  // The mustard under the pointer, the hover of before: 3.3:1 on the lightest pixel.
+  const mustard = foot(FOOT_CSS.replace('a[data-astro-cid-f]:hover{color:var(--cream)', 'a[data-astro-cid-f]:hover{color:var(--mustard)'));
+  assert.match(mustard, /« Stamped & filed by » \(\.shell-stamp-by\) is #d29a2c on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 under the pointer — under 4\.5:1 \(its colour var\(--mustard\)\)/);
+  assert.match(mustard, /« zurp-o-matic » .* pressed/);
+  assert.doesNotMatch(mustard, /at rest/, 'at rest the text stays cream');
+  // A text of the left side: faded, or in a colour too dark; a rule of another scope does not reach it.
+  assert.match(foot(`${FOOT_CSS}.shell-foot-id[data-astro-cid-f]{opacity:.6}`), /« zUrp Embedded » \(\.shell-foot-name\) is #\w{6} on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1 \(its colour var\(--cream\) at opacity 0\.6\)/);
+  assert.match(foot(`${FOOT_CSS}[data-shell=devise][data-astro-cid-f]{color:var(--brown-light)}`), /« Low-tech · DIY · Moon-shot embedded » \(<p>\[data-shell="devise"\]\) is #7a4a26 on the rusty tile's lightest pixel/);
+  assert.match(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]{color:var(--ink-soft)}`), /« 2026-12-01 · rev 4218de0 » \(\.shell-stamp-line\) is #6b5236 on the brown #4a2e1b/);
+  assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-x]{color:var(--ink-soft)}`), '', 'another component\'s rule');
+  assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]:hover{color:var(--cream)}`), '');
+  // What cannot be read is said.
+  assert.match(foot(`${FOOT_CSS}.shell-stamp-by[data-astro-cid-f]{color:rgb(calc(1*200),0,0)}`), /« Stamped & filed by » .* has the colour rgb\(calc\(1\*200\),0,0\), which cannot be read/);
+  assert.match(foot(`${FOOT_CSS}.shell-stamp[data-astro-cid-f]{background-image:url(/texture/papier-carte.webp)}`), /lies on url\(\/texture\/papier-carte\.webp\), which cannot be read/);
+  assert.match(footerContrastProblems('<html><body><footer data-shell="footer"></footer></body></html>', FOOT_CSS, RUST_LIGHT, 'p').join('\n'), /the footer \[data-shell="footer"\] holds no text/);
 });

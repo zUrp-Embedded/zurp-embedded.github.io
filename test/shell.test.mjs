@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 
 import { shellPageProblems, shellStyleProblems } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
+import { ENGINE_SLUG, SHORT, buildDate, buildStamp, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +27,14 @@ const WANT = {
   title: 'Bureau of Measures',
   motto: ['Measured.', 'Stamped.', 'Filed.'],
   homeLabel: 'zUrp Embedded — home',
-  filed: 'Filed with zUrp Embedded',
-  orgLink: 'zUrp Embedded',
-  orgUrl: 'https://github.com/zUrp-Embedded',
+  filed: null,
+  devise: 'Low-tech · DIY · Moon-shot embedded',
   owner: 'A zUrp Industries subsidiary',
+  orgLink: 'GitHub · @zUrp-Embedded',
+  orgUrl: 'https://github.com/zUrp-Embedded',
+  stamp: { by: 'Stamped & filed by', engine: 'zurp-o-matic', lines: ['2026-12-01 · rev 4218de0', '2026-11-30 · rev 4218de0'], href: '/zurp-o-matic/' },
 };
-const PRODUCT = { ...WANT, home: false, filed: 'Basilisk & Co · filed with zUrp Embedded' };
+const PRODUCT = { ...WANT, home: false, filed: 'Basilisk & Co · filed under Libraries' };
 
 const img = (w) =>
   `<img src="/_astro/zurp-embedded-plaque.Ab1x_Z${w}.webp" srcset="/_astro/zurp-embedded-plaque.Ab1x_Z${w}.webp ${w}w" alt="zUrp Embedded" sizes="${w}px" class="shell-plate" loading="eager" width="${w}" height="${w / 3}" decoding="async">`;
@@ -63,15 +66,25 @@ const FOOT_BANDS =
   '<div class="shell-bands shell-foot-bands" aria-hidden="true" data-shell="foot-bands" data-astro-cid-x7k2m> ' +
   [fb('shell-band-brown-light shell-band-h10'), fb('shell-band-cream shell-band-h2'), fb('shell-band-mustard shell-band-h10'), fb('shell-band-cream shell-band-h2'), fb('shell-band-orange shell-band-h10'), fb('shell-band-cream shell-band-h10')].join(' ') +
   ' </div>';
-const footer = (lead = 'Filed with') =>
+// The footer's two sides: who we are (the filing line on a product page only), then the stamp — a
+// link to the engine's page, or a <div> when the catalog has none.
+const STAMP_INNER =
+  '<span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-x7k2m>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-x7k2m>zurp-o-matic</span>' +
+  '<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-x7k2m>2026-12-01 · rev 4218de0</span>';
+const STAMP_LINK = `<a class="shell-stamp" href="/zurp-o-matic/" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</a>`;
+const STAMP_PLAIN = `<div class="shell-stamp" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</div>`;
+const footer = ({ filed = '', stamp = STAMP_LINK } = {}) =>
   '<footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-x7k2m> <div class="shell-inner" data-astro-cid-x7k2m> ' +
-  `<span data-shell="filed" data-astro-cid-x7k2m>${lead} <a href="https://github.com/zUrp-Embedded" data-astro-cid-x7k2m>zUrp Embedded</a></span> ` +
-  '<span data-shell="owner" data-astro-cid-x7k2m>A zUrp Industries subsidiary</span> </div> </footer>';
+  '<div class="shell-foot-id" data-shell="identity" data-astro-cid-x7k2m>' +
+  (filed ? `<p class="shell-foot-filed" data-shell="filed" data-astro-cid-x7k2m>${filed}</p>` : '') +
+  '<p class="shell-foot-name" data-shell="name" data-astro-cid-x7k2m>zUrp Embedded</p><p data-shell="devise" data-astro-cid-x7k2m>Low-tech · DIY · Moon-shot embedded</p>' +
+  '<p data-shell="owner" data-astro-cid-x7k2m>A zUrp Industries subsidiary</p><p data-astro-cid-x7k2m><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-x7k2m>GitHub · @zUrp-Embedded</a></p></div> ' +
+  `${stamp} </div> </footer>`;
 const MAIN = '<div class="hero"><p class="pitch">Pitch</p></div><main class="z2-container"><div class="x"><span>Catalog</span></div></main>';
 const PRODUCT_MAIN = '<main class="z2-container"><h1>Basilisk</h1></main>';
 const page = ({ header = FULL, bar = BAR, main = MAIN, footBands = FOOT_BANDS, foot = footer() } = {}) =>
   `<!DOCTYPE html><html lang="en"><head><title>zUrp Embedded</title></head><body> ${header} ${bar} <script type="module">1</script> ${main} ${footBands} ${foot} <script type="module">1</script> </body></html>`;
-const productPage = ({ header = STICK, bar = '', main = PRODUCT_MAIN, foot = footer('Basilisk &amp; Co · filed with') } = {}) => page({ header, bar, main, foot });
+const productPage = ({ header = STICK, bar = '', main = PRODUCT_MAIN, foot = footer({ filed: 'Basilisk &amp; Co · filed under Libraries' }) } = {}) => page({ header, bar, main, foot });
 const problems = (html, want = WANT) => shellPageProblems(html, 'p', want).join('\n');
 const productProblems = (html) => problems(html, PRODUCT);
 
@@ -157,17 +170,74 @@ test('4. the bands: under the full header a cream rule then orange, mustard, lig
   assert.match(problems(page({ footBands: `${FOOT_BANDS}<p>x</p>` })), /not right over the footer/);
 });
 
-test('5. the footer: the framed brown ground; the filing line with its one link to the organisation, same tab; the owner; last in <body>', () => {
+test('5. the footer (ticket #35): the framed brown ground, last in <body>; on its left the filing line (a product page only), the name, the motto, the owner, the link to the organisation, in this order, same tab; on its right the stamp of zurp-o-matic, its date and rev, a link to the engine\'s page exactly when there is one; nothing else; « filed with » nowhere', () => {
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-foot') })), /shell footer is not the framed brown ground/);
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-ground shell-foot') })), /shell footer is not the framed brown ground/);
-  assert.match(problems(page({ foot: footer('Filed by') })), /footer's line says "Filed by zUrp Embedded"/);
-  // A product page whose line lacks the product's name.
-  assert.match(problems(page(), { ...WANT, filed: 'Basilisk · filed with zUrp Embedded' }), /footer's line says "Filed with zUrp Embedded", expected "Basilisk · filed with zUrp Embedded"/);
-  assert.match(problems(page({ foot: footer().replace('https://github.com/zUrp-Embedded"', 'https://github.com/zUrp"') })), /footer's link goes to "https:\/\/github\.com\/zUrp"/);
-  assert.match(problems(page({ foot: footer().replace('<a href=', '<a target="_blank" rel="noopener" href=') })), /opens elsewhere/);
-  assert.match(problems(page({ foot: footer().replace(/<a [^>]*>zUrp Embedded<\/a>/, 'zUrp Embedded') })), /0 link\(s\) in the footer's line/);
-  assert.match(problems(page({ foot: footer().replace('A zUrp Industries subsidiary', 'zUrp Industries') })), /owner says "zUrp Industries"/);
   assert.match(problems(page({ foot: `${footer()}<div class="z2-stamp">abc</div>` })), /not the last element of <body>/);
+  // The left side: each line, its text.
+  assert.match(problems(page({ foot: footer().replace('>zUrp Embedded</p>', '>zUrp</p>') })), /the footer's site's name says "zUrp", expected "zUrp Embedded"/);
+  assert.match(problems(page({ foot: footer().replace('Low-tech · DIY · Moon-shot embedded', 'Low-tech') })), /the footer's motto says "Low-tech", expected "Low-tech · DIY · Moon-shot embedded"/);
+  assert.match(problems(page({ foot: footer().replace('A zUrp Industries subsidiary', 'zUrp Industries') })), /owner says "zUrp Industries"/);
+  assert.match(problems(page({ foot: footer().replace(/<p data-shell="owner"[^>]*>[^<]*<\/p>/, '') })), /0 owner\(s\) \[data-shell="owner"\] in the footer, expected 1/);
+  assert.match(problems(page({ foot: footer().replace(/<p data-shell="devise"[^>]*>[^<]*<\/p>/, '') })), /0 motto\(s\) \[data-shell="devise"\]/);
+  // The link to the organisation: an <a>, to org.url, same tab, saying shell.footer.orgLink.
+  assert.match(problems(page({ foot: footer().replace('https://github.com/zUrp-Embedded"', 'https://github.com/zUrp"') })), /footer's link goes to "https:\/\/github\.com\/zUrp"/);
+  assert.match(problems(page({ foot: footer().replace('<a href="https://github.com/zUrp-Embedded"', '<a target="_blank" rel="noopener" href="https://github.com/zUrp-Embedded"') })), /footer's link opens elsewhere/);
+  assert.match(problems(page({ foot: footer().replace('GitHub · @zUrp-Embedded</a>', 'zUrp Embedded</a>') })), /the footer's link says "zUrp Embedded", expected "GitHub · @zUrp-Embedded"/);
+  assert.match(problems(page({ foot: footer().replace(/<a (href="https:\/\/github\.com\/zUrp-Embedded" data-shell="org"[^>]*)>([^<]*)<\/a>/, '<span $1>$2</span>') })), /link to the organisation is a <span>, expected a link <a>/);
+  // The order: the name, the motto, the owner, the link.
+  const swapped = footer().replace(/(<p class="shell-foot-name"[^>]*>[^<]*<\/p>)(<p data-shell="devise"[^>]*>[^<]*<\/p>)/, '$2$1');
+  assert.match(problems(page({ foot: swapped })), /the footer's left side is not the name, the motto, the owner, then the link, in this order/);
+  // A product page: its filing line first; the home page: none.
+  assert.equal(productProblems(productPage()), '');
+  assert.match(productProblems(productPage({ foot: footer() })), /0 filing line\(s\) \[data-shell="filed"\] in the footer, expected 1 on a product page \("Basilisk & Co · filed under Libraries"\)/);
+  assert.match(productProblems(productPage({ foot: footer({ filed: 'Basilisk &amp; Co · filed under Tools' }) })), /the footer's filing line says "Basilisk & Co · filed under Tools", expected "Basilisk & Co · filed under Libraries"/);
+  assert.match(problems(page({ foot: footer({ filed: 'Catalog · filed under Libraries' }) })), /the footer has a filing line \[data-shell="filed"\] \("Catalog · filed under Libraries"\), expected none on the home page/);
+  const late = footer({ filed: 'Basilisk &amp; Co · filed under Libraries' }).replace(/(<p class="shell-foot-filed"[^>]*>[^<]*<\/p>)([\s\S]*?)(<\/div> <a class="shell-stamp")/, '$2$1$3');
+  assert.match(productProblems(productPage({ foot: late })), /the footer's left side is not the filing line, the name, the motto, the owner, then the link, in this order/);
+  // The stamp: its three lines, its date and rev, its link exactly when the engine has a page.
+  assert.match(problems(page({ foot: footer().replace('Stamped &amp; filed by', 'Filed by') })), /the footer's stamp says "Filed by", expected "Stamped & filed by"/);
+  assert.match(problems(page({ foot: footer().replace('>zurp-o-matic</span>', '>Astro</span>') })), /the footer's stamp names "Astro", expected "zurp-o-matic"/);
+  assert.match(problems(page({ foot: footer().replace('rev 4218de0', 'rev 0000000') })), /the footer's stamp dates the build "2026-12-01 · rev 0000000", expected "2026-12-01 · rev 4218de0" or "2026-11-30 · rev 4218de0"/);
+  assert.match(problems(page({ foot: footer().replace('2026-12-01', '2026-11-02') })), /dates the build "2026-11-02 · rev 4218de0"/);
+  assert.equal(problems(page({ foot: footer().replace('2026-12-01 · rev 4218de0', '2026-12-01') }), { ...WANT, stamp: { ...WANT.stamp, lines: ['2026-12-01', '2026-11-30'] } }), '', 'no rev when the build cannot read its commit');
+  assert.match(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) })), /the footer's stamp is a <div>, expected a link to the engine's page "\/zurp-o-matic\/"/);
+  assert.match(problems(page({ foot: footer({ stamp: STAMP_LINK.replace('href="/zurp-o-matic/"', 'href="/zurp/"') }) })), /the footer's stamp is a link to "\/zurp\/", expected a link to the engine's page "\/zurp-o-matic\/"/);
+  const noEngine = { ...WANT, stamp: { ...WANT.stamp, href: null } };
+  assert.equal(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) }), noEngine), '', 'the simulator: no page of the engine, no link');
+  assert.match(problems(page(), noEngine), /the footer's stamp is a link \("\/zurp-o-matic\/"\), expected none: the catalog has no page of the engine, a link would be dead/);
+  assert.match(problems(page({ foot: footer().replace(/(<\/div> )(<a class="shell-stamp"[\s\S]*?<\/a>)/, '$2$1').replace('<div class="shell-foot-id"', '<div class="shell-foot-id"') })), /the footer's stamp is not after its left side|left side \[data-shell="identity"\] does not hold/);
+  assert.match(problems(page({ foot: footer().replace('</span></a>', '</span> Built with Astro</a>') })), /the footer's stamp says ".*Built with Astro", expected its three lines and nothing else/);
+  // Nothing else: no credit, no joke, on either side or between them.
+  assert.match(problems(page({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>Powered by coffee</p> <a class="shell-stamp"') })), /the footer says .*Powered by coffee.*, expected its two sides and nothing else/);
+  assert.match(problems(page({ foot: footer().replace('GitHub · @zUrp-Embedded</a></p>', 'GitHub · @zUrp-Embedded</a></p><p>Made with Astro</p>') })), /the footer's left side says ".*Made with Astro", expected ".*" and nothing else/);
+  // « Filed with », the footer's line before the stamp, nowhere on the page.
+  assert.match(problems(page({ main: MAIN.replace('Pitch', 'Filed with zUrp Embedded') })), /the page says « filed with », the footer's line before the stamp of zurp-o-matic/);
+  assert.match(productProblems(productPage({ main: '<main class="z2-container"><h1>Basilisk</h1><p>Basilisk · FILED   WITH zUrp</p></main>' })), /the page says « filed with »/);
+});
+
+test('5b. the stamp\'s date and rev (src/lib/build-stamp.mjs): GITHUB_SHA on GitHub Actions, else the repository\'s commit, else no rev — never a made-up one; the day in UTC; the engine\'s slug', () => {
+  const sha = '4218de0a1b2c3d4e5f60718293a4b5c6d7e8f901';
+  const head = 'abcdef0123456789abcdef0123456789abcdef01';
+  const git = (value) => () => value;
+  assert.equal(builtCommit({ env: { GITHUB_SHA: sha }, git: git(`${head}\n`) }), sha, 'GITHUB_SHA first');
+  assert.equal(builtCommit({ env: { GITHUB_SHA: sha.toUpperCase() } }), sha, 'read in lower case');
+  assert.equal(builtCommit({ env: {}, git: git(`${head}\n`) }), head, 'else the repository\'s commit');
+  assert.equal(builtCommit({ env: { GITHUB_SHA: 'main' }, git: git(head) }), head, 'a GITHUB_SHA that is not a commit is not read');
+  assert.equal(builtCommit({ env: {}, git: git(null) }), null, 'no git: no rev');
+  assert.equal(builtCommit({ env: {}, git: git('fatal: not a git repository') }), null, 'not a repository: no rev');
+  assert.equal(builtCommit({ env: { GITHUB_SHA: '' }, git: git('abc123') }), null, 'a short id is not read');
+  assert.equal(builtCommit({ env: {}, git: git('a'.repeat(64)) }), 'a'.repeat(64), 'a SHA-256 repository');
+  // The real git, outside any repository: no rev.
+  assert.equal(builtCommit({ env: {}, cwd: '/' }), null);
+  assert.equal(SHORT, 7);
+  assert.equal(shortRev(sha), '4218de0');
+  assert.equal(shortRev(null), null);
+  assert.equal(buildDate(new Date('2026-11-30T23:59:59.999Z')), '2026-11-30');
+  assert.equal(buildDate(new Date('2026-12-01T00:30:00+02:00')), '2026-11-30', 'the day in UTC');
+  assert.match(buildStamp().date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(buildStamp(), buildStamp(), 'read once, the same on every page');
+  assert.equal(ENGINE_SLUG, 'zurp-o-matic');
 });
 
 // The CSS of a page, as Astro minifies it: the layout's palette and page ground, the header's global

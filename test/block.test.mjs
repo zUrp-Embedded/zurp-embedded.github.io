@@ -2,8 +2,9 @@
 // card capped by the brown wavy band carrying its title (scripts/lib/check-block.mjs,
 // src/components/v2/Block.astro) —, the spread of the ink at the human's dosage, and the pitch in
 // vermilion (scripts/lib/check-home.mjs). Run with `npm test`; scripts/check-dist.mjs runs the same
-// checks on the real dist/. Tests 6 and 7 read the dist/ the build wrote (the `## Test` sequence of
-// CLAUDE.md builds first): without dist/, they are skipped and say so.
+// checks on the real dist/. Tests 6, 7 and 9 read the dist/ the build wrote (the `## Test` sequence of
+// CLAUDE.md builds first): without dist/, they are skipped and say so. Test 8 reads the band's source
+// with sharp, as the texture route does.
 //
 // The page and the CSS below are written as Astro builds them (compressed HTML, scope attributes,
 // minified CSS); the styles of the sources (src/) are read as well, so that a test fails when a
@@ -17,8 +18,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BLOCK_TEXTURES, INK, NO_INK, blockPageProblems, blockStyleProblems, inkProblems, spreadOf } from '../scripts/lib/check-block.mjs';
+import { BAND_EDGE, BLOCK_TEXTURES, INK, NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, lastRows, spreadOf } from '../scripts/lib/check-block.mjs';
 import { pitchProblems } from '../scripts/lib/check-home.mjs';
+import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -212,6 +214,70 @@ test('7. scripts/check-dist.mjs fails when the band loses its asset, the title l
     r = run();
     assert.equal(r.status, 1, r.stdout);
     assert.ok(r.stderr.includes('is var(--orange), expected vermilion'), r.stderr);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+// --- The band's lower edge (src/lib/shell-textures.mjs, THE BAND'S CROP) ------------------------------
+
+/** The raw pixels of a sharp image: { data, width, height, channels }. */
+const raw = async (image) => {
+  const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+};
+
+test('8. the band ends on its cream edge: its last rows cream (blue at least 180) as it is served, cropped from the source; the source itself, which ends on the beige-orange rim, fails the same measure', async () => {
+  const { default: sharp } = await import('sharp');
+  const band = SHELL_TEXTURES.find((t) => `/${texturePath(t.id)}` === BLOCK_TEXTURES.band);
+  assert.ok(band, 'the band is a texture of the matter');
+  const file = join(ROOT, textureSource(band.id));
+  const meta = await sharp(file).metadata();
+  assert.deepEqual([meta.width, meta.height], [1063, 84], 'the human\'s source, untouched (its sha256: test/shell.test.mjs)');
+  // The exception is the band's alone, and declared: the other textures are served at their size.
+  for (const t of SHELL_TEXTURES) {
+    if (t.id === band.id) continue;
+    assert.deepEqual(servedSize(t.id, { width: 10, height: 10 }), { width: 10, height: 10 }, t.id);
+  }
+  const size = servedSize(band.id, meta);
+  assert.deepEqual(size, { width: 1063, height: 80 }, 'rows 0 to 79: the rim (rows 81 to 83) and the row over it left out');
+
+  // The source: its last rows are the rim — the measure fails on each.
+  const source = await raw(sharp(file));
+  const rim = lastRows(source);
+  assert.deepEqual(rim.map((x) => x.row), [81, 82, 83]);
+  for (const x of rim) assert.ok(x.b < BAND_EDGE.blue, `row ${x.row} of the source: blue ${x.b.toFixed(1)}`);
+  const failing = bandEdgeProblems(source, 'bandeau.png');
+  assert.equal(failing.length, 3, failing.join('\n'));
+  assert.match(failing.join('\n'), /row 83 of the band is \(\d+,\d+,\d+\), blue 1[01]\d\.\d under 180: the band ends on the beige-orange rim/);
+
+  // The crop, as src/pages/texture/[id].webp.ts serves it (the same extract, the same WebP options).
+  const served = await raw(sharp(await sharp(file).extract({ left: 0, top: 0, ...size }).webp(band.webp).toBuffer()));
+  assert.deepEqual([served.width, served.height], [1063, 80]);
+  assert.equal(bandEdgeProblems(served, 'bandeau.webp').join('\n'), '');
+  for (const x of lastRows(served)) assert.ok(x.b >= BAND_EDGE.blue, `row ${x.row} served: blue ${x.b.toFixed(1)}`);
+
+  // A band without opaque pixels at its foot, or with a grey edge, is said.
+  const grey = { data: new Uint8Array(4 * 3 * 4).fill(150), width: 4, height: 3, channels: 4 };
+  assert.match(bandEdgeProblems(grey, 'g').join('\n'), /row 0 of the band is \(150,150,150\), blue 150\.0 under 180/);
+  const clear = { data: new Uint8Array(4 * 3 * 4), width: 4, height: 3, channels: 4 };
+  assert.match(bandEdgeProblems(clear, 'c').join('\n'), /row 2 of the band has no opaque pixel/);
+});
+
+test('9. dist/ serves the band cropped, ending on its cream edge; scripts/check-dist.mjs fails when the band is served whole again', { skip: !built && 'no dist/: run the build first' }, async () => {
+  const { default: sharp } = await import('sharp');
+  const served = await raw(sharp(join(DIST, BLOCK_TEXTURES.band)));
+  assert.deepEqual([served.width, served.height], [1063, 80]);
+  assert.equal(bandEdgeProblems(served, 'dist/texture/bandeau.webp').join('\n'), '');
+  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
+  try {
+    cpSync(DIST, copy, { recursive: true });
+    const band = SHELL_TEXTURES.find((t) => `/${texturePath(t.id)}` === BLOCK_TEXTURES.band);
+    writeFileSync(join(copy, BLOCK_TEXTURES.band), await sharp(join(ROOT, textureSource(band.id))).webp(band.webp).toBuffer());
+    const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('dist/texture/bandeau.webp is 1063 × 84, expected 1063 × 80, the declared crop of src/assets/matiere/bandeau.png'), r.stderr);
+    assert.ok(r.stderr.includes('row 83 of the band is'), r.stderr);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }

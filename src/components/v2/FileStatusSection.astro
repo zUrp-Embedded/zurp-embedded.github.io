@@ -12,6 +12,14 @@
 // the state and the item, for a screen reader only — the pills and the texts say it to the eye —,
 // and the table is named by its section's title. scripts/lib/check-a11y.mjs fails the build on a
 // table without header cells, or this one unnamed.
+//
+// ITS FRAME (`.table-wrap`) scrolls across, by itself, when the table is wider than it (a 320 px
+// screen); it never scrolls down. The entries are 10 px apart by the padding of the cells of every
+// entry but the first — not by a vertical border-spacing under a negative margin, which the row of the
+// header cells (no height of its own) took once more: the table then stood 10 px over the frame's
+// foot (a scroll bar of 15 px where scroll bars take room) and was clipped 10 px at its top (the
+// linbench audit of 0a53c90, observation A4). scripts/lib/check-style.mjs (fileTableProblems) fails
+// the build on a negative margin of the table or on a vertical border-spacing again.
 import Block from './Block.astro';
 
 interface Props {
@@ -63,17 +71,22 @@ const titleId = `${section.id}-title`;
     overflow-x: auto;
   }
 
-  /* The entries 10 px apart, the pill's column 150 px, the text beside it. */
+  /* The table holds in its frame: no spacing around its rows, no negative margin. */
   table {
     width: 100%;
     border-collapse: separate;
-    border-spacing: 0 10px;
-    margin: -10px 0;
+    border-spacing: 0;
+    margin: 0;
   }
 
   td {
     padding: 0;
     vertical-align: middle;
+  }
+
+  /* The entries 10 px apart: the space over every entry but the first. */
+  tbody tr + tr > td {
+    padding-top: 10px;
   }
 
   /* The header cells, for a screen reader only: a row of no height, its texts out of sight. */
@@ -94,6 +107,7 @@ const titleId = `${section.id}-title`;
     border: 0;
   }
 
+  /* The pill's column 150 px, the text beside it. */
   .state-cell {
     width: 150px;
     padding-right: 16px;

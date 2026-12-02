@@ -5,8 +5,8 @@
 // workshop (src/assets/matiere/fiche/, served at /texture/<id>.webp, src/lib/shell-textures.mjs):
 //   - THE PERFORATED STRIP, on the slip's left edge, on manila: the top piece (fiche-perfo-haut), the
 //     bottom piece (fiche-perfo-bas), and between them one perforation (fiche-perfo-pas, the panel's
-//     period) repeated `round` down the strip — a whole number of times, scaled to fit, whatever the
-//     slip's height: a perforation is never cut;
+//     period) repeated down the strip — a whole number of times, scaled to fit, whatever the slip's
+//     height: a perforation is never cut (THE PERFORATION, in the styles);
 //   - THE SHEET, on fiche-papier; its title on the orange piece fiche-titre, stretched to the title;
 //   - THE BARS of the comparison, on one scale: the reference on fiche-barre-brune, the product on
 //     fiche-barre-orange, each at the width the model gives (`rules[].width`, in % of the larger value);
@@ -41,7 +41,7 @@ const { slip } = Astro.props;
 
 <div class="slip-wrap" data-slip-wrap>
   <aside class="slip" aria-label={slip.title} data-slip>
-    <div class="holes" aria-hidden="true" data-slip-strip></div>
+    <div class="holes" aria-hidden="true" data-slip-strip><span class="holes-run"></span></div>
     <div class="sheet" data-slip-sheet>
       <p class="slip-title" data-slip-title>{slip.title}</p>
       {slip.notice && <p class="illustrative" data-illustrative>{slip.notice}</p>}
@@ -100,32 +100,134 @@ const { slip } = Astro.props;
     border: 2px solid var(--ink);
   }
 
-  /* The perforated strip: the top and bottom pieces at their ends (40 px wide, 32 px high), and
-     between them, on ::before, the perforation repeated `round` down: a whole number of them, never
-     one cut (scripts/lib/check-slip.mjs). */
+  /*
+   * THE PERFORATION. The strip is 40 px wide, as high as the sheet beside it; at that width the top
+   * piece is 133 × 40 / 166 = 32.05 px high, the bottom one 132 × 40 / 166 = 31.81 px, one perforation
+   * 112 × 40 / 166 = 26.99 px. The perforations (`.holes-run`) run from 31 px under the top to 31 px
+   * over the bottom, and the two pieces (`.holes::after`, painted over them) cover both ends: 1.05 px
+   * at the top, 0.81 px at the bottom — no gap where the manila would show (the light seam of the
+   * linbench audit of 0a53c90: the run stopped 32 px over the bottom, 0.19 px over the piece), and no
+   * hole cut: a perforation's first and last 5 px have none.
+   * The number of perforations is never left to `background-repeat: round`, which WebKit does not
+   * round (the audit: a last step of 33 or 20.5 px, a hole cut at 320 to 352 px). The strip is a size
+   * container, and one tier per number n: from the height where n perforations are the nearest whole
+   * number to the run (62 + 26.99 × (n − 0.5) px), the perforation is sized to the run divided by n and
+   * repeated as is — n of them exactly, each 26.99 px give or take half of one shared by n. `round`
+   * stays the fallback, where the tiers do not reach (over 80 perforations) or a browser has no
+   * container queries. scripts/lib/check-slip.mjs (perforationProblems) computes both ends and every
+   * tier from the CSS served and the pieces' sizes.
+   */
   .holes {
     flex: none;
     width: 40px;
     position: relative;
+    container-type: size;
     background-color: var(--manila);
+  }
+
+  .holes::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background-image: url(/texture/fiche-perfo-haut.webp), url(/texture/fiche-perfo-bas.webp);
     background-position: top, bottom;
     background-size: 100% auto;
     background-repeat: no-repeat;
   }
 
-  .holes::before {
-    content: '';
+  .holes-run {
     position: absolute;
     left: 0;
     right: 0;
-    top: 32px;
-    bottom: 32px;
+    top: 31px;
+    bottom: 31px;
     background-image: url(/texture/fiche-perfo-pas.webp);
     background-position: 0 0;
     background-size: 100% auto;
     background-repeat: no-repeat round;
   }
+
+  @container (min-height: 75.49px) { .holes-run { background-size: 100% calc(100% / 1); background-repeat: no-repeat repeat; } }
+  @container (min-height: 102.48px) { .holes-run { background-size: 100% calc(100% / 2); background-repeat: no-repeat repeat; } }
+  @container (min-height: 129.47px) { .holes-run { background-size: 100% calc(100% / 3); background-repeat: no-repeat repeat; } }
+  @container (min-height: 156.46px) { .holes-run { background-size: 100% calc(100% / 4); background-repeat: no-repeat repeat; } }
+  @container (min-height: 183.45px) { .holes-run { background-size: 100% calc(100% / 5); background-repeat: no-repeat repeat; } }
+  @container (min-height: 210.43px) { .holes-run { background-size: 100% calc(100% / 6); background-repeat: no-repeat repeat; } }
+  @container (min-height: 237.42px) { .holes-run { background-size: 100% calc(100% / 7); background-repeat: no-repeat repeat; } }
+  @container (min-height: 264.41px) { .holes-run { background-size: 100% calc(100% / 8); background-repeat: no-repeat repeat; } }
+  @container (min-height: 291.40px) { .holes-run { background-size: 100% calc(100% / 9); background-repeat: no-repeat repeat; } }
+  @container (min-height: 318.39px) { .holes-run { background-size: 100% calc(100% / 10); background-repeat: no-repeat repeat; } }
+  @container (min-height: 345.37px) { .holes-run { background-size: 100% calc(100% / 11); background-repeat: no-repeat repeat; } }
+  @container (min-height: 372.36px) { .holes-run { background-size: 100% calc(100% / 12); background-repeat: no-repeat repeat; } }
+  @container (min-height: 399.35px) { .holes-run { background-size: 100% calc(100% / 13); background-repeat: no-repeat repeat; } }
+  @container (min-height: 426.34px) { .holes-run { background-size: 100% calc(100% / 14); background-repeat: no-repeat repeat; } }
+  @container (min-height: 453.33px) { .holes-run { background-size: 100% calc(100% / 15); background-repeat: no-repeat repeat; } }
+  @container (min-height: 480.31px) { .holes-run { background-size: 100% calc(100% / 16); background-repeat: no-repeat repeat; } }
+  @container (min-height: 507.30px) { .holes-run { background-size: 100% calc(100% / 17); background-repeat: no-repeat repeat; } }
+  @container (min-height: 534.29px) { .holes-run { background-size: 100% calc(100% / 18); background-repeat: no-repeat repeat; } }
+  @container (min-height: 561.28px) { .holes-run { background-size: 100% calc(100% / 19); background-repeat: no-repeat repeat; } }
+  @container (min-height: 588.27px) { .holes-run { background-size: 100% calc(100% / 20); background-repeat: no-repeat repeat; } }
+  @container (min-height: 615.25px) { .holes-run { background-size: 100% calc(100% / 21); background-repeat: no-repeat repeat; } }
+  @container (min-height: 642.24px) { .holes-run { background-size: 100% calc(100% / 22); background-repeat: no-repeat repeat; } }
+  @container (min-height: 669.23px) { .holes-run { background-size: 100% calc(100% / 23); background-repeat: no-repeat repeat; } }
+  @container (min-height: 696.22px) { .holes-run { background-size: 100% calc(100% / 24); background-repeat: no-repeat repeat; } }
+  @container (min-height: 723.20px) { .holes-run { background-size: 100% calc(100% / 25); background-repeat: no-repeat repeat; } }
+  @container (min-height: 750.19px) { .holes-run { background-size: 100% calc(100% / 26); background-repeat: no-repeat repeat; } }
+  @container (min-height: 777.18px) { .holes-run { background-size: 100% calc(100% / 27); background-repeat: no-repeat repeat; } }
+  @container (min-height: 804.17px) { .holes-run { background-size: 100% calc(100% / 28); background-repeat: no-repeat repeat; } }
+  @container (min-height: 831.16px) { .holes-run { background-size: 100% calc(100% / 29); background-repeat: no-repeat repeat; } }
+  @container (min-height: 858.14px) { .holes-run { background-size: 100% calc(100% / 30); background-repeat: no-repeat repeat; } }
+  @container (min-height: 885.13px) { .holes-run { background-size: 100% calc(100% / 31); background-repeat: no-repeat repeat; } }
+  @container (min-height: 912.12px) { .holes-run { background-size: 100% calc(100% / 32); background-repeat: no-repeat repeat; } }
+  @container (min-height: 939.11px) { .holes-run { background-size: 100% calc(100% / 33); background-repeat: no-repeat repeat; } }
+  @container (min-height: 966.10px) { .holes-run { background-size: 100% calc(100% / 34); background-repeat: no-repeat repeat; } }
+  @container (min-height: 993.08px) { .holes-run { background-size: 100% calc(100% / 35); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1020.07px) { .holes-run { background-size: 100% calc(100% / 36); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1047.06px) { .holes-run { background-size: 100% calc(100% / 37); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1074.05px) { .holes-run { background-size: 100% calc(100% / 38); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1101.04px) { .holes-run { background-size: 100% calc(100% / 39); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1128.02px) { .holes-run { background-size: 100% calc(100% / 40); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1155.01px) { .holes-run { background-size: 100% calc(100% / 41); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1182.00px) { .holes-run { background-size: 100% calc(100% / 42); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1208.99px) { .holes-run { background-size: 100% calc(100% / 43); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1235.98px) { .holes-run { background-size: 100% calc(100% / 44); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1262.96px) { .holes-run { background-size: 100% calc(100% / 45); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1289.95px) { .holes-run { background-size: 100% calc(100% / 46); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1316.94px) { .holes-run { background-size: 100% calc(100% / 47); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1343.93px) { .holes-run { background-size: 100% calc(100% / 48); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1370.92px) { .holes-run { background-size: 100% calc(100% / 49); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1397.90px) { .holes-run { background-size: 100% calc(100% / 50); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1424.89px) { .holes-run { background-size: 100% calc(100% / 51); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1451.88px) { .holes-run { background-size: 100% calc(100% / 52); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1478.87px) { .holes-run { background-size: 100% calc(100% / 53); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1505.86px) { .holes-run { background-size: 100% calc(100% / 54); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1532.84px) { .holes-run { background-size: 100% calc(100% / 55); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1559.83px) { .holes-run { background-size: 100% calc(100% / 56); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1586.82px) { .holes-run { background-size: 100% calc(100% / 57); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1613.81px) { .holes-run { background-size: 100% calc(100% / 58); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1640.80px) { .holes-run { background-size: 100% calc(100% / 59); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1667.78px) { .holes-run { background-size: 100% calc(100% / 60); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1694.77px) { .holes-run { background-size: 100% calc(100% / 61); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1721.76px) { .holes-run { background-size: 100% calc(100% / 62); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1748.75px) { .holes-run { background-size: 100% calc(100% / 63); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1775.73px) { .holes-run { background-size: 100% calc(100% / 64); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1802.72px) { .holes-run { background-size: 100% calc(100% / 65); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1829.71px) { .holes-run { background-size: 100% calc(100% / 66); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1856.70px) { .holes-run { background-size: 100% calc(100% / 67); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1883.69px) { .holes-run { background-size: 100% calc(100% / 68); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1910.67px) { .holes-run { background-size: 100% calc(100% / 69); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1937.66px) { .holes-run { background-size: 100% calc(100% / 70); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1964.65px) { .holes-run { background-size: 100% calc(100% / 71); background-repeat: no-repeat repeat; } }
+  @container (min-height: 1991.64px) { .holes-run { background-size: 100% calc(100% / 72); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2018.63px) { .holes-run { background-size: 100% calc(100% / 73); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2045.61px) { .holes-run { background-size: 100% calc(100% / 74); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2072.60px) { .holes-run { background-size: 100% calc(100% / 75); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2099.59px) { .holes-run { background-size: 100% calc(100% / 76); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2126.58px) { .holes-run { background-size: 100% calc(100% / 77); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2153.57px) { .holes-run { background-size: 100% calc(100% / 78); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2180.55px) { .holes-run { background-size: 100% calc(100% / 79); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2207.54px) { .holes-run { background-size: 100% calc(100% / 80); background-repeat: no-repeat repeat; } }
+  @container (min-height: 2234.53px) { .holes-run { background-size: 100% auto; background-repeat: no-repeat round; } }
 
   .sheet {
     flex: 1;

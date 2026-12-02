@@ -43,8 +43,8 @@ interface Props {
    * its stable URL (src/lib/brand-images.ts, SITE_CARD_PATH), always in dist/.
    */
   ogImage?: string;
-  /** Product name, at the start of the footer's line; omitted on the home page. */
-  productName?: string;
+  /** The product of a product page: its name and its section, the footer's line « filed under »; omitted on the home page. */
+  product?: { name: string; section: string };
   /** Home page: the full header, the plate as the page's title (src/components/v2/SiteHeader.astro). */
   home?: boolean;
 }
@@ -54,7 +54,7 @@ const {
   title,
   description = site.tagline,
   ogImage = `/${SITE_CARD_PATH}`,
-  productName,
+  product,
   home = false,
 } = Astro.props;
 
@@ -102,7 +102,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
   <body>
     <SiteHeader home={home} />
     <slot />
-    <Footer productName={productName} />
+    <Footer product={product} />
   </body>
 </html>
 

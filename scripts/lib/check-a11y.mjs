@@ -37,7 +37,19 @@
 //     the backgrounds of `.state`, `.state-<state>` and its ::before (a gradient's colours each, the
 //     paper of the card where it is transparent, the paper too without any background), the rusty
 //     tile at its LIGHTEST pixel as dist/ serves it. A colour or a texture that cannot be read is
-//     said, never passed.
+//     said, never passed;
+//   - THE FOOTER'S TEXTS (A11Y-01, text; ticket #35): every text of the footer ([data-shell="footer"]:
+//     its two sides, the stamp of zurp-o-matic included) is at least 4.5:1 on its ground, in every
+//     state a reader can put it in — at rest, under the pointer (:hover), focused (:focus,
+//     :focus-visible, :focus-within), pressed (:active), and all at once. Unlike THE STAMPS, this is
+//     the cascade: for each element of the text's path, each property (color, opacity, the
+//     background) takes the value of the rule that wins — the most specific, Astro's scope attribute
+//     counted as it counts in the browser, then the last —, among the rules whose selector matches
+//     the element and its ancestors (tag, classes, attributes) and whose user states are the state's;
+//     under any media query. The colour inherits from the nearest ancestor that sets one; the opacity
+//     multiplies down the path; the ground is the nearest background, the rusty tile read at its
+//     LIGHTEST pixel as dist/ serves it and at the brown token, the worse of the two. A colour, an
+//     opacity or a ground that cannot be read is said, never passed.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
@@ -556,6 +568,238 @@ export function tableProblems(html, where) {
         .some((m) => m && textOf(m[2]));
       const named = (caption && textOf(caption[1])) || (attrs['aria-label'] ?? '').trim() || labelled;
       if (!named) problems.push(`${where}: the « File status » table has no name of its own (a <caption>, an aria-label, or an aria-labelledby to an element with text): a screen reader announces an unnamed table`);
+    }
+  }
+  return problems;
+}
+
+// --- The footer's texts ---------------------------------------------------------------------------
+
+/** The user states a text is measured in: at rest, then each state a reader can put it in, then all. */
+const STATES = [
+  { name: 'at rest', allows: [] },
+  { name: 'under the pointer', allows: ['hover'] },
+  { name: 'focused', allows: ['focus', 'focus-visible', 'focus-within'] },
+  { name: 'pressed', allows: ['hover', 'active'] },
+  { name: 'hovered, focused and pressed', allows: ['hover', 'active', 'focus', 'focus-visible', 'focus-within'] },
+];
+const USER_STATES = /:(hover|active|focus-visible|focus-within|focus)(?![-\w])/g;
+
+/**
+ * The elements inside the first element `isRoot` accepts (itself included) that carry text of their
+ * own: each { path: [{ tag, classes, attrs }], text }, from <html> to the element.
+ */
+function textElements(html, isRoot) {
+  const clean = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const out = [];
+  const stack = [];
+  let inside = -1;
+  let at = 0;
+  for (const m of clean.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+    const text = textOf(clean.slice(at, m.index));
+    at = m.index + m[0].length;
+    if (inside >= 0 && stack.length && text) out.push({ path: stack.map(({ tag, classes, attrs }) => ({ tag, classes, attrs })), text });
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      const i = stack.map((e) => e.tag).lastIndexOf(tag);
+      if (i < 0) continue;
+      stack.splice(i);
+      if (inside >= 0 && i <= inside) inside = -1;
+      continue;
+    }
+    if (VOID.has(tag) || /\/\s*$/.test(m[3])) continue;
+    const attrs = attributesOf(m[3]);
+    const node = { tag, classes: (attrs.class ?? '').split(/\s+/).filter(Boolean), attrs };
+    if (inside < 0 && isRoot(node)) inside = stack.length;
+    stack.push(node);
+  }
+  return out;
+}
+
+/** A selector split into its compounds and combinators: ['a', ' ', 'b', '>', 'c']. */
+function compounds(selector) {
+  const out = [];
+  let current = '';
+  let depth = 0;
+  const s = selector.trim();
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') depth--;
+    if (depth === 0 && /[\s>+~]/.test(c)) {
+      let j = i;
+      let comb = ' ';
+      while (j < s.length && /[\s>+~]/.test(s[j])) {
+        if (s[j] !== ' ') comb = s[j];
+        j++;
+      }
+      if (current) out.push(current, comb);
+      current = '';
+      i = j - 1;
+      continue;
+    }
+    current += c;
+  }
+  if (current) out.push(current);
+  return out;
+}
+
+/** Whether a compound matches the element { tag, classes, attrs }: tag, classes, attributes (`:where(.x)` read as `.x`; other pseudo-classes passed). */
+function compoundMatches(compound, el) {
+  const c = compound.replace(/:where\(([^()]*)\)/g, '$1').replace(/:not\([^()]*\)/g, '').replace(/::?[-\w]+(\([^()]*\))?/g, '');
+  if (/#/.test(c)) return false;
+  const tag = c.match(/^[a-z][a-z0-9-]*/i)?.[0];
+  if (tag && tag.toLowerCase() !== el.tag) return false;
+  if (/^:root/.test(compound) && el.tag !== 'html') return false;
+  const classes = [...c.matchAll(/\.([-\w]+)/g)].map((m) => m[1]);
+  const attrs = [...c.matchAll(/\[\s*([-\w]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*)))?\s*\]/g)];
+  if (!tag && !classes.length && !attrs.length && !/^(\*|:root)/.test(compound)) return false;
+  if (!classes.every((k) => el.classes.includes(k))) return false;
+  return attrs.every(([, name, op, dq, sq, bare]) => {
+    const has = Object.hasOwn(el.attrs, name.toLowerCase());
+    if (!has) return false;
+    if (!op) return true;
+    const want = dq ?? sq ?? bare ?? '';
+    const got = el.attrs[name.toLowerCase()];
+    return op === '=' ? got === want : op === '~=' ? got.split(/\s+/).includes(want) : true;
+  });
+}
+
+/** Whether a selector matches the element at `i` of `path`, its ancestors before it (siblings `+` `~` taken as matching). */
+function selectorMatches(selector, path, i) {
+  const parts = compounds(selector);
+  if (/::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter)\b/i.test(parts[parts.length - 1] ?? '')) return false;
+  if (!compoundMatches(parts[parts.length - 1], path[i])) return false;
+  let at = i;
+  for (let k = parts.length - 2; k >= 1; k -= 2) {
+    const comb = parts[k];
+    const part = parts[k - 1];
+    if (comb === '+' || comb === '~') continue; // a sibling: not known here, taken as matching
+    if (comb === '>') {
+      at--;
+      if (at < 0 || !compoundMatches(part, path[at])) return false;
+    } else {
+      at--;
+      while (at >= 0 && !compoundMatches(part, path[at])) at--;
+      if (at < 0) return false;
+    }
+  }
+  return true;
+}
+
+/** The specificity of a selector, as [ids, classes + attributes + pseudo-classes, types + pseudo-elements]; :where() counts nothing. */
+function specificity(selector) {
+  const s = selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:(not|is|has)\(((?:[^()]|\([^()]*\))*)\)/g, ' $2');
+  const ids = (s.match(/#[-\w]+/g) ?? []).length;
+  const attrs = (s.match(/\[[^\]]*\]/g) ?? []).length;
+  const rest = s.replace(/\[[^\]]*\]/g, '');
+  const classes = (rest.match(/\.[-\w]+/g) ?? []).length;
+  const pseudoElements = (rest.match(/::[-\w]+|:(before|after|first-line|first-letter)\b/g) ?? []).length;
+  const pseudoClasses = (rest.replace(/::[-\w]+|:(before|after|first-line|first-letter)\b/g, '').match(/:[-\w]+/g) ?? []).length;
+  const types = (rest.replace(/[.#:][-\w]+(\([^()]*\))?/g, ' ').match(/(^|[\s>+~])[a-z][a-z0-9-]*/gi) ?? []).length;
+  return [ids, classes + attrs + pseudoClasses, types + pseudoElements];
+}
+
+const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+
+/**
+ * The problems of the contrast of the footer's texts (THE FOOTER'S TEXTS, above).
+ * @param {string} html the page
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function footerContrastProblems(html, css, rust, where) {
+  const problems = [];
+  const said = new Set();
+  const say = (text) => {
+    if (!said.has(text)) problems.push(text);
+    said.add(text);
+  };
+  const rules = cssRules(css).flatMap((r, order) =>
+    r.selectors.map((selector) => ({ selector, declarations: r.declarations, order, spec: specificity(selector), states: [...selector.matchAll(USER_STATES)].map((m) => m[1]) })),
+  );
+  const texts = textElements(html, (el) => el.attrs['data-shell'] === 'footer');
+  if (!texts.length) return [`${where}: the footer [data-shell="footer"] holds no text: its contrast cannot be checked`];
+  const brown = parseColour(PALETTE.brown);
+  for (const state of STATES) {
+    // The value the cascade gives `property` (one of `properties`) on the element at `i`, or null.
+    const winner = (path, i, properties) => {
+      let best = null;
+      for (const r of rules) {
+        if (!r.states.every((x) => state.allows.includes(x))) continue;
+        // The selector as written: Astro's scope is an attribute (or a :where() class) the element must carry.
+        if (!selectorMatches(r.selector.replace(USER_STATES, ''), path, i)) continue;
+        r.declarations.forEach((d, k) => {
+          if (!properties.includes(d.property)) return;
+          const later = !best || higher(r.spec, best.spec) > 0 || (higher(r.spec, best.spec) === 0 && (r.order > best.order || (r.order === best.order && k > best.k)));
+          if (later) best = { ...d, spec: r.spec, order: r.order, k, selector: r.selector };
+        });
+      }
+      return best;
+    };
+    for (const { path, text } of texts) {
+      const leaf = path.length - 1;
+      const name = path[leaf].classes.length ? `.${path[leaf].classes.join('.')}` : `<${path[leaf].tag}>${path[leaf].attrs['data-shell'] ? `[data-shell="${path[leaf].attrs['data-shell']}"]` : ''}`;
+      // The colour: the nearest that sets one, inherited.
+      let colour = null;
+      let colourValue = null;
+      for (let i = leaf; i >= 0 && colourValue === null; i--) {
+        const w = winner(path, i, ['color']);
+        if (w && !/^(inherit|currentcolor|unset)$/i.test(w.value)) colourValue = w.value;
+      }
+      colour = colourValue === null ? parseColour(PALETTE.ink) : colourOf(colourValue);
+      if (!colour) {
+        say(`${where}: the footer's text « ${text} » (${name}) has the colour ${colourValue}, which cannot be read: its contrast cannot be checked`);
+        continue;
+      }
+      // The opacity, down the path.
+      let alpha = 1;
+      for (let i = 0; i <= leaf; i++) {
+        const w = winner(path, i, ['opacity']);
+        if (!w) continue;
+        const o = opacityOf(w.value);
+        if (o === null) say(`${where}: the footer's text « ${text} » (${name}) lies under the opacity ${w.value}, which cannot be read: its contrast cannot be checked`);
+        else alpha *= o;
+      }
+      // The ground: the nearest background, the rusty tile at its lightest pixel and at the brown token.
+      let grounds = null;
+      for (let i = leaf; i >= 0 && !grounds; i--) {
+        const w = winner(path, i, ['background', 'background-color', 'background-image']);
+        if (!w || WIDE.test(w.value)) continue;
+        if (w.value.includes(RUST_TILE)) {
+          grounds = [
+            { name: `the rusty tile's lightest pixel ${hex(rust)}`, colour: rust },
+            { name: `the brown ${PALETTE.brown}`, colour: brown },
+          ];
+          break;
+        }
+        if (/url\(/i.test(w.value)) {
+          say(`${where}: the footer's text « ${text} » (${name}) lies on ${w.value}, which cannot be read: its contrast cannot be checked`);
+          grounds = [];
+          break;
+        }
+        const c = colourOf(w.value);
+        if (!c) {
+          say(`${where}: the footer's text « ${text} » (${name}) lies on the ground ${w.value}, which cannot be read: its contrast cannot be checked`);
+          grounds = [];
+          break;
+        }
+        if (c.a === 0) continue;
+        if (c.a < 1) {
+          say(`${where}: the footer's text « ${text} » (${name}) lies on the translucent ground ${w.value}: its contrast cannot be checked`);
+          grounds = [];
+          break;
+        }
+        grounds = [{ name: hex(c), colour: c }];
+      }
+      if (!grounds) grounds = [{ name: `the cream ${PALETTE.cream}`, colour: parseColour(PALETTE.cream) }];
+      for (const g of grounds) {
+        const seen = over(colour, colour.a * alpha, g.colour);
+        const ratio = contrast(seen, g.colour);
+        if (ratio < STAMP_CONTRAST - 1e-9) say(`${where}: the footer's text « ${text} » (${name}) is ${hex(seen)} on ${g.name}, ${ratio.toFixed(2)}:1 ${state.name} — under ${STAMP_CONTRAST}:1 (its colour ${colourValue ?? 'ink'}${alpha < 1 ? ` at opacity ${+alpha.toFixed(3)}` : ''})`);
+      }
     }
   }
   return problems;
