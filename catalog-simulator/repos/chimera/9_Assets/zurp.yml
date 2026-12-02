@@ -1,0 +1,63 @@
+# Fiche de démonstration du simulateur : Chimera, une lib en lorem dont la fiche écrit ses textes LONGS,
+# chacun permis par le contrat de la fiche (src/lib/sheet-data.mjs ; norme : § 5 de
+# content/readme-kit/guide.md) : un commit de 40 caractères, une machine d'un seul mot de 65
+# caractères, des quantités, des unités, une statistique, un nom de référence, un texte de l'état du
+# dossier et une commande d'installation en mots sans espace. Ce n'est pas un vrai produit, et ses
+# chiffres ne sont pas des mesures — mais elle ne le déclare pas : sa page porte le tampon MEASURED,
+# qui montre le commit en forme courte (ses 7 premiers caractères).
+#
+# Elle exerce la garde de scripts/check-dist.mjs (scripts/lib/check-reflow.mjs, ticket #40) : aucun
+# texte d'une fiche n'élargit la page produit au-delà d'un écran de 320 px. C'est le cas de la fiche
+# de zurp-o-matic en ligne (son commit de 40 caractères, la page 87 px trop large à 320 px). Les mots
+# de sa phrase et son nom restent courts : la page d'accueil, qui les montre aussi, n'est pas l'objet
+# de la garde.
+
+name: Chimera
+tagline: A lorem library whose sheet writes its words long, Loremipsumdolorsitamet among them.
+slogan: Long words, narrow page
+category: Loremipsumdolorsitametconsecteturadipiscingelit
+section: libraries          # libraries | tools | future
+status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
+
+description:
+  - >-
+    Chimera is lorem ipsum: a sheet whose every text the page shows is as long as the contract lets
+    it be, on one word when it can.
+  - >-
+    Its page must hold on a 320 px screen all the same: the words break, the tables scroll in their
+    frame.
+
+poster: chimera.png       # à côté de cette fiche
+posterAlt: >-
+  Chimera poster: a cream sheet of graph paper ruled in brown, crossed by a band of ink and mustard
+  hazard stripes.
+accent: '#d29a2c'         # la moutarde des rayures de l'affiche
+
+measurements:
+  conditions:
+    machine: Loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmodtempor
+    runs: 12
+    statistic: Loremipsummediandolorsitametconsectetur
+    date: 2026-12-01
+    commit: 'feedfacecafebeefdeadbeef0123456789abcdef'   # 40 caractères : le tampon en montre 7
+  results:
+    - quantity: Loremipsumdolorsitametconsecteturadipiscingquantity
+      value: 6
+      unit: loremipsumdolorsitametunits
+      protocol: BENCHMARKS.md#loremipsumdolorsitametconsecteturadipiscing
+      reference:
+        name: Loremipsumdolorsitametconsecteturreference
+        value: 2.4
+        better: lower       # la référence gagne : son nom dans le verdict de la fiche de mesure
+    - quantity: Lorem ipsum, dolor sit amet
+      value: 123456789.125
+      unit: loremipsumdolorsitametunits
+      protocol: BENCHMARKS.md#ipsum
+
+fileStatus:
+  - state: in-progress
+    text: Loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmod, one word longer than the table.
+  - state: done
+    text: Lorem ipsum dolor sit amet.
+
+installCommand: pio pkg install --library "zurp-embedded/loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmod"

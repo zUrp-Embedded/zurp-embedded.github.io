@@ -9,11 +9,16 @@
 //     across by itself on a narrow screen, the rows on the paper, the numbers in tabular figures
 //     aligned right; named by the section's title;
 //   - the sentence of the measurement conditions under it (the anchor of the « Conditions » tab);
-//   - the stamp beside it: « MEASURED », with the date and the commit measured, on measurements
+//   - the stamp beside it: « MEASURED », with the date and the commit measured in its short form (its
+//     first 7 characters, the whole commit in the slip's COMMIT field, ticket #40), on measurements
 //     (`stamp`); « SPECIMEN », the word alone, on test data (`specimen`, the sheet's
 //     `measurements.illustrative`, the human's decision of 2026-11-30) — never both. The notice of
 //     test data is the measurement slip's line (src/components/v2/MeasurementSlip.astro), no longer a
 //     band in this section.
+//
+// NO TEXT OF THE SHEET WIDENS THE PAGE (ticket #40): the table scrolls in its frame; the conditions,
+// the stamp's line break inside a word too long for their column; every flex or grid track that holds
+// them has a minimum of 0, never their content's width (scripts/lib/check-reflow.mjs).
 //
 // The two stamps are the same size and tilted alike, the one tilt of a product page, allowed by name
 // in scripts/lib/check-style.mjs (`measured-stamp`, `specimen-stamp`): MEASURED in vermilion,
@@ -111,6 +116,7 @@ const NUMERIC = [2, 3];
     flex: 999 1 480px;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -172,14 +178,18 @@ const NUMERIC = [2, 3];
     color: var(--ink-soft);
   }
 
+  /* The conditions name the machine and the statistic of the sheet: a word longer than the column breaks. */
   .conditions {
     font-size: 14px;
+    overflow-wrap: anywhere;
     color: var(--ink-softer);
     scroll-margin-top: 1rem;
   }
 
+  /* The stamp's place shrinks with the column, and the stamp with it: never wider than the card. */
   .stamp-place {
     flex: 1 1 200px;
+    min-width: 0;
     display: flex;
     justify-content: center;
     padding: 24px 0 4px;
@@ -190,6 +200,7 @@ const NUMERIC = [2, 3];
      (the template's `opacity: 0.9` gave 4.4:1, the linbench audit of 2026-11-30, A11Y-01).
      scripts/lib/check-a11y.mjs fails the build if an opacity or a mix brings it under 4.5:1. */
   .measured-stamp {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -203,6 +214,7 @@ const NUMERIC = [2, 3];
   /* The « SPECIMEN » stamp: the same stamp — its size, its padding, its rule, its tilt — in
      --brown-light (6.0:1 on the cream), the word alone, no line under it. */
   .specimen-stamp {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -222,9 +234,11 @@ const NUMERIC = [2, 3];
     text-shadow: 0 0 0.45px currentColor;
   }
 
+  /* The date and the short commit (src/lib/sheet-page.mjs, SHORT_COMMIT): a line that may break. */
   .stamp-line {
     margin-top: 4px;
     font-family: var(--font-mono);
     font-size: 13px;
+    overflow-wrap: anywhere;
   }
 </style>

@@ -90,6 +90,14 @@
 //     status », its table does not hold in its frame: a rule gives the table a negative vertical margin
 //     or a vertical border-spacing, or its header cells a height; or its frame (`.table-wrap`) does not
 //     scroll across by itself;
+//   - (ticket #40, scripts/lib/check-reflow.mjs) on a product page, a text of the product's sheet (its
+//     name, sentence, category, release, install command, conditions, quantities, units, references,
+//     file status) can widen the page past a 320 px screen by its length alone, at a width the CSS's
+//     media queries tell apart: it neither breaks inside a word (`overflow-wrap: anywhere`) nor lies
+//     in a frame that scrolls, or an element between it and <main> is a flex item of a row, or a grid
+//     item in a column, whose minimum width is its content's (`min-width: auto`, no `minmax(0, …)`);
+//     on a product page with measurements, the stamp names the commit otherwise than by its first 7
+//     characters, or the slip's COMMIT field loses the whole commit (scripts/lib/check-page.mjs);
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
 //     shell of the « Bureau chaleureux » mock-up: its header — on the brown ground, the zUrp Embedded
 //     plate linking to `/` (alt text the site's name), the title and the motto's lines of
@@ -179,6 +187,7 @@ import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProb
 import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
+import { reflowCheck } from './lib/check-reflow.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
 import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
@@ -426,6 +435,20 @@ for (const f of pages) {
   errors.push(...perforationProblems(css, `dist/${f.rel}`, stripPieces));
 }
 console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers`);
+
+// --- 8d. No text of a sheet widens a product page past 320 px (ticket #40) --------------------------
+let reflowTexts = 0;
+let reflowWidths = [];
+for (const f of pages) {
+  const product = productOf.get(f.rel);
+  if (!product) continue;
+  const html = readFileSync(f.abs, 'utf8');
+  const { problems, texts, widths } = reflowCheck(html, `${sheetsCss}\n${inlineStyles(html)}`, product, `dist/${f.rel}`);
+  errors.push(...problems);
+  reflowTexts += texts;
+  reflowWidths = widths;
+}
+console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s) — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));

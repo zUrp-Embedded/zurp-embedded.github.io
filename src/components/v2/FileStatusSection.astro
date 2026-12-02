@@ -113,8 +113,11 @@ const titleId = `${section.id}-title`;
     padding-right: 16px;
   }
 
+  /* The text of an entry, the sheet's: a word longer than its column breaks, rather than widen the
+     table past its frame. */
   .entry-text {
     font-size: 15px;
+    overflow-wrap: anywhere;
   }
 
   .state {

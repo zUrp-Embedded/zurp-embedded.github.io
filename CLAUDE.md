@@ -77,10 +77,12 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   `scripts/lib/check-style.mjs`) ; les états du dossier sont des puces (fait : crème sur brun
   rouille ; en cours : encre sur orange ; pas commencé : bord brun tireté ; hors champ : tireté et
   hachures manila), leur texte à 4,5:1 au moins. Le tampon :
-  MEASURED (vermillon, avec sa ligne date · commit) sur de vraies mesures ; **SPECIMEN** sur des
-  données illustratives (`measurements.illustrative: true`, décision de l'humain du 2026-11-30) — le
-  mot seul (`product.measurements.specimen`), à la taille et à l'inclinaison de MEASURED, en
-  `--brown-light`, à la place de l'ancien bandeau moutarde de la section ; la fiche de mesure garde
+  MEASURED (vermillon, avec sa ligne date · commit, le commit en forme courte de 7 caractères ; le
+  commit entier reste dans le champ COMMIT de la fiche de mesure) sur de vraies mesures ;
+  **SPECIMEN** sur des données illustratives (`measurements.illustrative: true`, décision de
+  l'humain du 2026-11-30) — le mot seul (`product.measurements.specimen`), à la taille et à
+  l'inclinaison de MEASURED, en `--brown-light`, à la place de l'ancien bandeau moutarde de la
+  section ; la fiche de mesure garde
   sa ligne `ILLUSTRATIVE DATA — NOT A MEASUREMENT`, et aucun MEASURED n'y paraît
   (`scripts/lib/check-page.mjs`). Elle ne montre ni l'affiche, ni le manuel, ni l'installation ESP,
   ni le banc : ils restent lus et servis à leurs routes.
@@ -193,7 +195,11 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
-  dans son cadre — `scripts/lib/check-style.mjs`).
+  dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche n'élargit une page produit
+  au-delà de 320 px : chaque texte de fiche se coupe (`overflow-wrap: anywhere`) ou défile dans le cadre
+  d'un tableau, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
+  minimum, à chaque largeur que distinguent les media queries — `scripts/lib/check-reflow.mjs`, éprouvé
+  par Chimera, la fiche aux mots longs du simulateur).
 - `npm run readme-kit` (`node zurp-o-matic/readme-kit.mjs`) — après un build : écrit le kit README
   dans `.zurp-catalog/readme-kit/` depuis le catalogue construit et les gabarits de
   `content/readme-kit/` ; échoue sans rien écrire si un gabarit nomme une valeur absente de sa vue.
@@ -281,5 +287,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

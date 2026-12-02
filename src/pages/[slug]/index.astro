@@ -70,6 +70,12 @@
 // of content/licences.yml, each only when its licence exists; each stamp carries `data-licence`
 // (its kind), which scripts/lib/check-page.mjs reads against the catalog of the build.
 //
+// NO TEXT OF THE SHEET WIDENS THE PAGE (ticket #40, the linbench audit of 9b0d9f0: a commit of 40
+// characters, one unbreakable line in the stamp, put /zurp-o-matic/ 87 px past a 320 px screen):
+// every text the page takes from the sheet breaks inside a word longer than its column, or scrolls
+// in a table's frame, and every flex or grid track that holds it has a minimum of 0, never its
+// content's width. scripts/check-dist.mjs checks it on every product page (scripts/lib/check-reflow.mjs).
+//
 // scripts/check-dist.mjs checks every product page against the built catalog
 // (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.
 import { getImage } from 'astro:assets';
@@ -226,8 +232,10 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
     text-shadow: 0 0 0.45px currentColor;
   }
 
+  /* The sentence of the sheet: a word longer than the column breaks. */
   .tagline {
     max-width: 52ch;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: 17px;
     line-height: 1.45;
@@ -240,6 +248,8 @@ const ogPoster = await getImage({ src: product.poster, width: 1000, format: 'jpg
   }
 
   .licence {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--ink-soft);
     font-family: var(--font-mono);
     font-size: 14px;

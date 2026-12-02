@@ -10,7 +10,8 @@
 // a whole number of times (`round`: the wave keeps its shape, whatever the width), its right corner;
 // its height stretched. Its corners are drawn at their size, never deformed. On it, the block's
 // title, an <h2> in cream capitals with the ink's offset print and a 0.5 px spread of the ink; at its
-// right end, an optional reference (IBM Plex Mono, manila; `reference`), for a section that has one.
+// right end, an optional reference (IBM Plex Mono, manila; `reference`), for a section that has one,
+// which breaks rather than widen the band.
 // A numbered section (a product page's, ticket #29) gives its `number` and its `separator`: the band
 // then reads « 1 / MEASUREMENTS » — the number in Archivo 900, inked as the title, the separator
 // hidden from a screen reader, which reads the number, then the title. Without them (the home page's
@@ -140,20 +141,26 @@ const numbered = number !== undefined && number !== null && number !== '';
     color: var(--cream);
   }
 
+  /* The reference carries the product's name, a text of its sheet: it goes to a line of its own when
+     it no longer fits beside the title, and breaks inside a word longer than the band. */
   .block-ref {
+    min-width: 0;
     margin-left: auto;
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 500;
     line-height: 1;
     letter-spacing: 0.12em;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     color: var(--manila);
     text-shadow: 0 0 0.25px currentColor;
   }
 
+  /* One column, as wide as the card and never wider: no text of a sheet widens it (ticket #40, the
+     page 87 px past a 320 px screen when the stamp's commit, unbreakable, set its width). */
   .block-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding: 18px 22px 22px;
   }

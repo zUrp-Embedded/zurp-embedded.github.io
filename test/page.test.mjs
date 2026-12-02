@@ -51,8 +51,10 @@ const GREMLIN = CATALOG.gremlin;
 const KRAKEN = CATALOG.kraken;
 /** The library of the simulator whose sheet declares its measurements test data (`illustrative: true`). */
 const MIRAGE = CATALOG.mirage;
+/** The library of the simulator whose sheet writes its texts long: a commit of 40 characters, words of 60 (ticket #40). */
+const CHIMERA = CATALOG.chimera;
 /** The products of the simulator with sheet data: every other one has none. */
-const WITH_DATA = ['gremlin', 'mirage'];
+const WITH_DATA = ['gremlin', 'mirage', 'chimera'];
 
 /** Gremlin with its measurements reordered: `order` the indexes of its results. */
 const reordered = (order) => ({ ...GREMLIN, measurements: { ...GREMLIN.measurements, results: order.map((i) => GREMLIN.measurements.results[i]) } });
@@ -539,4 +541,41 @@ test('12. the built page of Mirage (dist/): the notice, as text, in its slip onl
   assert.equal(elementsWith(gremlin, 'data-stamp').length, 1);
   assert.ok(!gremlin.includes(NOTICE));
   assert.doesNotMatch(gremlin, /\bSPECIMEN\b/);
+});
+
+// 13 ------------------------------------------------------------------------------------------------
+const COMMIT_40 = 'feedfacecafebeefdeadbeef0123456789abcdef';
+
+test('13. the commit in its short form (ticket #40): the MEASURED stamp names the first 7 characters of the commit, whatever its length from 7 to 40; the slip\'s COMMIT field keeps it whole, the catalog too; the guard fails a stamp naming it whole or otherwise, and a slip that loses it', () => {
+  assert.equal(CHIMERA.measurements.conditions.commit, COMMIT_40, 'Chimera\'s sheet writes 40 characters, the catalog keeps them');
+  for (const n of [7, 8, 12, 39, 40]) {
+    const commit = COMMIT_40.slice(0, n);
+    const p = { ...GREMLIN, measurements: { ...GREMLIN.measurements, conditions: { ...GREMLIN.measurements.conditions, commit } } };
+    const w = productPage(p, OPTIONS);
+    assert.equal(w.measurements.stamp.line, '2026-11-20 · feedfac', `${n} characters: the stamp shows 7`);
+    assert.equal(w.slip.fields.find((f) => f.key === 'commit').value, commit, `${n} characters: the slip shows them all`);
+    assert.equal(problems(pageHtml(p), p), '', `${n} characters: the page as the site writes it passes`);
+  }
+  const page13 = pageHtml(CHIMERA);
+  assert.equal(problems(page13, CHIMERA), '');
+  assert.equal(productPage(CHIMERA, OPTIONS).measurements.stamp.line, '2026-12-01 · feedfac');
+  // The stamp naming the whole commit — main before ticket #40 — fails, by the short form's own rule.
+  const whole = page13.replace('data-stamp-line>2026-12-01 · feedfac<', `data-stamp-line>2026-12-01 · ${COMMIT_40}<`);
+  assert.notEqual(whole, page13);
+  assert.match(problems(whole, CHIMERA), /the stamp's line "2026-12-01 · feedfacecafebeefdeadbeef0123456789abcdef" does not name the commit "feedfacecafebeefdeadbeef0123456789abcdef" in its short form "feedfac" alone \(its first 7 characters\)/);
+  assert.match(problems(page13.replace('· feedfac<', '· feedfaceca<'), CHIMERA), /does not name the commit .* in its short form "feedfac"/, 'a longer form fails');
+  assert.match(problems(page13.replace('· feedfac<', '· feedfa<'), CHIMERA), /does not name the commit .* in its short form "feedfac"/, 'a shorter one too');
+  // The whole commit stays readable: the slip's COMMIT field.
+  const cut = page13.replace(`<dd>${COMMIT_40}</dd>`, '<dd>feedfac</dd>');
+  assert.notEqual(cut, page13);
+  assert.match(problems(cut, CHIMERA), /the slip's COMMIT field does not show the whole commit "feedfacecafebeefdeadbeef0123456789abcdef"/);
+});
+
+test('14. the built page of Chimera (dist/): its stamp says the date and the commit\'s first 7 characters, its slip the commit whole; every part as its catalog says', { skip: !existsSync(join(DIST, 'chimera', 'index.html')) && 'no dist/chimera/index.html: run the build first' }, () => {
+  const html = page('chimera');
+  assert.equal(problems(html, CHIMERA), '');
+  assert.equal(textOf(elementsWith(html, 'data-stamp-line')[0].inner), '2026-12-01 · feedfac');
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  assert.equal(main.split(COMMIT_40).length - 1, 1, 'the whole commit once in the page: the slip\'s COMMIT field');
+  assert.ok(textOf(elementsWith(html, 'data-slip-field', 'commit')[0].inner).endsWith(COMMIT_40));
 });

@@ -589,7 +589,7 @@ const USER_STATES = /:(hover|active|focus-visible|focus-within|focus)(?![-\w])/g
  * The elements inside the first element `isRoot` accepts (itself included) that carry text of their
  * own: each { path: [{ tag, classes, attrs }], text }, from <html> to the element.
  */
-function textElements(html, isRoot) {
+export function textElements(html, isRoot) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
   const out = [];
   const stack = [];
@@ -666,7 +666,7 @@ function compoundMatches(compound, el) {
 }
 
 /** Whether a selector matches the element at `i` of `path`, its ancestors before it (siblings `+` `~` taken as matching). */
-function selectorMatches(selector, path, i) {
+export function selectorMatches(selector, path, i) {
   const parts = compounds(selector);
   if (/::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter)\b/i.test(parts[parts.length - 1] ?? '')) return false;
   if (!compoundMatches(parts[parts.length - 1], path[i])) return false;
@@ -688,7 +688,7 @@ function selectorMatches(selector, path, i) {
 }
 
 /** The specificity of a selector, as [ids, classes + attributes + pseudo-classes, types + pseudo-elements]; :where() counts nothing. */
-function specificity(selector) {
+export function specificity(selector) {
   const s = selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:(not|is|has)\(((?:[^()]|\([^()]*\))*)\)/g, ' $2');
   const ids = (s.match(/#[-\w]+/g) ?? []).length;
   const attrs = (s.match(/\[[^\]]*\]/g) ?? []).length;
@@ -700,7 +700,7 @@ function specificity(selector) {
   return [ids, classes + attrs + pseudoClasses, types + pseudoElements];
 }
 
-const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+export const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
 /**
  * The problems of the contrast of the footer's texts (THE FOOTER'S TEXTS, above).

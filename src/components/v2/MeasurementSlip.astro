@@ -20,6 +20,11 @@
 // hidden: it says in words that these are not measurements (the « Measurements » section carries the
 // SPECIMEN stamp).
 //
+// NO TEXT OF THE SHEET WIDENS THE PAGE (ticket #40): each text the slip takes from the sheet — the
+// quantity, the reference, the value and its unit, the commit, the machine, the statistic — breaks
+// inside a word longer than the sheet, and each flex or grid track that holds it has a minimum of 0
+// (scripts/lib/check-reflow.mjs).
+//
 // The `data-slip*` attributes are what scripts/lib/check-page.mjs and scripts/lib/check-slip.mjs read,
 // and the classes of the pieces what scripts/lib/check-slip.mjs reads in the CSS: keep them.
 interface Props {
@@ -272,7 +277,10 @@ const { slip } = Astro.props;
     border-bottom: 1px solid var(--brown-light);
   }
 
+  /* The line names the quantity and the reference, who wins names one of them: texts of the sheet,
+     broken inside a word longer than the sheet. */
   .slip-line {
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 600;
@@ -306,6 +314,7 @@ const { slip } = Astro.props;
      its width. */
   .rules {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     font-family: var(--font-mono);
     font-size: 14px;
@@ -321,6 +330,7 @@ const { slip } = Astro.props;
   }
 
   .rule-label {
+    min-width: 0;
     overflow-wrap: anywhere;
     text-shadow: 0 0 0.25px currentColor;
   }
@@ -351,8 +361,11 @@ const { slip } = Astro.props;
     background-image: url(/texture/fiche-barre-orange.webp);
   }
 
+  /* The value and its unit: on one line as long as the bar leaves room, its column then shrinking to
+     0 and the text breaking — a unit is a text of the sheet, of any length. */
   .rule-value {
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-align: right;
   }
 

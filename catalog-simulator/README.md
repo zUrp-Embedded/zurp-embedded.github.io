@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-11-30
+**Dernière révision** : 2026-12-02
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -76,7 +76,19 @@ fictives (Lorem Stack, Ipsum Coadd) ; sa page montre la mention `ILLUSTRATIVE DA
 MEASUREMENT` sur la fiche de mesure, le tampon SPECIMEN dans la section des mesures, et aucun
 tampon MEASURED. Elle n'a ni
 état du dossier, ni commande d'installation, ni release, ni manuel, ni licence ; son statut est
-`wip`. Les autres fiches ne portent aucune de ces données.
+`wip`.
+
+**Chimera** (`repos/chimera/`) est une lib en lorem dont la fiche écrit ses textes aussi longs que
+le contrat le permet : un commit de 40 caractères (le tampon MEASURED en montre les 7 premiers, le
+champ COMMIT de la fiche de mesure le montre entier), une machine d'un seul mot de 65 caractères,
+une statistique, une catégorie, des quantités, des unités, un nom de référence, un texte de l'état
+du dossier et une commande d'installation en mots sans espace. C'est le cas de la fiche de
+zurp-o-matic en ligne (son commit de 40 caractères mettait sa page 87 px au-delà d'un écran de
+320 px) : la garde de `scripts/check-dist.mjs` (`scripts/lib/check-reflow.mjs`) l'éprouve à chaque
+build. Son nom et les mots de sa phrase restent courts : la page d'accueil, qui les montre aussi,
+n'est pas l'objet de la garde. Elle n'a ni release, ni manuel, ni licence ; son statut est `wip`.
+
+Les autres fiches ne portent aucune de ces données.
 
 Ces fichiers sont de petits fichiers texte factices : **ce ne sont ni des firmwares, ni des
 images, ni des bancs** (les deux pages de banc ne pilotent rien).

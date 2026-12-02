@@ -1,0 +1,343 @@
+// The tests of the guard that no text of a sheet widens a product page past a 320 px screen (ticket
+// #40, scripts/lib/check-reflow.mjs): what it looks for, how it reads the media queries, the rule on
+// pages written as Astro builds them, the sources of the page as written — they pass, and the CSS of
+// main before ticket #40 fails, each of its missing declarations alone —, then the built pages of
+// dist/ (Chimera, the simulator's library of long words, among them) and scripts/check-dist.mjs on a
+// copy of dist/ put back as main had it. Run with `npm test`; tests 6 and 7 read the dist/ the build
+// wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped and say so.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { NARROWEST, PHONE, SHEET_WORD, fixedMinimum, mediaMatches, reflowCheck, sheetTexts, widthsOf } from '../scripts/lib/check-reflow.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist');
+
+/** The <style> blocks of a source file, as written. */
+const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
+const SOURCE_CSS = SOURCES.map(styles).join('\n');
+
+/**
+ * `css` without the declarations of `property` in the rules whose subject (the last compound of a
+ * selector) has the class `name`, minified or not.
+ */
+function drop(css, name, property) {
+  const has = new RegExp(`\\.${name}(?![-\\w])`);
+  return css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) => {
+    const subject = selectors.split(',').some((s) => has.test(s.trim().split(/[\s>+~]+/).pop()));
+    if (!subject) return all;
+    const kept = body.split(';').filter((d) => d.split(':')[0].trim().toLowerCase() !== property);
+    return `${selectors}{${kept.join(';')}}`;
+  });
+}
+
+/** `css` with `declaration` added to the rules whose subject has the class `name`. */
+function add(css, name, declaration) {
+  const has = new RegExp(`\\.${name}(?![-\\w])`);
+  return css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) =>
+    selectors.split(',').some((s) => has.test(s.trim().split(/[\s>+~]+/).pop())) ? `${selectors}{${body.replace(/;?\s*$/, '')};${declaration}}` : all,
+  );
+}
+
+/**
+ * The declarations ticket #40 added, each [class, property], and what main had in their place: the
+ * CSS of main before it is the CSS of the head without them, `white-space: nowrap` back on the
+ * reference of a band and on the value of a bar. The ones that BITE on a page of long words, each
+ * alone, are the first; the others (the licence, not a text of the sheet; the text of the file
+ * status, in its frame; SPECIMEN, beside no text of the sheet; the label of a bar, in a column of
+ * 68 px) keep the page robust beyond what the rule reads.
+ */
+const BITING = [
+  ['block-body', 'grid-template-columns'],
+  ['table-place', 'grid-template-columns'],
+  ['conditions', 'overflow-wrap'],
+  ['stamp-place', 'min-width'],
+  ['measured-stamp', 'min-width'],
+  ['stamp-line', 'overflow-wrap'],
+  ['slip-line', 'overflow-wrap'],
+  ['rules', 'grid-template-columns'],
+  ['rule-value', 'min-width'],
+  ['rule-value', 'overflow-wrap'],
+  ['block-ref', 'min-width'],
+  ['block-ref', 'overflow-wrap'],
+  ['tagline', 'overflow-wrap'],
+];
+const ROBUST = [
+  ['specimen-stamp', 'min-width'],
+  ['rule-label', 'min-width'],
+  ['licence', 'min-width'],
+  ['licence', 'overflow-wrap'],
+  ['entry-text', 'overflow-wrap'],
+];
+const NOWRAP_BEFORE = ['block-ref', 'rule-value'];
+const mainBefore = (css) => NOWRAP_BEFORE.reduce((c, name) => add(c, name, 'white-space:nowrap'), [...BITING, ...ROBUST].reduce((c, [name, property]) => drop(c, name, property), css));
+
+// A product page, as the components write it (the classes and attributes; the scope left out), for a
+// sheet of long words.
+const COMMIT = 'feedfacecafebeefdeadbeef0123456789abcdef';
+const LONG = {
+  name: 'Chimeraloremipsumdolor',
+  tagline: 'A lorem library, Loremipsumdolorsitametconsecteturadipiscingelit.',
+  category: 'Loremipsumdolorsitametconsecteturadipiscingelit',
+  installCommand: 'pio pkg install --library "zurp-embedded/loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmod"',
+  measurements: {
+    conditions: { machine: 'Loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmodtempor', runs: 12, statistic: 'Loremipsummediandolorsitametconsectetur', date: '2026-12-01', commit: COMMIT },
+    results: [{ quantity: 'Loremipsumdolorsitametconsecteturadipiscingquantity', value: 6, unit: 'loremipsumdolorsitametunits', comparison: { name: 'Loremipsumdolorsitametconsecteturreference', value: 2.4 } }],
+  },
+  fileStatus: [{ state: 'in-progress', text: 'Loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmod, one word.' }],
+};
+const c = LONG.measurements.conditions;
+const r = LONG.measurements.results[0];
+const band = (n) =>
+  `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref>${LONG.name.toUpperCase()} / SECT. ${n}</span></div>`;
+const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
+  '<!DOCTYPE html><html lang="en"><head><style>.x{}</style></head><body><header class="shell"><p class="motto">MEASURED</p></header><main class="file"><section class="top"><div class="head">' +
+  `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
+  `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
+  '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
+  `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
+  '<nav class="file-tabs" data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a></nav></div>' +
+  '<div class="slip-wrap" data-slip-wrap><aside class="slip" data-slip><div class="holes" aria-hidden="true" data-slip-strip><span class="holes-run"></span></div><div class="sheet" data-slip-sheet>' +
+  '<p class="slip-title" data-slip-title>MEASUREMENT SLIP</p>' +
+  `<div class="slip-sec"><p class="slip-line" data-slip-line>${r.quantity}, against ${r.comparison.name}</p><p class="slip-figure" data-slip-figure>×2.5</p><p class="slip-line verdict verdict-reference" data-slip-verdict data-winner="reference">${r.comparison.name} wins</p></div>` +
+  `<div class="slip-sec rules"><div class="rule-row rule-reference" data-slip-rule="reference"><span class="rule-label" data-rule-label>REFERENCE</span><span class="rule" aria-hidden="true"><span class="fill fill-reference" style="width: 40%"></span></span><span class="rule-value" data-rule-value>2.4 ${r.unit}</span></div>` +
+  `<div class="rule-row rule-product" data-slip-rule="product"><span class="rule-label" data-rule-label>${LONG.name}</span><span class="rule" aria-hidden="true"><span class="fill fill-product" style="width: 100%"></span></span><span class="rule-value" data-rule-value>6 ${r.unit}</span></div></div>` +
+  `<dl class="slip-sec fields"><div class="field" data-slip-field="commit"><dt class="field-label">COMMIT</dt><dd class="field-value">${c.commit}</dd></div><div class="field" data-slip-field="passes"><dt class="field-label">PASSES</dt><dd class="field-value">12 × ${c.statistic}</dd></div><div class="field" data-slip-field="machine"><dt class="field-label">MACHINE</dt><dd class="field-value">${c.machine}</dd></div><div class="field" data-slip-field="date"><dt class="field-label">DATE</dt><dd class="field-value">${c.date}</dd></div></dl>` +
+  '<p class="valid" data-slip-valid>VALID FOR THE COMMIT ABOVE ONLY.</p></div></aside></div></section>' +
+  `<section class="block" id="measurements" aria-labelledby="measurements-title" data-block="block" data-measurements>${band(1)}<div class="block-body" data-block="body"><div class="measures"><div class="table-place"><div class="table-wrap"><table aria-labelledby="measurements-title">` +
+  `<thead><tr><th scope="col" data-head>QUANTITY</th><th scope="col" data-head>REFERENCE</th><th scope="col" class="num" data-head>${LONG.name.toUpperCase()}</th><th scope="col" class="num" data-head>RATIO</th></tr></thead>` +
+  `<tbody><tr data-measure data-winner="reference"><td data-cell="quantity"><a href="https://example.org/" data-protocol>${r.quantity}</a></td><td data-cell="reference">${r.comparison.name} · 2.4 ${r.unit}</td><td class="num" data-cell="value">6 ${r.unit}</td><td class="num" data-cell="gap"><span class="gap-factor" data-gap>×2.5</span><span class="wins" data-wins>${r.comparison.name} wins</span></td></tr></tbody></table></div>` +
+  `<p class="conditions" id="conditions" data-conditions>Measured on ${c.machine}, ${c.runs} runs, ${c.statistic}.</p></div>` +
+  `<div class="stamp-place"><div class="measured-stamp" data-stamp><span class="stamp-title">MEASURED</span><span class="stamp-line" data-stamp-line>${c.date} · ${stampCommit}</span></div></div></div></div></section>` +
+  `<section class="block" id="status" aria-labelledby="status-title" data-block="block" data-file-status>${band(2)}<div class="block-body" data-block="body"><div class="table-wrap"><table aria-labelledby="status-title"><thead class="heads"><tr><th scope="col"><span class="unseen">State</span></th><th scope="col"><span class="unseen">Item</span></th></tr></thead>` +
+  `<tbody><tr data-file-entry data-state="in-progress"><td class="state-cell"><span class="state state-in-progress" data-state-label>IN PROGRESS</span></td><td class="entry-text" data-entry-text>${LONG.fileStatus[0].text}</td></tr></tbody></table></div></div></section>` +
+  `</main><footer><p>${LONG.name} · filed under Libraries</p></footer></body></html>`;
+
+const check = (html, css, product = LONG) => reflowCheck(html, css, product, 'p');
+const said = (html, css, product) => check(html, css, product).problems.join('\n');
+
+// 1 ------------------------------------------------------------------------------------------------
+test('1. the texts of a sheet the guard looks for: the name, the sentence, the category, the release, the install command, the conditions, the quantities, the units, the references, the file status — from SHEET_WORD characters on', () => {
+  assert.equal(SHEET_WORD, 8);
+  const texts = sheetTexts({ ...LONG, release: { tag: 'v0.1.0-loremipsum' } });
+  for (const v of [LONG.name, LONG.tagline, LONG.category, 'v0.1.0-loremipsum', LONG.installCommand, c.machine, c.statistic, c.date, c.commit, r.quantity, r.unit, r.comparison.name, LONG.fileStatus[0].text]) {
+    assert.ok(texts.includes(v), v);
+  }
+  // Shorter than SHEET_WORD: found in the site's own words, and too short to widen anything.
+  const short = sheetTexts({ name: 'Gremlin', category: 'Library', measurements: { conditions: { machine: 'ESP32-S3', statistic: 'median', date: '2026-11-20', commit: '3f9c2e1' }, results: [{ quantity: 'Flash', unit: 'KB', comparison: { name: 'jsmn' } }] } });
+  assert.deepEqual(short, ['ESP32-S3', '2026-11-20']);
+  assert.deepEqual(sheetTexts({ name: 'Kraken' }), [], 'a product without the data: its name alone, short');
+});
+
+// 2 ------------------------------------------------------------------------------------------------
+test('2. the widths read: 320 and 390 px, and each width of a media query of the CSS from 320 px up, the pixel on each side; a media query matched as a screen of that width', () => {
+  assert.deepEqual([NARROWEST, PHONE], [320, 390]);
+  assert.deepEqual(widthsOf('.a{x:1}'), [320, 390]);
+  assert.deepEqual(widthsOf('@media (max-width:640px){.a{x:1}}@media (min-width: 40em){.b{x:1}}@media (max-width:300px){.c{x:1}}'), [320, 390, 639, 640, 641]);
+  assert.equal(mediaMatches('(max-width: 640px)', 640), true);
+  assert.equal(mediaMatches('(max-width:640px)', 641), false);
+  assert.equal(mediaMatches('(min-width: 860px)', 320), false);
+  assert.equal(mediaMatches('screen and (width >= 40em)', 640), true);
+  assert.equal(mediaMatches('(400px < width <= 700px)', 500), true);
+  assert.equal(mediaMatches('(400px < width <= 700px)', 390), false);
+  assert.equal(mediaMatches('(prefers-reduced-motion: reduce)', 320), true, 'a feature other than the width holds');
+  assert.equal(mediaMatches('print', 320), false);
+  assert.equal(mediaMatches('not all and (max-width: 640px)', 320), false);
+  assert.equal(mediaMatches('(max-width: 300px), (min-width: 310px)', 320), true, 'a list: one query is enough');
+  // The columns of a grid whose minimum is no content's.
+  assert.equal(fixedMinimum('minmax(0, 1fr)'), true);
+  assert.equal(fixedMinimum('minmax(0,1fr)'), true);
+  assert.equal(fixedMinimum('repeat(auto-fill, minmax(280px, 1fr))'), true);
+  assert.equal(fixedMinimum('68px minmax(0, 1fr) auto'), false, 'an `auto` track');
+  assert.equal(fixedMinimum('1fr'), false, 'a bare fr is minmax(auto, 1fr)');
+  assert.equal(fixedMinimum('min-content 1fr'), false);
+  assert.equal(fixedMinimum('[a] 120px [b] 40%'), true);
+});
+
+// 3 ------------------------------------------------------------------------------------------------
+// The stamp of /zurp-o-matic/ (the linbench audit of 9b0d9f0), as Astro builds it: the CSS of main.
+const STAMP_PAGE = (line) =>
+  '<html><body><main class="file"><section class="block" data-astro-cid-b><div class="block-body" data-astro-cid-b><div class="measures" data-astro-cid-m><div class="table-place" data-astro-cid-m><div class="table-wrap" data-astro-cid-m><table data-astro-cid-m><tbody><tr><td data-astro-cid-m>' +
+  `${r.quantity}</td></tr></tbody></table></div></div><div class="stamp-place" data-astro-cid-m><div class="measured-stamp" data-astro-cid-m data-stamp><span class="stamp-title" data-astro-cid-m>MEASURED</span><span class="stamp-line" data-astro-cid-m data-stamp-line>${line}</span></div></div></div></div></section></main></body></html>`;
+const STAMP_BEFORE =
+  '.block-body[data-astro-cid-b]{display:grid;gap:16px;padding:18px 22px 22px}@media (max-width:640px){.block-body[data-astro-cid-b]{padding:16px 16px 20px}}' +
+  '.measures[data-astro-cid-m]{display:flex;flex-wrap:wrap;align-items:flex-start}.table-place[data-astro-cid-m]{flex:999 1 480px;min-width:0;display:grid;gap:14px}.table-wrap[data-astro-cid-m]{overflow-x:auto}' +
+  '.stamp-place[data-astro-cid-m]{flex:1 1 200px;display:flex;justify-content:center}.measured-stamp[data-astro-cid-m]{display:flex;flex-direction:column;align-items:center}.stamp-line[data-astro-cid-m]{margin-top:4px;font-size:13px}';
+const STAMP_AFTER =
+  '.block-body[data-astro-cid-b]{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:18px 22px 22px}@media (max-width:640px){.block-body[data-astro-cid-b]{padding:16px 16px 20px}}' +
+  '.measures[data-astro-cid-m]{display:flex;flex-wrap:wrap;align-items:flex-start}.table-place[data-astro-cid-m]{flex:999 1 480px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.table-wrap[data-astro-cid-m]{overflow-x:auto}' +
+  '.stamp-place[data-astro-cid-m]{flex:1 1 200px;min-width:0;display:flex;justify-content:center}.measured-stamp[data-astro-cid-m]{min-width:0;display:flex;flex-direction:column;align-items:center}.stamp-line[data-astro-cid-m]{margin-top:4px;font-size:13px;overflow-wrap:anywhere}';
+const WHOLE = `${c.date} · ${COMMIT}`;
+const SHORT = `${c.date} · ${COMMIT.slice(0, 7)}`;
+
+test('3. the stamp of /zurp-o-matic/: on the CSS of main, its line of 40 characters neither breaks nor scrolls, the stamp, its place and the block\'s column take its width — five problems; the CSS of the head passes; each declaration of the head taken back fails alone', () => {
+  const before = said(STAMP_PAGE(WHOLE), STAMP_BEFORE);
+  assert.match(before, /« 2026-12-01 · feedfacecafebeefdeadbeef01234567… » \(<span\.stamp-line\[data-stamp-line\]>\), a text of the sheet, does not break inside a word \(overflow-wrap: normal, word-break: normal; expected overflow-wrap: anywhere\) and no frame that scrolls holds it/);
+  assert.match(before, /<div\.measured-stamp\[data-stamp\]>, holding .* is an item of the row of flex <div\.stamp-place> with min-width auto: its content's width is its minimum/);
+  assert.match(before, /<div\.stamp-place>, holding .* is an item of the row of flex <div\.measures> with min-width auto/);
+  assert.match(before, /<div\.measures>, holding .* is an item of the grid <div\.block-body>, which has no columns \(implicit tracks `auto`\), a column whose minimum is its content's, and has min-width auto/);
+  // And the quantity of the table: its frame scrolls, but the frame's flex and the block's column
+  // `auto` still take its width on main.
+  assert.match(before, /<div\.measures>, holding « Loremipsumdolorsitametconsecteturadipiscingqu… » \(<td>\), a text of the sheet, is an item of the grid <div\.block-body>/);
+  assert.equal(before.split('\n').length, 5);
+  assert.match(before, /— at every width read/);
+  assert.equal(said(STAMP_PAGE(SHORT), STAMP_AFTER), '');
+  assert.equal(said(STAMP_PAGE(WHOLE), STAMP_AFTER), '', 'the commit whole breaks too: the short form is the second half of the fix');
+  assert.equal(check(STAMP_PAGE(SHORT), STAMP_AFTER).texts, 2, 'the stamp\'s line (its date) and the quantity in its frame');
+  // Each declaration of the head, taken back alone.
+  for (const [name, property] of [['block-body', 'grid-template-columns'], ['stamp-place', 'min-width'], ['measured-stamp', 'min-width'], ['stamp-line', 'overflow-wrap']]) {
+    const css = drop(STAMP_AFTER, name, property);
+    assert.notEqual(css, STAMP_AFTER, `${name} ${property}`);
+    assert.notEqual(said(STAMP_PAGE(SHORT), css), '', `without ${property} on .${name}`);
+  }
+});
+
+// 4 ------------------------------------------------------------------------------------------------
+test('4. the rule: a frame that scrolls holds a text whole; `break-word` is not enough, `anywhere` or `word-break` is; `nowrap` and <pre> never wrap; a column of flex leaves the width to its flex; a scroll container, a length or minmax(0, …) is a minimum of its own; the rules of a state and of another width do not apply', () => {
+  const page = (inner) => `<html><body><main class="file"><div class="col">${inner}</div></main><p class="out">${COMMIT}</p></body></html>`;
+  const P = { measurements: { conditions: { commit: COMMIT } } };
+  const run = (inner, css) => said(page(inner), `.col{display:grid;grid-template-columns:minmax(0,1fr)}${css}`, P);
+  const text = `<p class="t">${COMMIT}</p>`;
+  assert.match(run(text, ''), /does not break inside a word/);
+  assert.equal(run(text, '.t{overflow-wrap:anywhere}'), '');
+  assert.equal(run(text, '.col{overflow-wrap:anywhere}'), '', 'inherited');
+  assert.equal(run(text, '.t{word-break:break-all}'), '');
+  assert.equal(run(text, '.t{word-wrap:anywhere}'), '', 'the legacy name');
+  assert.match(run(text, '.t{overflow-wrap:break-word}'), /overflow-wrap: break-word/, 'the word\'s width stays a minimum');
+  assert.match(run(text, '.col{overflow-wrap:anywhere}.t{overflow-wrap:normal}'), /does not break/, 'the nearest wins');
+  assert.match(run(text, '.t{overflow-wrap:anywhere;white-space:nowrap}'), /never wraps \(white-space: nowrap, from `\.t`\)/);
+  assert.match(run(text, '.col{white-space:nowrap}.t{overflow-wrap:anywhere}'), /never wraps/, 'nowrap inherited');
+  assert.match(run(text, '.t{overflow-wrap:anywhere;text-wrap-mode:nowrap}'), /never wraps \(text-wrap-mode: nowrap/);
+  assert.match(run(`<pre>${COMMIT}</pre>`, 'pre{overflow-wrap:anywhere}'), /never wraps \(white-space: pre, the <pre> of the browser\)/);
+  assert.equal(run(`<pre>${COMMIT}</pre>`, 'pre{white-space:pre-wrap;overflow-wrap:anywhere}'), '');
+  assert.equal(run(`<div class="frame">${text}</div>`, '.frame{overflow-x:auto}.t{white-space:nowrap}'), '', 'in a frame that scrolls');
+  assert.equal(run(`<div class="frame">${text}</div>`, '.frame{overflow:auto hidden}'), '', '`overflow`, its first value across');
+  assert.match(run(`<div class="frame">${text}</div>`, '.frame{overflow-x:hidden}'), /does not break/, 'hidden clips: no frame that scrolls');
+  assert.match(run(`<div class="frame">${text}</div>`, '.frame{overflow-x:auto}.frame:hover{overflow-x:visible}.t{white-space:nowrap}'), /^$/, 'a state is not at rest');
+  assert.match(run(text, '.t{overflow-wrap:anywhere}@media (max-width:640px){.t{overflow-wrap:normal}}'), /does not break .* — at 320, 390, 639, 640 px/, 'a media query at its widths only');
+  assert.match(run(text, '.t{overflow-wrap:anywhere}@media (min-width:2000px){.t{overflow-wrap:normal}}'), /— at 2000, 2001 px$/, 'a wide screen is read too, at the widths of its query');
+  // The tracks.
+  const ok = '.t{overflow-wrap:anywhere}';
+  const row = `<div class="row"><div class="item">${text}</div></div>`;
+  assert.match(run(row, `${ok}.row{display:flex}`), /<div\.item>, holding .* is an item of the row of flex <div\.row> with min-width auto/);
+  assert.equal(run(row, `${ok}.row{display:flex}.item{min-width:0}`), '');
+  assert.equal(run(row, `${ok}.row{display:flex}.item{overflow:hidden}`), '', 'a scroll container: its automatic minimum is 0');
+  assert.equal(run(row, `${ok}.row{display:flex;flex-direction:column}`), '', 'a column of flex');
+  assert.equal(run(row, `${ok}.row{display:flex;flex-flow:column wrap}`), '');
+  assert.match(run(row, `${ok}.row{display:inline-flex;flex-flow:row wrap}`), /item of the row of flex/);
+  assert.match(run(row, `${ok}.row{display:flex}.item{min-width:min-content}`), /with min-width min-content/);
+  assert.match(run(row, `${ok}.row{display:grid}`), /item of the grid <div\.row>, which has no columns/);
+  assert.match(run(row, `${ok}.row{display:grid;grid-template-columns:1fr}`), /which has `grid-template-columns: 1fr`/);
+  assert.equal(run(row, `${ok}.row{display:grid;grid-template-columns:minmax(0,1fr)}`), '');
+  assert.equal(run(row, `${ok}.row{display:grid;grid-template:auto / minmax(0,1fr)}`), '', 'the shorthand');
+  assert.equal(run(row, `${ok}.row{display:grid;grid-template-columns:68px 1fr auto}.item{min-width:0}`), '', 'an item with a minimum of its own');
+  assert.match(run(row, `${ok}.row{display:grid;grid-template-columns:minmax(0,1fr)}@media (max-width:400px){.row{grid-template-columns:auto}}`), /— at 320, 390, 399, 400 px$/, 'up to the query\'s width, not past it');
+  assert.equal(run(`<div class="frame"><div class="row"><div class="item"><p class="t">${COMMIT}</p></div></div></div>`, '.frame{overflow-x:auto}.row{display:flex}.t{white-space:nowrap}'), '', 'inside a frame, the tracks are the frame\'s');
+  assert.match(run(`<div class="row"><div class="frame">${text}</div></div>`, '.row{display:flex}.frame{overflow-x:visible}.t{white-space:nowrap}'), /never wraps/);
+  // Only the texts of the sheet, only in <main>.
+  assert.equal(run('<p class="t">a-very-long-word-of-the-site-of-forty-characters</p>', ''), '', 'not a text of the sheet');
+  assert.equal(said(page(''), '.out{white-space:nowrap}', P), '', 'outside <main>');
+  assert.match(run(`<p class="t">${COMMIT.toUpperCase()}</p>`, ''), /FEEDFACE/, 'case aside');
+});
+
+// 5 ------------------------------------------------------------------------------------------------
+test('5. the page as the sources write it (src/, their styles as written): a sheet of long words passes at every width; the CSS of main before ticket #40, with the whole commit on the stamp, fails; each declaration the ticket added that bites fails alone', () => {
+  const head = check(PAGE(), SOURCE_CSS);
+  assert.deepEqual(head.problems, []);
+  assert.ok(head.texts >= 20, `${head.texts} texts of the sheet checked`);
+  assert.ok(head.widths.includes(320) && head.widths.includes(390) && head.widths.includes(640), head.widths.join(', '));
+  // main before ticket #40.
+  const before = mainBefore(SOURCE_CSS);
+  assert.notEqual(before, SOURCE_CSS);
+  const main = said(PAGE(COMMIT), before);
+  for (const what of [
+    /« 2026-12-01 · feedfacecafebeefdeadbeef01234567… » \(<span\.stamp-line\[data-stamp-line\]>\), a text of the sheet, does not break inside a word/,
+    /<div\.stamp-place>, holding .* is an item of the row of flex <div\.measures> with min-width auto/,
+    /<div\.measures>, holding .* is an item of the grid <div\.block-body\[data-block="body"\]>, which has no columns/,
+    /\(<p\.conditions\[data-conditions\]>\), a text of the sheet, does not break inside a word/,
+    /\(<p\.slip-line\[data-slip-line\]>\), a text of the sheet, does not break inside a word/,
+    /\(<span\.rule-value\[data-rule-value\]>\), a text of the sheet, never wraps \(white-space: nowrap/,
+    /\(<span\.block-ref\[data-block="ref"\]\[data-section-ref\]>\), a text of the sheet, never wraps \(white-space: nowrap/,
+    /\(<p\.tagline>\), a text of the sheet, does not break inside a word/,
+  ]) {
+    assert.match(main, what);
+  }
+  // Each declaration that bites, alone.
+  for (const [name, property] of BITING) {
+    const css = drop(SOURCE_CSS, name, property);
+    assert.notEqual(css, SOURCE_CSS, `.${name} ${property} is in the sources`);
+    assert.notEqual(said(PAGE(), css), '', `without ${property} on .${name}, the page of long words fails`);
+  }
+  for (const [name, property] of ROBUST) assert.notEqual(drop(SOURCE_CSS, name, property), SOURCE_CSS, `.${name} ${property} is in the sources`);
+});
+
+// 6 ------------------------------------------------------------------------------------------------
+const built = existsSync(join(DIST, 'chimera', 'index.html'));
+const sheetsOf = (dist) => readdirSync(join(dist, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, '_astro', f), 'utf8')).join('\n');
+const inline = (html) => [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+
+test('6. the built pages (dist/): Chimera\'s — the simulator\'s sheet of long words, its commit of 40 characters — passes, and every product page; Chimera\'s page with the CSS of main before ticket #40 and the whole commit on its stamp fails', { skip: !built && 'no dist/chimera/index.html: run the build first' }, async () => {
+  const { loadBuiltCatalog } = await import('../zurp-o-matic/catalog/built.mjs');
+  const { withInterpretation } = await import('../src/lib/interpretation.mjs');
+  const { artifactFile } = await import('../zurp-o-matic/catalog/loader.mjs');
+  const { products } = await loadBuiltCatalog({ root: ROOT });
+  const bySlug = Object.fromEntries(products.map((p) => [p.slug, withInterpretation(p, (sha256) => readFileSync(artifactFile(ROOT, sha256)))]));
+  const sheets = sheetsOf(DIST);
+  for (const p of Object.values(bySlug)) {
+    const html = readFileSync(join(DIST, p.slug, 'index.html'), 'utf8');
+    assert.deepEqual(reflowCheck(html, `${sheets}\n${inline(html)}`, p, p.slug).problems, [], p.slug);
+  }
+  const chimera = bySlug.chimera;
+  assert.equal(chimera.measurements.conditions.commit, COMMIT);
+  const html = readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8');
+  const css = `${sheets}\n${inline(html)}`;
+  const head = reflowCheck(html, css, chimera, 'chimera');
+  assert.ok(head.texts >= 15, `${head.texts} texts of Chimera's sheet checked`);
+  const whole = html.replace(/(data-stamp-line[^>]*>2026-12-01 · )feedfac</, `$1${COMMIT}<`);
+  assert.notEqual(whole, html, 'the stamp\'s line found on the built page');
+  const before = mainBefore(css);
+  assert.notEqual(before, css);
+  const main = reflowCheck(whole, before, chimera, 'chimera').problems.join('\n');
+  assert.match(main, /« 2026-12-01 · feedfacecafebeefdeadbeef01234567… » \(<span\.stamp-line\[data-stamp-line\]>\), a text of the sheet, does not break inside a word/);
+  assert.match(main, /<div\.stamp-place>, holding .* is an item of the row of flex <div\.measures> with min-width auto/);
+  assert.match(main, /<div\.measures>, holding .* is an item of the grid <div\.block-body\[data-block="body"\]>/);
+  assert.match(main, /<p\.conditions\[data-conditions\]>\), a text of the sheet, does not break/);
+});
+
+// 7 ------------------------------------------------------------------------------------------------
+test('7. scripts/check-dist.mjs fails when a column of a product page takes its width from a text of the sheet again: the block\'s body without its minmax(0, 1fr), the stamp\'s place without its min-width', { skip: !built && 'no dist/chimera/index.html: run the build first' }, () => {
+  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
+  try {
+    cpSync(DIST, copy, { recursive: true });
+    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
+    const whole = run();
+    assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
+    assert.match(whole.stdout, /Reflow: \d+ text\(s\) of the sheets read on 11 product page\(s\) — each to break or scroll in a frame, no flex or grid track to take its width — at 320, 390, /);
+    // The CSS of the page, wherever the build put it: its stylesheets and the pages' <style>.
+    const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), ...readdirSync(copy).filter((d) => existsSync(join(copy, d, 'index.html'))).map((d) => join(copy, d, 'index.html'))];
+    let changed = 0;
+    const takeBack = (css) => drop(drop(css, 'block-body', 'grid-template-columns'), 'stamp-place', 'min-width');
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      const back = f.endsWith('.css') ? takeBack(text) : text.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g, (all, open, css, close) => `${open}${takeBack(css)}${close}`);
+      if (back !== text) {
+        writeFileSync(f, back);
+        changed++;
+      }
+    }
+    assert.ok(changed > 0, 'the rules of the block\'s body and of the stamp\'s place found in the built CSS');
+    const r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('is an item of the grid <div.block-body[data-block="body"]>, which has no columns (implicit tracks `auto`)'), r.stderr);
+    assert.ok(r.stderr.includes('<div.stamp-place>, holding « 2026-12-01 · feedfac » (<span.stamp-line[data-stamp-line]>), a text of the sheet, is an item of the row of flex <div.measures> with min-width auto'), r.stderr);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+});

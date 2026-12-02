@@ -420,14 +420,14 @@ test('7. the README kit is generated from the built catalog: one header per prod
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, and Mirage, the library of the test data — each with its repository as « Source » link', async () => {
+test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, Mirage, the library of the test data, and Chimera, the library of the long words — each with its repository as « Source » link', async () => {
   const orgUrl = siteContent(ROOT).org.url.replace(/\/+$/, '');
   const { products, skipped } = await built(tempRoot());
   assert.deepEqual(skipped, [], 'no sheet of the simulator is skipped');
   const repos = readdirSync(join(SIM, 'repos'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   assert.deepEqual(products.map((p) => p.slug).sort(), repos.map((r) => r.toLowerCase()).sort(), 'one product per repository of the simulator');
-  assert.equal(products.length, 10, 'the eight products of the organisation, Gremlin and Mirage');
-  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
+  assert.equal(products.length, 11, 'the eight products of the organisation, Gremlin, Mirage and Chimera');
+  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage', 'chimera']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
   for (const p of products) assert.equal(p.repo, `${orgUrl}/${p.slug}`, `${p.slug}: its « Source » link is its repository`);
 });
 
@@ -579,7 +579,7 @@ ${results}`;
 const dataProblems = (r, repo) => r.sheetDataProblems.filter((d) => d.repo === repo).flatMap((d) => d.problems);
 
 // 11 ------------------------------------------------------------------------------------------------
-test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin and Mirage is published as before', async () => {
+test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin, Mirage and Chimera is published as before', async () => {
   const read = await readSim(makeSim({ plain: gizmo(), full: gizmo(VALID_SHEET + DATA) }));
   assert.deepEqual(read.skipped, [], 'neither sheet is skipped: the three fields are allowed');
   assert.deepEqual(read.sheetDataProblems, []);
@@ -589,7 +589,7 @@ test('11. a sheet without measurements, file status or install command stays val
   assert.deepEqual(rest(by.full), rest(by.plain), 'the data change no other key of the product');
 
   const { products } = await built(tempRoot());
-  const old = products.filter((p) => !['gremlin', 'mirage'].includes(p.slug));
+  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera'].includes(p.slug));
   assert.equal(old.length, 8);
   for (const p of old) {
     const expected = [...KEYS_BEFORE, ...('basedOn' in p ? ['basedOn'] : []), ...NEW_KEYS].sort();
@@ -659,7 +659,7 @@ test('13. no protocol, no line: a measurement without one is left out, the catal
   const left = report.warnings.filter((w) => w.startsWith('left out by the organisation (product published) — ') && w.includes(`(${SHEET})`));
   assert.deepEqual(left, ['left out by the organisation (product published) — repository gremlin (9_Assets/zurp.yml): field `measurements`, result 5 ("Encode time, 1 KB document"): `protocol`: missing — no protocol, no line — not published']);
   assert.deepEqual(catalog.problems.filter((p) => p.file === SHEET).map((p) => [p.kind, p.repo, p.field]), [['org-left-out', 'gremlin', 'measurements']], 'one part of a sheet left out, of Gremlin, its field named');
-  assert.match(report.lines[0], / 10 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
+  assert.match(report.lines[0], / 11 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
   assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /a part LEFT OUT \(problems below\)$/);
   assert.match(report.markdown, /### Parts left out by the organisation \(the product is published\)\n\n- repository gremlin \(9_Assets\/zurp\.yml\): field `measurements`, result 5 \("Encode time, 1 KB document"\): `protocol`: missing/);
 

@@ -30,12 +30,19 @@
 //     SPECIMEN stamp (`specimen`, the word `measurements.specimen` alone) in place of MEASURED
 //     (`stamp: null`): test data are never stamped measured (§ 5.1). The SPECIMEN stamp replaced the
 //     section's band of the notice (the human, 2026-11-30, ticket #29).
+//   - the MEASURED stamp names the commit in its short form, its first SHORT_COMMIT (7) characters,
+//     git's convention (ticket #40): a sheet may write the commit whole, 40 characters, which on one
+//     unbreakable line widened the page past a 320 px screen. The commit stays whole in the sheet, in
+//     the catalog and in the slip's COMMIT field, which the slip's validity line points at.
 
 import { fill } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
+
+/** The characters of a commit the MEASURED stamp shows: git's short form. */
+export const SHORT_COMMIT = 7;
 
 /** The anchors of the page's sections: the filing tabs point at them. */
 export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
@@ -198,7 +205,7 @@ export function productPage(product, { texts, statuses, licences }) {
         wins: r.comparison ? winsText(r.comparison, product, t) : null,
       })),
       conditions: fill(t.measurements.conditions, { machine: conditions.machine, runs: conditions.runs, statistic: conditions.statistic }),
-      stamp: illustrative ? null : { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit }) },
+      stamp: illustrative ? null : { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit.slice(0, SHORT_COMMIT) }) },
       specimen: illustrative ? { word: t.measurements.specimen } : null,
     },
     fileStatus: product.fileStatus && {

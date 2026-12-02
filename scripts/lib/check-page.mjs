@@ -26,7 +26,9 @@
 //     in its order: the quantity linked to its protocol (`protocol.url`), the reference (« — »
 //     without a comparison), the value, the gap (the factor, « — » without a comparison) and who wins,
 //     `data-winner` the catalog's winner; the conditions' sentence (id `conditions`); the stamp
-//     MEASURED ([data-stamp]) with the date and the commit; without measurements, none of these;
+//     MEASURED ([data-stamp]) with the date and the commit in its short form — its first 7
+//     characters, never the whole of a longer one (ticket #40) —, the whole commit in the slip's
+//     COMMIT field; without measurements, none of these;
 //   - TEST DATA (ticket #19, then #29; the charter rév. C, § 5.1 and § 8): when the catalog's
 //     measurements are `illustrative`, exactly one notice [data-illustrative] on the page, in the slip,
 //     as text (its text content/site.yml `product.measurements.illustrative`, not hidden, not
@@ -55,7 +57,7 @@
 //     content/site.yml `product.repoLink` then `product.newTabArrow`, no role, the last link of the
 //     row of the filing tabs.
 
-import { productPage } from '../../src/lib/sheet-page.mjs';
+import { SHORT_COMMIT, productPage } from '../../src/lib/sheet-page.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 
 /**
@@ -177,6 +179,11 @@ export function productPageProblems(html, product, options) {
     const wantFields = s.fields.map((f) => ({ key: f.key, text: textOf(`${f.label} ${f.value}`) }));
     if (!same(fields, wantFields)) problems.push(`${where}: the slip's fields are ${show(fields)}, expected ${show(wantFields)} (the measurement conditions)`);
     check('data-slip-valid', [s.valid], 'validity line');
+    // The whole commit stays readable on the page: the slip's COMMIT field (ticket #40).
+    const commitField = elementsWith(slip, 'data-slip-field', 'commit');
+    if (commitField.length !== 1 || !spaced(commitField[0]).split(' ').includes(textOf(m.conditions.commit))) {
+      problems.push(`${where}: the slip's COMMIT field does not show the whole commit ${show(m.conditions.commit)} (the stamp shows its short form only)`);
+    }
     if (m.illustrative) problems.push(...noticeProblems(elementsWith(slip, 'data-illustrative'), s.notice, where, 'the slip'));
   }
 
@@ -232,6 +239,14 @@ export function productPageProblems(html, product, options) {
       const stamp = elementsWith(section.inner, 'data-stamp');
       if (stamp.length !== 1 || !same(texts(stamp[0].inner, 'data-stamp-line'), [textOf(w.stamp.line)]) || !spaced(stamp[0]).startsWith(textOf(w.stamp.title))) {
         problems.push(`${where}: the stamp does not say ${show(`${w.stamp.title} ${w.stamp.line}`)}`);
+      }
+      // The commit in its short form, whatever its length in the sheet (ticket #40): read from the
+      // catalog, not from the model, so that a model naming the whole commit again fails.
+      const commit = m.conditions.commit;
+      const short = commit.slice(0, SHORT_COMMIT);
+      const line = stamp.length === 1 ? texts(stamp[0].inner, 'data-stamp-line').join(' ') : '';
+      if (stamp.length === 1 && (!line.split(' ').includes(short) || (commit.length > SHORT_COMMIT && line.toLowerCase().includes(commit.toLowerCase())))) {
+        problems.push(`${where}: the stamp's line ${show(line)} does not name the commit ${show(commit)} in its short form ${show(short)} alone (its first ${SHORT_COMMIT} characters)`);
       }
     }
   }
