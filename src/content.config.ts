@@ -5,7 +5,8 @@
 // github, no default) and validates every sheet with messages naming the repository and the field
 // (zurp-o-matic/catalog/read.mjs). The schema of the collection is the engine's schema of a product
 // (zurp-o-matic/catalog/schema.mjs): its base and the organisation's own fields (`sheetFields` of
-// zurp-o-matic.yml), the sections and statuses of that configuration's vocabulary. The tabs of the
+// zurp-o-matic.yml); a section or a status out of that configuration's vocabulary is a product's
+// all the same, as written, said by a notice of the catalog report (`sheet-off-vocabulary`). The tabs of the
 // manual are none of the schema's: it takes a file of the manual under any name, and the site shows
 // those of its vocabulary (src/lib/manual.mjs). No field of a product is declared here: the sheet
 // is validated by that same schema and a snapshot read back is checked against it, so no field of a

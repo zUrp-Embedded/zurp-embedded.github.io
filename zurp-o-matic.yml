@@ -32,17 +32,15 @@ members:
   sheet: zurp.yml
   manual: manual
 
-# The identifiers of the catalog. Their titles, labels and colours are the site's (content/).
+# The identifiers of the catalog. Their titles, labels and colours are the site's (content/). A
+# sheet whose section or status is none of them is published as written, and the catalog report
+# says it (`sheet-off-vocabulary`; the human's principle of 2026-12-03): the site shows a section
+# out of them after the others, a status out of them by its value, as written.
 vocabulary:
   # The sections of the catalog, in display order (content/catalog.yml `sections`).
   sections: [libraries, tools, future]
   # The statuses a sheet may declare (content/catalog.yml `statuses`).
   statuses: [wip, future, released]
-  # A sheet whose status is a text out of `statuses` is published at this one, and the catalog
-  # report says the value written and the value taken (the human's decision, 2026-12-03). No
-  # `fallbackSection`: none of the three sections would be an honest fallback, and a sheet whose
-  # section is out of `sections` is left out.
-  fallbackStatus: wip
   # The tabs a manual may have, in their order (content/site.yml `product.manual.tabs`): for the
   # README kit's guide (the engine delivers every file of a manual, whatever its name).
   manualTabs: [overview, assembly, setup, usage]
@@ -59,7 +57,9 @@ readmeKit:
 # declared here, and cannot be: zurp-o-matic/catalog/fields.mjs. A field of a sheet that is neither
 # the engine's nor declared here is ignored, and the catalog report says so (a typo is caught, its
 # product published without it). Each field has a `type` (text, number, list, opaque) and is
-# required unless `optional: true`.
+# expected unless `optional: true`: a sheet without an expected field is published without it, and
+# the catalog report says it (`sheet-field-missing`); a field ill-formed, expected or not, is left
+# out, and said.
 #
 # Every field of the organisation is optional (the human's decision, 2026-12-03: the site dresses
 # what the members write, it does not choose what shows, and a product never leaves the site for a
@@ -73,7 +73,8 @@ readmeKit:
 # are `opaque`: the engine passes them on as the sheet writes them, and checks nothing of them, not
 # even their first level. The site's interpretation judges them (src/lib/sheet-data.mjs, through
 # src/lib/interpretation.mjs): a datum that is wrong is left out alone, reported, and never
-# skips its product. Declared `text`, a wrong install command would skip the whole product.
+# skips its product. Declared `text`, a wrong install command would be left out by the engine,
+# never judged by the site.
 sheetFields:
   tagline: { type: text, optional: true }
   slogan: { type: text, optional: true }
@@ -107,6 +108,10 @@ artifacts:
 # The files at the root of a member repository the engine reads, each delivered as its text (null
 # when absent): the hardware licence (src/lib/license-stamp.mjs).
 repoFiles: [LICENSE-HARDWARE]
+
+# No `natures` section, on purpose: the engine's natures require nothing
+# (zurp-o-matic/catalog/natures.mjs), and the organisation requires nothing in advance (the human's
+# decision, 2026-12-03); a project that needs a requirement asks for it.
 
 # The files of the site the engine reads, and nothing else.
 files:

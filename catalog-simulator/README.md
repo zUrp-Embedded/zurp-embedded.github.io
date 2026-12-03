@@ -111,6 +111,23 @@ nommée par le nom du produit ; sa carte d'aperçu n'a pas de ligne de slogan ; 
 des projets n'a ni accroche ni le « — » qui l'introduit. Elle n'a ni release, ni manuel, ni licence ;
 son statut est `wip`.
 
+**Golem** (`repos/golem/`) et **Sphinx** (`repos/sphinx/`) sortent du vocabulaire de
+l'organisation (`vocabulary` de `zurp-o-matic.yml`), chacun à dessein (le principe de l'humain du
+2026-12-03 : le moteur bloque le danger, signale l'inattention, respecte l'intention) : le build
+publie chacun tel qu'écrit, avec un avis `sheet-off-vocabulary` au rapport du catalogue.
+
+- **Golem**, une lib, écrit un statut hors du vocabulaire, `retired` : la case STATUS de sa page et
+  son badge de statut (`brand/status/golem.json`, sur le gris `statusBadge.otherColor` de
+  `content/catalog.yml`) disent sa valeur telle qu'écrite.
+- **Sphinx**, un outil, écrit une section hors du vocabulaire, `observatories` : l'accueil lui donne
+  une étagère après les sections connues, titrée par sa valeur telle qu'écrite, et le pied de sa page
+  dit « Sphinx · filed under observatories ».
+
+Leur fiche porte tous les champs de l'organisation ; leur affiche est l'image de démonstration de
+Mirage, chacune à ses propres octets (un commentaire PNG de plus) : une copie à l'octet près serait
+la même image pour Astro, nommée d'après un seul de ses produits, et l'image d'aperçu des pages de
+Chimera, Mirage et Wyvern changerait de nom. Ils n'ont ni release, ni manuel, ni licence.
+
 Les autres fiches ne portent aucune de ces données.
 
 Ces fichiers sont de petits fichiers texte factices : **ce ne sont ni des firmwares, ni des

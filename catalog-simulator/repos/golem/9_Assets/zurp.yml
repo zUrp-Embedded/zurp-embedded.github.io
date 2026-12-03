@@ -1,0 +1,31 @@
+# Fiche de démonstration du simulateur : Golem, une lib dont la fiche écrit un STATUT HORS DU
+# VOCABULAIRE de l'organisation (`vocabulary.statuses` de zurp-o-matic.yml : wip | future |
+# released). Ce n'est pas un vrai produit.
+#
+# Le moteur la publie telle qu'écrite (le principe de l'humain du 2026-12-03 : on bloque le danger, on
+# signale l'inattention, on respecte l'intention), avec un avis `sheet-off-vocabulary` au rapport du
+# catalogue et un avertissement du contrôle d'un membre. Le site montre son statut par sa valeur,
+# telle qu'écrite : la case STATUS de sa page dit `retired`, son badge de statut aussi, sur le gris
+# neutre (`statusBadge.otherColor` de content/catalog.yml).
+#
+# Son affiche est l'image de démonstration de Mirage, à ses propres octets (un commentaire PNG de plus),
+# à dessein : une copie à l'octet près serait la même image pour Astro, qui la nommerait d'après un
+# seul de ses produits, et l'image d'aperçu des pages de Chimera, Mirage et Wyvern changerait de nom.
+
+name: Golem
+tagline: A product whose sheet names a status the organisation does not have.
+slogan: Out of the list
+category: Library
+section: libraries          # libraries | tools | future
+status: retired             # hors du vocabulaire, à dessein : wip | future | released
+
+description:
+  - >-
+    Golem is a product of the simulator: its status, `retired`, is none of the organisation's. It
+    is published at it, as written.
+
+poster: golem.png           # à côté de cette fiche
+posterAlt: >-
+  Golem poster: a cream sheet of graph paper ruled in brown, crossed by a band of ink and mustard
+  hazard stripes.
+accent: '#d29a2c'

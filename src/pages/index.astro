@@ -18,8 +18,10 @@
 //   - THE CATALOG, a block (src/components/v2/Block.astro: the paper card capped by the brown wavy
 //     band, its title `site.home.catalogTitle`). In its body, one shelf per section (Libraries, Tools,
 //     Future), sections and their order read from content/catalog.yml (`sections`, each product's
-//     `section`), never listed here; a section with no product is not drawn. A shelf's title is its
-//     section's `title`, Archivo 800, 16 px, the ink spread 0.25 px; under it its tiles
+//     `section`), never listed here; a section with no product is not drawn; a section a sheet
+//     writes out of content/catalog.yml has its shelf after them, by name (src/lib/shelves.mjs).
+//     A shelf's title is its section's `title` (a section out of content/catalog.yml: its value, as
+//     written), Archivo 800, 16 px, the ink spread 0.25 px; under it its tiles
 //     (src/components/v2/PosterTile.astro) on an auto-fill grid. Inside a shelf, products keep the
 //     catalog's order (ticket #46: latest GitHub release first, then the products without a release by
 //     name — zurp-o-matic/catalog/assemble.mjs). A product published without a poster shows on its
@@ -36,6 +38,7 @@ import PosterTile from '../components/v2/PosterTile.astro';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, fill, inlineMarkdown, readMarkdown, siteContent } from '../lib/content.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from '../lib/placeholder-posters.mjs';
+import { shelvesOf } from '../lib/shelves.mjs';
 
 const site = siteContent();
 const placeholderTitle = new Map(placeholderContent().posters.map((p: { id: string; title: string }) => [p.id, p.title]));
@@ -43,11 +46,10 @@ const { sections } = catalogContent();
 const pitch = inlineMarkdown(readMarkdown('home/pitch.md'));
 
 const catalog = await getCatalog();
-const shelves = sections
-  .map((section) => ({
-    ...section,
-    tiles: catalog
-      .filter((p) => p.section === section.id)
+const shelves = shelvesOf(sections, catalog)
+  .map((shelf) => ({
+    ...shelf,
+    tiles: shelf.products
       .map((p) => ({
         name: p.name,
         tagline: p.tagline,
@@ -64,8 +66,7 @@ const shelves = sections
               alt: fill(site.home.placeholderAlt, { title: placeholderTitle.get(placeholderFor(p.slug)) }),
             },
       })),
-  }))
-  .filter((shelf) => shelf.tiles.length > 0);
+  }));
 ---
 
 <V2Layout title={site.name} home>
@@ -75,8 +76,8 @@ const shelves = sections
       <div class="shelves">
         {
           shelves.map((shelf) => (
-            <section class="shelf" aria-labelledby={`shelf-${shelf.id}`}>
-              <h3 id={`shelf-${shelf.id}`} class="shelf-title">
+            <section class="shelf" aria-labelledby={shelf.anchor}>
+              <h3 id={shelf.anchor} class="shelf-title">
                 {shelf.title}
               </h3>
               <div class="tiles">

@@ -192,11 +192,11 @@ test('3. a repository without 9_Assets/zurp.yml is not in the catalog, without a
 });
 
 // 4 -------------------------------------------------------------------------------------------------
-test('4. the status is the sheet’s, the version is the tag of the latest release; an unknown status publishes the product at the fallback status of zurp-o-matic.yml, and says so', async () => {
+test('4. the status is the sheet’s, the version is the tag of the latest release; a status out of the vocabulary publishes the product at it, as written, and says so; a status that is not a text skips the product', async () => {
   const sheet = (status) => VALID_SHEET.replace('status: wip', `status: ${status}`);
   const rel = (tag, at, more = {}) => ({ tag_name: tag, published_at: at, draft: false, prerelease: false, ...more });
   const sim = makeSim(
-    { alpha: gizmo(sheet('released')), bravo: gizmo(sheet('wip')), charlie: gizmo(sheet('future')), delta: gizmo(sheet('beta')) },
+    { alpha: gizmo(sheet('released')), bravo: gizmo(sheet('wip')), charlie: gizmo(sheet('future')), delta: gizmo(sheet('beta')), echo: gizmo(sheet('[beta]')) },
     {
       releases: {
         bravo: [rel('v1.0', '2026-09-01T00:00:00Z'), rel('v2.0-rc1', '2026-10-01T00:00:00Z', { prerelease: true }), rel('v3', '2026-10-05T00:00:00Z', { draft: true })],
@@ -209,11 +209,13 @@ test('4. the status is the sheet’s, the version is the tag of the latest relea
   assert.deepEqual([by.alpha.status, by.alpha.release], ['released', null], 'released by its sheet, without any release');
   assert.deepEqual([by.bravo.status, by.bravo.release?.tag], ['wip', 'v2.0-rc1'], 'a release does not change the status');
   assert.equal(by.charlie.status, 'future');
-  // `vocabulary.fallbackStatus: wip` (the human's decision, 2026-12-03): published at it, never skipped.
-  assert.deepEqual(skipped, []);
-  assert.deepEqual([by.delta.status, by.delta.release?.tag], ['wip', 'v1.0'], 'an unknown status: published at the fallback status');
-  assert.deepEqual(kindByRepo(problems, 'sheet-fallback').map((s) => s.repo), ['delta']);
-  assert.match(kindByRepo(problems, 'sheet-fallback')[0].problems.join('\n'), /field `status`: "beta" is not one of: wip, future, released — published at the fallback status `wip`$/);
+  // Out of the vocabulary (zurp-o-matic 19ef48c, the human's principle of 2026-12-03): published at
+  // it, as written, never replaced, and said; not a text: skipped.
+  assert.deepEqual([by.delta.status, by.delta.release?.tag], ['beta', 'v1.0'], 'a status out of the vocabulary: as written, its release read');
+  assert.deepEqual(kindByRepo(problems, 'sheet-off-vocabulary').map((s) => s.repo), ['delta']);
+  assert.match(kindByRepo(problems, 'sheet-off-vocabulary')[0].problems.join('\n'), /field `status`: "beta" is not a status of the vocabulary \(expected one of: wip, future, released\) — published as written/);
+  assert.deepEqual(skipped.map((s) => s.repo), ['echo']);
+  assert.match(skipped[0].problems.join('\n'), /field `status`: must be a non-empty text/);
 });
 
 // 5 -------------------------------------------------------------------------------------------------
@@ -527,11 +529,22 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
   assert.ok(flat.includes("**est publié quand même** : le site lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`), toujours la même, sur sa tuile de l'accueil et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, a provisional poster on the site, none in the README');
   assert.ok(flat.includes('**Un produit publié sans affiche n\'en a pas dans son bloc**'), 'the header block without a poster');
-  // The fields (#118 of the engine): an optional field ill-formed is left out, an unknown one ignored,
-  // the status out of the vocabulary published at the fallback of zurp-o-matic.yml, the section out of it left out.
-  assert.ok(flat.includes('**un champ facultatif mal formé est retiré**') && flat.includes('**un champ que la fiche ne connaît pas est ignoré**'), 'the fields left out or ignored, the product published');
-  assert.ok(flat.includes(`un \`status:\` qui n'est aucun de ${CONFIG.vocabulary.statuses.map((x) => `\`${x}\``).join(', ')} est publié au statut \`${CONFIG.vocabulary.fallbackStatus}\` ;`), 'a status out of the vocabulary, at the fallback status');
-  assert.ok(flat.includes(`une \`section:\` qui n'est aucune de ${CONFIG.vocabulary.sections.map((x) => `\`${x}\``).join(', ')} laisse le projet hors du catalogue.`), 'a section out of the vocabulary, no fallback section');
+  // The fields (#118 and #125 of the engine): a field ill-formed is left out, an unknown one ignored,
+  // an expected one missing said, the product published; a section or a status out of the vocabulary
+  // published as written, shown under its value after the known ones, a warning of the member's CI —
+  // no fallback value any more (zurp-o-matic 19ef48c); name, section, status that are no text still
+  // leave the product out.
+  assert.ok(flat.includes('**un champ mal formé est retiré**') && flat.includes('**un champ que la fiche ne connaît pas est ignoré**'), 'the fields left out or ignored, the product published');
+  assert.ok(flat.includes('**un autre champ obligatoire absent est signalé**') && flat.includes('le produit est publié sans lui'), 'an expected field missing: said, the product published');
+  assert.ok(Object.values(CONFIG.sheetFields).every((f) => f.optional) && flat.includes("aucun aujourd'hui, ils sont tous facultatifs"), 'no field of the organisation expected, as the guide says');
+  assert.ok(flat.includes(`**une section ou un statut écrit hors du vocabulaire est publié tel qu'écrit**, jamais remplacé par une autre valeur : un \`status:\` qui n'est aucun de ${CONFIG.vocabulary.statuses.map((x) => `\`${x}\``).join(', ')}, une \`section:\` qui n'est aucune de ${CONFIG.vocabulary.sections.map((x) => `\`${x}\``).join(', ')}. Le site l'affiche sous son nom, après les valeurs connues`), 'a section or a status out of the vocabulary: published as written, shown under its name');
+  assert.ok(flat.includes("Le contrôle en CI du dépôt l'écrit en avertissement, et passe."), 'a warning of the member\'s CI');
+  assert.ok(flat.includes("Une section ou un statut absent, ou qui n'est pas un texte, laisse toujours le projet hors du catalogue."), 'absent or not a text: still out');
+  assert.doesNotMatch(flat, /fallback|valeur de repli|publiée? (au statut|en `)/i, 'no fallback value');
+  // No nature requires anything (no `natures` in zurp-o-matic.yml): the guide says so, and its table « aucune » for each.
+  assert.ok(Object.values(CONFIG.natures).every((n) => n.requires.length === 0), 'zurp-o-matic.yml declares no requirement of a nature');
+  assert.ok(flat.includes("**Aucune nature n'a d'exigence aujourd'hui**"), 'the guide: no nature requires anything');
+  for (const id of Object.keys(CONFIG.natures).filter((n) => n !== CUSTOM_NATURE)) assert.ok(flat.includes(`| \`${id}\` | aucune |`), `${id}: « aucune » in the table`);
   // Ticket #45: a new member starts from the example of a sheet and the skeleton of a README the kit
   // publishes — the guide links each by its path in the kit, in its section « Démarrer un projet ».
   const sheetExample = `${SHEET}.example`;
@@ -554,7 +567,8 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes('```yaml\n' + step + '\n```\n'), '(c) the guide holds the step of readme-kit/member-check.yml, byte for byte');
   assert.ok(flat.includes(`Colle l'étape de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)}) **une seule fois** dans \`${MEMBER_CI}\` du dépôt produit, sous les \`steps:\` d'un job qui a récupéré le dépôt`), '(c) where to paste the step');
   assert.ok(flat.includes('**elle échoue** quand le contrôle trouve une erreur') && flat.includes('**elle passe** sinon'), '(c) when the step fails, when it passes');
-  assert.ok(flat.includes('ce pour quoi le build écarterait le produit — sa fiche (un champ obligatoire absent ou mal formé), son slug —, et rien d\'autre'), '(c) it fails on what the build leaves out, and nothing else');
+  assert.ok(flat.includes("ce pour quoi le build écarterait le produit — sa fiche (illisible, ou son `name`, sa `section` ou son `status` absent ou qui n'est pas un texte), son slug —, et rien d'autre"), '(c) it fails on what the build leaves out, and nothing else');
+  assert.ok(flat.includes('ce que le build publierait sans, ou tel qu\'écrit (un champ obligatoire absent, un champ mal formé, un champ inconnu, une section ou un statut hors du vocabulaire'), '(c) it passes, warning, on what the build publishes without or as written');
   assert.ok(flat.includes("elle avertit que **no check ran** (`NO CHECK RAN` dans son journal), et passe : aucun contrôle n'a tourné"), '(c) no check ran, and the step passes');
   assert.ok(flat.includes('**Un changement des règles met jusqu\'à 5 minutes**'), '(c) 5 minutes');
   // (d) What the build compares with the kit: never a reason to leave the product out.
@@ -602,14 +616,14 @@ test('7. the README kit is generated from the built catalog: one header per prod
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, Mirage, the library of the test data, Chimera, the library of the long words, and Wyvern, the sheet without the organisation\'s fields — each with its repository as « Source » link', async () => {
+test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, Mirage, the library of the test data, Chimera, the library of the long words, Wyvern, the sheet without the organisation\'s fields, Golem and Sphinx, a status and a section out of the vocabulary — each with its repository as « Source » link', async () => {
   const orgUrl = siteContent(ROOT).org.url.replace(/\/+$/, '');
   const { products, skipped } = await built(tempRoot());
   assert.deepEqual(skipped, [], 'no sheet of the simulator is skipped');
   const repos = readdirSync(join(SIM, 'repos'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   assert.deepEqual(products.map((p) => p.slug).sort(), repos.map((r) => r.toLowerCase()).sort(), 'one product per repository of the simulator');
-  assert.equal(products.length, 12, 'the eight products of the organisation, Gremlin, Mirage, Chimera and Wyvern');
-  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage', 'chimera', 'wyvern']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
+  assert.equal(products.length, 14, 'the eight products of the organisation, Gremlin, Mirage, Chimera, Wyvern, Golem and Sphinx');
+  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage', 'chimera', 'wyvern', 'golem', 'sphinx']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
   for (const p of products) assert.equal(p.repo, `${orgUrl}/${p.slug}`, `${p.slug}: its « Source » link is its repository`);
 });
 
@@ -771,7 +785,7 @@ test('11. a sheet without measurements, file status or install command stays val
   assert.deepEqual(rest(by.full), rest(by.plain), 'the data change no other key of the product');
 
   const { products } = await built(tempRoot());
-  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera', 'wyvern'].includes(p.slug));
+  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera', 'wyvern', 'golem', 'sphinx'].includes(p.slug));
   assert.equal(old.length, 8);
   for (const p of old) {
     const expected = [...KEYS_BEFORE, ...('basedOn' in p ? ['basedOn'] : []), ...NEW_KEYS].sort();
@@ -841,11 +855,12 @@ test('13. no protocol, no line: a measurement without one is left out, the catal
   const left = report.warnings.filter((w) => w.startsWith('left out by the organisation (product published) — ') && w.includes(`(${SHEET})`));
   assert.deepEqual(left, ['left out by the organisation (product published) — repository gremlin (9_Assets/zurp.yml): field `measurements`, result 5 ("Encode time, 1 KB document"): `protocol`: missing — no protocol, no line — not published']);
   assert.deepEqual(
-    catalog.problems.filter((p) => p.file === SHEET).map((p) => [p.kind, p.repo, p.field]),
+    // Golem and Sphinx aside, their sheet out of the vocabulary on purpose (test 19).
+    catalog.problems.filter((p) => p.file === SHEET && !['golem', 'sphinx'].includes(p.repo)).map((p) => [p.kind, p.repo, p.field]),
     [['poster-left-out', 'berserker', 'poster'], ['org-left-out', 'gremlin', 'measurements']],
     'one part of a sheet left out by the organisation, of Gremlin, its field named — beside Berserker, the simulator\'s product without a poster',
   );
-  assert.match(report.lines[0], / 12 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
+  assert.match(report.lines[0], / 14 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
   assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /a part LEFT OUT \(problems below\)$/);
   assert.match(report.markdown, /### Parts left out by the organisation \(the product is published\)\n\n- repository gremlin \(9_Assets\/zurp\.yml\): field `measurements`, result 5 \("Encode time, 1 KB document"\): `protocol`: missing/);
 
@@ -1072,37 +1087,37 @@ test('18. Mustache is pinned to the exact version of the lockfile: the guard of 
 });
 
 // 19 ------------------------------------------------------------------------------------------------
-test('19. a status out of the vocabulary publishes its product at the fallback status `wip` of zurp-o-matic.yml, and the catalog report says so; a section out of it still leaves the product out (no fallback section) — through the real chain', async () => {
-  assert.equal(CONFIG.vocabulary.fallbackStatus, 'wip', 'zurp-o-matic.yml: `vocabulary.fallbackStatus: wip` (the human\'s decision, 2026-12-03)');
-  assert.equal(CONFIG.vocabulary.fallbackSection, null, 'zurp-o-matic.yml: no `vocabulary.fallbackSection`');
-  const root = tempRoot((sim) => {
-    const sheet = (name) => join(sim, 'repos', name, '9_Assets', 'zurp.yml');
-    const edit = (name, from, to) => {
-      const text = readFileSync(sheet(name), 'utf8');
-      assert.ok(from.test(text), `${name}: ${from}`);
-      writeFileSync(sheet(name), text.replace(from, to));
-    };
-    edit('kraken', /^status: wip\b/m, 'status: shipped');
-    edit('unicorn', /^section: \w+/m, 'section: gadgets');
-  });
-  const catalog = await built(root);
-  const kraken = catalog.products.find((p) => p.slug === 'kraken');
-  assert.ok(kraken, `Kraken published\n${catalog.problems.map((p) => p.message).join('\n')}`);
-  assert.equal(kraken.status, 'wip', 'at the fallback status');
+test('19. a section and a status out of the vocabulary are published as written, each said by a notice `sheet-off-vocabulary` of the catalog report, no product skipped (zurp-o-matic 19ef48c; the simulator\'s Sphinx and Golem); zurp-o-matic.yml declares no fallback and no requirement of a nature — through the real chain', async () => {
+  const raw = readFileSync(join(ROOT, 'zurp-o-matic.yml'), 'utf8');
+  assert.doesNotMatch(raw, /^\s*(fallbackSection|fallbackStatus|natures)\s*:/m, 'zurp-o-matic.yml: neither `fallbackSection`, `fallbackStatus` nor a section `natures`');
+  assert.deepEqual(Object.keys(CONFIG.vocabulary), ['sections', 'statuses', 'manualTabs']);
+  assert.equal(CONFIG.strict, false, 'the strict mode stays off');
+  for (const [repo, field, value] of [['sphinx', 'section', 'observatories'], ['golem', 'status', 'retired']]) {
+    const sheet = readFileSync(join(SIM, 'repos', repo, '9_Assets', 'zurp.yml'), 'utf8');
+    assert.match(sheet, new RegExp(`^${field}: ${value}\\b`, 'm'), `${repo} writes \`${field}: ${value}\``);
+    assert.ok(!CONFIG.vocabulary[`${field === 'section' ? 'sections' : 'statuses'}`].includes(value), `${value}: out of the vocabulary`);
+  }
+
+  const catalog = await built(tempRoot());
+  const by = Object.fromEntries(catalog.products.map((p) => [p.slug, p]));
+  assert.deepEqual([by.sphinx?.section, by.golem?.status], ['observatories', 'retired'], `each published, its value as written\n${catalog.problems.map((p) => p.message).join('\n')}`);
+  assert.deepEqual(catalog.skipped, [], 'no product skipped');
+  assert.deepEqual(catalog.problems.filter((p) => p.kind === 'product-skipped'), []);
   assert.deepEqual(
-    catalog.problems.filter((p) => p.kind === 'sheet-fallback').map((p) => [p.repo, p.field]),
-    [['kraken', 'status']],
-    'one notice: the status of Kraken',
+    catalog.problems.filter((p) => p.kind === 'sheet-off-vocabulary').map((p) => [p.repo, p.field]).sort(),
+    [['golem', 'status'], ['sphinx', 'section']],
+    'one notice each, its field named',
   );
+  // The catalog's order: the known sections in their order, then Sphinx's.
+  assert.deepEqual([...new Set(catalog.products.map((p) => p.section))], [...CONFIG.vocabulary.sections.filter((id) => catalog.products.some((p) => p.section === id)), 'observatories']);
+  assert.deepEqual(catalog.sections.map((s) => s.id), [...CONFIG.vocabulary.sections, 'observatories'], 'the sections of the built catalog: the vocabulary\'s, then the one out of it');
   const report = catalogReport(catalog.built);
-  const fallback = report.warnings.filter((w) => w.startsWith('section or status out of the vocabulary, the fallback taken (product published) — '));
-  assert.equal(fallback.length, 1, report.warnings.join('\n'));
-  assert.match(fallback[0], /repository kraken \(9_Assets\/zurp\.yml\): .*shipped.* — published at the fallback status `wip`/);
-  assert.match(report.markdown, /### Sections or statuses out of the vocabulary \(the product is published under the organisation's fallback\)\n\n- repository kraken /);
-  // No fallback section: Unicorn, its section out of the vocabulary, is left out, and said so.
-  assert.ok(!catalog.products.some((p) => p.slug === 'unicorn'), 'Unicorn left out');
-  assert.deepEqual(catalog.skipped.map((s) => s.repo), ['unicorn']);
-  assert.match(catalog.skipped[0].problems.join('\n'), /field `section`/);
+  const off = report.warnings.filter((w) => w.startsWith('section or status out of the vocabulary (product published as written) — '));
+  assert.equal(off.length, 2, report.warnings.join('\n'));
+  assert.ok(off.some((w) => /repository golem \(9_Assets\/zurp\.yml\): field `status`: "retired" is not a status of the vocabulary/.test(w)), off.join('\n'));
+  assert.ok(off.some((w) => /repository sphinx \(9_Assets\/zurp\.yml\): field `section`: "observatories" is not a section of the vocabulary/.test(w)), off.join('\n'));
+  assert.match(report.markdown, /### Sections or statuses out of the vocabulary \(the product is published with them as written\)\n\n- repository (golem|sphinx) /);
+  assert.match(report.lines[0], / 0 skipped,/, report.lines[0]);
 });
 
 // 20 ------------------------------------------------------------------------------------------------

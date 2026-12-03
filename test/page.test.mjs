@@ -656,3 +656,19 @@ test('18. the guard of a page forbids nothing the page does not build (the human
     assert.equal(problems(all, product), '', `${product.slug}: all of them at once`);
   }
 });
+
+// 19 ------------------------------------------------------------------------------------------------
+test('19. a status out of content/catalog.yml (the simulator\'s Golem, `retired`; zurp-o-matic 19ef48c publishes it as written): the STATUS box says its value, as written, in the form of a known status\'s label; the guard holds the page to it', () => {
+  const GOLEM = CATALOG.golem;
+  assert.equal(GOLEM?.status, 'retired', 'Golem, at its status as written');
+  assert.ok(!Object.hasOwn(OPTIONS.statuses, GOLEM.status), 'none of content/catalog.yml');
+  const g = productPage(GOLEM, OPTIONS);
+  assert.deepEqual(g.cartouche[0], { key: 'status', label: TEXTS.cartouche.status, value: 'retired' });
+  // The same box as a known status's, its value aside.
+  const k = productPage({ ...GOLEM, status: 'wip' }, OPTIONS);
+  assert.deepEqual({ ...g.cartouche[0], value: null }, { ...k.cartouche[0], value: null });
+  assert.equal(k.cartouche[0].value, OPTIONS.statuses.wip.label);
+  const html = pageHtml(GOLEM);
+  assert.equal(problems(html, GOLEM), '');
+  assert.match(problems(html.replace('data-cartouche-value="status">retired<', 'data-cartouche-value="status">WIP<'), GOLEM), /status/i, 'the guard wants the value as written');
+});

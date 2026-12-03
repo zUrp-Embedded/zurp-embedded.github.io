@@ -17,6 +17,9 @@
 //   - the fields of the organisation are optional (zurp-o-matic.yml, the human's decision of
 //     2026-12-03): no tagline, no sentence under the name (`tagline` null); no category, no CLASS
 //     box in the cartouche — nothing stands in place of a field the sheet does not write;
+//   - a status out of content/catalog.yml (the engine publishes it as the sheet writes it, the
+//     human's principle of 2026-12-03): the STATUS box says its value, as written, in the form of
+//     a known status's label — no label nor colour of its own;
 //   - THE MANUAL (ticket #49, the human's decision of 2026-12-02: the page is the users' documentation):
 //     each tab of the vocabulary the product writes is a numbered block, in this order on the page —
 //     the blocks of the manual up to the tab that took the place of « About » (`replacesAbout`,
@@ -48,7 +51,7 @@
 //     unbreakable line widened the page past a 320 px screen. The commit stays whole in the sheet, in
 //     the catalog and in the slip's COMMIT field, which the slip's validity line points at.
 
-import { fill, manualContentOf } from './content.mjs';
+import { fill, manualContentOf, statusLabel } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
 import { MANUAL_LANGS_SHOWN, manualTabs } from './manual.mjs';
 
@@ -193,7 +196,8 @@ export function productPage(product, { texts, statuses, licences }) {
     name,
     tagline: product.tagline ?? null,
     cartouche: [
-      { key: 'status', label: t.cartouche.status, value: statuses[product.status].label },
+      // A status out of content/catalog.yml: its value, as the sheet writes it (statusLabel).
+      { key: 'status', label: t.cartouche.status, value: statusLabel(statuses, product.status) },
       { key: 'revision', label: t.cartouche.revision, value: product.release?.tag ?? t.cartouche.noRelease },
       product.category && { key: 'class', label: t.cartouche.class, value: product.category },
     ].filter(Boolean),

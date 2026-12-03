@@ -5,7 +5,8 @@
 // mustard, orange, 10 px each, parted by 2 px cream rules, then a cream rule —, then the footer itself,
 // rounded, on the framed brown ground, in two sides (the human's mock-up of the footer, ticket #35):
 //   - ON THE LEFT, who we are, one line each: on a product page first « <Name> · filed under
-//     <Section> » (the title of its section in content/catalog.yml); then the site's name, its motto
+//     <Section> » (the title of its section in content/catalog.yml; a section out of it, its value
+//     as the sheet writes it); then the site's name, its motto
 //     (`header.subtitle`), the owner, and « GitHub · @zUrp-Embedded », the link to the GitHub
 //     organisation (same tab, as the footer's org link has always been: a new tab would need ↗,
 //     scripts/lib/check-style.mjs);
@@ -28,7 +29,7 @@
 // it by its `data-shell` attributes.
 import { getCatalog } from '../../data/catalog';
 import { ENGINE_SLUG, buildStamp } from '../../lib/build-stamp.mjs';
-import { catalogContent, fill, siteContent } from '../../lib/content.mjs';
+import { catalogContent, fill, sectionTitle, siteContent } from '../../lib/content.mjs';
 
 interface Props {
   /** The product of a product page, for the line « <Name> · filed under <Section> »; none on the home page. */
@@ -41,9 +42,8 @@ const { name, header, org, shell } = siteContent();
 const { footer } = shell;
 let filed: string | null = null;
 if (product) {
-  const section = catalogContent().sections.find((s: { id: string; title: string }) => s.id === product.section);
-  if (!section) throw new Error(`Footer: the section ${JSON.stringify(product.section)} of ${product.name} is not one of content/catalog.yml`);
-  filed = fill(footer.filed, { product: product.name, section: section.title });
+  // A section out of content/catalog.yml (the engine publishes it as the sheet writes it): its value, as written.
+  filed = fill(footer.filed, { product: product.name, section: sectionTitle(catalogContent().sections, product.section) });
 }
 const { date, rev } = buildStamp();
 const line = fill(footer.stamp.line, { date, rev });

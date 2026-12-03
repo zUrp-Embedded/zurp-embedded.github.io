@@ -5,7 +5,8 @@
 // (the simulator's Berserker) showing the provisional poster its slug picks (src/lib/placeholder-posters.mjs)
 // on its tile and in its social card, never a poster URL. Run with `npm test`. Tests 3 to 8 read the dist/ the
 // build wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped
-// and say so.
+// and say so. Tests 10 and 11: a section and a status out of content/catalog.yml, shown under their
+// value (src/lib/shelves.mjs, src/lib/content.mjs), and in dist/ the simulator's Sphinx and Golem.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -23,7 +24,8 @@ import sharp from 'sharp';
 
 import { HOME_PLATE, homePlateProblems } from '../scripts/lib/check-home.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
-import { fill, siteContent } from '../src/lib/content.mjs';
+import { badgeStatus, catalogContent, fill, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
+import { shelvesOf } from '../src/lib/shelves.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -289,4 +291,61 @@ test('9. a product whose sheet writes none of the organisation\'s fields (the si
   // The social cards: Kraken's name, rule, slogan and signature; Wyvern's name, rule and signature.
   assert.equal(await cardTextBands(join(DIST, 'brand', 'social', 'kraken.jpg')), 4, 'Kraken: name, rule, slogan, signature');
   assert.equal(await cardTextBands(join(DIST, 'brand', 'social', 'wyvern.jpg')), 3, 'Wyvern: name, rule, signature — no slogan line');
+});
+
+test('10. a section and a status out of content/catalog.yml (zurp-o-matic 19ef48c publishes them as the sheet writes them): each shown under its value, as written — the section by a shelf after the known ones, the status in the cartouche and on a grey badge; no title nor label made up', () => {
+  const { sections, statuses, statusBadge } = catalogContent(ROOT);
+  // The titles and labels: content/catalog.yml's, or the value itself — never a key of an object's prototype.
+  assert.equal(sectionTitle(sections, 'libraries'), 'Libraries');
+  assert.equal(statusLabel(statuses, 'wip'), 'WIP');
+  for (const value of ['observatories', 'Deep sky', 'constructor', '__proto__', 'toString']) {
+    assert.equal(sectionTitle(sections, value), value, `section ${value}: as written`);
+    assert.equal(statusLabel(statuses, value), value, `status ${value}: as written`);
+    assert.deepEqual(badgeStatus({ statuses, statusBadge }, value), { label: value, badgeColor: statusBadge.otherColor }, `badge of ${value}`);
+  }
+  assert.equal(statusBadge.otherColor, 'lightgrey', 'a neutral grey of shields.io');
+
+  // The shelves: the known sections in their order, those out of them after, by name; an empty one dropped.
+  const p = (slug, section) => ({ slug, section });
+  const products = [p('a', 'libraries'), p('b', 'zeta'), p('c', 'tools'), p('d', 'Alpha beta'), p('e', 'zeta')];
+  const shelves = shelvesOf(sections, products);
+  assert.deepEqual(shelves.map((s) => s.id), ['libraries', 'tools', 'Alpha beta', 'zeta']);
+  assert.deepEqual(shelves.map((s) => s.title), ['Libraries', 'Tools', 'Alpha beta', 'zeta'], 'a section out of the vocabulary titled by its value, as written');
+  assert.deepEqual(shelves.map((s) => s.products.map((x) => x.slug)), [['a'], ['c'], ['d'], ['b', 'e']]);
+  // Anchors: `shelf-<id>` for a plain token, `shelf--<n>` for a value an id would carry badly (a space): unique, without a space.
+  assert.deepEqual(shelves.map((s) => s.anchor).filter((_, i) => i !== 2), ['shelf-libraries', 'shelf-tools', 'shelf-zeta']);
+  assert.match(shelves[2].anchor, /^shelf--\d+$/);
+  assert.equal(new Set(shelves.map((s) => s.anchor)).size, shelves.length);
+});
+
+test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `retired`), out of the vocabulary (dist/): Sphinx\'s shelf on the home page, last, built as a known one, titled `observatories`; its page filed under `observatories`; Golem\'s STATUS box and badge say `retired`, the badge grey; nothing says « undefined » or « null »', { skip: !built && 'no dist/: run the build first' }, () => {
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const shelfIds = [...home.matchAll(/<section class="shelf"[^>]*aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
+  const known = catalogContent(ROOT).sections.map((s) => `shelf-${s.id}`);
+  assert.equal(shelfIds.at(-1), 'shelf-observatories', `the section out of the vocabulary, last: ${shelfIds.join(', ')}`);
+  assert.deepEqual(shelfIds.slice(0, -1), known.filter((id) => shelfIds.includes(id)), 'the known sections before it, in their order');
+  /** A shelf's markup, from its <section> to its first tile, its id and title taken out: its structure. */
+  const shelfShape = (id) => {
+    const from = home.indexOf(`aria-labelledby="${id}"`);
+    const at = home.lastIndexOf('<section', from);
+    const chunk = home.slice(at, home.indexOf('<a class="tile"', from));
+    return { chunk, shape: chunk.replaceAll(id, 'ID').replace(/>[^<]+</g, '>TITLE<') };
+  };
+  const observatories = shelfShape('shelf-observatories');
+  assert.match(observatories.chunk, /<h3 id="shelf-observatories"[^>]*>\s*observatories\s*<\/h3>/, 'titled by its value, as written');
+  assert.equal(observatories.shape, shelfShape('shelf-libraries').shape, 'the same structure as a known shelf');
+  const tiles = home.slice(home.indexOf('aria-labelledby="shelf-observatories"'));
+  assert.match(tiles.slice(0, tiles.indexOf('</section>')), /href="\/sphinx\/"/, 'Sphinx on its shelf');
+  assert.doesNotMatch(home, />\s*(undefined|null)\s*<|="(undefined|null)"/);
+
+  const site = siteContent(ROOT);
+  const sphinx = readFileSync(join(DIST, 'sphinx', 'index.html'), 'utf8');
+  const filed = sphinx.match(/<p[^>]*data-shell="filed"[^>]*>([^<]*)<\/p>/)?.[1];
+  assert.equal(filed, fill(site.shell.footer.filed, { product: 'Sphinx', section: 'observatories' }), 'filed under its section, as written');
+
+  const golem = readFileSync(join(DIST, 'golem', 'index.html'), 'utf8');
+  assert.match(golem, /data-cartouche-value="status"[^>]*>retired<\/dd>/, 'Golem\'s status, by its value');
+  for (const html of [sphinx, golem]) assert.doesNotMatch(html, />\s*(undefined|null)\s*<|="(undefined|null)"/);
+  const { statusBadge } = catalogContent(ROOT);
+  assert.deepEqual(JSON.parse(readFileSync(join(DIST, 'brand', 'status', 'golem.json'), 'utf8')), { schemaVersion: 1, label: statusBadge.label, message: 'retired', color: statusBadge.otherColor });
 });

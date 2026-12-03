@@ -22,7 +22,7 @@
 // (scripts/check-dist.mjs) and the tests share it. The README kit's templates write the same path
 // (content/readme-kit/product-header.md).
 
-import { fill } from './content.mjs';
+import { badgeStatus, fill } from './content.mjs';
 
 /** Published path, relative to the site root. */
 export const statusBadgePath = (slug) => `brand/status/${slug}.json`;
@@ -32,11 +32,13 @@ export const shieldsEndpoint = (jsonUrl) => `https://img.shields.io/endpoint?url
 
 /**
  * The endpoint JSON of `product` (its `status`, its `release` or null), from the texts of
- * content/catalog.yml (`catalogContent()`: `statuses`, `statusBadge`).
+ * content/catalog.yml (`catalogContent()`: `statuses`, `statusBadge`) — a status out of `statuses`
+ * (the engine publishes it as the sheet writes it), its value as written on the neutral colour
+ * `statusBadge.otherColor` (badgeStatus).
  */
-export function statusBadge(product, { statuses, statusBadge: texts }) {
-  const status = statuses[product.status];
-  if (!status) throw new Error(`status badge: no status ${JSON.stringify(product.status)} in content/catalog.yml`);
+export function statusBadge(product, content) {
+  const { statusBadge: texts } = content;
+  const status = badgeStatus(content, product.status);
   const message = fill(texts.message, { status: status.label, release: product.release?.tag ?? null }).trim();
   return { schemaVersion: 1, label: texts.label, message, color: status.badgeColor };
 }

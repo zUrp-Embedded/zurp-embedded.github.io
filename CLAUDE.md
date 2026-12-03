@@ -30,9 +30,13 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
   `astro.config.mjs`), le dépôt du README d'org, les dossiers d'un dépôt membre, le vocabulaire du
   catalogue (sections, statuts, onglets du manuel : leurs textes sont dans `content/`, les deux se
-  changent ensemble ; `fallbackStatus: wip`, le statut d'une fiche dont le statut est hors du
-  vocabulaire, décision de l'humain du 2026-12-03, et aucune `fallbackSection` : une section hors du
-  vocabulaire écarte le produit), les champs de fiche propres à l'org (`sheetFields` : les trois données du
+  changent ensemble ; une section ou un statut qu'une fiche écrit hors du vocabulaire est publié tel
+  qu'écrit, avec l'avis `sheet-off-vocabulary` au rapport : le site l'affiche sous sa valeur, une
+  section sur son étagère après les sections connues (`src/lib/shelves.mjs`), un statut dans la case
+  STATUS et son badge gris (`statusBadge.otherColor` de `content/catalog.yml`), le titre ou le
+  libellé lu par `sectionTitle` / `statusLabel` de `src/lib/content.mjs` ; le moteur n'a plus de
+  valeur de repli, décision de l'humain du 2026-12-03 ; aucune section `natures`, à dessein :
+  aucune nature n'a d'exigence), les champs de fiche propres à l'org (`sheetFields` : les trois données du
   « Bureau of Measures », `measurements`, `fileStatus`, `installCommand`, en `opaque`, passées
   telles qu'écrites), les sortes d'artefacts de release, `repoFiles` (`LICENSE-HARDWARE`) et le
   module d'interprétation du site (`files.interpretation`).
@@ -163,7 +167,7 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
   (`scripts/lib/check-shell.mjs`). Le pied de page a deux côtés (maquette de l'humain) : à gauche
   l'identité — sur une page produit d'abord « <Nom> · filed under <Section> » (le titre de sa section,
-  `content/catalog.yml`), puis le nom du site, sa devise `header.subtitle`, « A zUrp Industries
+  `content/catalog.yml` ; une section hors de lui, sa valeur telle qu'écrite), puis le nom du site, sa devise `header.subtitle`, « A zUrp Industries
   subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation dans le même onglet — ; à
   droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) et `rev` du commit
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
@@ -288,14 +292,16 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   écrit et `dist/` : lance le kit avant.
 - Une fiche invalide dans un dépôt produit ne fait pas échouer le build : le produit est sauté, et
   seul le rapport du catalogue en fin de build le dit (`strict: false` de `zurp-o-matic.yml`). Une
-  fiche sans affiche, à un champ inconnu ou à un statut hors du vocabulaire n'est pas invalide : son
-  produit est publié, et le rapport le dit. Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
+  fiche sans affiche, à un champ inconnu, ou dont la section ou le statut est hors du vocabulaire
+  n'est pas invalide : son produit est publié, sa section ou son statut tel qu'écrit, et le rapport
+  le dit (`sheet-off-vocabulary`). Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
 - Le moteur (`zurp-o-matic/`) ne se modifie pas ici : il est identique à celui de zurp-o-matic, et
   se remplace en entier. Ce qu'il ne sait pas fournir se demande à zurp-o-matic.
 - Un catalogue vide fait échouer `scripts/check-dist.mjs` (« the built catalog holds no product ») :
   c'est voulu. Le build sur GitHub échoue tant qu'aucun dépôt de l'org n'a de `9_Assets/zurp.yml`.
 - Les sections du catalogue (`content/catalog.yml`) sont `libraries`, `tools`, `future` : une fiche
-  (y compris du simulateur) nomme l'une d'elles dans `section:`.
+  (y compris du simulateur) nomme l'une d'elles dans `section:`, sauf à dessein — Sphinx, au
+  simulateur, écrit `observatories`, et Golem le statut `retired` : les cas hors du vocabulaire.
 - L'en-tête du README de l'org (`content/readme-kit/org-readme.md` : la plaque servie par le site,
   `brand/zurp-plate.webp`, trois badges) est écrit en clair, tel qu'il était avant le moteur, la
   plaque à la place de l'ancienne image ; `test/catalog.test.mjs` (test 10) compare le README généré

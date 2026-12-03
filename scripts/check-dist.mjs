@@ -205,7 +205,7 @@ import { reflowCheck } from './lib/check-reflow.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
 import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
-import { LICENSE_KINDS, catalogContent, fill, licenseContent, siteContent } from '../src/lib/content.mjs';
+import { LICENSE_KINDS, catalogContent, fill, licenseContent, sectionTitle, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
@@ -373,7 +373,7 @@ console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
 const productOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p]));
-const sectionTitle = new Map(catalogContent(repoRoot).sections.map((x) => [x.id, x.title]));
+const { sections: catalogSectionTitles } = catalogContent(repoRoot);
 // The footer's stamp: the build's day (today's, or yesterday's for a build just before midnight, UTC)
 // and the commit built, read as the build read it (src/lib/build-stamp.mjs); a link to the engine's
 // page exactly when the catalog has one.
@@ -391,7 +391,7 @@ for (const f of pages) {
       title: site.shell.header.title,
       motto: site.shell.header.motto,
       homeLabel: site.header.homeLabel,
-      filed: product ? fill(site.shell.footer.filed, { product: product.name, section: sectionTitle.get(product.section) }) : null,
+      filed: product ? fill(site.shell.footer.filed, { product: product.name, section: sectionTitle(catalogSectionTitles, product.section) }) : null,
       devise: site.header.subtitle,
       owner: site.shell.footer.owner,
       orgLink: site.shell.footer.orgLink,

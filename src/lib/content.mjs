@@ -182,7 +182,8 @@ export const manualTabIds = (root) => manualContent(root).tabs.map((t) => t.id);
 
 /**
  * content/catalog.yml: the sections (display order, titles), the status labels and badge colours,
- * the texts of the status badge JSON (src/lib/status-badge.mjs).
+ * the texts of the status badge JSON (src/lib/status-badge.mjs) and the colour of the badge of a
+ * status out of `statuses` (`statusBadge.otherColor`).
  */
 export function catalogContent(root) {
   const c = readYaml('catalog.yml', root);
@@ -194,12 +195,30 @@ export function catalogContent(root) {
     if (typeof c?.statuses?.[status]?.label !== 'string') problems.push(`\`statuses.${status}.label\` missing`);
     if (typeof c?.statuses?.[status]?.badgeColor !== 'string') problems.push(`\`statuses.${status}.badgeColor\` missing`);
   }
-  for (const key of ['label', 'message']) {
+  for (const key of ['label', 'message', 'otherColor']) {
     if (typeof c?.statusBadge?.[key] !== 'string' || !c.statusBadge[key].trim()) problems.push(`\`statusBadge.${key}\` missing`);
   }
   if (problems.length) throw new Error(`content: ${CONTENT_DIR}/catalog.yml: ${problems.join('; ')}`);
   return { sections: c.sections, statuses: c.statuses, statusBadge: c.statusBadge };
 }
+
+// A section or a status out of content/catalog.yml. The engine publishes a sheet whose section or
+// status is a text out of the vocabulary as written, with a notice (`sheet-off-vocabulary`,
+// zurp-o-matic/catalog/schema.mjs; the human's principle of 2026-12-03: the site dresses what the
+// members publish, it neither edits nor chooses). The site shows it under its value, as written:
+// no label nor title of its own is made up for it.
+
+/** The title of the section `id` (`sections` of catalogContent()): its title, or the value itself, as written. */
+export const sectionTitle = (sections, id) => sections.find((s) => s.id === id)?.title ?? id;
+
+/** The label of the status `id` (`statuses` of catalogContent()): its label, or the value itself, as written. */
+export const statusLabel = (statuses, id) => (Object.hasOwn(statuses, id) ? statuses[id].label : id);
+
+/**
+ * The status `id` as its badge shows it (catalogContent()): its label and colour, or — a status out
+ * of `statuses` — the value itself, as written, and the neutral colour `statusBadge.otherColor`.
+ */
+export const badgeStatus = ({ statuses, statusBadge }, id) => (Object.hasOwn(statuses, id) ? statuses[id] : { label: id, badgeColor: statusBadge.otherColor });
 
 /** The two kinds of licence of a product (ticket #75), in the order they are shown. */
 export const LICENSE_KINDS = /** @type {const} */ (['software', 'hardware']);

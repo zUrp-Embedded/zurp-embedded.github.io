@@ -21,7 +21,7 @@
 // files (src/pages/brand/…). The scripts that run after the build assemble the same catalog from the
 // same snapshot (zurp-o-matic/catalog/built.mjs), with the same function
 // (zurp-o-matic/catalog/assemble.mjs) and the same order: sections in the configuration's order,
-// inside a section the engine's default (the latest release first, then by name) — zUrp Embedded's
+// then the sections the products write out of it, by name (catalogSections), inside a section the engine's default (the latest release first, then by name) — zUrp Embedded's
 // interpretation declares no order of its own. The catalog report (what was found, skipped, left
 // out) is written once, at the end of the build (astro.config.mjs, zurp-o-matic/catalog/report.mjs).
 import { getCollection, type CollectionEntry } from 'astro:content';
@@ -33,7 +33,8 @@ import { readConfig } from '../../zurp-o-matic/config.mjs';
 import { catalogContent } from '../lib/content.mjs';
 import { withInterpretation } from '../lib/interpretation.mjs';
 
-export type ProductStatus = 'wip' | 'future' | 'released';
+/** A status of the vocabulary (zurp-o-matic.yml `vocabulary.statuses`), or a text out of it, as the sheet writes it. */
+export type ProductStatus = 'wip' | 'future' | 'released' | (string & {});
 
 /** A file the site copies from a release, as is (src/lib/install.mjs). */
 export interface InstallFile {
