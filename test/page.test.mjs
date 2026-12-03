@@ -21,7 +21,9 @@ import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { catalogContent, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { formatFactor, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { manualHtml } from '../src/lib/manual.mjs';
 import { elementsWith, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
+import { manualPageProblems } from '../scripts/lib/check-manual.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { cssRules, inlineStyles } from '../scripts/lib/check-style.mjs';
 
@@ -55,6 +57,8 @@ const MIRAGE = CATALOG.mirage;
 const CHIMERA = CATALOG.chimera;
 /** The products of the simulator with sheet data: every other one has none. */
 const WITH_DATA = ['gremlin', 'mirage', 'chimera'];
+/** The products of the simulator with a manual the page shows (ticket #49): every other one has none. */
+const WITH_MANUAL = ['basilisk', 'cyclops', 'chimera'];
 
 /** Gremlin with its measurements reordered: `order` the indexes of its results. */
 const reordered = (order) => ({ ...GREMLIN, measurements: { ...GREMLIN.measurements, results: order.map((i) => GREMLIN.measurements.results[i]) } });
@@ -63,7 +67,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /**
  * A page holding what the guard reads, as src/pages/[slug]/index.astro and its components write it
- * (their data-* attributes, the order of the parts), from the model of `product`.
+ * (their data-* attributes, the order of the parts), from the model of `product` — the blocks of its
+ * manual among them.
  */
 function pageHtml(product) {
   const w = productPage(product, OPTIONS);
@@ -109,7 +114,13 @@ function pageHtml(product) {
         .map((e) => `<tr data-file-entry data-state="${e.state}"><td><span data-state-label>${esc(e.label)}</span></td><td data-entry-text>${esc(e.text)}</td></tr>`)
         .join('')}</tbody></table></div></section>`
     : '';
-  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1><p>${esc(w.tagline)}</p>${licences}${install}${tabs}</div>${slip}</section>${measurements}${fileStatus}</main><footer></footer></body></html>`;
+  // The blocks of the manual (ticket #49, src/components/v2/ManualSection.astro), and every block in the model's order.
+  const ids = w.manual.map((b) => b.id);
+  const manual = (b) =>
+    `<section class="block" id="${b.id}" aria-labelledby="${b.id}-title" data-block="block" data-manual-block="${b.id}">${head(b)}<div data-block="body">` +
+    `${b.fallback ? `<p data-manual-fallback="${b.lang}">${esc(b.fallback)}</p>` : ''}<div class="manual-text" lang="${b.lang}" data-manual-text>${manualHtml(product, b.id, ids)}</div></div></section>`;
+  const blocks = w.blocks.map((b) => (b.kind === 'measurements' ? measurements : b.kind === 'fileStatus' ? fileStatus : manual(w.manual.find((x) => x.id === b.id)))).join('');
+  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1><p>${esc(w.tagline)}</p>${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
 }
 
 const problems = (html, product) => productPageProblems(html, product, OPTIONS).join('\n');
@@ -172,14 +183,15 @@ test('1. Gremlin: the cartouche, the slip of its first measurement (×2.5 agains
 });
 
 // 2 -------------------------------------------------------------------------------------------------
-test('2. a product without the three data (an astro product): no slip, no « Measurements », no « File status », no install block; « Full file » alone; the cartouche, the name, the sentence and its licence', () => {
+test('2. a product without the three data (an astro product): no slip, no « Measurements », no « File status », no install block; « Full file » alone, or after the tabs of its manual; the cartouche, the name, the sentence and its licence', () => {
   for (const p of Object.values(CATALOG).filter((p) => !WITH_DATA.includes(p.slug))) {
     const w = productPage(p, OPTIONS);
     assert.equal(w.slip, null, p.slug);
     assert.equal(w.measurements, null, p.slug);
     assert.equal(w.fileStatus, null, p.slug);
     assert.equal(w.install, null, p.slug);
-    assert.deepEqual(w.tabs.anchors, [], `${p.slug}: « Full file » alone`);
+    if (WITH_MANUAL.includes(p.slug)) assert.deepEqual(w.tabs.anchors.map((a) => a.href), w.manual.map((b) => `#${b.id}`), `${p.slug}: the tabs of its manual, then « Full file »`);
+    else assert.deepEqual(w.tabs.anchors, [], `${p.slug}: « Full file » alone`);
   }
   const w = productPage(KRAKEN, OPTIONS);
   assert.deepEqual(w.cartouche.map((b) => b.value), [OPTIONS.statuses[KRAKEN.status].label, KRAKEN.release?.tag ?? 'No release', KRAKEN.category]);
@@ -288,7 +300,7 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
     ['<section id="install" data-install><h2>Install</h2></section>', /1 #install block\(s\) \[data-install\]/],
     ['<button type="button" data-bench="/kraken/bench/x/k_bench.html">Bench</button>', /1 bench button\(s\) \[data-bench\]/],
     ['<iframe allow="serial" data-bench-frame></iframe>', /1 bench frame\(s\)/],
-    ['<div data-manual><div role="tablist"><button role="tab">Overview</button></div></div>', /1 manual block\(s\) \[data-manual\][\s\S]*1 manual tab\(s\)/],
+    ['<div data-manual><div role="tablist"><button role="tab">Overview</button></div></div>', /1 manual tab panel\(s\) \[data-manual\][\s\S]*1 manual tab\(s\)/],
   ];
   for (const [part, re] of inherited) fails(k.replace('</main>', `${part}</main>`), KRAKEN, re, part);
   fails(g.replace('<a class="file-tab" href="#status" data-file-tab>Status</a>', ''), GREMLIN, /filing tabs .*, expected .*one per section present/);
@@ -324,9 +336,9 @@ test('7. every text of the page is in content/ (site.yml `product`): none is wri
   const files = [
     join(ROOT, 'src', 'pages', '[slug]', 'index.astro'),
     join(ROOT, 'src', 'lib', 'sheet-page.mjs'),
-    ...readdirSync(join(ROOT, 'src', 'components', 'v2')).filter((f) => /^(MeasurementSlip|MeasurementsSection|FileStatusSection)\.astro$/.test(f)).map((f) => join(ROOT, 'src', 'components', 'v2', f)),
+    ...readdirSync(join(ROOT, 'src', 'components', 'v2')).filter((f) => /^(MeasurementSlip|MeasurementsSection|FileStatusSection|ManualSection)\.astro$/.test(f)).map((f) => join(ROOT, 'src', 'components', 'v2', f)),
   ];
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 6);
   assert.ok(!existsSync(join(ROOT, 'src', 'components', 'v2', 'SectionHead.astro')), 'the head of a section is the block\'s band (ticket #29)');
   const found = [];
   for (const file of files) {
@@ -390,7 +402,7 @@ test('9. the built pages of the products without the three data (dist/): none of
     const html = page(p.slug);
     assert.equal(problems(html, p), '', p.slug);
     assert.deepEqual(repoLinkProblems(html, p, { texts: TEXTS }), [], p.slug);
-    if (WITH_DATA.includes(p.slug)) continue;
+    if (WITH_DATA.includes(p.slug) || WITH_MANUAL.includes(p.slug)) continue;
     for (const part of ['data-slip', 'data-measurements', 'data-file-status', 'data-install-command', 'data-file-tab']) assert.equal(elementsWith(html, part).length, 0, `${p.slug}: ${part}`);
     assert.equal(textOf(elementsWith(html, 'data-file-tabs')[0].inner), 'Full file ↗', p.slug);
     assert.match(html, new RegExp(`<h1\\b[^>]*>${p.name}</h1>`), p.slug);
@@ -578,4 +590,19 @@ test('14. the built page of Chimera (dist/): its stamp says the date and the com
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
   assert.equal(main.split(COMMIT_40).length - 1, 1, 'the whole commit once in the page: the slip\'s COMMIT field');
   assert.ok(textOf(elementsWith(html, 'data-slip-field', 'commit')[0].inner).endsWith(COMMIT_40));
+});
+
+// 15 -----------------------------------------------------------------------------------------------
+test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as the site writes it — Overview, Measurements, Assembly, Setup, Usage, File status — passes both guards; Overview moved after Measurements, or a block of the manual dropped, fails', () => {
+  const html = pageHtml(CHIMERA);
+  assert.equal(problems(html, CHIMERA), '');
+  assert.deepEqual(manualPageProblems(html, CHIMERA, OPTIONS), []);
+  assert.deepEqual(elementsWith(html, 'data-block', 'block').map((b) => b.attrs.id), ['overview', 'measurements', 'assembly', 'setup', 'usage', 'status']);
+  const overview = html.match(/<section class="block" id="overview"[\s\S]*?<\/section>/)[0];
+  const moved = html.replace(overview, '').replace('<section class="block" id="assembly"', `${overview}<section class="block" id="assembly"`);
+  assert.notEqual(moved, html);
+  assert.match(problems(moved, CHIMERA), /section titles \["Measurements","Overview","Assembly","Setup","Usage","File status"\]/);
+  const dropped = html.replace(overview, '');
+  assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is not on the page/);
+  assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
 });

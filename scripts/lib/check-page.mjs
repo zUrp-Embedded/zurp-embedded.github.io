@@ -42,16 +42,19 @@
 //   - « FILE STATUS »: with a file status, exactly one [data-file-status] section (id `status`)
 //     holding one entry [data-file-entry] per entry of the catalog, in its order, `data-state` its
 //     state, its pill the state's label, its text; without one, none;
-//   - THE SECTION TITLES: the sections present, in that order, each in its block's band
-//     (src/components/v2/Block.astro): its title [data-section-title], its number from 1
-//     ([data-block="number"]), and its reference [data-section-ref] (« <PRODUCT> / SECT. n »), the
-//     product's name in capitals;
+//   - THE SECTION TITLES: the blocks present — the manual's (ticket #49), « Measurements », « File
+//     status » —, in the model's order, each in its block's band (src/components/v2/Block.astro): its
+//     title [data-section-title], its number from 1 ([data-block="number"]), and its reference
+//     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals. What a block of
+//     the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
 //   - NOTHING INHERITED: no ESP Web Tools button (<esp-web-install-button>), no #install block of a
 //     release ([data-install]), nothing of a web bench ([data-bench], [data-bench-tab],
-//     [data-bench-frame]), no manual tabs ([data-manual], role="tab"): the page does not show them
-//     (ticket #10), the catalog still reads them;
+//     [data-bench-frame]) — the page does not show them (ticket #10), the catalog still reads them —,
+//     and none of the manual's former tabs that toggled ([data-manual], role="tab"): its blocks
+//     replace them, read without a script (ticket #49);
 //   - THE FILING TABS: exactly one [data-file-tabs] row; its anchors [data-file-tab], in order, one
-//     per section present (Measurements, Status, Conditions), each to an id of the page;
+//     per block present, in the blocks' order, then « Conditions » with measurements, each to an id
+//     of the page;
 //   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10): exactly one <a data-repo-link>
 //     to the product's repository, in a new tab (target="_blank", rel="noopener"), saying
 //     content/site.yml `product.repoLink` then `product.newTabArrow`, no role, the last link of the
@@ -284,16 +287,17 @@ export function productPageProblems(html, product, options) {
     if (entriesAnywhere.length !== fs.length || !same(entries, wantEntries)) problems.push(`${where}: file status ${show(entries)}, the catalog gives ${show(wantEntries)}`);
   }
 
-  // The section titles, numbered in the order of the sections present.
+  // The section titles, numbered in the order of the blocks present.
   const titles = texts(html, 'data-section-title');
   const refs = texts(html, 'data-section-ref');
-  const wantSections = [want.measurements, want.fileStatus].filter(Boolean);
+  const wantSections = want.blocks;
   if (!same(titles, wantSections.map((s) => textOf(s.title))) || !same(refs, wantSections.map((s) => textOf(s.reference)))) {
     problems.push(`${where}: section titles ${show(titles)} and references ${show(refs)}, expected ${show(wantSections.map((s) => s.title))} and ${show(wantSections.map((s) => s.reference))}`);
   }
-  const parts = [[sections, want.measurements], [files, want.fileStatus]].filter(([found, w]) => w && found.length === 1);
-  for (const [[el], w] of parts) {
-    const numbers = texts(el.inner, 'data-block', 'number');
+  for (const w of wantSections) {
+    const found = elementsWith(html, 'id', w.id).filter((el) => el.attrs['data-block'] === 'block');
+    if (found.length !== 1) continue;
+    const numbers = texts(found[0].inner, 'data-block', 'number');
     if (!same(numbers, [String(w.n)])) problems.push(`${where}: the « ${w.title} » section is numbered ${show(numbers)}, expected ${show([String(w.n)])} (its place among the sections present)`);
   }
   const capitals = product.name.toUpperCase();
@@ -306,12 +310,12 @@ export function productPageProblems(html, product, options) {
     [elementsWith(html, 'data-bench'), 'bench button(s) [data-bench]'],
     [elementsWith(html, 'data-bench-tab'), 'bench « new tab » link(s) [data-bench-tab]'],
     [elementsWith(html, 'data-bench-frame'), 'bench frame(s) [data-bench-frame]'],
-    [elementsWith(html, 'data-manual'), 'manual block(s) [data-manual]'],
+    [elementsWith(html, 'data-manual'), 'manual tab panel(s) [data-manual]'],
     [elementsWith(html, 'role', 'tab'), 'manual tab(s) [role="tab"]'],
   ];
   for (const [found, what] of inherited) if (found.length) problems.push(`${where}: ${found.length} ${what}, a part the product page no longer shows`);
 
-  // The filing tabs: an anchor per section present, each to an id of the page.
+  // The filing tabs: an anchor per block present, then « Conditions », each to an id of the page.
   const rows = elementsWith(html, 'data-file-tabs');
   if (rows.length !== 1) problems.push(`${where}: ${rows.length} row(s) of filing tabs [data-file-tabs], expected 1`);
   else {

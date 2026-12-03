@@ -5,5 +5,5 @@ Status: manuel de démonstration du simulateur (ticket #111) — onglet en .fr s
 
 ## Avant d'installer
 
-Branchez la carte en USB, puis installez le firmware avec le bouton ci-dessous. Ce texte n'existe
-qu'en français : la page l'affiche à la place de l'anglais, marqué `lang="fr"`.
+Branchez la carte en USB, puis installez le firmware de sa dernière release. Ce texte n'existe
+qu'en français : la page l'affiche à la place de l'anglais, marqué comme tel et `lang="fr"`.

@@ -120,23 +120,24 @@ export function siteContent(root) {
 /** The site-wide markers of content/site.yml's texts: `{{name}}`, `{{affiliation}}`. */
 export const siteView = (site) => ({ name: site.name, affiliation: site.affiliation });
 
-/**
- * The one tab the code knows by name (ticket #119): the Install block of a product page is in it.
- * The vocabulary must hold it.
- */
-export const MANUAL_INSTALL_TAB = 'setup';
 /** An id of the vocabulary: a file name and an anchor — lower case letters, digits and `-`. */
 const MANUAL_TAB_ID = /^[a-z][a-z0-9-]*$/;
-/** Anchors of a product page that a tab may not take: `#install` opens the Setup tab. */
-const MANUAL_RESERVED_IDS = new Set(['install']);
+/**
+ * Anchors of a product page that a tab may not take: each block of the manual is anchored by its
+ * id, beside the sections of the sheet (src/lib/sheet-page.mjs, ANCHORS: « Measurements », its
+ * conditions, « File status »).
+ */
+export const MANUAL_RESERVED_IDS = Object.freeze(['measurements', 'status', 'conditions']);
 
 /**
  * The manual's texts and its VOCABULARY (ticket #119), from a parsed content/site.yml
- * `product.manual`: `label` (the tab list's name for screen readers) and `tabs`, the tabs a manual
- * may have, in the order of the page — each `{ id, title, holds }` — and `aboutTab`, the id of the
- * tab marked `replacesAbout: true` (at most one; null when none), which replaces the « About »
- * section of a page that has it. The ONE source of the tabs:
- * the order and titles of the tabs (src/lib/manual.mjs) and the table of § 7 of the README kit guide
+ * `product.manual`: `label` (the name the row of the former tabs had for screen readers, still
+ * required) and `tabs`, the tabs a manual may have, in the order of the page — each
+ * `{ id, title, holds }`; each one a page shows is a block of it — and `aboutTab`, the id of the
+ * tab marked `replacesAbout: true` (at most one; null when none): the page has no « About » any
+ * more, and the tab that replaced it keeps its place, before the sections of the sheet (the blocks
+ * of the manual up to it come first on the page, src/lib/sheet-page.mjs). The ONE source of the tabs:
+ * the order and titles of the blocks (src/lib/manual.mjs) and the table of § 7 of the README kit guide
  * (zurp-o-matic/readme-kit.mjs reads its titles here) come from it; its ids are also in
  * zurp-o-matic.yml (`vocabulary.manualTabs`: the tabs the README kit's guide lists — the engine
  * delivers every file of 9_Assets/manual/, whatever its name) — the two change together.
@@ -157,14 +158,13 @@ export function manualContentOf(site) {
       const at = (key) => `\`product.manual.tabs[${i}]${key ? `.${key}` : ''}\``;
       if (!t || typeof t !== 'object' || Array.isArray(t)) return problems.push(`${at()} is not { id, title, holds }`);
       if (typeof t.id !== 'string' || !MANUAL_TAB_ID.test(t.id)) problems.push(`${at('id')} ${JSON.stringify(t.id ?? null)} is not an id (lower case letters, digits and -, starting with a letter)`);
-      else if (MANUAL_RESERVED_IDS.has(t.id)) problems.push(`${at('id')} ${JSON.stringify(t.id)} is reserved (an anchor of the product page)`);
+      else if (MANUAL_RESERVED_IDS.includes(t.id)) problems.push(`${at('id')} ${JSON.stringify(t.id)} is reserved (an anchor of the product page)`);
       else if (seen.has(t.id)) problems.push(`${at('id')} ${JSON.stringify(t.id)} is listed twice`);
       else seen.add(t.id);
       for (const key of ['title', 'holds']) if (!text(t[key])) problems.push(`${at(key)} missing`);
       if (t.replacesAbout !== undefined && typeof t.replacesAbout !== 'boolean') problems.push(`${at('replacesAbout')} is not true or false`);
     });
     if (tabs.filter((t) => t?.replacesAbout === true).length > 1) problems.push('`product.manual.tabs`: `replacesAbout` on more than one tab');
-    if (!problems.length && !seen.has(MANUAL_INSTALL_TAB)) problems.push(`\`product.manual.tabs\` has no \`${MANUAL_INSTALL_TAB}\` tab: the Install block is in it`);
   }
   if (problems.length) throw new Error(`content: ${CONTENT_DIR}/site.yml: ${problems.join('; ')}`);
   return {

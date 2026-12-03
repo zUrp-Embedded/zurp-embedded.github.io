@@ -425,6 +425,38 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // guide as rendered, its line breaks folded.
   const flat = guide.replace(/\s+/g, ' ');
   const released = CONFIG.readmeKit.releasedStatus;
+  // Ticket #49: § 7 says what the page does with the manual — one block of the page per tab written,
+  // in the vocabulary's order, read without a script; the anchors; the French fall-back marked; a
+  // link between files leading to a block — and nothing of the tabs that toggled nor of the Install
+  // block in Setup: each former sentence fails on the former text.
+  const section7 = flat.slice(flat.indexOf("## 7. Le manuel d'un produit"), flat.indexOf('### Ce que le site signale'));
+  assert.ok(section7.length > 1000, '§ 7 found');
+  for (const said of [
+    'Chaque onglet que le projet écrit est **un bloc de la page du produit**, numéroté comme les sections de sa fiche',
+    "Les blocs se suivent dans l'ordre du vocabulaire",
+    'sans onglet qui bascule ni script',
+    "**marqué comme tel** : une ligne en tête de son bloc dit qu'il n'est écrit qu'en français",
+    'mène au bloc de son onglet, sur la même page',
+    '### Les ancres',
+    'Elle mène à son bloc sur la page du produit',
+    "n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en fait un",
+  ]) {
+    assert.ok(section7.includes(said), `§ 7 says: ${said}`);
+  }
+  for (const former of [
+    "d'utilisation**, en onglets",
+    '### Le bloc Install dans Setup',
+    "L'ancre `#install` de la page ouvre l'onglet Setup",
+    'a un onglet Setup même sans `setup.*.md`',
+    "Sans ancre, la page s'ouvre sur son premier onglet",
+    'garde sa page sans onglets',
+    'puis son bloc Install',
+    'mène à son onglet sur la page',
+    'le bloc Install du site y est ajouté',
+    '#install',
+  ]) {
+    assert.ok(!section7.includes(former), `§ 7 no longer says: ${former}`);
+  }
   // (a) The natures (ticket #45): the table of § 5 is the view's `natures` — the configuration's,
   // resolved by the engine (CONFIG.natures) —, one row per nature in its order, each requirement said
   // in French from its form; the template writes none of them by hand (below).

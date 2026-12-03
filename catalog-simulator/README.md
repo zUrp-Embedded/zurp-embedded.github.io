@@ -43,12 +43,13 @@ démonstration, pas ceux des produits :
 - **Basilisk** (`repos/basilisk/9_Assets/manual/`) exerce toute la norme : `overview.en.md` (un
   en-tête `---`, une image de plus de 600 Ko, `images/basilisk-on-the-bench.png`, que le site sert
   réencodée sous le plafond ; un lien vers un autre onglet, un vers un fichier du dépôt, un lien
-  absolu, du HTML brut affiché en texte) et `overview.fr.md` (pas affiché : l'anglais existe) ; pas
-  d'`assembly` (onglet absent) ; `setup.fr.md` seul (affiché en repli, marqué `lang="fr"`, avec le
-  bloc Install) ; `usage.en.md`, qui porte un titre de niveau 1, une image manquante et une image
-  hors de `9_Assets/` : trois avertissements du rapport du catalogue — les deux images, des
-  problèmes du moteur (`manual-left-out`) ; le titre, une remarque de l'interprétation du site
-  (`org-notice`, `src/lib/manual.mjs` : le moteur n'examine pas les titres).
+  absolu, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` (pas
+  affiché : l'anglais existe) ; pas d'`assembly` (onglet absent) ; `setup.fr.md` seul (affiché en
+  repli, marqué comme tel et `lang="fr"`) ; `usage.en.md`, qui porte un titre de niveau 1, une image
+  manquante et une image hors de `9_Assets/` : trois avertissements du rapport du catalogue — les
+  deux images, des problèmes du moteur (`manual-left-out`) ; le titre, une remarque de
+  l'interprétation du site (`org-notice`, `src/lib/manual.mjs` : le moteur n'examine pas les titres),
+  affiché sous le titre de son bloc.
   Les fichiers hors du vocabulaire des onglets (`content/site.yml`, `product.manual.tabs`) :
   `api.en.md` (un onglet qui n'existe pas) et `notes.en.md`, livrés par le moteur et signalés par
   l'interprétation du site (`org-notice`), et `Overview.md` (un nom d'onglet, mais avec une
@@ -59,10 +60,16 @@ démonstration, pas ceux des produits :
   le marqueur `ZURP-NOT-PUBLISHED`, que `scripts/check-dist.mjs` ne doit trouver dans aucun fichier
   de `dist/`.
 - **Cyclops** (`repos/cyclops/9_Assets/manual/`) a un manuel sans `setup.*.md` et une installation
-  (son `.img.xz`) : le catalogue lui donne un onglet Setup qui ne porte que l'installation.
+  (son `.img.xz`) : sa page n'a pas de bloc Setup — elle ne montre pas l'installation.
+- **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les quatre onglets du vocabulaire, en
+  anglais : sa page, qui a aussi des mesures et un état du dossier, montre tous les blocs dans leur
+  ordre — Overview, Measurements, Assembly, Setup, Usage, File status. Son `usage.en.md` porte les
+  quatre textes qui élargiraient une page de 320 px : une ligne sans espace, un long code en ligne,
+  un bloc de code, un tableau large (`scripts/lib/check-reflow.mjs`).
 - Les autres produits n'ont pas de manuel (Maelstrom, par exemple, n'a que son installation).
-- La page d'un produit ne montre ni le manuel, ni l'installation, ni le banc (le template « Bureau
-  of Measures ») : le site les lit et sert leurs fichiers à leurs routes.
+- La page d'un produit montre son manuel, un bloc par onglet écrit ; elle ne montre ni
+  l'installation, ni le banc (le template « Bureau of Measures ») : le site les lit et sert leurs
+  fichiers à leurs routes.
 
 **Les données facultatives de la fiche** (ses mesures, l'état de son dossier, sa commande
 d'installation ; norme : § 5 de `content/readme-kit/guide.md`) sont portées par **Gremlin**
@@ -91,7 +98,8 @@ du dossier et une commande d'installation en mots sans espace. C'est le cas de l
 zurp-o-matic en ligne (son commit de 40 caractères mettait sa page 87 px au-delà d'un écran de
 320 px) : la garde de `scripts/check-dist.mjs` (`scripts/lib/check-reflow.mjs`) l'éprouve à chaque
 build. Son nom et les mots de sa phrase restent courts : la page d'accueil, qui les montre aussi,
-n'est pas l'objet de la garde. Elle n'a ni release, ni manuel, ni licence ; son statut est `wip`.
+n'est pas l'objet de la garde. Elle n'a ni release, ni licence ; son manuel est plus haut ; son
+statut est `wip`.
 
 Les autres fiches ne portent aucune de ces données.
 

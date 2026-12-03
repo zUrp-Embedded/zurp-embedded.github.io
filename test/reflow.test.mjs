@@ -3,8 +3,10 @@
 // pages written as Astro builds them, the sources of the page as written — they pass, and the CSS of
 // main before ticket #40 fails, each of its missing declarations alone —, then the built pages of
 // dist/ (Chimera, the simulator's library of long words, among them) and scripts/check-dist.mjs on a
-// copy of dist/ put back as main had it. Run with `npm test`; tests 6 and 7 read the dist/ the build
-// wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped and say so.
+// copy of dist/ put back as main had it; then a block of the manual (ticket #49), every text of which
+// the guard reads, its block of code and its table in their frames. Run with `npm test`; tests 6, 7
+// and 9 read the dist/ the build wrote (the `## Test` sequence of CLAUDE.md builds first): without
+// dist/, they are skipped and say so.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,9 +21,13 @@ import { NARROWEST, PHONE, SHEET_WORD, fixedMinimum, mediaMatches, reflowCheck, 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 
-/** The <style> blocks of a source file, as written. */
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
+/** The <style> blocks of a source file, as written — `:global(x)` as the build writes it, `x`. */
+const styles = (file) =>
+  [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+    .map((m) => m[1])
+    .join('\n')
+    .replace(/:global\(([^()]*)\)/g, '$1');
+const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro', 'src/components/v2/ManualSection.astro'];
 const SOURCE_CSS = SOURCES.map(styles).join('\n');
 
 /**
@@ -339,5 +345,79 @@ test('7. scripts/check-dist.mjs fails when a column of a product page takes its 
     assert.ok(r.stderr.includes('<div.stamp-place>, holding « 2026-12-01 · feedfac » (<span.stamp-line[data-stamp-line]>), a text of the sheet, is an item of the row of flex <div.measures> with min-width auto'), r.stderr);
   } finally {
     rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+// 8 ------------------------------------------------------------------------------------------------
+// A block of the manual (ticket #49), as src/components/v2/ManualSection.astro and src/lib/manual.mjs
+// write it, holding the four texts that would widen a page of 320 px: a line without a space, a long
+// code in a line, a block of code, a wide table.
+const LINE = 'Loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmodtemporincididuntutlaboreetdoloremagnaaliqua';
+const CODE = 'chimera_loremipsum_dolorsitamet_consectetur_adipiscing_elit_sed_do_eiusmod_tempor';
+const FOUR =
+  `<h3>Loremipsum</h3>\n<p>A line without a space:\n${LINE}.</p>\n<p>A long code in a line: <code>${CODE}</code>.</p>\n` +
+  '<pre><code class="language-sh">pio pkg install --library &quot;zurp-embedded/chimera-loremipsumdolorsitametconsecteturadipiscingelitseddoeiusmod&quot; --environment loremipsumdolorsitamet\n</code></pre>\n' +
+  '<div class="manual-frame">\n<table class="manual-table">\n<thead>\n<tr>\n' +
+  ['Loremipsumdolor', 'Sitametconsectetur', 'Adipiscingelitsed', 'Doeiusmodtempor'].map((h) => `<th class="manual-cell">${h}</th>\n`).join('') +
+  '</tr>\n</thead>\n<tbody>\n<tr>\n' +
+  ['loremipsumdolorsitamet', 'consecteturadipiscing', 'elitseddoeiusmod', 'tempor incididunt'].map((d) => `<td class="manual-cell">${d}</td>\n`).join('') +
+  '</tr>\n</tbody>\n</table>\n</div>\n';
+const MANUAL_PAGE = (text = FOUR) =>
+  PAGE().replace(
+    '</main>',
+    `<section class="block" id="usage" aria-labelledby="usage-title" data-block="block" data-manual-block="usage">${band(3)}<div class="block-body" data-block="body"><div class="manual-text" lang="en" data-manual-text>${text}</div></div></section></main>`,
+  );
+
+/** `css` with the declarations of `property` dropped from the rules whose subject (a selector's last compound) matches `subject`. */
+function dropAt(css, subject, property) {
+  return css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) => {
+    if (!selectors.split(',').some((x) => subject.test(x.trim().split(/[\s>+~]+/).pop()))) return all;
+    const kept = body.split(';').filter((d) => d.split(':')[0].trim().toLowerCase() !== property);
+    return `${selectors}{${kept.join(';')}}`;
+  });
+}
+/** `css` with `declaration` added to the rules whose subject matches `subject`. */
+const addAt = (css, subject, declaration) =>
+  css.replace(/([^{}]+)\{([^{}]*)\}/g, (all, selectors, body) => (selectors.split(',').some((x) => subject.test(x.trim().split(/[\s>+~]+/).pop())) ? `${selectors}{${body.replace(/;?\s*$/, '')};${declaration}}` : all));
+
+/** The four ways a block of the manual widens the page again, each a change of the CSS and what the guard says of it. */
+const OVERFLOWS = [
+  ['the text without overflow-wrap: anywhere', (css) => dropAt(css, /^\.manual-text(?![-\w])/, 'overflow-wrap'), [/« A line without a space: Lorem[^»]*» \(<p>\), a text of the manual, does not break inside a word/, /« chimera_loremipsum[^»]*» \(<code>\), a text of the manual, does not break inside a word/]],
+  ['an inline code that never wraps', (css) => addAt(css, /^code$/, 'white-space:nowrap'), [/« chimera_loremipsum[^»]*» \(<code>\), a text of the manual, never wraps/]],
+  ['a block of code that does not scroll', (css) => dropAt(css, /^pre$/, 'overflow-x'), [/<pre>, a block of code of the manual, scrolls in no frame of its own/, /\(<code\.language-sh>\), a text of the manual, never wraps \(white-space: pre/]],
+  ['a table whose frame does not scroll', (css) => dropAt(css, /^\.manual-frame(?![-\w])/, 'overflow-x'), [/<table\.manual-table>, a table of the manual, scrolls in no frame of its own/]],
+];
+
+test('8. a block of the manual (ticket #49): its four texts that would widen the page — a line without a space, a long code in a line, a block of code, a wide table — pass on the sources as written, each read; each of them fails when it widens the page again', () => {
+  const head = check(MANUAL_PAGE(), SOURCE_CSS);
+  assert.deepEqual(head.problems, []);
+  assert.ok(head.texts >= check(PAGE(), SOURCE_CSS).texts + 12, `${head.texts} texts checked, every text of the manual among them`);
+  for (const [what, change, said] of OVERFLOWS) {
+    const css = change(SOURCE_CSS);
+    assert.notEqual(css, SOURCE_CSS, `${what}: the rule is in the sources`);
+    const problems = check(MANUAL_PAGE(), css).problems.join('\n');
+    for (const re of said) assert.match(problems, re, what);
+  }
+  // A text of the manual is read whatever its words: a short one too, never in the sheet.
+  assert.match(check(MANUAL_PAGE('<p>short</p>'), dropAt(SOURCE_CSS, /^\.manual-text(?![-\w])/, 'overflow-wrap')).problems.join('\n'), /« short » \(<p>\), a text of the manual, does not break inside a word/);
+});
+
+// 9 ------------------------------------------------------------------------------------------------
+test('9. the built page of Chimera (dist/): its Usage block holds the four texts and passes; with the CSS of the build changed, each of them fails', { skip: !built && 'no dist/chimera/index.html: run the build first' }, async () => {
+  const { loadBuiltCatalog } = await import('../zurp-o-matic/catalog/built.mjs');
+  const { withInterpretation } = await import('../src/lib/interpretation.mjs');
+  const { artifactFile } = await import('../zurp-o-matic/catalog/loader.mjs');
+  const { products } = await loadBuiltCatalog({ root: ROOT });
+  const chimera = withInterpretation(products.find((p) => p.slug === 'chimera'), (sha256) => readFileSync(artifactFile(ROOT, sha256)));
+  const html = readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8');
+  const usage = html.slice(html.indexOf('data-manual-block="usage"'));
+  for (const part of [LINE, `<code>${CODE}</code>`, '<pre><code class="language-sh">', '<div class="manual-frame">']) assert.ok(usage.includes(part), `Chimera's Usage block holds ${part}`);
+  const css = `${sheetsOf(DIST)}\n${inline(html)}`;
+  assert.deepEqual(reflowCheck(html, css, chimera, 'chimera').problems, []);
+  for (const [what, change, said] of OVERFLOWS) {
+    const changed = change(css);
+    assert.notEqual(changed, css, `${what}: the rule is in the built CSS`);
+    const problems = reflowCheck(html, changed, chimera, 'chimera').problems.join('\n');
+    for (const re of said) assert.match(problems, re, what);
   }
 });

@@ -15,8 +15,9 @@
 // sheet (sheetTexts: the name, the sentence, the category, the release's tag, the install command,
 // the conditions, the quantities, the units, the references' names, the texts of the file status;
 // each looked for, case aside, from SHEET_WORD characters on — a shorter one widens nothing and
-// would be found in the site's own words), at every width the CSS's media queries tell apart from
-// 320 px up (widthsOf):
+// would be found in the site's own words), and for every element with a text of its own inside a
+// text of the manual ([data-manual-text], ticket #49: the member writes it, any word of it may be
+// long), at every width the CSS's media queries tell apart from 320 px up (widthsOf):
 //   1. IT BREAKS, OR SCROLLS IN A FRAME: the white-space it inherits wraps (not `nowrap`, not `pre`,
 //      no `text-wrap: nowrap`), and a word longer than its line breaks where it must and counts so in
 //      its column's minimum (`overflow-wrap: anywhere`, or `word-break: break-all | break-word`;
@@ -32,7 +33,11 @@
 //      bare `fr`, `min-content`, `max-content`, `fit-content()`, nor no columns at all, which are
 //      tracks `auto`). The items of a column of flex are left: their minimum width is not `min-width`
 //      (it is the main axis's), they take the width of their flex, or their content's when centred,
-//      which (1) keeps breakable.
+//      which (1) keeps breakable;
+//   3. A BLOCK OF CODE OR A TABLE OF THE MANUAL SCROLLS IN A FRAME: each <pre> and each <table> inside
+//      a text of the manual, or an element between it and that text, scrolls across by itself — a
+//      line of code never wraps, and a table of many columns is as wide as their words, however they
+//      break.
 // The cascade is the CSS's as written (scripts/lib/check-a11y.mjs: selectorMatches, specificity —
 // Astro's scope attribute on each compound, the inherited properties taken from the nearest
 // ancestor that sets them, `pre` wrapping as browsers have it); the rules of a state (:hover,
@@ -42,6 +47,11 @@
 import { cssRules, splitTop } from './check-style.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
+
+/** The attribute of a text of the manual on a product page (src/components/v2/ManualSection.astro). */
+export const MANUAL_TEXT = 'data-manual-text';
+/** The elements of a text of the manual that scroll in a frame of their own (THE RULE, 3). */
+const FRAMED = new Set(['pre', 'table']);
 
 /** The length, in characters, from which a text of the sheet is looked for on the page. */
 export const SHEET_WORD = 8;
@@ -224,7 +234,9 @@ export function reflowCheck(html, css, product, where) {
   const values = sheetTexts(product).map((v) => v.toLowerCase());
   const nodes = elementsOf(html);
   const inMain = (node) => pathOf(node).some((n) => n.tag === 'main');
-  const carriers = nodes.filter((n) => n.text && inMain(n) && values.some((v) => n.text.toLowerCase().includes(v)));
+  const manualText = (node) => pathOf(node).findLastIndex((n) => MANUAL_TEXT in n.attrs);
+  const carriers = nodes.filter((n) => n.text && inMain(n) && (manualText(n) >= 0 || values.some((v) => n.text.toLowerCase().includes(v))));
+  const framed = nodes.filter((n) => FRAMED.has(n.tag) && manualText(n) >= 0);
   const widths = widthsOf(css);
 
   // The rules that set a property the rule reads, at rest.
@@ -282,7 +294,7 @@ export function reflowCheck(html, css, product, where) {
     for (const node of carriers) {
       const path = pathOf(node);
       const main = path.findIndex((n) => n.tag === 'main');
-      const what = `« ${short(node.text)} » (${nameOf(node)}), a text of the sheet,`;
+      const what = `« ${short(node.text)} » (${nameOf(node)}), ${manualText(node) >= 0 ? 'a text of the manual' : 'a text of the sheet'},`;
       // 1. It breaks, or scrolls in a frame.
       let frame = -1;
       for (let i = path.length - 1; i > main && frame < 0; i--) if (scrolls(path[i], width)) frame = i;
@@ -323,6 +335,14 @@ export function reflowCheck(html, css, product, where) {
           }
         }
       }
+    }
+    // 3. A block of code or a table of the manual scrolls in a frame.
+    for (const node of framed) {
+      const path = pathOf(node);
+      const from = manualText(node);
+      let frame = false;
+      for (let i = path.length - 1; i > from && !frame; i--) frame = scrolls(path[i], width);
+      if (!frame) say(`${where}: ${nameOf(node)}, a ${node.tag === 'pre' ? 'block of code' : 'table'} of the manual, scrolls in no frame of its own (overflow-x: auto on it or around it, inside the text of the manual): ${node.tag === 'pre' ? 'a line of code never wraps' : 'a table is as wide as its columns'}, and widens the page`, width);
     }
   }
   const problems = [...found].map(([text, at]) => `${text} — at ${at.length === widths.length ? 'every width read' : `${[...new Set(at)].join(', ')} px`}`);

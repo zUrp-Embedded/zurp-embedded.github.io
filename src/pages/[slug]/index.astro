@@ -44,15 +44,19 @@
 //     sentence, the licences (mono, --ink-soft), the install block (the sheet's install command,
 //     only when it has one: cream mono on the rusty brown, the prompt in mustard, a long command
 //     wrapping) and the filing tabs (Archivo 800 capitals, a brown edge, 4 px corners) — an anchor per
-//     section present, then « Full file ↗ », the repository in a new tab, filled brown; on the right
-//     the measurement slip (src/components/v2/MeasurementSlip.astro, recomposed from the pieces of
-//     the human's perforated panel), only with measurements: without them, one column;
-//   - the sections, each only when its datum exists, numbered in their order, each a block of the
+//     block present, then « Conditions », then « Full file ↗ », the repository in a new tab, filled
+//     brown; on the right the measurement slip (src/components/v2/MeasurementSlip.astro, recomposed
+//     from the pieces of the human's perforated panel), only with measurements: without them, one
+//     column;
+//   - the blocks, each only when its datum exists, numbered in their order, each a block of the
 //     mock-up (src/components/v2/Block.astro: the paper card under the brown wavy band, which says
-//     « n / Title » and the reference « <PRODUCT> / SECT. n »): « Measurements »
+//     « n / Title » and the reference « <PRODUCT> / SECT. n »): the manual's (ticket #49, the human's
+//     decision of 2026-12-02 — src/components/v2/ManualSection.astro: a tab of the vocabulary the
+//     product writes, its file rendered by src/lib/manual.mjs), « Measurements »
 //     (src/components/v2/MeasurementsSection.astro: the table on its manila heads, the conditions, the
 //     stamp — MEASURED on measurements, SPECIMEN on test data) and « File status »
-//     (src/components/v2/FileStatusSection.astro: the pills of the four states).
+//     (src/components/v2/FileStatusSection.astro: the pills of the four states), in the order
+//     src/lib/sheet-page.mjs gives: Overview, Measurements, Assembly, Setup, Usage, File status.
 // The ink spreads into the paper at the human's dosage (scripts/lib/check-block.mjs, PRODUCT_INK):
 // the bands' titles 0.5 px, the name, the slip's figure and the stamp's word 0.45 px, the labels, the
 // licences and the references 0.25 px, the running text and the values none.
@@ -60,9 +64,10 @@
 // content/ (site.yml `product`, catalog.yml, licences.yml): no word is written here.
 //
 // The inherited parts are gone from the page (the human: « l'héritage c'est un exemple »): the
-// poster, the badges and « based on », « About », the manual's tabs, the ESP install block and the
-// web bench, the product's accent. The catalog still reads them and the site still serves the
-// manual's images, the firmware and the bench at their routes (<slug>/manual|firmware|bench/);
+// poster, the badges and « based on », « About », the manual's toggling tabs (its blocks replace
+// them), the ESP install block and the web bench, the product's accent. The catalog still reads them
+// and the site still serves the firmware and the bench at their routes (<slug>/firmware|bench/), the
+// images of the manual at theirs (<slug>/manual/);
 // the poster is still the page's social card (og:image, as a JPEG) — without a poster, the product's
 // social card, with the provisional poster the site shows in its place.
 //
@@ -88,6 +93,8 @@ import { ANCHORS, productPage, productPageTexts } from '../../lib/sheet-page.mjs
 import MeasurementSlip from '../../components/v2/MeasurementSlip.astro';
 import MeasurementsSection from '../../components/v2/MeasurementsSection.astro';
 import FileStatusSection from '../../components/v2/FileStatusSection.astro';
+import ManualSection from '../../components/v2/ManualSection.astro';
+import { manualHtml } from '../../lib/manual.mjs';
 
 export async function getStaticPaths() {
   return (await getCatalog()).map((p) => ({
@@ -100,6 +107,8 @@ const { product } = Astro.props;
 
 const texts = productPageTexts(siteContent());
 const page = productPage(product, { texts, statuses: catalogContent().statuses, licences: licenseContent() });
+// The blocks of the manual: a link of the manual to the file of one of them goes to its anchor.
+const manualIds = page.manual.map((b) => b.id);
 
 // The social card: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
 // drawing at the same settings, hence 1000 px / q78 to stay well under the 600 KB per-image ceiling.
@@ -148,8 +157,15 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
       </div>
       {page.slip && <MeasurementSlip slip={page.slip} />}
     </section>
-    {page.measurements && <MeasurementsSection section={page.measurements} conditionsId={ANCHORS.conditions} />}
-    {page.fileStatus && <FileStatusSection section={page.fileStatus} />}
+    {page.blocks.map((block) =>
+      block.kind === 'measurements' ? (
+        <MeasurementsSection section={page.measurements} conditionsId={ANCHORS.conditions} />
+      ) : block.kind === 'fileStatus' ? (
+        <FileStatusSection section={page.fileStatus} />
+      ) : (
+        <ManualSection section={page.manual.find((b) => b.id === block.id)} html={manualHtml(product, block.id, manualIds)} />
+      ),
+    )}
   </main>
 </V2Layout>
 

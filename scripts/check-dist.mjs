@@ -59,6 +59,11 @@
 //     <slug>/bench/<id>/<file> is missing or not the catalog's byte for byte, its folder holds
 //     anything else; without a bench, the folder exists; any file of dist/ ending in `_bench.html`
 //     is not a bench of the catalog;
+//   - for EVERY product (ticket #49, scripts/lib/check-manual.mjs, manualPageProblems): its page does
+//     not show exactly the blocks of its manual the built catalog gives (one per tab of the vocabulary
+//     it writes, none without a manual), each anchored by its tab, titled by the vocabulary, saying
+//     its file rendered in its language — marked when it is the fall-back's —, nothing of it hidden,
+//     its headings under the block's, its in-page links to ids of the page;
 //   - for a product whose built catalog holds images of a manual (ticket #111,
 //     scripts/lib/check-manual.mjs): dist/<slug>/manual/ is not exactly the images the site serves of
 //     it (src/lib/manual.mjs, manualImages), each a WebP, none its original as is (no folder without
@@ -77,8 +82,9 @@
 //     declares test data, no MEASURED anywhere, the notice « ILLUSTRATIVE DATA — NOT A MEASUREMENT »
 //     once, in the slip, and the SPECIMEN stamp in the section, ticket #19 then #29), the « File
 //     status » section (its entries, their states), each present exactly when its datum is; the
-//     section titles numbered in order, each in its block's band;
-//     a filing tab per section present; and not exactly one repository link, « Full file ↗ »
+//     blocks' titles — the manual's among them, ticket #49 — numbered in order, each in its block's
+//     band; a filing tab per block present, then « Conditions »; and not exactly one repository
+//     link, « Full file ↗ »
 //     (content/site.yml) in a new tab, last on the row of the filing tabs;
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
@@ -93,7 +99,9 @@
 //     scroll across by itself;
 //   - (ticket #40, scripts/lib/check-reflow.mjs) on a product page, a text of the product's sheet (its
 //     name, sentence, category, release, install command, conditions, quantities, units, references,
-//     file status) can widen the page past a 320 px screen by its length alone, at a width the CSS's
+//     file status) or of its manual (ticket #49: every text of a block of it; a block of code and a
+//     table of it scroll in a frame of their own) can widen the page past a 320 px screen by its
+//     length alone, at a width the CSS's
 //     media queries tell apart: it neither breaks inside a word (`overflow-wrap: anywhere`) nor lies
 //     in a frame that scrolls, or an element between it and <main> is a flex item of a row, or a grid
 //     item in a column, whose minimum width is its content's (`min-width: auto`, no `minmax(0, …)`);
@@ -184,9 +192,9 @@ import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { readConfig } from '../zurp-o-matic/config.mjs';
 import { artifactFile } from '../zurp-o-matic/catalog/loader.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
-import { manualImages } from '../src/lib/manual.mjs';
+import { manualImages, manualTabs } from '../src/lib/manual.mjs';
 import { installArtifactProblems, installDistProblems } from './lib/check-install.mjs';
-import { manualDirProblems, manualOriginalProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
+import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
 import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
@@ -337,12 +345,13 @@ for (const p of catalog.products) {
   if (!existsSync(page)) continue;
   const html = readFileSync(page, 'utf8');
   errors.push(...productPageProblems(html, p, pageOptions));
+  errors.push(...manualPageProblems(html, p, pageOptions));
   errors.push(...repoLinkProblems(html, p, { texts: productTexts }));
 }
 const count = (f) => catalog.products.filter(f).length;
 console.log(
   `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)} (test data on ${count((p) => p.measurements?.illustrative)}), ` +
-    `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}; the repository link on each`,
+    `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}, the blocks of a manual on ${count((p) => manualTabs(p))}; the repository link on each`,
 );
 
 // --- 7. The styles: straight but for the chosen exceptions, still under the pointer, ↗ for a new tab --

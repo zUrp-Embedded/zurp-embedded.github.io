@@ -12,9 +12,9 @@ room. The glass bends to your will; the cold stays outside.
 
 - one adapter board, bare: you solder it, then check it (see [Usage](usage.en.md));
 - the [schematics](../../1_Board/Basilisk-v1.0b_1-Schematics.pdf), straight from the repository;
-- a firmware, installed from the Setup tab.
+- a firmware, published with its releases.
 
 ## Upstream
 
 Based on the [Pinefeat](https://www.pinefeat.co.uk/) project. Raw HTML stays text here:
-<b>this is not bold</b>.
+<b>this is not bold</b>, and <script>document.title = 'ZURP-SCRIPT-RAN'</script> runs nowhere.

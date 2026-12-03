@@ -1,19 +1,24 @@
-// What the site makes of a product's manual: the file each tab shows, what it reports of the
-// manual, the images it serves and their paths in dist/, the tabs and their titles of content/site.yml.
+// What the site makes of a product's manual: the file each tab shows, its Markdown rendered for the
+// block of the product page that shows it, what it reports of the manual, the images it serves and
+// their paths in dist/, the tabs and their titles of content/site.yml.
 //
 // The engine (zurp-o-matic/catalog/manual.mjs) reads the manual of a member and delivers it as
 // written: every file `<name>.<lang>.md`, whatever its name, in every language it is written in, the
 // images they show in their original bytes (beside the snapshot, zurp-o-matic/catalog/loader.mjs
 // manualFile), and the problems it finds (a `.md` not named `<name>.<lang>.md`, an image absent or
 // outside 9_Assets/: `manual-left-out`). Choosing the names that are tabs, the file a tab shows,
-// judging its writing and serving its images are the site's: the rules below are zUrp Embedded's.
-// Plain JavaScript, so that the route of the images (src/pages/[slug]/manual/[file].ts), the site's
+// rendering it, judging its writing and serving its images are the site's: the rules below are zUrp
+// Embedded's. Plain JavaScript, so that the page (src/pages/[slug]/index.astro, through
+// src/lib/sheet-page.mjs), the route of the images (src/pages/[slug]/manual/[file].ts), the site's
 // interpretation (src/lib/interpretation.mjs, for the problems below), the post-build guard
 // (scripts/check-dist.mjs) and the tests share it.
 //
-// THE PAGE DOES NOT SHOW THE MANUAL (the « Bureau of Measures » template, ticket #10): the catalog
-// still reads it, the site still serves its images at their route, and the rules of § 7 of the guide
-// still hold for what a member writes.
+// THE PAGE SHOWS THE MANUAL (the human's decision of 2026-12-02: the README of a repository is its
+// developers' documentation, the page of the site its users'): each tab of the vocabulary the product
+// writes is a numbered block of the « Bureau of Measures » page, as « Measurements » and « File
+// status » are, anchored by its id (`#overview`); no tab that toggles, no script — the whole manual
+// reads without JavaScript. Where the blocks stand among the sections of the sheet is
+// src/lib/sheet-page.mjs's.
 //
 // THE NAMES (the vocabulary of the tabs, content/site.yml `product.manual.tabs`): a file the engine
 // delivers under a name that is no tab of the vocabulary (`api.en.md`, `notes.en.md`) is no file of
@@ -21,18 +26,43 @@
 // (`org-notice`), as § 7 of the guide promises (« signalé au build »).
 //
 // THE LANGUAGE SHOWN (MANUAL_LANGS_SHOWN): for each tab, its `.en.md`; without it (absent, or
-// unreadable: the engine did not deliver it), its `.fr.md`. A file in any other language is shown
-// nowhere: the site reports it (`org-left-out`), as § 7 of the guide promises.
+// unreadable: the engine did not deliver it), its `.fr.md`, which the page marks as such. A file in
+// any other language is shown nowhere: the site reports it (`org-left-out`), as § 7 of the guide
+// promises.
 //
 // THE NORM OF WRITING (§ 7 of the guide): no H1, the sections of a manual start at `##`. An H1 of a
 // file the site shows is reported by the site's interpretation (`org-notice`: nothing is left out),
-// as markdown-it — the renderer of content/ — reads it. The engine examines no heading.
+// as markdown-it — the renderer of content/ — reads it, and rendered as written. The engine examines
+// no heading.
 //
-// THE TABS (manualTabs; the agency's, with the human's decision of 2026-10-20 on the Install block):
-// one per manual file shown, in the order of the vocabulary; the Install block belongs to the Setup
-// tab (MANUAL_INSTALL_TAB), which a product with something to install has even without a setup.*.md;
-// no tab without a file shown. Their titles are the site's (content/site.yml,
-// `product.manual.tabs[].title`), never the product's.
+// THE BLOCKS (manualTabs): one per manual file shown, in the order of the vocabulary; no block
+// without a file shown. A product with something to install but no setup.*.md has no Setup block:
+// the page shows no Install block (the human's decision on the « Bureau of Measures » page, ticket
+// #10). Their titles are the site's (content/site.yml, `product.manual.tabs[].title`), never the
+// product's.
+//
+// THE RENDERING (manualHtml), the file's Markdown as written (CommonMark and its tables, markdown-it):
+//   - its front matter is not there: the engine delivers it without;
+//   - NO HTML INTERPRETED (`html: false`): a tag written in a manual shows as text — the manuals are
+//     third-party content rendered on the site's origin;
+//   - THE HEADINGS fall under the block's title, an <h2>: the first level of the file is an <h3>,
+//     and each heading one level under the nearest one above it of a higher level, never skipping a
+//     level (`##` then `####` are an <h3> then an <h4>; a `#` then `##`, an <h3> then an <h4>), never
+//     past <h6>. The page keeps one <h1>, the product's name;
+//   - THE LINKS: to another file of the manual (`[Setup](setup.en.md)`, whatever its language),
+//     whose tab is a block of the page, the anchor of that block (`#setup`); any other relative link
+//     — a file of the repository, a file of the manual the page does not show — that file on GitHub
+//     (`<repo>/blob/HEAD/<path>`, its `#fragment` kept); one that climbs out of the repository, the
+//     repository; an absolute link and an in-page `#anchor`, as written;
+//   - THE IMAGES: each one the engine delivered, at its served path (manualImageUrlPath, below), its
+//     size as read, lazily loaded; one the engine left out (absent, outside 9_Assets/: reported by
+//     it), not shown — a paragraph left with nothing, dropped. An image the renderer meets that the
+//     engine neither delivered nor reported fails the build, named: shown nowhere and reported
+//     nowhere would be a silent loss (the engine's contract, zurp-o-matic/catalog/manual.mjs);
+//   - A TABLE in a frame of its own (`<div class="manual-frame">`), the table of class `manual-table`,
+//     its cells `manual-cell`: the frame scrolls across a table wider than the page, and no rule of
+//     the manual reaches another table of the page by its tag (scripts/lib/check-style.mjs,
+//     fileTableProblems).
 //
 // THE IMAGES SERVED (manualImages): each image a file shown of a tab of the vocabulary shows, that
 // the engine delivered, decoded and re-encoded as WebP under the 600 KB ceiling of
@@ -41,9 +71,11 @@
 // <slug>/manual/<id>.webp, <id> the start of the SHA-256 of the original: it changes as soon as the
 // image does (Pages caches 10 minutes).
 
+import { posix } from 'node:path';
 import MarkdownIt from 'markdown-it';
 import sharp from 'sharp';
-import { MANUAL_INSTALL_TAB, manualContentOf, manualTabIds } from './content.mjs';
+import { MANUAL_FILE_NAME, imageTarget, isAbsoluteRef, resolveInRepo, splitRef } from '../../zurp-o-matic/catalog/manual.mjs';
+import { manualContentOf, manualTabIds } from './content.mjs';
 
 /** The languages a tab of the manual is shown in, the first one preferred, the next its fall-back. */
 export const MANUAL_LANGS_SHOWN = Object.freeze(['en', 'fr']);
@@ -78,21 +110,18 @@ export function manualFileShown(manual, id) {
 }
 
 /**
- * The tabs of a product's manual, in order: null without a manual file shown. Each: its id (its
- * anchor), the language and path of the file shown (null for a Setup tab that only carries the
- * Install block), and whether the Install block is in it.
- * @param {{ manual?: Parameters<typeof manualFileShown>[0], install?: unknown }} product
+ * The tabs of a product's manual the page shows, each a block of it, in order: null without a manual
+ * file shown. Each: its id (its anchor), the language and path of the file shown.
+ * @param {{ manual?: Parameters<typeof manualFileShown>[0] }} product
  * @param {readonly string[]} [order] the ids of the vocabulary (default: content/site.yml's)
- * @returns {null | Array<{ id: string, lang: string | null, file: string | null, install: boolean }>}
+ * @returns {null | Array<{ id: string, lang: string, file: string }>}
  */
 export function manualTabs(product, order) {
-  const shown = (order ?? manualTabIds()).map((id) => ({ id, file: manualFileShown(product.manual, id) }));
-  if (!shown.some((t) => t.file)) return null;
-  return shown.flatMap(({ id, file }) => {
-    const install = id === MANUAL_INSTALL_TAB && Boolean(product.install);
-    if (!file && !install) return [];
-    return [{ id, lang: file?.lang ?? null, file: file?.file ?? null, install }];
+  const shown = (order ?? manualTabIds()).flatMap((id) => {
+    const file = manualFileShown(product.manual, id);
+    return file ? [{ id, lang: file.lang, file: file.file }] : [];
   });
+  return shown.length ? shown : null;
 }
 
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
@@ -158,6 +187,102 @@ export const manualImagePath = (slug, image) => `${slug}/manual/${image.name}`;
 /** Its URL path on the site. */
 export const manualImageUrlPath = (slug, image) => `/${manualImagePath(slug, image)}`;
 
+/** The level of the first heading of a manual's text: the title of its block is an <h2>. */
+export const MANUAL_HEADING_TOP = 3;
+/** The classes of a table of a manual: its frame, the table, its cells. */
+export const MANUAL_FRAME_CLASS = 'manual-frame';
+export const MANUAL_TABLE_CLASS = 'manual-table';
+export const MANUAL_CELL_CLASS = 'manual-cell';
+
+markdown.renderer.rules.table_open = (tokens, idx, options, env, self) => `<div class="${MANUAL_FRAME_CLASS}">\n${self.renderToken(tokens, idx, options)}`;
+markdown.renderer.rules.table_close = (tokens, idx, options, env, self) => `${self.renderToken(tokens, idx, options)}</div>\n`;
+
+/** A path of a repository on GitHub, or the repository itself for its root. */
+const onGitHub = (repo, path) => (path ? `${repo.replace(/\/+$/, '')}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}` : repo);
+
+/** Every inline token of a token list, with the list that holds it. */
+function* inlineTokens(tokens) {
+  for (const t of tokens) {
+    if (t.children) for (const token of t.children) yield { token, list: t.children };
+  }
+}
+
+/**
+ * The HTML of the block of tab `id` on the page of `product`: the file of the manual it shows,
+ * rendered (THE RENDERING, above). Fails, naming the file and the image, on an image the engine
+ * neither delivered nor reported.
+ * @param {{ slug: string, repo: string, manual?: null | { tabs: Array<{ id: string, files: Array<{ lang: string, file: string, markdown: string, images: Array<{ src: string, target: string | null }> }> }>, images: Array<{ source: string, sha256: string, width: number, height: number }> } }} product
+ * @param {string} id a tab the page shows
+ * @param {readonly string[]} blocks the ids of the tabs that are blocks of the page: a link to one of their files goes to its anchor
+ * @returns {string}
+ */
+export function manualHtml(product, id, blocks) {
+  const file = manualFileShown(product.manual, id);
+  if (!file) throw new Error(`manual: ${product.slug} shows no file of the tab ${JSON.stringify(id)}`);
+  const dir = posix.dirname(file.file);
+  const env = {};
+  const tokens = markdown.parse(file.markdown, env);
+
+  // The headings, under the block's title: each one level under the nearest higher one above it.
+  const above = [];
+  tokens.forEach((t, i) => {
+    if (t.type !== 'heading_open') return;
+    const level = Number(t.tag.slice(1));
+    while (above.length && above.at(-1) >= level) above.pop();
+    above.push(level);
+    const tag = `h${Math.min(MANUAL_HEADING_TOP + above.length - 1, 6)}`;
+    t.tag = tag;
+    tokens.slice(i + 1).find((x) => x.type === 'heading_close').tag = tag;
+  });
+
+  // A table and its cells: classes of their own.
+  for (const t of tokens) {
+    if (t.type === 'table_open') t.attrJoin('class', MANUAL_TABLE_CLASS);
+    else if (t.type === 'th_open' || t.type === 'td_open') t.attrJoin('class', MANUAL_CELL_CLASS);
+  }
+
+  // The links and the images.
+  const drop = [];
+  for (const { token, list } of inlineTokens(tokens)) {
+    if (token.type === 'link_open') {
+      const href = token.attrGet('href') ?? '';
+      if (!href || href.startsWith('#') || href.startsWith('?') || isAbsoluteRef(href)) continue;
+      const { path, suffix } = splitRef(href);
+      const target = resolveInRepo(path, dir);
+      const name = target !== null && posix.dirname(target) === dir ? (posix.basename(target).match(MANUAL_FILE_NAME)?.[1] ?? null) : null;
+      if (name !== null && blocks.includes(name)) token.attrSet('href', `#${name}`);
+      else token.attrSet('href', target === null ? product.repo : `${onGitHub(product.repo, target)}${target && suffix.startsWith('#') ? suffix : ''}`);
+    } else if (token.type === 'image') {
+      const src = token.attrGet('src') ?? '';
+      const target = imageTarget(src, dir);
+      const image = target === null ? null : (product.manual.images.find((i) => i.source === target) ?? null);
+      if (!image) {
+        if (!file.images.some((i) => i.target === target)) {
+          throw new Error(`manual: ${product.slug}, ${file.file}: the image ${JSON.stringify(src)} is neither delivered nor reported by the engine — it would be shown nowhere, and reported nowhere`);
+        }
+        drop.push({ token, list });
+        continue;
+      }
+      token.attrSet('src', manualImageUrlPath(product.slug, { name: manualImageName(image.sha256) }));
+      token.attrSet('width', String(image.width));
+      token.attrSet('height', String(image.height));
+      token.attrSet('loading', 'lazy');
+      token.attrSet('decoding', 'async');
+    }
+  }
+  for (const { token, list } of drop) list.splice(list.indexOf(token), 1);
+  // A paragraph left with nothing but blanks once its images are dropped is dropped too.
+  const lists = new Set(drop.map((d) => d.list));
+  const blank = (inline) => inline?.type === 'inline' && lists.has(inline.children) && inline.children.every((c) => c.type.endsWith('break') || (c.type === 'text' && !c.content.trim()));
+  const kept = tokens.filter((t, i, all) => {
+    if (t.type === 'paragraph_open') return !blank(all[i + 1]);
+    if (t.type === 'inline') return !(all[i - 1]?.type === 'paragraph_open' && blank(t));
+    if (t.type === 'paragraph_close') return !(all[i - 2]?.type === 'paragraph_open' && blank(all[i - 1]));
+    return true;
+  });
+  return markdown.renderer.render(kept, markdown.options, env);
+}
+
 /**
  * An image of a manual, as the site serves it: decoded and re-encoded as WebP under
  * MANUAL_IMAGE_MAX_BYTES (orientation applied, never enlarged). The engine delivered it decodable;
@@ -175,9 +300,9 @@ export async function encodeManualImage(source, where) {
 }
 
 /**
- * The texts of the tabs, from content/site.yml `product.manual`: `label` (the tab list's name for
- * screen readers, `{{product}}` the product's name), `tabs`, each tab's title by its id, and
- * `aboutTab`, the id of the tab that replaces « About » (null: none). Fails
+ * The texts of the tabs, from content/site.yml `product.manual`: `label` (the name the former tab
+ * list had for screen readers, `{{product}}` the product's name), `tabs`, each tab's title by its id,
+ * and `aboutTab`, the id of the tab that took the place of « About » (null: none). Fails
  * with the key named when the vocabulary is malformed (src/lib/content.mjs, manualContentOf).
  * @param {unknown} site content/site.yml, parsed
  * @returns {{ label: string, tabs: Record<string, string>, aboutTab: string | null }}

@@ -107,7 +107,8 @@ product:
     label: INSTALL
     prompt: $
   # The filing tabs under the install block: each an anchor to its section, shown only with it
-  # (`conditions`: the measurement conditions, under the table of measurements). The last tab is
+  # (`conditions`: the measurement conditions, under the table of measurements); a block of the
+  # manual has its tab too, titled by the vocabulary (`manual.tabs[].title`). The last tab is
   # `repoLink`, the product's repository: it opens a new tab, followed by `newTabArrow`. `label`
   # names the row for screen readers.
   tabs:
@@ -183,24 +184,30 @@ product:
       in-progress: IN PROGRESS
       not-started: NOT STARTED
       out-of-scope: OUT OF SCOPE
-  # The manual of a product (ticket #111), written by its repository (9_Assets/manual/): the catalog
-  # reads it and the site serves its images (<slug>/manual/), but the page does not show it (the
-  # « Bureau of Measures » page, ticket #10). `label` named the row of its tabs for screen readers
-  # ({{product}}: the product's name); it stays with the vocabulary, which the build validates.
+  # The manual of a product (ticket #111), written by its repository (9_Assets/manual/): each tab of
+  # the vocabulary below that the product writes is a numbered block of its page, titled `title`,
+  # anchored `#<id>` (src/lib/manual.mjs, src/lib/sheet-page.mjs). `label` named the row of the former
+  # tabs for screen readers ({{product}}: the product's name); it stays with the vocabulary, which the
+  # build validates.
   manual:
     label: '{{product}} manual'
+    # A tab shown in its fall-back language, its `.en.md` missing: the line at the top of its block
+    # that says so, by language.
+    fallback:
+      fr: In French — this page of the manual is not written in English yet.
     # THE VOCABULARY of the manuals (ticket #119): the tabs a product's manual may have, held by the
     # agency, here and nowhere else — the site reads it for the files of 9_Assets/manual/, the order
-    # and the titles of the tabs, the schema of the catalog, and the table of § 7 of the README kit
+    # and the titles of the blocks, the schema of the catalog, and the table of § 7 of the README kit
     # guide. Adding, removing or reordering a tab, for every product, is an edit of this list.
-    #   id      the file's name (`<id>.en.md`, `<id>.fr.md`) and the tab's anchor (`#<id>`): lower
-    #           case letters, digits and `-`, starting with a letter; never `install` (the anchor of
-    #           the Install block). `setup` must stay: the Install block is in its tab
-    #   title   the tab's title (the table of § 7 of the README kit guide)
+    #   id      the file's name (`<id>.en.md`, `<id>.fr.md`) and the block's anchor (`#<id>`): lower
+    #           case letters, digits and `-`, starting with a letter; never `measurements`, `status`
+    #           nor `conditions` (the anchors of the sections of the sheet)
+    #   title   the block's title, and its filing tab's (the table of § 7 of the README kit guide)
     #   holds   what the tab carries, in French: one line of the guide's table, for the projects
     #   replacesAbout
-    #           optional, `true` on one tab at most: when the page has that tab, it replaces the
-    #           « About » section (the sheet's `description`)
+    #           optional, `true` on one tab at most: the tab that replaced the « About » section,
+    #           gone from the page; it keeps its place — the blocks of the manual up to it come
+    #           before « Measurements », the others after it, then « File status »
     # A file of 9_Assets/manual/ whose name is not `<id>.<lang>.md` with an id of this list is
     # reported by the build and not published. A malformed entry here fails the build.
     tabs:
@@ -213,7 +220,7 @@ product:
         holds: "l'assemblage : souder, imprimer, monter"
       - id: setup
         title: Setup
-        holds: 'la configuration ; le bloc Install du site y est ajouté'
+        holds: 'la configuration : brancher, installer, régler'
       - id: usage
         title: Usage
         holds: "l'utilisation"

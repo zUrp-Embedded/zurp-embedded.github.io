@@ -759,10 +759,18 @@ workflow**.
 
 ## 7. Le manuel d'un produit
 
-La page d'un produit sur le site est son **manuel d'assemblage et d'utilisation**, en onglets ; son
-README présente le projet et le contenu du dépôt. Le projet écrit le fond du manuel ; le site en
-tient la forme : mêmes onglets, mêmes titres, même style sur toutes les pages. Ce qui s'écarte de
-cette norme est signalé au build, jamais corrigé en silence.
+La page d'un produit sur le site est sa **documentation d'utilisation** et sa vitrine : elle montre
+son **manuel d'assemblage et d'utilisation** ; son README est la documentation de ses développeurs,
+qui présente le projet et le contenu du dépôt. Le projet écrit le fond du manuel ; le site en tient
+la forme : mêmes onglets, mêmes titres, même style sur toutes les pages. Ce qui s'écarte de cette
+norme est signalé au build, jamais corrigé en silence.
+
+Chaque onglet que le projet écrit est **un bloc de la page du produit**, numéroté comme les sections
+de sa fiche (« Measurements », « File status ») et titré par le site. Les blocs se suivent dans
+l'ordre du vocabulaire (ci-dessous) : le premier onglet d'abord — ce qu'est le produit —, puis les
+mesures de la fiche, puis les autres onglets, puis l'état du dossier. Tout le manuel se lit d'un
+trait, sans onglet qui bascule ni script ; les onglets de classement en haut de la page mènent à
+chaque bloc.
 
 ### Les fichiers
 
@@ -784,28 +792,31 @@ pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un
   sont pas concernés. Un tel fichier peut pourtant tenir l'exigence d'une nature, sans être publié
   (§ 5, « Les natures du projet »).
 - **Les titres des onglets sont ceux du site**, pas ceux du projet : le fichier n'en porte pas.
-- **Un onglet sans fichier n'apparaît pas.** Un produit sans aucun fichier de manuel garde sa page
-  sans onglets : la présentation de sa fiche (`description` de `zurp.yml`), puis son bloc Install.
+- **Un onglet sans fichier n'apparaît pas** : la page n'a pas son bloc. Un produit sans aucun
+  fichier de manuel a une page sans bloc de manuel : sa fiche seule.
 
 ### La langue
 
 Chaque fichier existe en anglais, `<onglet>.en.md`, et en français, `<onglet>.fr.md`. La page montre
-l'anglais ; quand il manque (ou qu'il est illisible), elle montre le français à sa place, marqué
-comme tel. Le site est en anglais : un `.fr.md` seul est un repli, pas une traduction. Une page
-dans une autre langue n'est pas montrée, même quand elle tient l'exigence d'une nature du projet
-(§ 5, « Les natures du projet »).
+l'anglais ; quand il manque (ou qu'il est illisible), elle montre le français à sa place, **marqué
+comme tel** : une ligne en tête de son bloc dit qu'il n'est écrit qu'en français. Le site est en
+anglais : un `.fr.md` seul est un repli, pas une traduction. Une page dans une autre langue n'est
+pas montrée, même quand elle tient l'exigence d'une nature du projet (§ 5, « Les natures du
+projet »).
 
 ### Le Markdown
 
 - **Un en-tête facultatif** entre deux lignes `---`, en tête du fichier (date, statut…) : il n'est
   jamais affiché.
-- **Pas de titre de niveau 1** (`# …`) : le site pose le nom du produit et le titre de l'onglet. Les
-  sections commencent à `##`. Un `#` est affiché tel quel, et signalé.
+- **Pas de titre de niveau 1** (`# …`) : le site pose le nom du produit et le titre du bloc. Les
+  sections commencent à `##`, et la page les range sous le titre du bloc. Un `#` est affiché tel
+  quel, sous le titre du bloc lui aussi, et signalé.
 - **Pas de HTML** : une balise écrite dans un manuel s'affiche en texte, elle n'est pas interprétée.
   Tout ce qui se met en forme passe par le Markdown.
-- **Les liens** : un lien vers un autre fichier du manuel (`[Setup](setup.en.md)`) mène à son onglet
-  sur la page ; un lien relatif vers un autre fichier du dépôt (`[schéma](../../1_Board/…pdf)`, relatif
-  au fichier `.md`) mène à ce fichier sur GitHub ; un lien absolu (`https://…`) est inchangé.
+- **Les liens** : un lien vers un autre fichier du manuel (`[Setup](setup.en.md)`) mène au bloc de
+  son onglet, sur la même page ; un lien relatif vers un autre fichier du dépôt
+  (`[schéma](../../1_Board/…pdf)`, relatif au fichier `.md`) mène à ce fichier sur GitHub ; un lien
+  absolu (`https://…`) est inchangé.
 
 ### Les images
 
@@ -817,15 +828,12 @@ dans une autre langue n'est pas montrée, même quand elle tient l'exigence d'un
 - **Une image absente, hors de `9_Assets/` ou illisible n'est pas affichée**, et elle est signalée.
   Le reste du manuel est publié.
 
-### Le bloc Install dans Setup
-
-Quand le produit a quelque chose à installer (§ 6), le bloc **Install** du site (bouton ESP,
-téléchargements, banc) est dans l'onglet **Setup**, après le texte du projet, et dans aucun autre.
-Un produit qui a un manuel et quelque chose à installer a un onglet Setup même sans `setup.*.md` :
-il ne porte alors que le bloc Install. L'ancre `#install` de la page ouvre l'onglet Setup.
+### Les ancres
 
 Chaque onglet a son ancre, stable, son nom de fichier sans la langue : {{#manualTabs}}`{{{siteUrl}}}/<slug>/#{{{id}}}`{{^last}}, {{/last}}{{/manualTabs}}.
-Sans ancre, la page s'ouvre sur son premier onglet.
+Elle mène à son bloc sur la page du produit, quand le produit écrit cet onglet. Un produit qui a
+quelque chose à installer (§ 6) n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en
+fait un.
 
 ### Demander un onglet
 

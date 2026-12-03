@@ -1,8 +1,10 @@
 // What the page of a product shows, part by part — the « Bureau of Measures » template's page of a
 // library (ticket #10): the cartouche, the name and its sentence, the licences, the install command,
-// the filing tabs, the measurement slip, the « Measurements » and « File status » sections. Computed
-// from the product of the built catalog (src/data/catalog.ts) and the texts of content/ (site.yml
-// `product`, catalog.yml `statuses`, licences.yml); never a word of its own.
+// the filing tabs, the measurement slip, the blocks of its manual, the « Measurements » and « File
+// status » sections. Computed from the product of the built catalog (src/data/catalog.ts) and the
+// texts of content/ (site.yml `product`, its `manual` the vocabulary of the manuals, catalog.yml
+// `statuses`, licences.yml); never a word of its own. The HTML of a block of the manual is
+// src/lib/manual.mjs's (manualHtml).
 //
 // Plain JavaScript, so that the page (src/pages/[slug]/index.astro and its components), the
 // post-build guard (scripts/lib/check-page.mjs) and the tests read the same model.
@@ -10,8 +12,16 @@
 // THE DECISIONS (ticket #10):
 //   - a part exists only when its datum does: no measurements, no slip, no « Measurements » section,
 //     no « Measurements » nor « Conditions » tab; no file status, no « File status » section nor
-//     « Status » tab; no install command, no install block. « Full file » (the repository) is always
-//     there;
+//     « Status » tab; no install command, no install block; no file of a tab of the manual shown, no
+//     block of that tab nor its filing tab. « Full file » (the repository) is always there;
+//   - THE MANUAL (ticket #49, the human's decision of 2026-12-02: the page is the users' documentation):
+//     each tab of the vocabulary the product writes is a numbered block, in this order on the page —
+//     the blocks of the manual up to the tab that took the place of « About » (`replacesAbout`,
+//     content/site.yml: Overview), « Measurements », the other blocks of the manual (Assembly,
+//     Setup, Usage), « File status »: what the product is, then the proof, then the how, then the
+//     state of the file. No tab is named here: the vocabulary says them and their order. Each block
+//     says its language; a tab shown in its fall-back language carries the line that says so
+//     (`manual.fallback.<lang>`). The filing tabs follow the blocks, « Conditions » last;
 //   - the slip shows the FIRST measurement the sheet publishes (the sheet's order decides). With a
 //     comparison: the factor, two graduated rules on one scale (the larger value fills it), and who
 //     wins, said in words — the factor alone would read as the product winning; without one: the
@@ -35,8 +45,9 @@
 //     unbreakable line widened the page past a 320 px screen. The commit stays whole in the sheet, in
 //     the catalog and in the slip's COMMIT field, which the slip's validity line points at.
 
-import { fill } from './content.mjs';
+import { fill, manualContentOf } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
+import { MANUAL_LANGS_SHOWN, manualTabs } from './manual.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
@@ -44,8 +55,11 @@ export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'
 /** The characters of a commit the MEASURED stamp shows: git's short form. */
 export const SHORT_COMMIT = 7;
 
-/** The anchors of the page's sections: the filing tabs point at them. */
+/** The anchors of the page's sections of the sheet: the filing tabs point at them (a block of the manual is anchored by its id). */
 export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
+
+/** The languages a tab of the manual falls back to, each with the line that marks it (`manual.fallback.<lang>`). */
+const FALLBACK_LANGS = MANUAL_LANGS_SHOWN.slice(1);
 
 /** The keys of content/site.yml `product` the page reads, each a text. */
 const TEXT_KEYS = [
@@ -94,6 +108,7 @@ const TEXT_KEYS = [
   'fileStatus.state',
   'fileStatus.item',
   ...FILE_STATES.map((s) => `fileStatus.states.${s}`),
+  ...FALLBACK_LANGS.map((lang) => `manual.fallback.${lang}`),
 ];
 
 /**
@@ -108,6 +123,7 @@ export function productPageTexts(site) {
     return typeof v !== 'string' || v.trim() === '';
   });
   if (missing.length) throw new Error(`content: content/site.yml: ${missing.map((k) => `\`product.${k}\``).join(', ')} missing`);
+  manualContentOf(site);
   return texts;
 }
 
@@ -140,14 +156,31 @@ export function productPage(product, { texts, statuses, licences }) {
   const illustrative = m?.illustrative === true;
   const notice = illustrative ? t.measurements.illustrative : null;
 
-  const present = [m && { id: ANCHORS.measurements, title: t.measurements.title }, product.fileStatus && { id: ANCHORS.status, title: t.fileStatus.title }].filter(Boolean);
-  const sections = present.map((s, i) => ({
-    id: s.id,
+  // The blocks of the manual, in the order of the vocabulary; those up to the tab that took the place
+  // of « About » before « Measurements ».
+  const vocabulary = manualContentOf({ product: t });
+  const ids = vocabulary.tabs.map((x) => x.id);
+  const lead = vocabulary.aboutTab ? ids.slice(0, ids.indexOf(vocabulary.aboutTab) + 1) : [];
+  const manual = (manualTabs(product, ids) ?? []).map((x) => ({
+    kind: 'manual',
+    id: x.id,
+    title: vocabulary.tabs.find((v) => v.id === x.id).title,
+    lang: x.lang,
+    fallback: x.lang === MANUAL_LANGS_SHOWN[0] ? null : t.manual.fallback[x.lang],
+  }));
+  const present = [
+    ...manual.filter((b) => lead.includes(b.id)),
+    m && { kind: 'measurements', id: ANCHORS.measurements, title: t.measurements.title, tab: t.tabs.measurements },
+    ...manual.filter((b) => !lead.includes(b.id)),
+    product.fileStatus && { kind: 'fileStatus', id: ANCHORS.status, title: t.fileStatus.title, tab: t.tabs.status },
+  ].filter(Boolean);
+  const blocks = present.map((s, i) => ({
+    ...s,
     n: i + 1,
     separator: t.section.separator,
-    title: s.title,
     reference: fill(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
   }));
+  const sections = blocks.map(({ id, n, separator, title, reference }) => ({ id, n, separator, title, reference }));
   const numberOf = (id) => sections.find((s) => s.id === id) ?? null;
 
   const stamps = licenseStamps(product, licences);
@@ -163,13 +196,13 @@ export function productPage(product, { texts, statuses, licences }) {
     ],
     licences: ['software', 'hardware'].filter((kind) => stamps[kind]).map((kind) => ({ kind, text: stamps[kind].text, title: stamps[kind].title })),
     install: product.installCommand ? { label: t.install.label, prompt: t.install.prompt, command: product.installCommand } : null,
+    // Every block, in the order of the page: `kind` (manual, measurements, fileStatus), its id (its
+    // anchor), number, title and reference; a block of the manual its language and its fall-back line.
+    blocks: blocks.map(({ tab, ...b }) => b),
+    manual: blocks.filter((b) => b.kind === 'manual').map(({ tab, kind, ...b }) => b),
     tabs: {
       label: fill(t.tabs.label, { product: name }),
-      anchors: [
-        m && { href: `#${ANCHORS.measurements}`, text: t.tabs.measurements },
-        product.fileStatus && { href: `#${ANCHORS.status}`, text: t.tabs.status },
-        m && { href: `#${ANCHORS.conditions}`, text: t.tabs.conditions },
-      ].filter(Boolean),
+      anchors: [...blocks.map((b) => ({ href: `#${b.id}`, text: b.tab ?? b.title })), m && { href: `#${ANCHORS.conditions}`, text: t.tabs.conditions }].filter(Boolean),
       repo: { href: product.repo, text: t.repoLink, arrow: t.newTabArrow },
     },
     slip: first && {

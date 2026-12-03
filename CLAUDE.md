@@ -59,7 +59,9 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   ses `.hex` et `.img.xz` sont liés là où GitHub les sert, jamais téléchargés (norme au § 6 de
   `content/readme-kit/guide.md`). Le manuel d'un produit, `9_Assets/manual/<onglet>.<langue>.md` et
   les images qu'il montre, est lu par le moteur, livré tel qu'écrit (toutes les langues) ; le site
-  en montre l'`en`, sinon le `fr` (`src/lib/manual.mjs`) ; les onglets possibles sont le vocabulaire,
+  en montre l'`en`, sinon le `fr` (`src/lib/manual.mjs`), un bloc de la page produit par onglet
+  écrit (décision de l'humain du 2026-12-02 : la page est la doc utilisateur, le README la doc
+  dev) ; les onglets possibles sont le vocabulaire,
   ses identifiants dans `zurp-o-matic.yml` (`vocabulary.manualTabs`) et ses titres dans
   `content/site.yml` (`product.manual.tabs`), et un `.md` hors vocabulaire est signalé au rapport du
   catalogue, jamais publié ; ses images sont réencodées par le site et servies par Pages
@@ -70,11 +72,20 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   (seul `h1`, Archivo 900 à 125 %), la phrase, les licences (mono, `--ink-soft`), le bloc INSTALL (la
   commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde), les
   onglets de classeur (Archivo 800 en capitales, bord brun, coins de 4 px) et « Full file » (le
-  dépôt), la fiche de mesure de la première mesure, les sections « Measurements » et « File status »,
-  chacune dans un bloc dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / SECT. n » —
-  chaque partie seulement quand la fiche porte sa donnée (`src/lib/sheet-page.mjs`, ses textes sous
-  `product` de `content/site.yml`). La fiche de mesure (`MeasurementSlip.astro`) est recomposée des
-  pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
+  dépôt), la fiche de mesure de la première mesure, les blocs du manuel et les sections
+  « Measurements » et « File status », chacun dans un bloc dont le bandeau dit « n / Titre » et la
+  référence « <PRODUIT> / SECT. n », dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
+  File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
+  sous `product` de `content/site.yml`), les onglets de classeur un par bloc, puis « Conditions ».
+  Un bloc du manuel (`src/components/v2/ManualSection.astro`) est un onglet du vocabulaire que le
+  produit écrit, ancré `#<onglet>`, titré par le vocabulaire : son fichier rendu par
+  `src/lib/manual.mjs` (`manualHtml` : sans HTML interprété, ses titres sous le `h2` du bloc, ses
+  liens vers un autre fichier du manuel menant à son bloc, ses autres liens relatifs à GitHub, ses
+  images servies par le site), marqué d'une ligne quand il est montré en français de repli
+  (`product.manual.fallback`) ; rien de caché, aucun script : tout se lit sans JavaScript
+  (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
+  installer n'a pas de bloc Setup sans `setup.*.md`. La fiche de mesure (`MeasurementSlip.astro`)
+  est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
   haut, la perforation répétée un nombre entier de fois, jamais coupée, la pièce du bas ; les deux
   pièces posées par-dessus les extrémités de la perforation, sans jour ; le nombre compté par des
   paliers `@container` sur la hauteur de la bande, le plus proche entier à chaque hauteur, jamais
@@ -97,8 +108,8 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   l'inclinaison de MEASURED, en `--brown-light`, à la place de l'ancien bandeau moutarde de la
   section ; la fiche de mesure garde
   sa ligne `ILLUSTRATIVE DATA — NOT A MEASUREMENT`, et aucun MEASURED n'y paraît
-  (`scripts/lib/check-page.mjs`). Elle ne montre ni l'affiche, ni le manuel, ni l'installation ESP,
-  ni le banc : ils restent lus et servis à leurs routes.
+  (`scripts/lib/check-page.mjs`). Elle ne montre ni l'affiche, ni l'installation ESP, ni le banc :
+  ils restent lus et servis à leurs routes.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par le moteur
@@ -213,19 +224,20 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit, coque des pages, textures servies et grain des tuiles, blocs et
-  accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
+  contre le catalogue construit — les blocs de son manuel compris —, coque des pages, textures
+  servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
-  dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche n'élargit une page produit
-  au-delà de 320 px : chaque texte de fiche se coupe (`overflow-wrap: anywhere`) ou défile dans le cadre
-  d'un tableau, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
+  dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  une page produit au-delà de 320 px : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
+  dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
+  propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
   minimum, à chaque largeur que distinguent les media queries — `scripts/lib/check-reflow.mjs`, éprouvé
-  par Chimera, la fiche aux mots longs du simulateur).
+  par Chimera, la fiche aux mots longs du simulateur, et son manuel).
 - `npm run readme-kit` (`node zurp-o-matic/readme-kit.mjs`) — après un build : écrit le kit README
   dans `.zurp-catalog/readme-kit/` depuis le catalogue construit et les gabarits de
   `content/readme-kit/` ; échoue sans rien écrire si un gabarit nomme une valeur absente de sa vue.

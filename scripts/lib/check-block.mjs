@@ -125,8 +125,8 @@ export const PRODUCT_INK = {
   '.block-ref': 0.25,
 };
 
-/** The body and the values of a product page: no spread of the ink. */
-export const PRODUCT_NO_INK = ['.tagline', '.cartouche-value', '.field-value', '.rule-value', '.conditions', '.entry-text', '.num', '.stamp-line', '.illustrative'];
+/** The body and the values of a product page: no spread of the ink — the text of its manual and its line of the fall-back language among them (ticket #49). */
+export const PRODUCT_NO_INK = ['.tagline', '.cartouche-value', '.field-value', '.rule-value', '.conditions', '.entry-text', '.num', '.stamp-line', '.illustrative', '.manual-text', '.manual-fallback'];
 
 /** The full header's title: its spread, the first drop-shadow of its filter. */
 export const TITLE_SPREAD = { selector: '.shell-full .shell-title', radius: 0.8 };

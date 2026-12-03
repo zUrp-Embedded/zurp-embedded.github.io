@@ -1,10 +1,10 @@
 ---
 Date: 2026-10-20
-Status: demo manual of the catalog simulator (ticket #111) — a manual without setup.*.md, for a product that installs something
+Status: demo manual of the catalog simulator (ticket #111) — a manual without setup.*.md, for a product that installs something: no Setup block
 ---
 
 Cyclops has a manual without a Setup file. It has something to install all the same (an
-`.img.xz`), so its page has a Setup tab, holding only the Install block.
+`.img.xz`), and its page has no Setup block for it: the page shows no Install block.
 
 ## One eye
 
