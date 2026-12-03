@@ -1,29 +1,41 @@
 // The check of a member (member-check/): the one file the engine makes of it (bundle.mjs), run by
 // node alone in a folder where nothing is installed; its verdict on a member repository, the
-// build's own — the engine's reading, run as written —, then the natures with their severities, the
-// poster read from its structure (image.mjs), its log, and the configuration it is given; and the
-// requirements of the natures it says, the build's notices word for word, both ways.
+// build's own — the engine's reading, run as written: red only for what the build leaves out —, then
+// the natures, warnings whatever their severity, the poster read from its structure (image.mjs), its
+// log, and the configuration it is given; and the
+// requirements of the natures it says, the build's notices word for word, both ways; the gaps with
+// the README kit it says, the build's notices word for word, warnings only, against the kit read in a
+// folder or at an address http(s) — and, when it cannot read it, said, the rest checked.
 //
 // On Acme-Tools' configuration (the data set, support.mjs: its sheet hardware/product.yml, its
 // manual in hardware/manual/, its status published `done`, the file of the root it reads
 // NOTICE.txt), copied beside the bundle: a member repository is written for each case. The bundle is
-// run as a member's CI runs it, `node <the check> --config … --root …`.
+// run as a member's CI runs it, `node <the check> --config … --root …` — and `--kit`, a folder or
+// an address served here: never the kit an organisation publishes on GitHub, so that the suite says
+// the same with or without a network. By default, a folder that does not exist (NO_KIT): the check
+// then says it compared nothing with the kit; `warnings` leaves its gaps with the kit aside
+// (KIT_GAP), `kitSaid` takes them.
 //
 // Run with `node --test zurp-o-matic/test/*.test.mjs` from the site's root (support.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFile, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import yaml from 'js-yaml';
 
+import { createServer } from 'node:http';
+
 import { CONFIG_FILE, parseConfig } from '../config.mjs';
 import { readRepoProducts } from '../catalog/read.mjs';
+import { SHEET_KINDS } from '../catalog/problems.mjs';
 import { simulatorBackend } from '../catalog/source.mjs';
+import { CHECK_STEP, KIT_FOOTER, KIT_SIGNAL, MEMBER_CI, SIGNAL_WORKFLOW, checkLine, checkSource, kitHeader, memberKitProblems, readMemberFiles } from '../catalog/member-kit.mjs';
 import { bundleCheck } from '../member-check/bundle.mjs';
+import { KIT_VAR } from '../member-check/check.mjs';
 import { extensionProblem, inspectImage } from '../member-check/image.mjs';
 import { ACME, ACME_SHEET, DATA, PNG, acmeConfig, acmeRepo, buildSim, makeSim, md, put } from './support.mjs';
 
@@ -51,14 +63,36 @@ function member(name, files) {
   return root;
 }
 
-/** The check run on the repository `root` as a member's CI runs it: its exit code, its log lines, its errors. */
-function run(root, { config = CONFIG, repo = null } = {}) {
-  const args = [...(config === null ? [] : ['--config', config]), ...(repo === null ? [] : ['--repo', repo])];
-  const r = spawnSync(process.execPath, [CHECK, ...args, '--root', root], { cwd: BOX, encoding: 'utf8' });
+/** A kit that is not there: a folder that does not exist. */
+const NO_KIT = join(BOX, 'no-kit');
+
+/**
+ * The check run on the repository `root` as a member's CI runs it: its exit code, its log lines, its
+ * errors. `kit`: its --kit (null: none given); `env`: more of its environment.
+ */
+function run(root, { config = CONFIG, repo = null, kit = NO_KIT, env = {} } = {}) {
+  const args = [...(config === null ? [] : ['--config', config]), ...(repo === null ? [] : ['--repo', repo]), ...(kit === null ? [] : ['--kit', kit])];
+  const r = spawnSync(process.execPath, [CHECK, ...args, '--root', root], { cwd: BOX, encoding: 'utf8', env: { ...process.env, [KIT_VAR]: '', ...env } });
   return { code: r.status, lines: r.stdout.split('\n').filter(Boolean), stderr: r.stderr };
 }
+/** The run asynchronously: when the kit is served by this process, a spawnSync would hold its server. */
+const runAsync = (root, { config = CONFIG, kit = null, env = {} } = {}) =>
+  new Promise((done) => {
+    const args = ['--config', config, ...(kit === null ? [] : ['--kit', kit])];
+    execFile(process.execPath, [CHECK, ...args, '--root', root], { cwd: BOX, encoding: 'utf8', env: { ...process.env, [KIT_VAR]: '', ...env } }, (error, stdout, stderr) =>
+      done({ code: error ? error.code : 0, lines: stdout.split('\n').filter(Boolean), stderr }),
+    );
+  });
+/** A gap with the kit: a notice of the build (`member-kit`, each naming the README kit), or the comparison not run. */
+const KIT_GAP = /^repository [^ ,:]+(, README\.md)?: (.* of the README kit\b|kit comparison not run for )/;
 const errors = (r) => r.lines.filter((l) => l.startsWith('error: ')).map((l) => l.slice('error: '.length));
-const warnings = (r) => r.lines.filter((l) => l.startsWith('warning: ')).map((l) => l.slice('warning: '.length));
+const warnings = (r) => r.lines.filter((l) => l.startsWith('warning: ')).map((l) => l.slice('warning: '.length)).filter((m) => !KIT_GAP.test(m));
+const kitSaid = (r) => r.lines.filter((l) => l.startsWith('warning: ')).map((l) => l.slice('warning: '.length)).filter((m) => KIT_GAP.test(m));
+/** What the check says when the kit is not there (NO_KIT): the CI is compared all the same, the rest not. */
+const noKit = (name, { workflow = true } = {}) => [
+  `repository ${name}: no ${MEMBER_CI} — the check of the organisation does not run in its CI; paste the line of ${CHECK_STEP} of the README kit in it, once, as is`,
+  `repository ${name}: kit comparison not run for ${kitHeader(name)} (absent), ${KIT_FOOTER} (absent)${workflow ? `, ${KIT_SIGNAL} (absent)` : ''} — not read from the README kit at ${NO_KIT}; the rest is checked`,
+];
 
 /** Acme-Tools' sheet, `from` replaced by `to` (or `more` lines added). */
 const edit = (from, to) => {
@@ -105,8 +139,9 @@ test('1. the check is one file the engine makes (bundle.mjs): it imports only No
   const ok = run(member('widget', acmeRepo(sheet('kinds: [hardware]\n'), { 'hardware/manual/assembly.en.md': page })));
   assert.equal(ok.code, 0, ok.stderr + ok.lines.join('\n'));
   assert.deepEqual(ok.lines, [
-    'repository widget: Acme-Tools publishes at status `done`, and this project is `draft`: the requirements of its natures are warnings (blocking at `done`)',
-    '0 errors, 0 warnings: the check passes',
+    'repository widget: Acme-Tools publishes at status `done`, and this project is `draft`: what its natures get wrong or lack is said in warnings, none fails the check',
+    ...noKit('widget').map((m) => `warning: ${m}`),
+    '0 errors, 2 warnings: the check passes',
   ]);
   assert.equal(ok.stderr, '');
   assert.doesNotMatch(ok.lines.join('\n') + ok.stderr, /usage: node zurp-o-matic\/config\.mjs/, 'the command of config.mjs is not run');
@@ -122,7 +157,7 @@ const decoder = (m) => m.replace(/does not decode as an image \(.*\)/, 'does not
 /** A finding of the natures (evaluateNatures): the build only notes them, the check says them. */
 const isNature = (m) => /\): (field `kinds`: (unknown nature|nature .* listed twice|no nature declared)|field `custom`: (`kinds` holds|the label)|nature \S+: requires)/.test(m);
 
-test('2. the check reads a repository as the build: every product the build publishes passes, every product it skips is red, each of its problems word for word — the sheet, the slug, the poster; what the build publishes without a part of its manual is a warning of the same words', async () => {
+test('2. the check reads a repository as the build: every product the build publishes passes, every product it skips is red, each of its problems word for word — the sheet, the slug; what the build publishes without a part of its manual, or without a field of its sheet or its poster, or under a fallback, is a warning of the same words', async () => {
   const repos = {
     alpha: acmeRepo(edit('name: Gizmo\n', '')),
     bravo: acmeRepo(edit('tagline: A gizmo.', 'tagline: 12')),
@@ -149,48 +184,70 @@ test('2. the check reads a repository as the build: every product the build publ
   const sim = makeSim(repos);
   const config = { ...acmeConfig(), files: { ...acmeConfig().files, interpretation: null } };
   const { products, problems } = await readRepoProducts(simulatorBackend(sim, { org: config.org }), { config });
-  assert.deepEqual(products.map((p) => p.slug), ['romeo', 'sierra', 'zulu'], 'the build publishes three of them');
+  assert.deepEqual(products.map((p) => p.slug), ['foxtrot', 'golf', 'hotel', 'kilo', 'lima', 'november', 'oscar', 'quebec', 'romeo', 'sierra', 'zulu'], 'the build publishes eleven of them: a field unknown, deduced or optional and ill-formed, a poster absent, refused or undecodable, is no reason to skip');
   const skippedOf = (repo) => problems.filter((p) => p.repo === repo && p.kind === 'product-skipped').map((p) => decoder(p.message));
-  const leftOutOf = (repo) => problems.filter((p) => p.repo === repo && p.kind === 'manual-left-out').map((p) => decoder(p.message));
+  const leftOutOf = (repo) => problems.filter((p) => p.repo === repo && (p.kind === 'manual-left-out' || SHEET_KINDS.includes(p.kind))).map((p) => decoder(p.message));
   for (const name of Object.keys(repos)) {
     const r = run(join(sim, 'repos', name));
     const published = products.some((p) => p.slug === name);
     const red = errors(r).filter((m) => !isNature(m)).map(decoder);
     assert.deepEqual(red, skippedOf(name), `${name}: the check's red is the build's skip`);
     assert.equal(red.length === 0, published, `${name}: published by the build, passed by the check (but its natures)`);
-    assert.deepEqual(warnings(r).filter((m) => !isNature(m)).map(decoder), leftOutOf(name), `${name}: the build's manual-left-out, a warning`);
+    assert.deepEqual(warnings(r).filter((m) => !isNature(m)).map(decoder), leftOutOf(name), `${name}: the build's manual-left-out and notices of the sheet, a warning`);
     assert.equal(r.code, errors(r).length ? 1 : 0, `${name}: exit code`);
   }
-  assert.ok(skippedOf('hotel').length === 1 && leftOutOf('romeo').length === 3, 'the cases hold what they test');
-  assert.ok(errors(run(join(sim, 'repos', 'sierra'))).some(isNature), 'sierra: the build publishes it, its natures are red upstream');
+  assert.ok(leftOutOf('romeo').length === 3, 'the cases hold what they test');
+  assert.deepEqual(['kilo', 'lima', 'november', 'quebec', 'foxtrot', 'golf', 'hotel', 'oscar'].map((name) => leftOutOf(name).length), [1, 2, 1, 1, 1, 1, 1, 1], 'the notices of the sheet, its poster included: each a warning upstream');
+  assert.deepEqual(['foxtrot', 'hotel'].map((name) => problems.filter((p) => p.repo === name).map((p) => p.kind)), [['poster-left-out'], ['poster-left-out']], 'a poster absent or undecodable: its own kind');
+  const sierra = run(join(sim, 'repos', 'sierra'));
+  assert.deepEqual([sierra.code, errors(sierra)], [0, []], 'sierra: the build publishes it, its natures are a warning upstream');
+  assert.ok(warnings(sierra).some(isNature));
+
+  // A section and a status out of the vocabulary, the organisation declaring its fallbacks: the
+  // build publishes the product under them, the check says each notice as a warning, word for word.
+  const fallbacks = (raw) => Object.assign(raw.vocabulary, { fallbackSection: 'lamps', fallbackStatus: 'future' });
+  const raw = structuredClone(ACME);
+  fallbacks(raw);
+  const outside = makeSim({ outside: acmeRepo(edit('section: tools', 'section: optics').replace('status: draft', 'status: beta')) });
+  const withFallbacks = { ...parseConfig(raw, { root: DATA }), files: { ...acmeConfig().files, interpretation: null } };
+  const read = await readRepoProducts(simulatorBackend(outside, { org: withFallbacks.org }), { config: withFallbacks });
+  assert.deepEqual(read.products.map((p) => [p.slug, p.section, p.status]), [['outside', 'lamps', 'future']]);
+  const notices = read.problems.filter((p) => p.kind === 'sheet-fallback').map((p) => p.message);
+  assert.equal(notices.length, 2);
+  const checked = run(join(outside, 'repos', 'outside'), { config: orgConfig(fallbacks) });
+  assert.deepEqual([checked.code, errors(checked)], [0, []], checked.lines.join('\n'));
+  assert.deepEqual(warnings(checked).filter((m) => !isNature(m)), notices, 'the notices of the build, word for word, warnings');
 });
 
 // 3 -------------------------------------------------------------------------------------------------
-test('3. the natures, by evaluateNatures with its severities: a fault of declaration red at any status; a requirement not met red at the status published, a warning at another; no nature declared a warning — of the manual, a field, a file of the root', () => {
+test('3. the natures, by evaluateNatures: a fault of declaration, a requirement not met — at the status published or another —, no nature declared: each a warning, the check passes — of the manual, a field, a file of the root', () => {
   const at = (name, place, message) => `repository ${name} (${place}): ${message}`;
   const SHEET = 'hardware/product.yml';
   const cases = {
-    unknown: [sheet('kinds: [hardwre]\n'), 1, [at('unknown', SHEET, 'field `kinds`: unknown nature "hardwre" (expected one of: hardware, firmware, software, web, custom)')], [], {}],
-    twice: [sheet('kinds: [web, web]\nurl: https://example.org\n'), 1, [at('twice', SHEET, 'field `kinds`: nature "web" listed twice')], [], {}],
-    unlabelled: [sheet('kinds: [custom]\n'), 1, [at('unlabelled', SHEET, 'field `custom`: `kinds` holds custom, and the sheet has no label for it (`custom: <what it is>`)')], [], {}],
-    label: [sheet('kinds: [web]\nurl: https://example.org\ncustom: a lens kit\n'), 1, [at('label', SHEET, 'field `custom`: the label "a lens kit" is written, and `kinds` does not hold custom')], [], {}],
-    'fault-done': [edit('status: draft', 'status: done').concat('kinds: [hardwre]\n'), 1, [at('fault-done', SHEET, 'field `kinds`: unknown nature "hardwre" (expected one of: hardware, firmware, software, web, custom)')], [], {}],
-    'unmet-draft': [sheet('kinds: [hardware]\n'), 0, [], [at('unmet-draft', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], {}],
-    'unmet-done': [edit('status: draft', 'status: done').concat('kinds: [hardware]\n'), 1, [at('unmet-done', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], [], {}],
-    'empty-page-done': [edit('status: draft', 'status: done').concat('kinds: [hardware]\n'), 1, [at('empty-page-done', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], [], { 'hardware/manual/assembly.en.md': md('') }],
-    'met-done': [edit('status: draft', 'status: done').concat('kinds: [hardware, software]\ndocs: https://example.org/docs\n'), 0, [], [], { 'hardware/manual/assembly.fr.md': page }],
-    'any-of-done': [edit('status: draft', 'status: done').concat('kinds: [software]\n'), 1, [at('any-of-done', 'hardware/manual/docs.<lang>.md or hardware/product.yml', 'nature software: requires one of: a file of the manual named `docs` (`docs.<lang>.md`, readable and not empty); or the field `docs` in the sheet')], [], {}],
-    'field-done': [edit('status: draft', 'status: done').concat('kinds: [web]\n'), 1, [at('field-done', SHEET, 'nature web: requires the field `url` in the sheet')], [], {}],
-    undeclared: [sheet(), 0, [], [at('undeclared', SHEET, 'field `kinds`: no nature declared')], {}],
-    'empty-done': [edit('status: draft', 'status: done').concat('kinds: []\n'), 0, [], [at('empty-done', SHEET, 'field `kinds`: no nature declared')], {}],
-    custom: [edit('status: draft', 'status: done').concat('kinds: [custom]\ncustom: a lens kit\n'), 0, [], [], {}],
+    unknown: [sheet('kinds: [hardwre]\n'), [at('unknown', SHEET, 'field `kinds`: unknown nature "hardwre" (expected one of: hardware, firmware, software, web, custom)')], {}],
+    twice: [sheet('kinds: [web, web]\nurl: https://example.org\n'), [at('twice', SHEET, 'field `kinds`: nature "web" listed twice')], {}],
+    unlabelled: [sheet('kinds: [custom]\n'), [at('unlabelled', SHEET, 'field `custom`: `kinds` holds custom, and the sheet has no label for it (`custom: <what it is>`)')], {}],
+    label: [sheet('kinds: [web]\nurl: https://example.org\ncustom: a lens kit\n'), [at('label', SHEET, 'field `custom`: the label "a lens kit" is written, and `kinds` does not hold custom')], {}],
+    'fault-done': [edit('status: draft', 'status: done').concat('kinds: [hardwre]\n'), [at('fault-done', SHEET, 'field `kinds`: unknown nature "hardwre" (expected one of: hardware, firmware, software, web, custom)')], {}],
+    'unmet-draft': [sheet('kinds: [hardware]\n'), [at('unmet-draft', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], {}],
+    'unmet-done': [edit('status: draft', 'status: done').concat('kinds: [hardware]\n'), [at('unmet-done', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], {}],
+    'empty-page-done': [edit('status: draft', 'status: done').concat('kinds: [hardware]\n'), [at('empty-page-done', 'hardware/manual/assembly.<lang>.md', 'nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)')], { 'hardware/manual/assembly.en.md': md('') }],
+    'met-done': [edit('status: draft', 'status: done').concat('kinds: [hardware, software]\ndocs: https://example.org/docs\n'), [], { 'hardware/manual/assembly.fr.md': page }],
+    'any-of-done': [edit('status: draft', 'status: done').concat('kinds: [software]\n'), [at('any-of-done', 'hardware/manual/docs.<lang>.md or hardware/product.yml', 'nature software: requires one of: a file of the manual named `docs` (`docs.<lang>.md`, readable and not empty); or the field `docs` in the sheet')], {}],
+    'field-done': [edit('status: draft', 'status: done').concat('kinds: [web]\n'), [at('field-done', SHEET, 'nature web: requires the field `url` in the sheet')], {}],
+    undeclared: [sheet(), [at('undeclared', SHEET, 'field `kinds`: no nature declared')], {}],
+    'empty-done': [edit('status: draft', 'status: done').concat('kinds: []\n'), [at('empty-done', SHEET, 'field `kinds`: no nature declared')], {}],
+    custom: [edit('status: draft', 'status: done').concat('kinds: [custom]\ncustom: a lens kit\n'), [], {}],
   };
-  for (const [name, [text, code, red, said, extra]] of Object.entries(cases)) {
+  for (const [name, [text, said, extra]] of Object.entries(cases)) {
     const r = run(member(name, acmeRepo(text, extra)));
-    assert.equal(r.code, code, `${name}: exit ${r.code}\n${r.lines.join('\n')}`);
-    assert.deepEqual(errors(r), red, `${name}: red`);
+    assert.equal(r.code, 0, `${name}: exit ${r.code}\n${r.lines.join('\n')}`);
+    assert.deepEqual(errors(r), [], `${name}: never red`);
     assert.deepEqual(warnings(r), said, `${name}: warnings`);
   }
+  // Its only fault of the natures, at the status published: the verdict says the check passes.
+  const gravest = run(member('only-natures', acmeRepo(edit('status: draft', 'status: done').concat('kinds: [hardware, hardwre]\n'))));
+  assert.deepEqual([gravest.code, gravest.lines.at(-1)], [0, '0 errors, 4 warnings: the check passes'], gravest.lines.join('\n'));
 
   // A file of the root (`repoFile`) and a field of the organisation (`field`), of a nature the organisation adds.
   const kit = orgConfig((raw) => {
@@ -198,8 +255,9 @@ test('3. the natures, by evaluateNatures with its severities: a fault of declara
   });
   const done = edit('status: draft', 'status: done').concat('kinds: [kit]\n');
   const lacking = run(member('kit-lacking', acmeRepo(done)), { config: kit });
-  assert.equal(lacking.code, 1);
-  assert.deepEqual(errors(lacking), [
+  assert.equal(lacking.code, 0);
+  assert.deepEqual(errors(lacking), []);
+  assert.deepEqual(warnings(lacking), [
     at('kit-lacking', 'NOTICE.txt', 'nature kit: requires the file `NOTICE.txt` at the root of the repository'),
     at('kit-lacking', SHEET, 'nature kit: requires the field `basedOn` in the sheet'),
   ]);
@@ -209,7 +267,7 @@ test('3. the natures, by evaluateNatures with its severities: a fault of declara
 });
 
 // 4 -------------------------------------------------------------------------------------------------
-test('4. the poster, read from its structure without sharp: a healthy PNG, JPEG, WebP (lossy and lossless) or AVIF passes; cut short, a Git LFS pointer, an extension that is not its format, a file that is no image are red — the images of the manual the same, a warning', () => {
+test('4. the poster, read from its structure without sharp: a healthy PNG, JPEG, WebP (lossy and lossless) or AVIF passes; cut short, a Git LFS pointer, a file that is no image, a warning — the build publishes the product without it —; an extension that is not its format a warning — the build publishes it — the images of the manual, each a warning', () => {
   const formats = { 'poster.png': 'png', 'poster.jpg': 'jpeg', 'poster.jpeg': 'jpeg', 'poster.webp': 'webp', 'lossless.webp': 'webp', 'poster.avif': 'heif' };
   for (const [file, bytes] of Object.entries(HEALTHY)) {
     assert.deepEqual(inspectImage(bytes), { format: formats[file], width: 7, height: 5 }, `${file}: read`);
@@ -234,7 +292,7 @@ test('4. the poster, read from its structure without sharp: a healthy PNG, JPEG,
   short.writeUInt32BE(short.length - mdat, mdat);
   assert.throws(() => inspectImage(short), /cut short: the data of item \d+ runs past the end of the file/);
 
-  // Through the check: the poster red, naming the field and the file.
+  // Through the check: the poster a warning, naming the field and the file — never red.
   const posterOf = (file, bytes) => acmeRepo(edit('poster: poster.png', `poster: ${file}`), { 'hardware/poster.png': undefined, [`hardware/${file}`]: bytes });
   const clean = (files) => Object.fromEntries(Object.entries(files).filter(([, v]) => v !== undefined));
   for (const [file, bytes] of Object.entries(HEALTHY)) {
@@ -244,19 +302,36 @@ test('4. the poster, read from its structure without sharp: a healthy PNG, JPEG,
   const bad = {
     'cut-short': ['poster.png', HEALTHY['poster.png'].subarray(0, HEALTHY['poster.png'].length - 20), /field `poster`: hardware\/poster\.png does not decode as an image \(cut short/],
     lfs: ['poster.webp', LFS, /field `poster`: hardware\/poster\.webp does not decode as an image \(a Git LFS pointer, not the image/],
-    extension: ['poster.jpg', HEALTHY['poster.png'], /field `poster`: hardware\/poster\.jpg its bytes are PNG, its extension \.jpg says JPEG$/],
     text: ['poster.avif', 'Not an image at all.\n', /field `poster`: hardware\/poster\.avif does not decode as an image \(not a PNG, JPEG, WebP or AVIF image/],
   };
   for (const [name, [file, bytes, message]] of Object.entries(bad)) {
     const r = run(member(`poster-${name}`, clean(posterOf(file, bytes))));
-    assert.equal(r.code, 1, `${name}: red`);
-    assert.equal(errors(r).length, 1, errors(r).join('\n'));
-    assert.match(errors(r)[0], new RegExp(`^repository poster-${name} \\(hardware/product\\.yml\\): `));
-    assert.match(errors(r)[0], message);
+    assert.deepEqual([r.code, errors(r)], [0, []], `${name}: never red\n${r.lines.join('\n')}`);
+    const said = warnings(r).filter((m) => m.includes('field `poster`'));
+    assert.equal(said.length, 1, said.join('\n'));
+    assert.match(said[0], new RegExp(`^repository poster-${name} \\(hardware/product\\.yml\\): `));
+    assert.match(said[0], message);
+    assert.match(said[0], / — the product is published without a poster$/);
   }
-  // The extension is the check's own: the build publishes a poster sharp decodes whatever its name.
+  // No poster declared, or one absent: a warning, the check passes.
+  for (const [name, files, message] of [
+    ['poster-none', { 'hardware/product.yml': edit('poster: poster.png\n', '') }, 'field `poster`: none declared — the product is published without a poster'],
+    ['poster-gone', acmeRepo(edit('poster: poster.png', 'poster: gone.png')), 'field `poster`: hardware/gone.png does not exist in the repository — the product is published without a poster'],
+  ]) {
+    const r = run(member(name, files));
+    assert.deepEqual([r.code, errors(r)], [0, []], `${name}: never red\n${r.lines.join('\n')}`);
+    assert.ok(warnings(r).includes(`repository ${name} (hardware/product.yml): ${message}`), r.lines.join('\n'));
+  }
+  // The extension is the check's own: the build publishes a poster sharp decodes whatever its name — a warning.
+  const extension = run(member('poster-extension', clean(posterOf('poster.jpg', HEALTHY['poster.png']))));
+  assert.deepEqual([extension.code, errors(extension)], [0, []], extension.lines.join('\n'));
+  assert.ok(
+    warnings(extension).includes('repository poster-extension (hardware/product.yml): field `poster`: hardware/poster.jpg its bytes are PNG, its extension .jpg says JPEG — published by the build all the same'),
+    extension.lines.join('\n'),
+  );
   const named = run(member('poster-extension-skipped', clean({ ...posterOf('poster.jpg', HEALTHY['poster.png']), 'hardware/product.yml': edit('poster: poster.png', 'poster: poster.jpg').replace('name: Gizmo\n', '') })));
-  assert.deepEqual(errors(named).map((m) => m.replace(/^.*?: /, '')), ['field `name`: missing', 'field `poster`: hardware/poster.jpg its bytes are PNG, its extension .jpg says JPEG'], 'a sheet refused: its poster checked all the same');
+  assert.deepEqual(errors(named).map((m) => m.replace(/^.*?: /, '')), ['field `name`: missing'], 'a sheet refused: red for what the build skips it for');
+  assert.ok(warnings(named).includes('repository poster-extension-skipped (hardware/product.yml): field `poster`: hardware/poster.jpg its bytes are PNG, its extension .jpg says JPEG'), 'its poster checked all the same, a warning');
 
   // The images of the manual: a warning, the product published by the build without them.
   const manual = run(member('manual-images', acmeRepo(sheet(), {
@@ -277,11 +352,11 @@ test('4. the poster, read from its structure without sharp: a healthy PNG, JPEG,
 });
 
 // 5 -------------------------------------------------------------------------------------------------
-test('5. the log: its first line says the status published and the project\'s, so whether its requirements block — none published, none blocks; a sheet refused, its natures unread —; each line names the repository, the file or the field, the reason and its severity; a repository without the sheet is no member: one line, and it passes', () => {
+test('5. the log: its first line says the status published and the project\'s — none published; a sheet refused, its natures unread —; each line names the repository, the file or the field, the reason and its severity; a repository without the sheet is no member: one line, and it passes', () => {
   const released = run(member('log-done', acmeRepo(edit('status: draft', 'status: done').concat('kinds: [hardware]\n'))));
-  assert.equal(released.lines[0], 'repository log-done: Acme-Tools publishes at status `done`, and this project is `done`: every requirement of its natures is blocking');
-  assert.equal(released.lines.at(-1), '1 error, 0 warnings: the check fails');
-  for (const line of released.lines.slice(1, -1)) assert.match(line, /^(error|warning): repository log-done \([^)]+\): \S/, line);
+  assert.equal(released.lines[0], 'repository log-done: Acme-Tools publishes at status `done`, and this project is `done`: what its natures get wrong or lack is said in warnings, none fails the check');
+  assert.equal(released.lines.at(-1), '0 errors, 3 warnings: the check passes');
+  for (const line of released.lines.slice(1, -1)) assert.match(line, /^(error|warning): repository log-done( \([^)]+\))?: \S/, line);
 
   const none = orgConfig((raw) => {
     delete raw.readmeKit;
@@ -289,13 +364,15 @@ test('5. the log: its first line says the status published and the project\'s, s
   const free = run(member('log-free', acmeRepo(edit('status: draft', 'status: done').concat('kinds: [hardware]\n'))), { config: none });
   assert.equal(free.code, 0);
   assert.deepEqual(free.lines, [
-    'repository log-free: Acme-Tools publishes no status (no `readmeKit.releasedStatus`): no requirement of a nature is blocking',
+    'repository log-free: Acme-Tools publishes no status (no `readmeKit.releasedStatus`): what its natures get wrong or lack is said in warnings, none fails the check',
     'warning: repository log-free (hardware/manual/assembly.<lang>.md): nature hardware: requires a file of the manual named `assembly` (`assembly.<lang>.md`, readable and not empty)',
-    '0 errors, 1 warning: the check passes',
+    ...noKit('log-free').map((m) => `warning: ${m}`),
+    '0 errors, 3 warnings: the check passes',
   ]);
 
   const refused = run(member('log-refused', acmeRepo(edit('section: tools', 'section: optics'))));
-  assert.equal(refused.lines[0], 'repository log-refused: Acme-Tools publishes at status `done`; its sheet is refused (below), its natures are not evaluated');
+  assert.equal(refused.lines[0], 'repository log-refused: Acme-Tools publishes at status `done`; its sheet is refused (below), its natures are not evaluated, nor is it compared with the README kit');
+  assert.deepEqual(kitSaid(refused), [], 'a sheet refused: the build publishes nothing of it, nothing is compared with the kit');
 
   const named = run(member('folder-name', acmeRepo()), { repo: 'Gadget' });
   assert.match(named.lines[0], /^repository Gadget: /, 'the repository named by --repo, its folder aside');
@@ -336,7 +413,7 @@ test('6. the configuration is given (--config), not found in the repository, and
 });
 
 // 7 -------------------------------------------------------------------------------------------------
-test('7. the check and the build say the same requirements: each requirement not met the check says of a repository is a notice of the build on it, and each such notice of the build a finding of the check — the same text, byte for byte; blocking (`nature-unmet-blocking`) where the check is red — of every form, at the status published and at another', async () => {
+test('7. the check and the build say the same requirements: each requirement not met the check says of a repository is a notice of the build on it, and each such notice of the build a finding of the check — the same text, byte for byte; `nature-unmet-blocking` at the status published, a warning of the check as the others — of every form, at the status published and at another', async () => {
   const natures = { kit: { requires: [{ repoFile: 'NOTICE.txt' }, { field: 'basedOn' }] } };
   const withKit = (raw) => (raw.natures = natures);
   const done = (more) => sheet(more).replace('status: draft', 'status: done');
@@ -364,7 +441,10 @@ test('7. the check and the build say the same requirements: each requirement not
   let warned = 0;
   for (const name of Object.keys(repos)) {
     const r = run(join(sim, 'repos', name), { config });
-    const said = [...errors(r).map((m) => ['nature-unmet-blocking', m]), ...warnings(r).map((m) => ['nature-unmet', m])].filter(([, m]) => REQUIREMENT.test(m));
+    // At the status published, the build's kind says so; the check says each as a warning.
+    const kind = name.endsWith('-done') ? 'nature-unmet-blocking' : 'nature-unmet';
+    assert.deepEqual(errors(r), [], `${name}: never red for its natures`);
+    const said = warnings(r).filter((m) => REQUIREMENT.test(m)).map((m) => [kind, m]);
     const noted = snapshot.problems.filter((p) => p.repo === name && p.kind.startsWith('nature-unmet')).map((p) => [p.kind, p.message]);
     const sorted = (list) => [...list].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
     assert.deepEqual(sorted(noted), sorted(said), `${name}: the build's notices are the check's requirements`);
@@ -385,4 +465,139 @@ test('7. the check and the build say the same requirements: each requirement not
   );
   assert.equal(blocking, warned, 'the same requirements at both statuses');
   assert.equal(blocking, 6, 'the manual, the field, the file of the root and the field of the organisation, one of several, the setup beside a fault');
+});
+
+// 8 -------------------------------------------------------------------------------------------------
+/** The blocks and the workflow of a kit of Acme-Tools, written for the occasion: compared as is, whatever they say. */
+const KIT_HEADER = (slug) => `<!-- acme header -->\n[![${slug}](https://acme-tools.github.io/posters/${slug}.png)](https://acme-tools.github.io/)\n<!-- /acme header -->\n`;
+const KIT_FOOTER_TEXT = '<!-- acme footer -->\n---\nA project of [Acme-Tools](https://github.com/Acme-Tools).\n<!-- /acme footer -->\n';
+const KIT_WORKFLOW = 'name: Signal the site\non:\n  push:\n    branches: [main]\njobs:\n  signal:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo signal\n';
+/** A gap not compared: the kit not read. */
+const NOT_RUN = /: kit comparison not run for /;
+
+test('8. the gaps with the README kit: the check says the build\'s notices on the same repositories, word for word and in the same order — the signal workflow different or absent, a block of the README absent or edited, the README absent, the CI without the line of the check or with it edited —, each a warning, never an error; a repository as the kit gives it, none; the kit read in a folder or at an address http(s) (--kit, or the environment); a file of the kit it cannot read, said, the rest compared; no signal workflow compared when the site\'s repository is unknown', async () => {
+  const LINE = checkLine(checkSource(acmeConfig().orgReadmeRepo));
+  const ci = (line) => `name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Check of Acme-Tools\n        run: |\n          ${line}\n`;
+  const readme = (slug, { header = KIT_HEADER(slug), footer = KIT_FOOTER_TEXT } = {}) => `# ${slug}\n\n${header}\nWhat it is.\n\n${footer}`;
+  /** A repository of Acme-Tools that holds what the kit gives it, `edit` changing its files (undefined: absent). */
+  const holding = (slug, edit = {}) =>
+    Object.fromEntries(
+      Object.entries({ ...acmeRepo(), 'README.md': readme(slug), [SIGNAL_WORKFLOW]: KIT_WORKFLOW, [MEMBER_CI]: ci(LINE), ...edit }).filter(([, v]) => v !== undefined),
+    );
+  const repos = {
+    aligned: holding('aligned'),
+    'workflow-edited': holding('workflow-edited', { [SIGNAL_WORKFLOW]: `${KIT_WORKFLOW}# mine\n` }),
+    'workflow-absent': holding('workflow-absent', { [SIGNAL_WORKFLOW]: undefined }),
+    'header-absent': holding('header-absent', { 'README.md': readme('header-absent', { header: '' }) }),
+    'header-edited': holding('header-edited', { 'README.md': readme('header-edited', { header: KIT_HEADER('header-edited').replace('/posters/', '/images/') }) }),
+    'footer-absent': holding('footer-absent', { 'README.md': readme('footer-absent', { footer: '' }) }),
+    'footer-edited': holding('footer-edited', { 'README.md': readme('footer-edited', { footer: KIT_FOOTER_TEXT.replace('A project', 'One project') }) }),
+    'readme-absent': holding('readme-absent', { 'README.md': undefined }),
+    'ci-absent': holding('ci-absent', { [MEMBER_CI]: undefined }),
+    'ci-without': holding('ci-without', { [MEMBER_CI]: 'name: CI\non: push\njobs: {}\n' }),
+    'line-edited': holding('line-edited', { [MEMBER_CI]: ci(LINE.replace('60000', '30000')) }),
+    'all-gaps': holding('all-gaps', { [SIGNAL_WORKFLOW]: `${KIT_WORKFLOW}# mine\n`, 'README.md': undefined, [MEMBER_CI]: 'name: CI\n' }),
+    // Not in the kit yet: no header block of its product (a project the site does not publish yet).
+    newcomer: holding('newcomer'),
+  };
+  const sim = makeSim(repos);
+  // The kit, as the deployment publishes it in the repository of the organisation README.
+  const kit = join(BOX, 'kit-acme');
+  for (const slug of Object.keys(repos)) if (slug !== 'newcomer') put(join(kit, kitHeader(slug)), KIT_HEADER(slug));
+  put(join(kit, KIT_FOOTER), KIT_FOOTER_TEXT);
+  put(join(kit, KIT_SIGNAL), KIT_WORKFLOW);
+  const kitOf = (kitHeaders = true) => ({
+    header: (slug) => (kitHeaders && slug !== 'newcomer' ? { file: kitHeader(slug), text: KIT_HEADER(slug) } : null),
+    footer: { file: KIT_FOOTER, text: KIT_FOOTER_TEXT },
+    workflow: { file: KIT_SIGNAL, text: KIT_WORKFLOW },
+    check: { file: CHECK_STEP, line: LINE },
+  });
+
+  // The build: the engine's read, the files it keeps of each member, compared with the kit.
+  const config = { ...acmeConfig(), files: { ...acmeConfig().files, interpretation: null } };
+  const backend = simulatorBackend(sim, { org: config.org });
+  const { products } = await readRepoProducts(backend, { config });
+  assert.deepEqual(products.map((p) => p.slug).sort(), Object.keys(repos).sort(), 'every repository a product');
+  const { members } = await readMemberFiles(backend, products);
+  const notices = memberKitProblems(members, kitOf());
+  const noticesOf = (name) => notices.filter((p) => p.repo === name).map((p) => p.message);
+
+  // The check, the kit in a folder: the same notices, warnings; it passes.
+  const byFolder = {};
+  for (const name of Object.keys(repos)) {
+    const r = run(join(sim, 'repos', name), { kit });
+    byFolder[name] = r;
+    assert.equal(r.code, 0, `${name}: never an error\n${r.lines.join('\n')}`);
+    assert.deepEqual(errors(r), [], name);
+    assert.deepEqual(kitSaid(r).filter((m) => !NOT_RUN.test(m)), noticesOf(name), `${name}: the build's notices, word for word, in order`);
+    assert.deepEqual(kitSaid(r).filter((m) => NOT_RUN.test(m)), name === 'newcomer' ? [`repository newcomer: kit comparison not run for ${kitHeader('newcomer')} (absent) — not read from the README kit at ${kit}; the rest is checked`] : [], `${name}: not run`);
+    assert.equal(r.lines.at(-1), `0 errors, ${r.lines.filter((l) => l.startsWith('warning: ')).length} warning${r.lines.filter((l) => l.startsWith('warning: ')).length === 1 ? '' : 's'}: the check passes`);
+  }
+  // The cases hold what they test: each gap a notice; as the kit gives it, none.
+  assert.deepEqual(kitSaid(byFolder.aligned), [], 'aligned: no gap');
+  for (const name of Object.keys(repos)) if (name !== 'aligned' && name !== 'newcomer') assert.ok(noticesOf(name).length > 0, `${name}: a gap`);
+  assert.equal(noticesOf('all-gaps').length, 4, 'all-gaps: the workflow, the CI, the README — its header and its footer');
+  assert.deepEqual(
+    [...new Set(notices.map((p) => p.message.replace(/^repository [^ ,:]+/, '').replace(/(repos\/)[^ )]+\.md/, '$1<slug>.md')))].length,
+    10,
+    'every notice of the build: the workflow absent or different, the CI absent or without the line, the README absent (two blocks), each block absent or edited',
+  );
+
+  // The kit at an address http(s), as GitHub's raw files serve it: the same; by the environment too.
+  const served = [];
+  const server = createServer((req, res) => {
+    served.push(req.url);
+    const path = join(kit, decodeURIComponent(req.url));
+    if (!path.startsWith(kit + '/') || !existsSync(path)) {
+      res.writeHead(404).end('404: Not Found');
+      return;
+    }
+    res.writeHead(200).end(readFileSync(path));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const close = () => new Promise((done) => (server.closeAllConnections(), server.close(() => done())));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const atUrl = (m) => m.replace(` at ${kit};`, ` at ${url};`).replace('(absent)', '(HTTP 404)');
+  try {
+    for (const name of Object.keys(repos)) {
+      const r = await runAsync(join(sim, 'repos', name), { kit: url });
+      assert.equal(r.code, 0, `${name}: ${r.lines.join('\n')}${r.stderr}`);
+      assert.deepEqual(r.lines, byFolder[name].lines.map(atUrl), `${name}: the kit at an address, the same`);
+    }
+    const env = await runAsync(join(sim, 'repos', 'all-gaps'), { env: { [KIT_VAR]: url } });
+    assert.deepEqual(env.lines, byFolder['all-gaps'].lines, 'the kit named by the environment');
+    for (const file of [KIT_FOOTER, KIT_SIGNAL, kitHeader('all-gaps')]) assert.ok(served.includes(`/${file}`), `${file} read`);
+    const kitFiles = new Set([KIT_FOOTER, KIT_SIGNAL, ...Object.keys(repos).map(kitHeader)].map((f) => `/${f}`));
+    assert.ok(served.every((u) => kitFiles.has(u)), `nothing but the blocks and the workflow read: ${served.join(', ')}`);
+  } finally {
+    await close();
+  }
+  // Nothing listens any more: no file of the kit read, said once; the CI compared all the same; it passes.
+  const unreachable = await runAsync(join(sim, 'repos', 'ci-without'), { kit: url });
+  assert.equal(unreachable.code, 0, unreachable.lines.join('\n'));
+  assert.deepEqual(kitSaid(unreachable), [
+    ...noticesOf('ci-without'),
+    `repository ci-without: kit comparison not run for ${kitHeader('ci-without')} (ECONNREFUSED), ${KIT_FOOTER} (ECONNREFUSED), ${KIT_SIGNAL} (ECONNREFUSED) — not read from the README kit at ${url}; the rest is checked`,
+  ]);
+  const red = await runAsync(member('kit-red', { ...holding('kit-red'), 'hardware/product.yml': edit('section: tools', 'section: optics') }), { kit: url });
+  assert.equal(red.code, 1, 'the exit is the sheet\'s');
+  assert.deepEqual(kitSaid(red), [], 'a sheet refused: nothing compared');
+
+  // The site's repository unknown: the kit writes no workflow, the build compares none — nor the check, which says nothing of it.
+  const elsewhere = orgConfig((raw) => (raw.site = 'https://tools.acme.example'));
+  const quiet = run(join(sim, 'repos', 'workflow-absent'), { config: elsewhere, kit });
+  assert.equal(quiet.code, 0, quiet.lines.join('\n'));
+  assert.deepEqual(kitSaid(quiet), [], 'no workflow compared, nothing said of it');
+  const buildQuiet = memberKitProblems(members.filter((m) => m.repo === 'workflow-absent'), { ...kitOf(), workflow: null });
+  assert.deepEqual(buildQuiet, [], 'the build: the same');
+  assert.deepEqual(noKit('workflow-absent', { workflow: false }).slice(1), kitSaid(run(join(sim, 'repos', 'workflow-absent'), { config: elsewhere })), 'no kit: the workflow not named among the files not read');
+  rmSync(sim, { recursive: true, force: true });
+});
+
+// 9 -------------------------------------------------------------------------------------------------
+test('9. the line of CI the kit gives every member is the one the members already hold, byte for byte: the build looks for it as written, the check finds the kit without it', () => {
+  assert.equal(
+    checkLine(checkSource('Acme-Tools/.github')),
+    `node --input-type=module -e 'import{mkdtempSync as m,writeFileSync as w}from"node:fs";import{tmpdir as t}from"node:os";import{join as j}from"node:path";import{spawnSync as s}from"node:child_process";const u="https://raw.githubusercontent.com/Acme-Tools/.github/HEAD/readme-kit/check/",f=["member-check.mjs","zurp-o-matic.yml"],d=m(j(t(),"member-check-"));try{for(const n of f){const r=await fetch(u+n,{signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error("HTTP "+r.status+" for "+u+n);w(j(d,n),Buffer.from(await r.arrayBuffer()))}}catch(e){console.log("::warning title=zurp-o-matic::NO CHECK RAN - the check of the organisation could not be fetched from "+u+" ("+(e.cause?.code??e.cause?.message??e.message)+") - this step passes without it");process.exit(0)}const g=process.env.GITHUB_REPOSITORY;process.exit(s(process.execPath,[j(d,f[0]),"--config",j(d,f[1]),...(g?["--repo",g.split("/").pop()]:[])],{stdio:"inherit"}).status??1)'`,
+  );
 });

@@ -82,6 +82,9 @@ shell:
 # Home page: the title of the catalog, under the header and the pitch (content/home/pitch.md).
 home:
   catalogTitle: Catalog
+  # The alt text of the provisional poster a product without its own shows on its tile
+  # (src/lib/placeholder-posters.mjs): {{title}} the title drawn on it (content/placeholders.yml).
+  placeholderAlt: 'Provisional poster, no poster of its own yet: {{title}}'
 
 # Product pages, the « Bureau of Measures » template's page of a library. The licence stamps are in
 # licences.yml (ticket #75), the status labels in catalog.yml (`statuses`). The markers: {{product}}

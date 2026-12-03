@@ -1,7 +1,7 @@
 # Setting up zurp-o-matic in a GitHub organisation
 
 **Date**: 2026-12-01
-**Last revision**: 2026-12-01
+**Last revision**: 2026-12-02
 **Status**: active — the setup of the engine, from an empty GitHub organisation to a site online
 **Referenced by**: `zurp-o-matic/setup/deploy.yml`, `zurp-o-matic/config.mjs`, the `README.md` of the engine's repository
 
@@ -53,11 +53,11 @@ Three kinds of repository of the organisation, each with its part:
   a signal workflow that tells the site when it changes, and a step in its CI that checks it as the
   build will read it.
 
-What flows between them: a member changes (a release, its assets) → its signal workflow sends the
-event `zurp-catalog` to the site's repository with the organisation secret `ZURP_SITE_DISPATCH` →
-the site's deployment reads the organisation again, deploys, and pushes the kit, the snapshot and
-the report to `Acme-Tools/.github` with the secret `README_SYNC_TOKEN`. A rebuild once a day catches
-up a signal that was lost.
+What flows between them: a member changes (a release, or a file the build reads of it: its assets,
+its licence, its README…) → its signal workflow sends the event `zurp-catalog` to the site's
+repository with the organisation secret `ZURP_SITE_DISPATCH` → the site's deployment reads the
+organisation again, deploys, and pushes the kit, the snapshot and the report to `Acme-Tools/.github`
+with the secret `README_SYNC_TOKEN`. A rebuild once a day catches up a signal that was lost.
 
 ## 2. The site's repository and the engine
 
@@ -86,6 +86,7 @@ the site declares in its own `package.json` (the engine has none) and locks in i
 | `markdown-it` | `^14.3.2` | the manuals of the members |
 | `mustache` | `4.2.0` | the templates of the README kit — an exact version, the lockfile's: the kit's guard leans on its internals |
 | `sharp` | `^0.35.5` | the posters and the images of the manuals |
+| `esp-web-tools` | `10.4.0` | the install tool (§ 4.1): ESP Web Tools, bundled by the build into a page that offers an ESP install — an exact version, `ESP_WEB_TOOLS_VERSION` of `zurp-o-matic/install/install.mjs`: the manifests of the members are validated against it, and the engine's suite checks the pin |
 
 `esbuild` is not optional: without it the README kit stops, and nothing is published. The bundled
 check depends on the `esbuild` of the lockfile; a site that pins it exactly publishes the same check
@@ -148,9 +149,10 @@ Two parts of the configuration are optional, and each is a file of the site the 
   engine's, in English. A kit in another language is the engine's templates translated, in that
   folder. What each template is given is said in its front matter, and in the header of
   `zurp-o-matic/readme-kit.mjs`: every one is given the natures of a project, resolved from
-  `natures`, each with its requirements (`natures`), and the status at which they block the check
-  of a member (`releasedStatus`) — a guide of the organisation shows what each nature requires from
-  them, never by hand.
+  `natures`, each with its requirements (`natures`), and the status the organisation publishes
+  (`releasedStatus`), at which a requirement not met is the gravest finding of the natures — a
+  warning of the check of a member all the same — a guide of the organisation shows what each
+  nature requires from them, never by hand.
 
 ## 4. Wiring the engine into the Astro site
 
@@ -207,6 +209,101 @@ The pages read the collection — or the whole catalog in display order, as the 
 read it: `assembleCatalog` of `zurp-o-matic/catalog/assemble.mjs`. Every URL of the site the README
 kit cites must be a file of the built site: the deployment checks it (`zurp-o-matic/kit-urls.mjs`).
 
+### 4.1 The install tool (optional)
+
+A site that offers what its members release to install — an ESP firmware flashed from the browser
+with ESP Web Tools, a web bench that drives the board over Web Serial, an STM32 `.hex` or a
+Raspberry Pi `.img.xz` to download — uses the engine's install tool, `zurp-o-matic/install/`. The
+rules are the tool's: the contract with the members, the release read, the validation of the ESP
+Web Tools manifest and its chip families, the choice of the bench, the paths in `dist/` (each
+folder versioned by its content), the files the routes serve, the guard of `dist/`. Its header,
+`zurp-o-matic/install/install.mjs`, says each one and why. The site decides three things only:
+whether it shows the install, where, and with which texts and which style. What a member attaches
+to a release is said by the guide of the members (§ 9), from the configuration.
+
+What the site needs:
+
+1. **The npm package `esp-web-tools`**, at the exact version of the table of § 2, in its
+   `package.json` and its lockfile.
+2. **The kinds of artifact the tool reads**, in `artifacts` of `zurp-o-matic.yml`, exactly as below
+   (`INSTALL_ARTIFACTS` of `zurp-o-matic/install/install.mjs`); kinds of the organisation's own may
+   stand beside them. Declared otherwise, the README kit stops, naming each difference — and the
+   site's guard can say the same after the build (`installArtifactProblems`):
+
+   ```yaml
+   artifacts:
+     kinds:
+       esp-manifest: { match: manifest.json, fetch: download }
+       esp-image: { match: '*.bin', fetch: download }
+       bench: { match: '*_bench.html', fetch: download }
+       hex: { match: '*.hex', fetch: link }
+       img: { match: '*.img.xz', fetch: link }
+     select: [esp-manifest, hex, img]
+   ```
+
+3. **The interpretation** (§ 3) calls `readInstall`: its problems join the report (the strict mode
+   included), the names it publishes mark the artifacts, and `install` is what the pages read. The
+   site calls the same function again when it renders, the bytes read beside the snapshot
+   (`artifactFile` of `zurp-o-matic/catalog/loader.mjs`), so that each product of its pages carries
+   `install`:
+
+   ```js
+   import { readInstall } from '../../zurp-o-matic/install/install.mjs';
+
+   export function interpret(product, { bytes }) {
+     const { install, problems, published } = readInstall(product, { bytes });
+     return { fields: { install }, problems, published };
+   }
+   ```
+
+4. **Two routes** serve the files, whether a page shows the install or not:
+   `src/pages/[slug]/firmware/[id]/[file].ts` and `src/pages/[slug]/bench/[id]/[file].ts`, each
+   the paths and the answer of `zurp-o-matic/install/routes.mjs` (`firmwarePaths`, `benchPaths`,
+   `installFileResponse`) on the products the pages read:
+
+   ```ts
+   import type { APIRoute } from 'astro';
+   import { getCatalog } from '../../../../data/catalog'; // the site's products, each with `install`
+   import { firmwarePaths, installFileResponse } from '../../../../../zurp-o-matic/install/routes.mjs';
+
+   export async function getStaticPaths() {
+     return firmwarePaths(await getCatalog());
+   }
+
+   export const GET: APIRoute<{ sha256: string; type: string }> = ({ props }) => installFileResponse(process.cwd(), props);
+   ```
+
+5. **The guard of `dist/`**, in the site's own check after the build:
+   `installDistProblems(distDir, products)` of `zurp-o-matic/install/check-dist.mjs` — each
+   product's folders, byte for byte, no stray bench; and, on each product page when the site shows
+   the install, `installBlockProblems(html, product, { distDir })`: the block, its anchor, a
+   paragraph that says the tag installed, the button and its script, the bench, the download links
+   and their URLs — never the words of the block, which are the site's.
+6. **The page, when it shows the install.** `installPage(product)` gives null, or the attributes of
+   each element the guard reads: the block (`#install`), the `<esp-web-install-button>` and the
+   button inside it, each download link, the bench's button, « new tab » link, dialog and frame. The
+   page spreads them on its own elements, with its texts, classes and layout; the component that
+   holds the button loads ESP Web Tools, and a script of the page opens the bench's dialog:
+
+   ```astro
+   <esp-web-install-button {...view.esp.element}>
+     <button {...view.esp.activate} class="install-button">{texts.button}</button>
+   </esp-web-install-button>
+   <script>
+     import '../../zurp-o-matic/install/esp-web-tools.mjs';
+   </script>
+   ```
+
+   ```astro
+   <script>
+     import { openBenchDialogs } from '../../../zurp-o-matic/install/bench-dialog.mjs';
+     openBenchDialogs(document);
+   </script>
+   ```
+
+   The messages of a browser that cannot install are ESP Web Tools' own: the page fills its slot
+   `activate` only (`zurp-o-matic/install/esp-web-tools.mjs`).
+
 ## 5. The offline build, the publication gate, the strict mode
 
 **Where the catalog is read** is always named, by the environment variable `ZURP_CATALOG`, and it has
@@ -235,13 +332,34 @@ node --test zurp-o-matic/test/*.test.mjs  # the engine's own suite, on its ficti
 passes only a catalog read on GitHub. A catalog of the simulator can be built anywhere — in your own
 CI too —, never published: the deployment runs the gate before Pages and before the kit.
 
-**The strict mode** (`strict: true`): a problem of what the build read — a member left out, a release
-ignored, a part of a manual left out, what the interpretation leaves out — fails the build, and
-nothing is published. With `strict: false`, the default, the site publishes what it finds, and the
-report says what was left out and why. Either way, the comparison with the snapshot published, the
-notices of the interpretation, the natures of a member (declared wrong, or a requirement not met —
-refusing it is the check of a member, in its own CI) and the gaps of the members against
-the kit are only reported.
+**The strict mode** (`strict: true`): a problem of what the build read — a member left out, an
+optional field of a sheet left out (ill-formed), a release ignored, a part of a manual left out,
+what the interpretation leaves out — fails the build, and nothing is published. With `strict:
+false`, the default, the site publishes what it finds, and the report says what was left out and
+why. Either way, the comparison with the snapshot published, the notices of the interpretation, a
+field of a sheet ignored (unknown or deduced), a section or a status published under the fallback
+(`vocabulary.fallbackSection`, `vocabulary.fallbackStatus`), the natures of a member (declared
+wrong, or a requirement not met — a warning of the check of a member too, never its failure) and
+the gaps of the members against the kit are only reported.
+
+**What leaves a member out**, and only that: nothing to publish, or something false. A sheet that is
+not a mapping of YAML, a required field missing or not of its type (a section or a status that is
+not a text, or a text out of the vocabulary without a fallback), a slug that cannot be a page or
+that `reservedSlugs` reserves. The rest is published and reported: a field neither the engine's nor
+of `sheetFields` is ignored, an optional field not of its type is left out of the product, a section
+or a status out of the vocabulary is published under the organisation's fallback when it declares
+one, and a member without a poster — none declared, its file absent, out of the assets folder (never
+read), of a refused extension or that does not decode — is published without one (`poster-left-out`).
+The check of a member, in its CI, fails on what the build leaves out, and says the rest as warnings.
+
+**A product without a poster** is the site's to render: the content collection gives its `poster` as
+`null` (and the snapshot its `posterPath` and `posterFile`), and every page, card or URL of the site
+that shows a poster must show none for it — no image of a file that is not there. The README kit of
+the engine shows no poster for it either; a template of the organisation that shows `posterPath`
+holds it in `{{#posterPath}}…{{/posterPath}}`, and one that cites a URL of the site drawn from the
+poster (a copy of it the site serves at a stable URL, say) the same way, unless the site serves that
+URL for every product (`zurp-o-matic/kit-urls.mjs` fails on a URL of the site that is not a file of
+`dist/`).
 
 ## 6. The deployment workflow
 
@@ -435,14 +553,17 @@ your configuration: `readme-kit/README.md` of `Acme-Tools/.github`. Send the mem
 - **its sheet**, in its assets folder, and its poster and manual: the fields of your configuration,
   required or not, the sections and statuses, the formats;
 - **its natures** — what the project says it is (`kinds` in its sheet) — and what each nature
-  requires at the status your organisation publishes;
+  requires: a requirement not met is a warning of the check, at any status, never its failure;
 - **its signal workflow**, `.github/workflows/zurp-site.yml`, copied once as is: it needs the
   organisation secret `ZURP_SITE_DISPATCH` (§ 7.4);
 - **its line of CI**, the step of `readme-kit/member-check.yml` pasted once in its CI: it fetches the
   check from `Acme-Tools/.github` at each run (§ 7.2);
+- **what it attaches to a release to be installable**, when the site uses the install tool (§ 4.1):
+  the files, their names, the rules of the ESP Web Tools manifest, the bench;
 - the header and the footer of its README, pasted once.
 
-At each build, the report says each member out of step with the kit — never a failure. Every one
+At each build, the report says each member out of step with the kit — never a failure; the check
+of a member says the same gaps, in the same words, as warnings in the member's own CI. Every one
 of these notices is in `zurp-o-matic/report.md` of `Acme-Tools/.github`, at its end, which anyone
 reads without being signed in. The annotations of the run show only 10 warnings per step (GitHub's
 cap); past it, the last annotation counts the others and points to that file.
@@ -485,10 +606,12 @@ the folder of `zurp-o-matic.yml`.
 | `vocabulary.sections` | yes | — | The sections of the catalog, in their order: a sheet's `section` is one of them. |
 | `vocabulary.statuses` | yes | — | The statuses a sheet's `status` may be. |
 | `vocabulary.manualTabs` | yes | — | The names of the files of a manual the site shows as tabs, in their order — for the guide of the members; the engine delivers every file of a manual, whatever its name. |
+| `vocabulary.fallbackSection` | no | none: a sheet whose section is out of `vocabulary.sections` is left out | A section of `vocabulary.sections`: a sheet whose `section` is a text out of the vocabulary is published in it, and the report says the value written and the value taken. A section missing, or that is not a text, still leaves the member out. |
+| `vocabulary.fallbackStatus` | no | none: a sheet whose status is out of `vocabulary.statuses` is left out | A status of `vocabulary.statuses`, never `readmeKit.releasedStatus` (a project would be said published that its sheet does not say so): a sheet whose `status` is a text out of the vocabulary is published at it, and the report says the value written and the value taken. A status missing, or that is not a text, still leaves the member out. |
 | `readmeKit` | no | none: the organisation README lists the products by section | How the organisation README groups the products, beside its list by section: the two keys below. |
 | `readmeKit.releasedStatus` | no | none | A status of `vocabulary.statuses`: the products of that status are also listed on their own, by section. |
 | `readmeKit.futureSection` | no | none | A section of `vocabulary.sections`, also listed on its own. |
-| `sheetFields` | yes | — | The fields of a sheet that are the organisation's, beside the engine's (`{}` for none), in the order of a product: `<name>: { type, optional?, … }` — below. A sheet holding a field neither the engine's nor declared here is left out. |
+| `sheetFields` | yes | — | The fields of a sheet that are the organisation's, beside the engine's (`{}` for none), in the order of a product: `<name>: { type, optional?, … }` — below. A sheet holding a field neither the engine's nor declared here is published without it: the field is ignored, and reported. |
 | `artifacts` | no | none: no file attached to a release is read | The files attached to a release the engine reads: the two keys below. |
 | `artifacts.kinds` | yes (when `artifacts` is written) | — | The kinds of file, `<kind>: { match, fetch }` — below. |
 | `artifacts.select` | yes (when `artifacts` is written) | — | The kinds of which a release must carry a file to be the one read — the latest such release; at least one when there is a kind. |
@@ -504,7 +627,9 @@ the folder of `zurp-o-matic.yml`.
 | `files.interpretation` | no | none: the engine delivers what it reads | The module of the site that interprets what was read (§ 3) — the one module of the site the engine imports. |
 
 **A field of `sheetFields`** has a `type`, one of `text`, `number`, `list`, `opaque`
-(`zurp-o-matic/catalog/fields.mjs`), and is required unless `optional: true`. A `text` may have a
+(`zurp-o-matic/catalog/fields.mjs`), and is required unless `optional: true`. A required field
+missing or not of its type leaves the member out; an optional one not of its type is left out of the
+product, which is published, and reported. A `text` may have a
 `pattern` (a regular expression it matches) and `means` (what the pattern means, for the messages);
 a `list` has `items`, the declaration of each item (not `opaque`, and without `optional`); an `opaque`
 value is passed on as written, for the interpretation to judge.

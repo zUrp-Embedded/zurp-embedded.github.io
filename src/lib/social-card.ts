@@ -102,18 +102,21 @@ function wallSvg(blocks: string): Buffer {
 /**
  * The social card of one product, as a JPEG endpoint Response. `poster` is the product's `poster`
  * import: only its `fsPath` is read, for the reason given in src/lib/brand-images.ts (reading any
- * other property would make Astro copy the heavy original into dist/).
+ * other property would make Astro copy the heavy original into dist/). For a product the engine
+ * publishes without a poster (zurp-o-matic/catalog/read.mjs), the bytes of the provisional poster
+ * the site shows in its place (src/lib/placeholder-posters.mjs, placeholderFor): the same square,
+ * on the left.
  */
-export async function socialCard(poster: ImageMetadata, name: string, slogan: string, signature: string): Promise<Response> {
+export async function socialCard(poster: ImageMetadata | Buffer, name: string, slogan: string, signature: string): Promise<Response> {
   if (!existsSync(FONT_FILE)) {
     throw new Error(`social card: font not found at ${FONT_FILE} — run the build from the repository root`);
   }
-  const fsPath = (poster as ImageMetadata & { fsPath?: string }).fsPath;
-  if (!fsPath) {
+  const source = Buffer.isBuffer(poster) ? poster : (poster as ImageMetadata & { fsPath?: string }).fsPath;
+  if (!source) {
     throw new Error('social card: no fsPath on the imported poster — Astro internals changed?');
   }
 
-  const posterPng = await sharp(fsPath).resize(POSTER, POSTER).png().toBuffer();
+  const posterPng = await sharp(source).resize(POSTER, POSTER).png().toBuffer();
 
   // Name in its red block; slogan and signature below, each centred on the right column.
   const nameText = await textLine(

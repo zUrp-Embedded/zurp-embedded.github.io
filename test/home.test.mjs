@@ -1,8 +1,11 @@
 // The tests of the zUrp Embedded plate (charte rév. C), the site's signature: the home page's visible
 // title (scripts/lib/check-home.mjs, run by scripts/check-dist.mjs on dist/index.html), the README
 // plate /brand/zurp-plate.webp and the site's social card /brand/site-card.jpg, both from the same
-// source. Run with `npm test`. Tests 3 to 7 read the dist/ the build wrote (the `## Test` sequence of
-// CLAUDE.md builds first): without dist/, they are skipped and say so.
+// source; and (test 8) the images the pages show, each a file of dist/, a product without a poster
+// (the simulator's Berserker) showing the provisional poster its slug picks (src/lib/placeholder-posters.mjs)
+// on its tile and in its social card, never a poster URL. Run with `npm test`. Tests 3 to 8 read the dist/ the
+// build wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped
+// and say so.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -19,6 +22,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 import { HOME_PLATE, homePlateProblems } from '../scripts/lib/check-home.mjs';
+import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
+import { fill, siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -30,6 +35,8 @@ const PLATE_WIDTH = 800; // BRAND_PLATE_WIDTH, src/lib/brand-images.ts
 const CARD = { width: 1200, height: 630 }; // SITE_CARD_SIZE, src/lib/brand-images.ts
 const CREAM = { r: 0xef, g: 0xe6, b: 0xd0 }; // --cream, src/layouts/V2Layout.astro
 const NAME = 'zUrp Embedded';
+// The provisional poster the simulator's Berserker, without a poster, shows (placeholderFor('berserker')).
+const BERSERKER_DRAWING = 'square-wheel-bicycle';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
 const IMG = `<img src="${v(920)}" srcset="${v(460)} 460w, ${v(920)} 920w, ${v(1380)} 1380w" alt="zUrp Embedded" sizes="(max-width: 640px) min(86vw, 320px), 460px" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="920" height="307" decoding="async">`;
@@ -171,6 +178,72 @@ test('7. scripts/check-dist.mjs fails when the home page hides its title again, 
     assert.ok(panel.stderr.includes('dist/brand/low-tech-diy.webp is served'), panel.stderr);
     assert.ok(panel.stderr.includes('dist/index.html names the retired « Low-Tech & DIY » panel'), panel.stderr);
     assert.ok(panel.stderr.includes("expected the site's card /brand/site-card.jpg"), panel.stderr);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test('8. a product without a poster (the simulator\'s Berserker): the provisional poster its slug picks on its tile and in its social card, its own social card as og:image, no poster URL — and scripts/check-dist.mjs fails when its tile shows no image or another, when a page shows an image that is not a file of dist/, when its social card is gone, or when a poster URL is served in its name', { skip: !built && 'no dist/: run the build first' }, async () => {
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const tileRe = /(<a class="tile"[^>]*href="\/berserker\/"[^>]*>)([\s\S]*?)(<\/a>)/;
+  const tile = home.match(tileRe)?.[2];
+  assert.ok(tile, 'Berserker has its tile');
+  // The drawing its slug picks, written here by hand: the same slug, the same drawing, build after build.
+  assert.equal(placeholderFor('berserker'), BERSERKER_DRAWING);
+  const imgs = [...tile.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 1, `one image on its tile\n${tile}`);
+  assert.match(imgs[0], new RegExp(`\\ssrc="/brand/placeholders/${BERSERKER_DRAWING}\\.webp"`), 'the provisional poster its slug picks');
+  const title = placeholderContent(ROOT).posters.find((p) => p.id === BERSERKER_DRAWING).title;
+  assert.ok(imgs[0].includes(` alt="${fill(siteContent(ROOT).home.placeholderAlt, { title })}"`), `its alt text says it is a provisional poster (content/site.yml, home.placeholderAlt), never the alt text of the poster it lacks\n${imgs[0]}`);
+  assert.ok(existsSync(join(DIST, 'brand', 'placeholders', `${BERSERKER_DRAWING}.webp`)));
+  const og = readFileSync(join(DIST, 'berserker', 'index.html'), 'utf8').match(/<meta property="og:image" content="([^"]*)"/)[1];
+  assert.equal(og, 'https://zurp-embedded.github.io/brand/social/berserker.jpg', 'its own social card');
+  assert.ok(existsSync(join(DIST, 'brand', 'social', 'berserker.jpg')) && !existsSync(join(DIST, 'brand', 'posters', 'berserker.webp')));
+  // Its social card shows that same drawing in the poster's square (src/lib/social-card.ts: 576 px, 32 px from the corner).
+  const square = await sharp(join(DIST, 'brand', 'social', 'berserker.jpg')).extract({ left: 32, top: 32, width: 576, height: 576 }).removeAlpha().raw().toBuffer();
+  const distance = async (id) => {
+    const drawing = await sharp(join(DIST, 'brand', 'placeholders', `${id}.webp`)).resize(576, 576).removeAlpha().raw().toBuffer();
+    let sum = 0;
+    for (let i = 0; i < square.length; i++) sum += Math.abs(square[i] - drawing[i]);
+    return sum / square.length;
+  };
+  const distances = Object.fromEntries(await Promise.all(PLACEHOLDER_IDS.map(async (id) => [id, await distance(id)])));
+  assert.ok(distances[BERSERKER_DRAWING] < 6, `the card's square is the drawing (mean gap ${distances[BERSERKER_DRAWING]})\n${JSON.stringify(distances)}`);
+  for (const id of PLACEHOLDER_IDS) if (id !== BERSERKER_DRAWING) assert.ok(distances[id] > 2 * distances[BERSERKER_DRAWING], `${id} is not the card's drawing\n${JSON.stringify(distances)}`);
+  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
+  try {
+    cpSync(DIST, copy, { recursive: true });
+    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(run().status, 0, 'the copy of dist/ passes as it is');
+    const index = join(copy, 'index.html');
+    // Its tile without an image: the engine's minimal rendering.
+    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(/<img\b[^>]*>/, '') + close));
+    let r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes(`dist/index.html: the tile of berserker, a product without a poster, shows no image, expected the provisional poster its slug picks, /brand/placeholders/${BERSERKER_DRAWING}.webp`), r.stderr);
+    // Another drawing than the one its slug picks.
+    const other = PLACEHOLDER_IDS.find((id) => id !== BERSERKER_DRAWING);
+    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(`/brand/placeholders/${BERSERKER_DRAWING}.webp`, `/brand/placeholders/${other}.webp`) + close));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes(`the tile of berserker, a product without a poster, shows /brand/placeholders/${other}.webp, expected`), r.stderr);
+    // A broken image on its tile: the poster URL it does not have.
+    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(`/brand/placeholders/${BERSERKER_DRAWING}.webp`, '/brand/posters/berserker.webp') + close));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('dist/index.html: its image /brand/posters/berserker.webp is not a file of dist/'), r.stderr);
+    writeFileSync(index, home);
+    // Its social card gone: its og:image names a file that is not there.
+    rmSync(join(copy, 'brand', 'social', 'berserker.jpg'));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('dist/berserker/index.html: its og:image https://zurp-embedded.github.io/brand/social/berserker.jpg is not a file of dist/'), r.stderr);
+    cpSync(join(DIST, 'brand', 'social', 'berserker.jpg'), join(copy, 'brand', 'social', 'berserker.jpg'));
+    // A poster URL served in its name.
+    cpSync(join(DIST, 'brand', 'social', 'berserker.jpg'), join(copy, 'brand', 'posters', 'berserker.webp'));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('dist/brand/posters/berserker.webp is served: berserker has no poster'), r.stderr);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }

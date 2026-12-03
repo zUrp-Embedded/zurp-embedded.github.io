@@ -16,9 +16,11 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - **Le moteur, `zurp-o-matic/`**, lit les dépôts membres de l'organisation et en tire le catalogue
   (sources GitHub et simulateur, lecture et validation des fiches, loader Astro et snapshot
   `.zurp-catalog/`, assemblage, rapport, manuel, lecteur du snapshot `catalog/built.mjs`), le kit
-  README (`readme-kit.mjs`), la vérification de ses URL du site contre `dist/` (`kit-urls.mjs`) et la
-  porte de publication (`publish-gate.mjs` : seul un snapshot lu sur GitHub se publie). Il ne connaît
-  aucun format et ne rend rien. C'est une copie : il se met à jour en remplaçant son dossier par
+  README (`readme-kit.mjs`), la vérification de ses URL du site contre `dist/` (`kit-urls.mjs`), la
+  porte de publication (`publish-gate.mjs` : seul un snapshot lu sur GitHub se publie) et l'outil
+  d'installation (`install/` : le manifeste ESP Web Tools, le banc, les liens `.hex` / `.img.xz`, ce
+  que servent les routes `firmware` et `bench`, le garde de `dist/`). Hors de cet outil, il ne
+  connaît aucun format, et il ne rend aucune page. C'est une copie : il se met à jour en remplaçant son dossier par
   celui de zurp-o-matic, jamais en le modifiant ici. Le site l'importe par chemin relatif. Il porte
   aussi `zurp-o-matic/setup/`, la mise en place du moteur dans une organisation GitHub, d'une org
   vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
@@ -28,7 +30,9 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
   `astro.config.mjs`), le dépôt du README d'org, les dossiers d'un dépôt membre, le vocabulaire du
   catalogue (sections, statuts, onglets du manuel : leurs textes sont dans `content/`, les deux se
-  changent ensemble), les champs de fiche propres à l'org (`sheetFields` : les trois données du
+  changent ensemble ; `fallbackStatus: wip`, le statut d'une fiche dont le statut est hors du
+  vocabulaire, décision de l'humain du 2026-12-03, et aucune `fallbackSection` : une section hors du
+  vocabulaire écarte le produit), les champs de fiche propres à l'org (`sheetFields` : les trois données du
   « Bureau of Measures », `measurements`, `fileStatus`, `installCommand`, en `opaque`, passées
   telles qu'écrites), les sortes d'artefacts de release, `repoFiles` (`LICENSE-HARDWARE`) et le
   module d'interprétation du site (`files.interpretation`).
@@ -37,12 +41,16 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   fonction (`src/data/catalog.ts`, `scripts/check-dist.mjs` : `withInterpretation`) : les trois
   données jugées par `src/lib/sheet-data.mjs` (une donnée fautive, un `.inf` ou un `.nan` compris,
   n'écarte qu'elle-même, jamais le produit, et passe ensuite `sheetDataSchema`), l'installation
-  (`src/lib/install.mjs`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
+  (`src/lib/install.mjs`, branché sur l'outil du moteur `zurp-o-matic/install/`, comme
+  `scripts/lib/check-install.mjs` et les routes `firmware` et `bench`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
   `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un fichier dans une
   langue que le site ne montre pas, écarté ; un titre de niveau 1, une remarque), et les valeurs du
   guide du kit (`readmeKitValues`).
 - Le catalogue est lu au build dans les dépôts produit de l'organisation zUrp-Embedded, et seulement
-  là (`9_Assets/zurp.yml`, son affiche + releases GitHub). Des fichiers attachés aux
+  là (`9_Assets/zurp.yml`, son affiche s'il en a une + releases GitHub). Seul ce qui ne peut pas se
+  publier écarte un produit (un champ obligatoire absent ou mal formé, un slug impossible) : un champ
+  inconnu est ignoré, un champ facultatif mal formé retiré, une affiche absente ou illisible laisse
+  le produit publié sans elle, chacun signalé au rapport (doctrine du moteur b794a6e). Des fichiers attachés aux
   releases, seule compte UNE release, la plus récente qui porte un fichier installable : son
   `manifest.json` d'ESP Web Tools et les fichiers qu'il nomme sont téléchargés et servis par Pages
   (`<slug>/firmware/<id>/`, ESP Web Tools épinglé à 10.4.0 dans `package.json`) ;
@@ -166,7 +174,8 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
   milieu répété en `round`) qui porte son titre, un `h2` crème en capitales, et à sa droite une
   référence facultative (mono, manila). Dans le bloc, une étagère par section, et les tuiles
-  (`PosterTile.astro` : l'affiche entière bordée de brun, le nom, la phrase). L'encre diffuse dans le
+  (`PosterTile.astro` : l'affiche entière bordée de brun — pour un produit sans affiche, l'affiche
+  provisoire que son slug choisit —, le nom, la phrase). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
   0,45 px, titres d'étagère et référence 0,25 px, titre de l'en-tête plein 0,8 px (son
   `drop-shadow`), aucune sur le texte courant ; sur une page produit, titres et numéros de bandeau
@@ -180,15 +189,20 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
   `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
-  `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Leurs textes sont
+  `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Un produit publié
+  sans affiche en montre une à sa place, choisie par son slug (`placeholderFor`, toujours la même),
+  sur sa tuile de l'accueil et dans sa carte de partage `brand/social/<slug>.jpg`, l'`og:image` de sa
+  page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas
+  d'affiche (`scripts/check-dist.mjs`). Leurs textes sont
   posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
 - La signature du site est la plaque zUrp Embedded de la charte rév. C,
   `src/assets/brand/zurp-embedded-plaque.png` (identique à l'octet près à celle de l'atelier :
   réencodée et redimensionnée au build, jamais retouchée, recadrée ni reconstruite, sa transparence
   gardée). Elle est le titre (`h1`) de l'accueil, son texte alternatif le nom du site ; la même
   plaque est `brand/zurp-plate.webp` (800 px de large, transparente), au pied des README produit et
-  dans l'en-tête du README de l'org, et la carte de partage de l'accueil et de toute page sans
-  affiche, `brand/site-card.jpg` (la plaque sur le crème). `scripts/check-dist.mjs` contrôle
+  dans l'en-tête du README de l'org, et la carte de partage de l'accueil et de toute page qui
+  n'est pas celle d'un produit, `brand/site-card.jpg` (la plaque sur le crème) — une page produit a
+  toujours la carte de son produit, avec ou sans affiche. `scripts/check-dist.mjs` contrôle
   l'accueil (`scripts/lib/check-home.mjs`) et les cartes de partage. Le favicon, l'icône iOS et
   l'avatar restent tirés du sticker `src/assets/brand/Low_tech_DIY.png` (`src/lib/site-icons.ts`).
 
@@ -261,7 +275,8 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   écrit et `dist/` : lance le kit avant.
 - Une fiche invalide dans un dépôt produit ne fait pas échouer le build : le produit est sauté, et
   seul le rapport du catalogue en fin de build le dit (`strict: false` de `zurp-o-matic.yml`). Une
-  donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
+  fiche sans affiche, à un champ inconnu ou à un statut hors du vocabulaire n'est pas invalide : son
+  produit est publié, et le rapport le dit. Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
 - Le moteur (`zurp-o-matic/`) ne se modifie pas ici : il est identique à celui de zurp-o-matic, et
   se remplace en entier. Ce qu'il ne sait pas fournir se demande à zurp-o-matic.
 - Un catalogue vide fait échouer `scripts/check-dist.mjs` (« the built catalog holds no product ») :
@@ -273,7 +288,7 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   plaque à la place de l'ancienne image ; `test/catalog.test.mjs` (test 10) compare le README généré
   à cette référence.
 - Le simulateur (`catalog-simulator/`) est une donnée de test : ses fiches et affiches gardent leurs
-  produits astro.
+  produits astro. Berserker y est, à dessein, le produit sans affiche (son fichier absent).
 - Les textures de la matière (coque et blocs) sont nommées dans le CSS par leur URL absolue (`/texture/<id>.webp`),
   servie par un endpoint : Vite avertit au build qu'elle « didn't resolve at build time », c'est
   attendu. Leurs PNG se lisent par leur chemin depuis la racine du dépôt, jamais par un `import`

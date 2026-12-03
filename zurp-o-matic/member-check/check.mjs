@@ -9,21 +9,49 @@
 // (../catalog/natures.mjs), as it is.
 //
 // WHAT IT SAYS, each line `error: …` (red: the check fails) or `warning: …` (said, the check
-// passes), naming the repository, the file or the field, and the reason:
-//   - error    what the build would skip the product for (`product-skipped`: its sheet, its slug,
-//              its poster), word for word the message of the build;
-//   - error    a poster whose extension is not the format of its bytes;
-//   - error    a fault of the declaration of its natures (an unknown nature, one listed twice,
+// passes), naming the repository, the file or the field, and the reason. Red is what the build
+// would not publish, and nothing else (the doctrine « blocking by danger only », adopted for the
+// engine on 2026-12-02):
+//   - error    what the build would skip the product for (`product-skipped`: its sheet, its slug),
+//              word for word the message of the build;
+//   - warning  what the build publishes without, or under another value (`sheet-field-ignored`,
+//              `sheet-field-left-out`, `poster-left-out`, `sheet-fallback`: a field of its sheet
+//              unknown or deduced, an optional one ill-formed — a poster out of the assets folder or
+//              of a refused extension included —, no poster — none declared, its file absent or not
+//              decoding —, a section or a status out of the vocabulary), word for word the notice of
+//              the build. REACTIVATE the red for the poster (the human's decision of 2026-12-02
+//              turned it into a warning) if a site comes to need a poster to render a product;
+//   - warning  a poster whose extension is not the format of its bytes: the build publishes it, its
+//              bytes decoded whatever its name. REACTIVATE the red if a site comes to serve the
+//              poster under its own name, where a browser would read the extension;
+//   - warning  a fault of the declaration of its natures (an unknown nature, one listed twice,
 //              `custom` without its label, a label without `custom`), whatever its status;
-//   - error    a requirement of a nature it declares not met, when its status is the status the
-//              organisation publishes (`readmeKit.releasedStatus`) — a warning at any other status,
-//              and always without a status published;
+//   - warning  a requirement of a nature it declares not met, at any status (the human's decision
+//              of 2026-12-02, replacing the red of 2026-11-30 at the status published: the build
+//              publishes the project whatever its natures). REACTIVATE the red if a requirement of a
+//              nature comes to protect what a page or an install would get wrong without it;
 //   - warning  no nature declared (`kinds` absent or empty);
 //   - warning  what the build would publish without (`manual-left-out`: a file or an image of its
-//              manual), and an image of its manual whose extension is not the format of its bytes.
-// Its first line says the status the organisation publishes, the project's, and so whether the
-// requirements are blocking; a repository without the organisation's sheet is no member: one line,
-// and the check passes.
+//              manual), and an image of its manual whose extension is not the format of its bytes;
+//   - warning  a gap with the README kit of the organisation (`member-kit`: its signal workflow
+//              absent or different, the header or the footer block of its README absent or edited,
+//              its CI without the line of the check), word for word the notice of the build — never
+//              an error: the build only notes it, the product is published all the same;
+//   - warning  `kit comparison not run`, once, naming each file of the kit it could not read (no
+//              network, the file absent from the kit) and why: the rest is checked, the exit unchanged.
+// Its first line says the status the organisation publishes and the project's; a repository without
+// the organisation's sheet is no member: one line, and the check passes.
+//
+// THE KIT IT COMPARES WITH is the kit as published, read where the deployment copies it: the
+// repository of the organisation README on GitHub's raw files (kitSource of ../catalog/member-kit.mjs,
+// its address drawn from the configuration, the line of CI unchanged), each file at its path in the
+// kit — the header block of the product, the footer block and, when the site's repository is known
+// (`siteRepo`), the signal workflow; the line of the check is computed, as the kit computes it. The
+// comparison is the build's, memberKitProblems, run as is: one text for the build and the check.
+// Another kit is given by --kit (or the environment variable ZURP_MEMBER_KIT, which reaches the
+// check through the line of CI): an address http(s) of the same layout, or a folder of it — the kit
+// as readme-kit.mjs writes it, .zurp-catalog/readme-kit/ of a site. A sheet refused, nothing is
+// compared: the build compares only the members it publishes.
 //
 // WHAT IT DOES NOT READ, being upstream of a release: the releases (none exists when a commit is
 // checked: no `release-ignored`, no artifact), and the organisation's interpretation, a module of
@@ -32,14 +60,14 @@
 // whose data is corrupt inside an intact envelope passes the check, and is left out by the build.
 //
 // Run, from a member repository (or with --root), after the organisation's configuration:
-//   node <the check> --config <zurp-o-matic.yml> [--root <the repository>] [--repo <its name>]
+//   node <the check> --config <zurp-o-matic.yml> [--root <the repository>] [--repo <its name>] [--kit <the kit>]
 // <the check> is this module in a site holding the engine (its npm dependencies installed; sharp
 // then reads the images, as the build does), or the one file bundle.mjs makes of it, which runs
 // with node alone. Exit 0 when nothing is red, 1 when something is, 2 when the configuration is
 // absent or refused, or the command is wrong — each said.
 
-import { existsSync, statSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { readConfig } from '../config.mjs';
@@ -47,6 +75,7 @@ import { readRepoProducts } from '../catalog/read.mjs';
 import { evaluateNatures, findingPlace } from '../catalog/natures.mjs';
 import { NATURE_KINDS } from '../catalog/problems.mjs';
 import { repoTree } from '../catalog/source.mjs';
+import { CHECK_STEP, KIT_FOOTER, KIT_SIGNAL, checkLine, checkSource, kitHeader, kitSource, memberKitProblems, readMemberFiles } from '../catalog/member-kit.mjs';
 import { extensionProblem } from './image.mjs';
 
 /**
@@ -81,17 +110,95 @@ export function memberBackend(root, { org, repo }) {
   };
 }
 
+/** The environment variable that names the kit, in place of the one the configuration gives (--kit wins). */
+export const KIT_VAR = 'ZURP_MEMBER_KIT';
+/** How long a file of the kit is waited for, at most, in milliseconds. */
+const KIT_TIMEOUT = 30_000;
+
+/**
+ * The kit at `address`, as the check reads it: an address http(s) — the root of the repository of the
+ * organisation README, or any address of the same layout — or a folder of that layout. `read(path)`
+ * gives `{ text }` (UTF-8, as written) or `{ error }`, why it could not be read; it never throws.
+ * @param {string} address
+ */
+export function kitReader(address) {
+  if (/^https?:\/\//i.test(address)) {
+    const base = address.endsWith('/') ? address : `${address}/`;
+    return {
+      address: base,
+      async read(path) {
+        try {
+          const r = await fetch(base + path, { signal: AbortSignal.timeout(KIT_TIMEOUT) });
+          if (!r.ok) return { error: `HTTP ${r.status}` };
+          return { text: Buffer.from(await r.arrayBuffer()).toString('utf8') };
+        } catch (e) {
+          return { error: String(e?.cause?.code ?? e?.cause?.message ?? e?.message ?? e) };
+        }
+      },
+    };
+  }
+  const root = resolve(address);
+  return {
+    address: root,
+    async read(path) {
+      const file = join(root, path);
+      try {
+        if (!existsSync(file) || !statSync(file).isFile()) return { error: 'absent' };
+        return { text: readFileSync(file, 'utf8') };
+      } catch (e) {
+        return { error: String(e?.code ?? e?.message ?? e) };
+      }
+    },
+  };
+}
+
+/**
+ * The gaps of the member with the kit, `product` its product as the engine read it: the build's
+ * notices (memberKitProblems), on the files of the repository it reads (readMemberFiles), against
+ * the files of the kit `kit` holds; then the files of the kit it could not read, each with why.
+ * Returns the messages, in that order.
+ * @param {{ backend: ReturnType<typeof memberBackend>, config: any, product: { slug: string, repo: string }, kit: ReturnType<typeof kitReader>, where: string }} options
+ */
+export async function kitGaps({ backend, config, product, kit, where }) {
+  const wanted = [
+    ['header', kitHeader(product.slug)],
+    ['footer', KIT_FOOTER],
+    // The build compares no workflow when the kit writes none: the site's repository is unknown.
+    ...(config.siteRepo === null ? [] : [['workflow', KIT_SIGNAL]]),
+  ];
+  const read = await Promise.all(wanted.map(([, file]) => kit.read(file)));
+  const held = {};
+  const unread = [];
+  wanted.forEach(([name, file], i) => {
+    if (typeof read[i].text === 'string') held[name] = { file, text: read[i].text };
+    else unread.push(`${file} (${read[i].error})`);
+  });
+  const { members } = await readMemberFiles(backend, [product]);
+  const notices = memberKitProblems(members, {
+    header: () => held.header ?? null,
+    footer: held.footer ?? null,
+    workflow: held.workflow ?? null,
+    check: { file: CHECK_STEP, line: checkLine(checkSource(config.orgReadmeRepo)) },
+  });
+  const said = notices.map((p) => p.message);
+  if (unread.length) {
+    said.push(`${where}: kit comparison not run for ${unread.join(', ')} — not read from the README kit at ${kit.address}; the rest is checked`);
+  }
+  return said;
+}
+
 /**
  * The check of the member repository at `root`, with the organisation's configuration `config`
  * (../config.mjs, read and checked). Returns
  *   member    false when the repository holds no sheet of the organisation (nothing else checked);
- *   status    the first line: the status published, the project's, whether its requirements block;
+ *   status    the first line: the status published, the project's;
  *   findings  [{ severity: 'error' | 'warning', message }], in the order they are found;
  *   product   the product as the engine read it, or null when its sheet is refused.
- * @param {{ root: string, config: ReturnType<typeof import('../config.mjs').parseConfig>, repo?: string }} options
- *   `repo`: the repository's name (its slug, in lower case), by default the name of its folder
+ * @param {{ root: string, config: ReturnType<typeof import('../config.mjs').parseConfig>, repo?: string, kit?: string }} options
+ *   `repo`: the repository's name (its slug, in lower case), by default the name of its folder;
+ *   `kit`: the address of the kit (kitReader), by default the kit the organisation publishes (kitSource)
  */
-export async function checkMember({ root, config, repo = basename(resolve(root)) }) {
+export async function checkMember({ root, config, repo = basename(resolve(root)), kit = kitSource(config.orgReadmeRepo) }) {
   const backend = memberBackend(root, { org: config.org, repo });
   const sheet = config.members.sheet;
   const released = config.readmeKit?.releasedStatus ?? null;
@@ -108,17 +215,19 @@ export async function checkMember({ root, config, repo = basename(resolve(root))
 
   for (const p of problems) {
     // What the build notes of its natures (a fault of their declaration, a requirement not met) is
-    // said below, by evaluateNatures, with the check's severity: the same words, once.
+    // said below, by evaluateNatures: the same words, once.
     if (NATURE_KINDS.includes(p.kind)) continue;
+    // Red only for what the build leaves unpublished; the rest, published, a warning.
     say(p.kind === 'product-skipped' ? 'error' : 'warning', p.message);
   }
 
-  // The poster: its path in the product read — or, its sheet refused, the one file read beside the
-  // sheet (read.mjs reads the poster a sheet names well before it skips the product, and nothing more).
+  // The poster: its path in the product read (null when it is published without one: said above,
+  // `poster-left-out`) — or, its sheet refused, the one file read beside the sheet (read.mjs reads
+  // the poster a sheet names well before it skips the product, and nothing more).
   const posterPath = product ? product.posterPath : ([...backend.read.keys()].find((p) => p !== sheet) ?? null);
   if (posterPath !== null) {
     const bad = extensionProblem(posterPath, backend.read.get(posterPath));
-    if (bad) say('error', `${where} (${sheet}): field \`poster\`: ${posterPath} ${bad}`);
+    if (bad) say('warning', `${where} (${sheet}): field \`poster\`: ${posterPath} ${bad}${product ? ' — published by the build all the same' : ''}`);
   }
   for (const image of product?.manual?.images ?? []) {
     const bad = extensionProblem(image.source, product.manualFiles.get(image.file));
@@ -128,14 +237,17 @@ export async function checkMember({ root, config, repo = basename(resolve(root))
   let status;
   const publishes = released === null ? `${config.org} publishes no status (no \`readmeKit.releasedStatus\`)` : `${config.org} publishes at status \`${released}\``;
   if (!product) {
-    status = `${where}: ${publishes}; its sheet is refused (below), its natures are not evaluated`;
+    status = `${where}: ${publishes}; its sheet is refused (below), its natures are not evaluated, nor is it compared with the README kit`;
   } else {
-    if (released === null) status = `${where}: ${publishes}: no requirement of a nature is blocking`;
-    else if (product.status === released) status = `${where}: ${publishes}, and this project is \`${product.status}\`: every requirement of its natures is blocking`;
-    else status = `${where}: ${publishes}, and this project is \`${product.status}\`: the requirements of its natures are warnings (blocking at \`${released}\`)`;
+    const project = released === null ? `${where}: ${publishes}` : `${where}: ${publishes}, and this project is \`${product.status}\``;
+    status = `${project}: what its natures get wrong or lack is said in warnings, none fails the check`;
+    // Each finding a warning, whatever its severity (natures.mjs) and the project's status: the
+    // build publishes the project whatever its natures say.
     for (const f of evaluateNatures(product, config.natures, released)) {
-      say(f.severity, `${where} (${findingPlace(f, config.members)}): ${f.message}`);
+      say('warning', `${where} (${findingPlace(f, config.members)}): ${f.message}`);
     }
+    // The gaps with the kit: notices of the build, warnings here, never an error.
+    for (const message of await kitGaps({ backend, config, product, kit: kitReader(kit), where })) say('warning', message);
   }
   return { member: true, status, findings, product };
 }
@@ -153,17 +265,17 @@ export function checkLines({ member, status, findings }) {
   ];
 }
 
-const USAGE = 'usage: node <the check> --config <the organisation\'s zurp-o-matic.yml> [--root <the member repository, by default the current folder>] [--repo <its name, by default the name of its folder>]';
+const USAGE = `usage: node <the check> --config <the organisation's zurp-o-matic.yml> [--root <the member repository, by default the current folder>] [--repo <its name, by default the name of its folder>] [--kit <the README kit compared with: an address http(s) or a folder, by default ${KIT_VAR}, else the kit the organisation publishes>]`;
 
 /**
  * The command: reads its arguments, the configuration, checks, prints. Returns its exit code.
  * @param {string[]} argv the arguments after the script
- * @param {{ log?: (line: string) => void, error?: (line: string) => void }} [io]
+ * @param {{ log?: (line: string) => void, error?: (line: string) => void, env?: Record<string, string | undefined> }} [io]
  */
-export async function main(argv, { log = console.log, error = console.error } = {}) {
+export async function main(argv, { log = console.log, error = console.error, env = process.env } = {}) {
   let values;
   try {
-    ({ values } = parseArgs({ args: argv, options: { config: { type: 'string' }, root: { type: 'string' }, repo: { type: 'string' } }, strict: true, allowPositionals: false }));
+    ({ values } = parseArgs({ args: argv, options: { config: { type: 'string' }, root: { type: 'string' }, repo: { type: 'string' }, kit: { type: 'string' } }, strict: true, allowPositionals: false }));
   } catch (e) {
     error(`member check: ${e.message}\n${USAGE}`);
     return 2;
@@ -189,7 +301,8 @@ export async function main(argv, { log = console.log, error = console.error } = 
     error(`member check: no repository at ${root} (--root)`);
     return 2;
   }
-  const result = await checkMember({ root, config, repo: values.repo ?? basename(root) });
+  const kit = values.kit || env[KIT_VAR] || kitSource(config.orgReadmeRepo);
+  const result = await checkMember({ root, config, repo: values.repo ?? basename(root), kit });
   for (const line of checkLines(result)) log(line);
   return result.findings.some((f) => f.severity === 'error') ? 1 : 0;
 }

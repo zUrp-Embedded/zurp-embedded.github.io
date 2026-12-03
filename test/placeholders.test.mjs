@@ -1,7 +1,8 @@
 // The tests of the provisional posters (src/lib/placeholder-posters.mjs, content/placeholders.yml):
 // at least four distinct drawings, each a square WebP of at least 1000 px under the 600 KB ceiling,
 // in the colours of the template and nothing else, every text from content/; the build writes them
-// at their stable URLs, and scripts/check-dist.mjs fails when one is missing from dist/.
+// at their stable URLs, and scripts/check-dist.mjs fails when one is missing from dist/; a product
+// without a poster gets one of them by its slug (test 6, placeholderFor).
 // Run with `npm test`. Tests 4 and 5 read the dist/ the build wrote (the `## Test` sequence of
 // CLAUDE.md builds first): without dist/, they are skipped and say so.
 
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import yaml from 'js-yaml';
 
-import { PLACEHOLDER_IDS, PLACEHOLDER_SIZE, placeholderContent, placeholderPath, placeholderWebp } from '../src/lib/placeholder-posters.mjs';
+import { PLACEHOLDER_IDS, PLACEHOLDER_SIZE, placeholderContent, placeholderFor, placeholderPath, placeholderWebp } from '../src/lib/placeholder-posters.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -107,4 +108,24 @@ test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, an
   assert.equal(cut.status, 1);
   assert.ok(cut.stderr.includes(`missing file at a stable README URL: dist/${placeholderPath(id)}`), cut.stderr);
   rmSync(copy, { recursive: true, force: true });
+});
+
+test('6. a product without a poster gets one of them by its slug: the same slug, the same drawing; a drawing added later takes only the slugs it wins', () => {
+  // Written by hand: the drawing of each slug of the simulator, as placeholderFor picks it today.
+  const SIMULATOR = {
+    basilisk: 'square-wheel-bicycle',
+    berserker: 'square-wheel-bicycle',
+    chimera: 'locked-gear-train',
+    cyclops: 'self-fed-pipe',
+    gremlin: 'square-wheel-bicycle',
+    kaiju: 'locked-gear-train',
+    kraken: 'half-bridge',
+  };
+  for (const [slug, id] of Object.entries(SIMULATOR)) assert.equal(placeholderFor(slug), id, slug);
+  const slugs = Array.from({ length: 200 }, (_, i) => `product-${i}`);
+  for (const slug of slugs) assert.ok(PLACEHOLDER_IDS.includes(placeholderFor(slug)), slug);
+  assert.equal(new Set(slugs.map((slug) => placeholderFor(slug))).size, PLACEHOLDER_IDS.length, 'every drawing is picked by some slug');
+  const more = [...PLACEHOLDER_IDS, 'perpetual-motion'];
+  const moved = slugs.filter((slug) => placeholderFor(slug, more) !== placeholderFor(slug));
+  assert.ok(moved.length > 0 && moved.every((slug) => placeholderFor(slug, more) === 'perpetual-motion'), 'only to the new drawing');
 });

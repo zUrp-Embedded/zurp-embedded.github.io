@@ -1,15 +1,15 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-12-02
+Dernière révision: 2026-12-03
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : celui où une exigence de nature bloque le contrôle, null quand l'org n'en a pas) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche ; fallbackSection et fallbackStatus (la section et le statut sous lesquels est publiée une fiche dont la section ou le statut est un texte hors du vocabulaire, `vocabulary.fallbackSection` et `vocabulary.fallbackStatus` de `zurp-o-matic.yml` ; null quand l'org n'en déclare pas : une telle fiche laisse alors le projet hors du catalogue) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, fallbackSection, fallbackStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
 
 **Date** : 2026-10-03
-**Dernière révision** : 2026-12-02
+**Dernière révision** : 2026-12-03
 **Statut** : généré par `zurp-o-matic/readme-kit.mjs` (dépôt du site) à chaque déploiement — ne pas éditer à la main
 **Référencé par** : `.github/workflows/deploy.yml` du site (job « README de l'org »), `readme-kit/README.md` du site
 
@@ -46,8 +46,9 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
    être. Copie-le en `{{{members.sheet}}}` du dépôt, puis remplis-le : un champ obligatoire y est
    vide, et tant qu'il l'est, le site laisse le projet hors de son catalogue, son rapport nommant le
    champ ; un champ facultatif y est en commentaire, à décommenter quand il s'écrit. Le site ne lit
-   jamais le fichier `.example`. Pose ensuite l'affiche que la fiche nomme (§ 2, « Une affiche
-   provisoire ») et déclare les natures du projet (§ 5, « Les natures du projet »).
+   jamais le fichier `.example`. Pose ensuite l'affiche que la fiche nomme, si elle en nomme une
+   (§ 2, « L'affiche, facultative »), et déclare les natures du projet (§ 5, « Les natures du
+   projet »).
 2. **Son README.** [`{{{readmeSkeleton}}}`]({{{readmeSkeleton}}}) (ce dossier) est le **squelette de
    README** : un README presque vide, en anglais, dont les commentaires disent où coller le bloc
    d'en-tête du produit et le bloc de pied de page (§ 2). Copie-le en `README.md` à la racine du
@@ -55,6 +56,26 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
 3. **Ses workflows.** {{#signal}}Le workflow de signal et l'étape{{/signal}}{{^signal}}L'étape{{/signal}}
    de CI du contrôle d'un membre, posés tels quels (§ 5, {{#signal}}« Le workflow de signal » et {{/signal}}« Le contrôle
    en CI »).
+
+**Ce que le site fait d'une fiche qui se trompe.** Seul ce qu'il ne peut pas publier laisse le
+projet hors du catalogue : une fiche qui n'est pas du YAML lisible, un champ obligatoire absent ou
+qui n'est pas de son type, un slug qu'une page ne peut pas porter. Le reste est publié, et dit :
+
+- **un champ facultatif mal formé est retiré** (un type faux, un texte vide, un texte hors de sa
+  forme, une liste vide, une adresse qui n'est pas `https://`) : le produit est publié sans lui ;
+- **un champ que la fiche ne connaît pas est ignoré** (une faute de frappe, un champ d'une autre
+  organisation, un champ que le site déduit) : le produit est publié sans lui ;
+- **une section ou un statut écrit hors du vocabulaire** : un `status:` qui n'est aucun de
+  {{#statuses}}`{{{id}}}`{{^last}}, {{/last}}{{/statuses}} {{#fallbackStatus}}est publié au statut
+  `{{{fallbackStatus}}}`{{/fallbackStatus}}{{^fallbackStatus}}laisse le projet hors du catalogue{{/fallbackStatus}} ;
+  une `section:` qui n'est aucune de {{#sections}}`{{{id}}}`{{^last}}, {{/last}}{{/sections}}
+  {{#fallbackSection}}est publiée en `{{{fallbackSection}}}`{{/fallbackSection}}{{^fallbackSection}}laisse le projet hors du catalogue{{/fallbackSection}}.
+  Une section ou un statut absent, ou qui n'est pas un texte, laisse toujours le projet hors du
+  catalogue.
+
+Chaque cas est nommé, avec son champ, par le rapport du build du site (résumé du job `build` de son
+déploiement, onglet **Actions**) et par le contrôle en CI du dépôt (§ 5, « Le contrôle en CI ») : en
+erreur ce qui laisse le projet hors du catalogue, en avertissement le reste.
 
 ## 1. README de l'organisation
 
@@ -82,7 +103,11 @@ documentation) s'écrit à la main sous le bloc, comme dans tout dépôt.
 
 Dans l'ordre :
 
-- **L'affiche** du produit, `9_Assets/<produit>.webp` du dépôt lui-même, en chemin relatif : elle s'affiche aussi dans un clone hors ligne. Elle mène à la page du produit sur le site.
+- **L'affiche** du produit, `9_Assets/<produit>.webp` du dépôt lui-même (le fichier que nomme
+  `poster:`), en chemin relatif : elle s'affiche aussi dans un clone hors ligne. Elle mène à la page
+  du produit sur le site. **Un produit publié sans affiche n'en a pas dans son bloc**, qui commence
+  au badge de statut ; s'il en pose une plus tard, son bloc change : recolle-le alors une fois (le
+  build signale l'écart, § 5, « Ce que le build compare au kit »).
 - **Le badge de statut**, dessiné par shields.io depuis `{{{siteUrl}}}/brand/status/<produit>.json`, que le site réécrit à
   chaque build : le statut du produit et, s'il en a une, le tag de sa dernière release.
 - **Le badge de licence logicielle**, `{{{siteUrl}}}/brand/badges/<produit>/software.svg`, dessiné par le site à chaque build :
@@ -100,17 +125,26 @@ tampons « Software · … » et « Hardware · … ».
 GitHub met en cache les images des README : après un build, un badge peut montrer l'ancienne valeur
 pendant quelques minutes.
 
-**Une affiche provisoire, en attendant la sienne.** La fiche d'un produit exige une affiche
-(`poster:` de `9_Assets/zurp.yml`), mais le style des affiches n'est pas encore décidé. En attendant,
-le site sert des **affiches provisoires** : des plans d'ingénieur ratés, avec cartouche, cotes et
-tampon « APPROVED », sous le slogan « Trust me, I'm an engineer ». Carrées, {{{placeholderSize}}} px de
-côté, en WebP, elles sont redessinées à chaque build du site, à ces adresses :
+**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche (`poster:` de
+`9_Assets/zurp.yml`). Un produit sans affiche — la fiche n'en nomme pas, ou le fichier qu'elle nomme
+est absent, hors de `9_Assets/`, d'un format refusé ou illisible — **est publié quand même** : le site
+lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`),
+toujours la même, sur sa tuile de l'accueil et dans sa carte d'aperçu ; l'en-tête de son README n'en
+montre aucune (plus haut). Le rapport du build du site et le contrôle en CI le signalent, en
+avertissement.
+
+**Une affiche provisoire, en attendant la sienne.** Le style des affiches n'est pas encore décidé.
+En attendant, le site sert des **affiches provisoires** : des plans d'ingénieur ratés, avec
+cartouche, cotes et tampon « APPROVED », sous le slogan « Trust me, I'm an engineer ». Carrées,
+{{{placeholderSize}}} px de côté, en WebP, elles sont redessinées à chaque build du site, à ces
+adresses :
 
 {{#placeholders}}
 - {{{siteUrl}}}/brand/placeholders/{{{id}}}.webp ({{{title}}})
 {{/placeholders}}
 
-Pour en poser une dans un dépôt qui n'a pas encore son affiche :
+Pour en poser une dans un dépôt qui n'a pas encore son affiche, et que l'en-tête de son README la
+montre :
 
 1. choisis-en une et télécharge-la depuis son adresse (plusieurs produits peuvent prendre la même) ;
 2. pose-la dans le dépôt en `9_Assets/<produit>.webp`, le chemin que l'en-tête du README attend
@@ -289,7 +323,7 @@ fichier de plus de 100 Mo.
 | `6_Driver/` | drivers (INDI, ASCOM…) | Les drivers. |
 | `7_Docs/` | documentation du projet : protocole, notes de conception | La documentation du projet ; le README racine reste la porte d'entrée. |
 | `8_References/` | documents de référence externes (normes, projets amont) | Ce que le projet consulte, pas ce qu'il produit. |
-| `9_Assets/` | images des README et de la doc ; vitrine du site (`zurp.yml` + affiche, ou une affiche provisoire du site en attendant la sienne : § 2) ; manuel du produit, publié par le site (`manual/`, § 7) | Les ressources pour l'extérieur, et la vitrine lue par le site. |
+| `9_Assets/` | images des README et de la doc ; vitrine du site (`zurp.yml` et, s'il en a une, l'affiche — la sienne, ou une affiche provisoire du site en attendant : § 2) ; manuel du produit, publié par le site (`manual/`, § 7) | Les ressources pour l'extérieur, et la vitrine lue par le site. |
 
 Hors de cette arborescence, chaque dépôt produit porte ce que donne ce kit pour ses workflows, posé
 une fois et jamais retouché : {{#signal}}le workflow de signal, `{{{workflow}}}` (plus bas, « Le
@@ -381,25 +415,19 @@ kinds: [<nature>, <nature>]        # des natures du tableau ; [] : aucune nature
 
 Ce qu'en font le build du site et le contrôle en CI (plus bas, « Le contrôle en CI ») :
 
-- **Un champ mal formé écarte le produit**, comme tout champ de la fiche : `kinds` qui n'est pas une
-  liste ou qui porte une nature vide, {{#natures}}{{#custom}}`{{{field}}}` vide, {{/custom}}{{/natures}}`url`
-  ou `docs` qui n'est pas une adresse `https://`. Le build saute le produit et son rapport nomme le
-  champ ; le contrôle échoue.
-- **Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit
-  le statut du projet** : une nature inconnue, une nature écrite deux fois{{#natures}}{{#custom}},
+- **Un champ mal formé est retiré**, comme tout champ facultatif de la fiche : `kinds` qui n'est pas
+  une liste ou qui porte une nature vide, {{#natures}}{{#custom}}`{{{field}}}` vide, {{/custom}}{{/natures}}`url`
+  ou `docs` qui n'est pas une adresse `https://`. Le build publie le produit sans ce champ, et son
+  rapport le nomme ; le contrôle l'écrit en avertissement.
+- **Une faute de déclaration n'écarte pas le produit, et ne fait pas échouer le contrôle, quel que
+  soit le statut du projet** : une nature inconnue, une nature écrite deux fois{{#natures}}{{#custom}},
   `{{{id}}}` dans `kinds` sans le champ `{{{field}}}`, ou le champ `{{{field}}}` sans `{{{id}}}` dans
-  `kinds`{{/custom}}{{/natures}}. Le build publie le produit avec ses natures telles qu'écrites, et son
-  rapport signale la faute.
-{{#releasedStatus}}
-- **Une exigence non remplie ne bloque qu'au statut publié, `{{{releasedStatus}}}`** : le contrôle
-  échoue pour un projet `status: {{{releasedStatus}}}` qui ne la tient pas, et l'écrit en
-  avertissement à tout autre statut. Le build publie le produit quand même : son rapport signale
-  l'exigence non remplie, et la dit bloquante pour le contrôle au statut `{{{releasedStatus}}}`.
-{{/releasedStatus}}
-{{^releasedStatus}}
-- **Une exigence non remplie ne bloque jamais** : l'organisation ne publie aucun statut, le contrôle
-  l'écrit en avertissement. Le build publie le produit quand même, et son rapport la signale.
-{{/releasedStatus}}
+  `kinds`{{/custom}}{{/natures}}. Le build publie le produit avec ses natures telles qu'écrites, son
+  rapport signale la faute, et le contrôle l'écrit en avertissement.
+- **Une exigence non remplie n'écarte jamais le produit, et ne fait jamais échouer le contrôle,
+  quel que soit le statut du projet** : le contrôle l'écrit en avertissement, et le build publie le
+  produit quand même, son rapport signalant l'exigence non remplie{{#releasedStatus}} — au statut
+  publié, `{{{releasedStatus}}}`, il la range à part{{/releasedStatus}}.
 - **Aucune nature déclarée** (`kinds` absent ou vide) : un avertissement du contrôle, jamais un
   échec.
 
@@ -492,11 +520,18 @@ Le site relit ses dépôts produit à chaque déploiement ; un dépôt lui dit q
 envoyant un signal. Copie [`{{{file}}}`]({{{file}}}) (ce dossier) **tel quel** en `{{{workflow}}}`
 du dépôt produit, **une seule fois**, et ne l'édite pas : le kit le tient à jour ici. À chaque
 release publiée, dépubliée ou supprimée, et à chaque push sur `main` qui touche ce que le site lit
-du dépôt (`{{{members.assets}}}/`{{#repoFiles}}{{#paths}}, `{{{path}}}`{{/paths}}{{/repoFiles}} ou le
-workflow lui-même), il envoie l'événement `{{{event}}}` au dépôt du site,
+du dépôt, il envoie l'événement `{{{event}}}` au dépôt du site,
 [{{{siteRepo}}}](https://github.com/{{{siteRepo}}}), avec le secret de l'organisation `{{{secret}}}`
 (un jeton autorisé à envoyer un événement à ce dépôt), que le dépôt produit doit pouvoir lire. Le
 workflow de release du § 6 envoie le même signal, avec le même secret.
+
+Un push sur `main` l'envoie quand il modifie un fichier de l'un de ces chemins, comme GitHub Actions
+lit les `paths` d'un workflow (`*` : tout caractère sauf `/` ; `**` : tout caractère ; `[…]` : l'un
+des caractères listés) :
+
+{{#watched}}
+- `{{{path}}}`
+{{/watched}}
 {{/signal}}
 {{^signal}}
 Le kit n'écrit aucun workflow de signal : il ne connaît pas le dépôt du site. Un dépôt produit
@@ -507,7 +542,7 @@ attend le déploiement suivant du site.
 
 Le contrôle d'un membre dit, dans la CI du dépôt produit, ce que le build du site fera de lui : sa
 fiche, son affiche, son manuel, les natures qu'il déclare et leurs exigences (plus haut, « Les
-natures du projet »). Il n'est pas copié dans le dépôt : chaque déploiement du site le publie dans
+natures du projet »), et ses écarts au kit (plus bas, « Ce que le build compare au kit »). Il n'est pas copié dans le dépôt : chaque déploiement du site le publie dans
 [`check/`](check/) (ce dossier), avec la configuration de l'organisation qu'il lit, et la CI les
 récupère à chaque exécution.
 
@@ -525,14 +560,17 @@ récupère `{{{check.script}}}` et `{{{check.config}}}` à <{{{check.source}}}> 
 GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
 
 - **elle échoue** quand le contrôle trouve une erreur, son journal nommant le fichier et le champ :
-  ce pour quoi le build écarterait le produit (sa fiche, son slug, son affiche), une affiche dont l'extension
-  n'est pas le format de ses octets, une faute de déclaration des natures quel que soit le statut,
-  {{#releasedStatus}}une exigence de nature non remplie au statut `{{{releasedStatus}}}`{{/releasedStatus}}{{^releasedStatus}}jamais une exigence de nature{{/releasedStatus}} ; elle échoue aussi
-  quand la configuration de l'organisation est refusée ;
-- **elle passe** sinon, les avertissements dans son journal : une exigence non remplie à un autre
-  statut, aucune nature déclarée, ce que le build publierait sans (un fichier ou une image du
-  manuel). Un dépôt sans `{{{members.sheet}}}` n'est pas un membre : le
-  contrôle le dit en une ligne, et passe ;
+  ce pour quoi le build écarterait le produit — sa fiche (un champ obligatoire absent ou mal formé),
+  son slug —, et rien d'autre ; elle échoue aussi quand la configuration de l'organisation est
+  refusée ;
+- **elle passe** sinon, les avertissements dans son journal : ce que le build publierait sans, ou
+  sous une autre valeur (un champ facultatif mal formé, un champ inconnu, une section ou un statut
+  hors du vocabulaire : « Démarrer un projet »), une affiche absente, illisible ou dont l'extension
+  n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
+  non remplie, à tout statut, aucune nature déclarée, un fichier ou une image du manuel, et les écarts
+  au kit (plus bas), avec les mots du rapport du build. Quand il ne peut pas lire un fichier du kit
+  qu'il compare, il le dit (`kit comparison not run`, en le nommant) et contrôle le reste. Un dépôt
+  sans `{{{members.sheet}}}` n'est pas un membre : le contrôle le dit en une ligne, et passe ;
 - **quand le contrôle ne peut pas être récupéré** (pas de réseau, GitHub injoignable, une erreur
   HTTP, plus de 60 secondes), elle avertit que **no check ran** (`NO CHECK RAN` dans son journal), et
   passe : aucun contrôle n'a tourné, ce vert ne dit rien du dépôt.
@@ -558,7 +596,9 @@ et ne fait jamais échouer le build : le produit est publié quand même. Les é
   « Le contrôle en CI »).
 
 Tout est comparé tel quel : une différence est un écart, même dans un commentaire, même une fin de
-ligne. Recolle le bloc, ou recopie le workflow.
+ligne. Recolle le bloc, ou recopie le workflow. Le contrôle en CI du dépôt dit les mêmes écarts, avec
+les mêmes mots, en avertissement (plus haut, « Le contrôle en CI ») : inutile d'attendre le rapport
+du site pour les voir.
 
 ## 6. Publier un logiciel
 

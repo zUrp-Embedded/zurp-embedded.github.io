@@ -82,7 +82,8 @@
 //
 // THE NATURES. Every view holds the natures a sheet may declare, resolved from the configuration
 // (`natures`: each with its id and its requirements, in a shape a template walks without logic), and
-// the status at which their requirements block the check of a member (`releasedStatus`, or null):
+// the status the organisation publishes (`releasedStatus`, or null), at which a requirement not met
+// is the gravest finding of the check of a member — a warning all the same:
 // what each one requires is shown from the data, never written by hand in a template (see « The
 // natures of a project » below; their shape, in the front matter of each template).
 //
@@ -139,12 +140,15 @@ import { loadInterpretation } from './catalog/interpretation.mjs';
 import { CUSTOM_FIELD, CUSTOM_NATURE, KINDS_FIELD, REQUIREMENT_FORMS, describeRequirement } from './catalog/natures.mjs';
 import { POSTER_EXT } from './catalog/schema.mjs';
 import { MANUAL_LANG_TAG, manualPath } from './catalog/manual.mjs';
+import { installKitView } from './install/install.mjs';
 import { SNAPSHOT_FILE } from './catalog/loader.mjs';
 import {
   CHECK_CONFIG,
   CHECK_DIR,
   CHECK_SCRIPT,
   CHECK_STEP,
+  KIT_FOOTER,
+  KIT_SIGNAL,
   MEMBER_CI,
   MEMBER_FILES_NAME,
   SIGNAL_EVENT,
@@ -152,8 +156,10 @@ import {
   SIGNAL_WORKFLOW,
   checkLine,
   checkSource,
+  kitHeader,
   memberKitProblems,
   parseMemberFiles,
+  watchedPaths,
 } from './catalog/member-kit.mjs';
 import { REPORT_FILE, memberKitReport, publishCatalogReport, publishedReportUrl, withMemberKitReport } from './catalog/report.mjs';
 
@@ -391,9 +397,9 @@ function render(name, values, partials = {}) {
 // `{{#manual}}…{{/manual}}` shows only for its form; `anyOf` is a mapping (its `requires`, the
 // requirements one of which is enough, of the same shape), shown once by `{{#anyOf}}`; `said` is the
 // requirement in a sentence, ready to show (describeRequirement), the only way a template shows an
-// `anyOf` nested in another without logic. The status at which a requirement blocks the check of a
-// member is beside them (`releasedStatus`, null when the organisation publishes none: then no
-// requirement ever blocks).
+// `anyOf` nested in another without logic. The status the organisation publishes is beside them
+// (`releasedStatus`, null when it publishes none): a requirement not met at it is the gravest
+// finding of the natures, a warning of the check of a member all the same — none fails it.
 
 /** A requirement as a template shows it: every form a key, null but its own; `manualFile`, the file it names; `said`, its sentence. */
 const requirementView = (req) => ({
@@ -415,7 +421,7 @@ const naturesView = withLast(
   })),
 );
 
-/** What every template is given: the site, the organisation, the natures of a project and the status at which their requirements block. */
+/** What every template is given: the site, the organisation, the natures of a project and the status the organisation publishes. */
 const common = {
   siteUrl: SITE,
   siteHost,
@@ -487,7 +493,8 @@ function orgReadme() {
 // and kept up to date, elsewhere — and no text of the sheet (its name, any field of the
 // organisation): it is never pasted again, such a text would go stale. The poster is the file its
 // sheet names (`poster:`), by its path in the repository itself, relative: an offline clone shows it
-// too. The view: the site, the organisation, the product's slug, repository and poster.
+// too — null for a product published without one, which the templates show as no image. The view:
+// the site, the organisation, the product's slug, repository and poster.
 
 function repoHeader(p) {
   return render('product-header', { ...common, slug: p.slug, repo: p.repo, repoPath: repoPath(p), posterPath: p.posterPath });
@@ -504,24 +511,28 @@ const footerBlock = render('product-footer', { ...common });
 //
 // COPIED ONCE, as is: it sends the site's repository the event its deployment listens to, at each
 // release published, unpublished or deleted, and at each push to main that touches what the engine
-// reads of the member. Only when the site's repository is known (`siteRepo` of the configuration,
-// declared or deduced): the kit never guesses a target.
+// reads of the member (catalog/member-kit.mjs, watchedPaths: its assets, the files of its root the
+// organisation reads, its licence, its README, the workflow itself, its CI). Only when the site's
+// repository is known (`siteRepo` of the configuration, declared or deduced): the kit never guesses a
+// target. The guide is given the same paths (`signal.watched`): it says them, never a list of its own.
 
-/** The signal: where the member keeps the workflow, its name in the kit, its target, its event and secret — or null. */
+/**
+ * The signal: where the member keeps the workflow, its name in the kit, its target, its event and
+ * secret, what a push to main must touch to send it (`watched`) — or null.
+ */
 const signal =
   config.siteRepo === null
     ? null
-    : { workflow: SIGNAL_WORKFLOW, file: basename(SIGNAL_WORKFLOW), siteRepo: config.siteRepo, event: SIGNAL_EVENT, secret: SIGNAL_SECRET };
-const SIGNAL_FILE = `readme-kit/${basename(SIGNAL_WORKFLOW)}`;
-const signalWorkflow =
-  signal &&
-  render('signal-workflow', {
-    ...common,
-    ...signal,
-    orgReadmeRepo: config.orgReadmeRepo,
-    // What a push to main must touch to signal: what the engine reads of a member, and the workflow itself.
-    watched: withLast([`${config.members.assets}/**`, ...config.repoFiles, SIGNAL_WORKFLOW].map((path) => ({ path }))),
-  });
+    : {
+        workflow: SIGNAL_WORKFLOW,
+        file: basename(SIGNAL_WORKFLOW),
+        siteRepo: config.siteRepo,
+        event: SIGNAL_EVENT,
+        secret: SIGNAL_SECRET,
+        watched: withLast(watchedPaths(config).map((path) => ({ path }))),
+      };
+const SIGNAL_FILE = KIT_SIGNAL;
+const signalWorkflow = signal && render('signal-workflow', { ...common, ...signal, orgReadmeRepo: config.orgReadmeRepo });
 
 // --- 2d. The check of a member, and the line of CI that runs it -------------------------------------
 //
@@ -588,15 +599,16 @@ const naturesSaid = Object.keys(config.natures).map((id) => `\`${id}\``).join(',
 
 /**
  * The rule of each field of the engine's base (catalog/schema.mjs, sheetShape) the guide says: a
- * text; one of the sections; one of the statuses; the file of the poster; the natures of the
- * project, the label of its `custom` nature, the URL of its page and of its documentation, optional
+ * text; one of the sections; one of the statuses; the file of the poster, optional (without one,
+ * the product is published without a poster: catalog/read.mjs); the natures of the project, the
+ * label of its `custom` nature, the URL of its page and of its documentation, optional
  * (catalog/natures.mjs).
  */
 const BASE_RULES = {
   name: {},
   section: { values: { ids: withLast(sections) } },
   status: { values: { ids: withLast(config.vocabulary.statuses.map((id) => ({ id }))) } },
-  poster: { poster: true },
+  poster: { poster: true, required: false },
   [KINDS_FIELD]: { type: 'list', items: { type: 'text', items: null }, required: false, means: `the natures of the project, each one of ${naturesSaid} — an empty list declares none` },
   [CUSTOM_FIELD]: { required: false, means: `what the project is, the label of the nature \`${CUSTOM_NATURE}\`: written when \`${KINDS_FIELD}\` holds \`${CUSTOM_NATURE}\`, and only then` },
   url: { required: false, means: 'an https:// URL, the page of the project' },
@@ -675,7 +687,8 @@ function guide() {
     // site when the site is one (GitHub's rule: the repository named after its host,
     // <org>.github.io); null for a site served elsewhere, not declared.
     siteRepo: config.siteRepo,
-    // The signal workflow a member copies (2c), null when the kit writes none.
+    // The signal workflow a member copies (2c), with the paths a push to main must touch to send it
+    // (`watched`, as the workflow lists them), null when the kit writes none.
     signal,
     // The check of a member and the step of CI that runs it (2d), the step as the kit writes it.
     check: { ...check, step: checkStep.trim() },
@@ -689,6 +702,10 @@ function guide() {
     sheetFields: withLast(fieldsOfSheet),
     sections: withLast(sections),
     statuses: withLast(config.vocabulary.statuses.map((id) => ({ id }))),
+    // Where a sheet whose section or status is out of the vocabulary is published, each null when
+    // the organisation declares no fallback (catalog/schema.mjs, readSheet).
+    fallbackSection: config.vocabulary.fallbackSection ?? null,
+    fallbackStatus: config.vocabulary.fallbackStatus ?? null,
     posterFormats: withLast(posterFormats.map((ext) => ({ ext }))),
     // The vocabulary of the manual's tabs: the names the organisation's site shows, in the order of
     // its page, each with its file (`vocabulary.manualTabs`; the engine delivers every name).
@@ -701,6 +718,9 @@ function guide() {
       ? { kinds: withLast(Object.entries(config.artifacts.kinds).map(([id, k]) => ({ id, match: k.match, download: k.fetch === 'download', selects: config.artifacts.select.includes(id) }))) }
       : null,
     repoFiles: config.repoFiles.length ? { paths: withLast(config.repoFiles.map((path) => ({ path }))) } : null,
+    // What a member attaches to its release to be installable, when the organisation uses the
+    // engine's install tool (install/install.mjs, installKitView); null when it does not.
+    install: installKitView(config.artifacts),
     // The footer block as the kit writes it (readme-kit/footer.md), without its last line break.
     footerBlock: footerBlock.trim(),
     products: withLast(products.map((p) => ({ name: p.name, slug: p.slug, repo: p.repo, repoPath: repoPath(p) }))),
@@ -720,14 +740,14 @@ function guide() {
 const files = new Map([
   ['profile/README.md', orgReadme()],
   ['readme-kit/README.md', guide()],
-  ['readme-kit/footer.md', footerBlock],
+  [KIT_FOOTER, footerBlock],
   ...(signalWorkflow === null ? [] : [[SIGNAL_FILE, signalWorkflow]]),
   [CHECK_STEP, checkStep],
   [`${CHECK_DIR}/${CHECK_SCRIPT}`, bundledCheck()],
   [`${CHECK_DIR}/${CHECK_CONFIG}`, readFileSync(config.file)],
   [SHEET_EXAMPLE, sheetExample],
   [README_SKELETON, readmeSkeleton],
-  ...products.map((p) => [`readme-kit/repos/${p.slug}.md`, repoHeader(p)]),
+  ...products.map((p) => [kitHeader(p.slug), repoHeader(p)]),
 ]);
 
 if (absent.size > 0) {
@@ -760,12 +780,12 @@ if (!existsSync(memberFilesFile)) {
 } else {
   const { members } = parseMemberFiles(readFileSync(memberFilesFile, 'utf8'), fileLabel(memberFilesFile));
   const headerOf = (slug) => {
-    const file = `readme-kit/repos/${slug}.md`;
+    const file = kitHeader(slug);
     return files.has(file) ? { file, text: files.get(file) } : null;
   };
   const problems = memberKitProblems(members, {
     header: headerOf,
-    footer: { file: 'readme-kit/footer.md', text: footerBlock },
+    footer: { file: KIT_FOOTER, text: footerBlock },
     workflow: signalWorkflow === null ? null : { file: SIGNAL_FILE, text: signalWorkflow },
     check: { file: CHECK_STEP, line: check.line },
   });

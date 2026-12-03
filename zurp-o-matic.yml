@@ -38,6 +38,11 @@ vocabulary:
   sections: [libraries, tools, future]
   # The statuses a sheet may declare (content/catalog.yml `statuses`).
   statuses: [wip, future, released]
+  # A sheet whose status is a text out of `statuses` is published at this one, and the catalog
+  # report says the value written and the value taken (the human's decision, 2026-12-03). No
+  # `fallbackSection`: none of the three sections would be an honest fallback, and a sheet whose
+  # section is out of `sections` is left out.
+  fallbackStatus: wip
   # The tabs a manual may have, in their order (content/site.yml `product.manual.tabs`): for the
   # README kit's guide (the engine delivers every file of a manual, whatever its name).
   manualTabs: [overview, assembly, setup, usage]

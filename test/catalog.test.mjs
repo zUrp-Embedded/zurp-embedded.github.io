@@ -47,7 +47,7 @@ import { artifactFile, readAndSnapshot } from '../zurp-o-matic/catalog/loader.mj
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { catalogReport } from '../zurp-o-matic/catalog/report.mjs';
 import { publishableSnapshot } from '../zurp-o-matic/publish-gate.mjs';
-import { CHECK_STEP, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW } from '../zurp-o-matic/catalog/member-kit.mjs';
+import { CHECK_STEP, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, watchedPaths } from '../zurp-o-matic/catalog/member-kit.mjs';
 import { CUSTOM_FIELD, CUSTOM_NATURE } from '../zurp-o-matic/catalog/natures.mjs';
 import { manualPath } from '../zurp-o-matic/catalog/manual.mjs';
 import { licenseContent, manualContent, siteContent } from '../src/lib/content.mjs';
@@ -170,17 +170,17 @@ test('1. the build fails without a named catalog source; a catalog read from `si
 });
 
 // 2 -------------------------------------------------------------------------------------------------
-test('2. an invalid repository sheet or an unreadable poster skips that product, the others are read', async () => {
+test('2. an invalid repository sheet skips that product, the others are read; an unreadable poster skips nothing: the product is published without it', async () => {
   const sim = makeSim({
     alpha: gizmo(VALID_SHEET.replace('name: Gizmo\n', '')),
     bravo: { ...gizmo(), '9_Assets/poster.png': 'not an image' },
     charlie: gizmo(),
   });
-  const { products, skipped } = await readSim(sim);
-  assert.deepEqual(products.map((p) => p.slug), ['charlie']);
-  assert.deepEqual(skipped.map((s) => s.repo), ['alpha', 'bravo']);
+  const { products, problems, skipped } = await readSim(sim);
+  assert.deepEqual(products.map((p) => [p.slug, p.posterPath]), [['bravo', null], ['charlie', '9_Assets/poster.png']]);
+  assert.deepEqual(skipped.map((s) => s.repo), ['alpha']);
   assert.match(skipped[0].problems.join('\n'), /repository alpha .*field `name`: missing/);
-  assert.match(skipped[1].problems.join('\n'), /repository bravo .*field `poster`/);
+  assert.match(kindByRepo(problems, 'poster-left-out').find((s) => s.repo === 'bravo').problems.join('\n'), /repository bravo .*field `poster`: 9_Assets\/poster\.png does not decode as an image .* — the product is published without a poster/);
 });
 
 // 3 -------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ test('3. a repository without 9_Assets/zurp.yml is not in the catalog, without a
 });
 
 // 4 -------------------------------------------------------------------------------------------------
-test('4. the status is the sheet’s, the version is the tag of the latest release; an unknown status skips the product', async () => {
+test('4. the status is the sheet’s, the version is the tag of the latest release; an unknown status publishes the product at the fallback status of zurp-o-matic.yml, and says so', async () => {
   const sheet = (status) => VALID_SHEET.replace('status: wip', `status: ${status}`);
   const rel = (tag, at, more = {}) => ({ tag_name: tag, published_at: at, draft: false, prerelease: false, ...more });
   const sim = makeSim(
@@ -204,13 +204,16 @@ test('4. the status is the sheet’s, the version is the tag of the latest relea
       },
     },
   );
-  const { products, skipped } = await readSim(sim);
+  const { products, problems, skipped } = await readSim(sim);
   const by = Object.fromEntries(products.map((p) => [p.slug, p]));
   assert.deepEqual([by.alpha.status, by.alpha.release], ['released', null], 'released by its sheet, without any release');
   assert.deepEqual([by.bravo.status, by.bravo.release?.tag], ['wip', 'v2.0-rc1'], 'a release does not change the status');
   assert.equal(by.charlie.status, 'future');
-  assert.deepEqual(skipped.map((s) => s.repo), ['delta']);
-  assert.match(skipped[0].problems.join('\n'), /field `status`: "beta" is not one of/);
+  // `vocabulary.fallbackStatus: wip` (the human's decision, 2026-12-03): published at it, never skipped.
+  assert.deepEqual(skipped, []);
+  assert.deepEqual([by.delta.status, by.delta.release?.tag], ['wip', 'v1.0'], 'an unknown status: published at the fallback status');
+  assert.deepEqual(kindByRepo(problems, 'sheet-fallback').map((s) => s.repo), ['delta']);
+  assert.match(kindByRepo(problems, 'sheet-fallback')[0].problems.join('\n'), /field `status`: "beta" is not one of: wip, future, released — published at the fallback status `wip`$/);
 });
 
 // 5 -------------------------------------------------------------------------------------------------
@@ -258,14 +261,15 @@ function mockGitHub({ repos, files, fail }) {
   };
 }
 
-test('6. GitHub: a failed request fails the build, except the 404 of a sheet, a poster or LICENSE-HARDWARE', async () => {
+test('6. GitHub: a failed request fails the build, except the 404 of a sheet, a poster or LICENSE-HARDWARE — a poster absent publishes its product without one', async () => {
   const repos = ['Alpha', 'Bravo', 'Charlie'];
   const files = { 'Bravo/9_Assets/zurp.yml': VALID_SHEET, 'Charlie/9_Assets/zurp.yml': VALID_SHEET, 'Charlie/9_Assets/poster.png': PNG };
   const read = (fail) => readRepoProducts(githubBackend({ org, fetchImpl: mockGitHub({ repos, files, fail }) }), { config: CONFIG });
-  // Alpha: no sheet (404); Bravo: no poster (404), skipped; Charlie: no LICENSE-HARDWARE (404).
+  // Alpha: no sheet (404); Bravo: no poster (404), published without one; Charlie: no LICENSE-HARDWARE (404).
   const { products, problems } = await read();
-  assert.deepEqual(asPages(products).map((p) => [p.slug, p.hardwareLicense]), [['charlie', null]]);
-  assert.deepEqual(kindByRepo(problems, 'product-skipped').map((s) => s.repo), ['Bravo']);
+  assert.deepEqual(asPages(products).map((p) => [p.slug, p.hardwareLicense, p.posterPath]), [['bravo', null, null], ['charlie', null, '9_Assets/poster.png']]);
+  assert.deepEqual(kindByRepo(problems, 'product-skipped'), []);
+  assert.deepEqual(kindByRepo(problems, 'poster-left-out').map((s) => s.repo), ['Bravo']);
   for (const fail of [
     { match: '/orgs/', status: 502 },
     { match: 'Charlie/contents/9_Assets/zurp.yml', status: 500 },
@@ -346,7 +350,7 @@ const TEST_NATURES = `natures:
 const KILN_ROW = "| `kiln` | une page `usage` du manuel : `9_Assets/manual/usage.<lang>.md` ; **et** le champ `slogan` de la fiche ; **et** au choix, le champ `tagline` de la fiche, **ou** l'un de ceux-ci : une page `overview` du manuel : `9_Assets/manual/overview.<lang>.md`, ou le fichier `LICENSE-HARDWARE` à la racine du dépôt |";
 
 // 7 -------------------------------------------------------------------------------------------------
-test('7. the README kit is generated from the built catalog: one header per product, no Mustache marker left empty', async () => {
+test('7. the README kit is generated from the built catalog: one header per product, no Mustache marker left empty; a product without a poster (Berserker) shows none, in its header or in the organisation README', async () => {
   const root = tempRoot();
   const { snapshotFile, products } = await built(root);
   const out = join(root, 'kit');
@@ -371,8 +375,15 @@ test('7. the README kit is generated from the built catalog: one header per prod
     // Ticket #83: the poster by its relative path in the product repository — the file its sheet
     // names (`poster:`, the engine's posterPath: 9_Assets/<slug>.webp before, whatever the sheet
     // named); the badges stay absolute.
-    assert.ok(header.includes(`<img src="${p.posterPath}"`) && header.includes(`/brand/badges/${p.slug}/hardware.svg`), p.slug);
+    assert.ok(header.includes(`/brand/badges/${p.slug}/hardware.svg`), p.slug);
     assert.ok(!header.includes('/brand/posters/'), `${p.slug}: no poster URL in the product header`);
+    if (p.posterPath === null) {
+      // Without a poster (the engine publishes it so): the block without its poster line, no image of a file that is not there.
+      assert.ok(!header.includes('<img'), `${p.slug}: no poster in its header\n${header}`);
+      assert.equal(header.trim(), KRAKEN_HEADER.replaceAll('kraken', p.slug).replace(/<a href="[^"]*"><img src="9_Assets\/[^"]*"[^\n]*<\/a>\n/, ''), p.slug);
+      continue;
+    }
+    assert.ok(header.includes(`<img src="${p.posterPath}"`), p.slug);
     // Byte for byte, the block of the human's decision (campaign #81): the product READMEs carry it
     // verbatim — but for the poster's path where the sheet names another file than <slug>.webp.
     assert.equal(header.trim(), KRAKEN_HEADER.replaceAll('kraken', p.slug).replace(`9_Assets/${p.slug}.webp`, p.posterPath), p.slug);
@@ -420,12 +431,36 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(flat.includes('### Les natures du projet (`kinds`)'), '(a) the natures have their section');
   assert.ok(guide.includes(`| nature | exigence |\n|---|---|\n${natureRows(CONFIG.natures)}\n\n`), '(a) the table of § 5, row by row from the natures of the engine');
   for (const field of [`**\`${CUSTOM_FIELD}\`** — un texte non vide, le libellé de la nature \`${CUSTOM_NATURE}\``, '**`url`** — une adresse `https://`', '**`docs`** — une adresse `https://`']) assert.ok(flat.includes(field), `(a) ${field}`);
-  // The rules of ticket #37, which the engine 8519c0f confirms (catalog/natures.mjs, NATURE_REASONS), the status from the view.
-  assert.ok(flat.includes(`**Une faute de déclaration n'écarte pas le produit, mais fait échouer le contrôle, quel que soit le statut du projet** : une nature inconnue, une nature écrite deux fois, \`${CUSTOM_NATURE}\` dans \`kinds\` sans le champ \`${CUSTOM_FIELD}\`, ou le champ \`${CUSTOM_FIELD}\` sans \`${CUSTOM_NATURE}\` dans \`kinds\`.`), '(a) a fault of declaration fails the check whatever the status');
-  assert.ok(flat.includes('Le build publie le produit avec ses natures telles qu\'écrites'), '(a) the build publishes the product despite it');
-  assert.ok(flat.includes(`**Une exigence non remplie ne bloque qu'au statut publié, \`${released}\`** : le contrôle échoue pour un projet \`status: ${released}\` qui ne la tient pas, et l'écrit en avertissement à tout autre statut.`), '(a) a requirement not met blocks at the status published only');
+  // The rules of the engine b794a6e (« blocking by danger only », catalog/natures.mjs, member-check/check.mjs):
+  // nothing of the natures fails the check or leaves the product out, at any status — the status from the view.
+  assert.ok(flat.includes(`**Une faute de déclaration n'écarte pas le produit, et ne fait pas échouer le contrôle, quel que soit le statut du projet** : une nature inconnue, une nature écrite deux fois, \`${CUSTOM_NATURE}\` dans \`kinds\` sans le champ \`${CUSTOM_FIELD}\`, ou le champ \`${CUSTOM_FIELD}\` sans \`${CUSTOM_NATURE}\` dans \`kinds\`.`), '(a) a fault of declaration never fails the check');
+  assert.ok(flat.includes("Le build publie le produit avec ses natures telles qu'écrites, son rapport signale la faute, et le contrôle l'écrit en avertissement."), '(a) the build publishes the product despite it, the check warns');
+  assert.ok(flat.includes(`**Une exigence non remplie n'écarte jamais le produit, et ne fait jamais échouer le contrôle, quel que soit le statut du projet** : le contrôle l'écrit en avertissement, et le build publie le produit quand même, son rapport signalant l'exigence non remplie — au statut publié, \`${released}\`, il la range à part.`), '(a) a requirement not met never blocks, at any status');
   assert.ok(flat.includes('**Aucune nature déclarée** (`kinds` absent ou vide) : un avertissement du contrôle, jamais un échec.'), '(a) no nature declared is a warning');
-  assert.ok(flat.includes('**Un champ mal formé écarte le produit**'), '(a) an ill-typed field leaves the product out');
+  assert.ok(flat.includes('**Un champ mal formé est retiré**, comme tout champ facultatif de la fiche') && flat.includes('Le build publie le produit sans ce champ, et son rapport le nomme ; le contrôle l\'écrit en avertissement.'), '(a) an ill-typed field of the natures is left out, the product published');
+  // What the guide said before the engine b794a6e, now false: none of it is left (each fails on the former text).
+  for (const former of [
+    'Un champ mal formé écarte le produit',
+    'mais fait échouer le contrôle',
+    "ne bloque qu'au statut publié",
+    'le contrôle échoue pour un projet',
+    'la dit bloquante pour le contrôle',
+    'Le build saute le produit et son rapport nomme le champ ; le contrôle échoue',
+    "La fiche d'un produit exige une affiche",
+    '(sa fiche, son slug, son affiche)',
+    "une affiche dont l'extension n'est pas le format de ses octets, une faute de déclaration des natures quel que soit le statut",
+    'ou le workflow lui-même',
+  ]) assert.ok(!flat.includes(former), `no longer said: ${former}`);
+  // The poster is optional (#120 of the engine): a product without one is published, the site shows
+  // a provisional poster in its place, the header of its README none.
+  assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
+  assert.ok(flat.includes("**est publié quand même** : le site lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`), toujours la même, sur sa tuile de l'accueil et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, a provisional poster on the site, none in the README');
+  assert.ok(flat.includes('**Un produit publié sans affiche n\'en a pas dans son bloc**'), 'the header block without a poster');
+  // The fields (#118 of the engine): an optional field ill-formed is left out, an unknown one ignored,
+  // the status out of the vocabulary published at the fallback of zurp-o-matic.yml, the section out of it left out.
+  assert.ok(flat.includes('**un champ facultatif mal formé est retiré**') && flat.includes('**un champ que la fiche ne connaît pas est ignoré**'), 'the fields left out or ignored, the product published');
+  assert.ok(flat.includes(`un \`status:\` qui n'est aucun de ${CONFIG.vocabulary.statuses.map((x) => `\`${x}\``).join(', ')} est publié au statut \`${CONFIG.vocabulary.fallbackStatus}\` ;`), 'a status out of the vocabulary, at the fallback status');
+  assert.ok(flat.includes(`une \`section:\` qui n'est aucune de ${CONFIG.vocabulary.sections.map((x) => `\`${x}\``).join(', ')} laisse le projet hors du catalogue.`), 'a section out of the vocabulary, no fallback section');
   // Ticket #45: a new member starts from the example of a sheet and the skeleton of a README the kit
   // publishes — the guide links each by its path in the kit, in its section « Démarrer un projet ».
   const sheetExample = `${SHEET}.example`;
@@ -438,12 +473,17 @@ test('7. the README kit is generated from the built catalog: one header per prod
   const file = basename(SIGNAL_WORKFLOW);
   assert.ok(flat.includes(`Copie [\`${file}\`](${file}) (ce dossier) **tel quel** en \`${SIGNAL_WORKFLOW}\` du dépôt produit, **une seule fois**, et ne l'édite pas`), '(b) copy the signal workflow as is, once');
   assert.ok(flat.includes(`il envoie l'événement \`${SIGNAL_EVENT}\` au dépôt du site, [zUrp-Embedded/zurp-embedded.github.io](https://github.com/zUrp-Embedded/zurp-embedded.github.io), avec le secret de l'organisation \`${SIGNAL_SECRET}\``), '(b) its event, the site\'s repository, its secret');
+  // The paths a push must touch to send the signal (#113 of the engine): the view's `signal.watched`, in its order, never a list of the template.
+  const watched = watchedPaths(CONFIG);
+  assert.ok(watched.includes('README.md') && watched.some((path) => path.startsWith('LICEN')), 'the engine watches the licence and the README too');
+  assert.ok(guide.includes(`des caractères listés) :\n\n${watched.map((path) => `- \`${path}\``).join('\n')}\n`), '(b) the paths that send the signal, from the view');
   // § 6 sends to the passage on the signal workflow.
   assert.ok(flat.includes("le secret de l'org qu'utilise déjà le workflow de signal du dépôt (§ 5, « Le workflow de signal »)"), '§ 6 sends to the signal workflow');
   // (c) The check in CI: the step of the kit, byte for byte, rendered from the view; where, when it fails or passes, no check ran, 5 minutes.
   assert.ok(guide.includes('```yaml\n' + step + '\n```\n'), '(c) the guide holds the step of readme-kit/member-check.yml, byte for byte');
   assert.ok(flat.includes(`Colle l'étape de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)}) **une seule fois** dans \`${MEMBER_CI}\` du dépôt produit, sous les \`steps:\` d'un job qui a récupéré le dépôt`), '(c) where to paste the step');
   assert.ok(flat.includes('**elle échoue** quand le contrôle trouve une erreur') && flat.includes('**elle passe** sinon'), '(c) when the step fails, when it passes');
+  assert.ok(flat.includes('ce pour quoi le build écarterait le produit — sa fiche (un champ obligatoire absent ou mal formé), son slug —, et rien d\'autre'), '(c) it fails on what the build leaves out, and nothing else');
   assert.ok(flat.includes("elle avertit que **no check ran** (`NO CHECK RAN` dans son journal), et passe : aucun contrôle n'a tourné"), '(c) no check ran, and the step passes');
   assert.ok(flat.includes('**Un changement des règles met jusqu\'à 5 minutes**'), '(c) 5 minutes');
   // (d) What the build compares with the kit: never a reason to leave the product out.
@@ -461,7 +501,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // Ticket #45: the template writes none of the values of the signal (its event, its secret, its
   // workflow), nor the host of GitHub's raw files — each comes from the view —, and its section on
   // the natures (its table, its rules, its example) names no nature by hand, its Mustache tags aside.
-  for (const value of [SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, basename(SIGNAL_WORKFLOW), MEMBER_CI, 'raw.githubusercontent.com']) {
+  for (const value of [SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, basename(SIGNAL_WORKFLOW), MEMBER_CI, 'raw.githubusercontent.com', 'LICENSE.md', 'COPYING']) {
     assert.ok(!template.includes(value), `${value}: not written by hand in the template`);
   }
   const naturesSection = template.slice(template.indexOf('### Les natures du projet'), template.indexOf('### Les données facultatives'));
@@ -484,8 +524,10 @@ test('7. the README kit is generated from the built catalog: one header per prod
   for (const p of products) assert.ok(org.includes(`>${p.name}</a>`), `${p.name} in the organisation README`);
   // Every product has its repository (ticket #92): its GitHub badge links it, none is left without.
   for (const p of products) assert.ok(org.includes(`<a href="${p.repo}"><img src="https://img.shields.io/badge/-GitHub-`), `${p.slug}: GitHub badge in the organisation README`);
-  // The org README lives in another repository: its posters keep their absolute URLs (ticket #83).
-  for (const p of products) assert.ok(org.includes(`/brand/posters/${p.slug}.webp`), `${p.slug}: poster URL in the organisation README`);
+  // The org README lives in another repository: its posters keep their absolute URLs (ticket #83) —
+  // none for a product without a poster, whose URL the site does not serve.
+  assert.deepEqual(products.filter((p) => p.posterPath === null).map((p) => p.slug), ['berserker'], 'Berserker, without a poster in the built catalog');
+  for (const p of products) assert.equal(org.includes(`/brand/posters/${p.slug}.webp`), p.posterPath !== null, `${p.slug}: poster URL in the organisation README, only with a poster`);
 });
 
 // 8 -------------------------------------------------------------------------------------------------
@@ -727,7 +769,11 @@ test('13. no protocol, no line: a measurement without one is left out, the catal
   const report = catalogReport(catalog.built);
   const left = report.warnings.filter((w) => w.startsWith('left out by the organisation (product published) — ') && w.includes(`(${SHEET})`));
   assert.deepEqual(left, ['left out by the organisation (product published) — repository gremlin (9_Assets/zurp.yml): field `measurements`, result 5 ("Encode time, 1 KB document"): `protocol`: missing — no protocol, no line — not published']);
-  assert.deepEqual(catalog.problems.filter((p) => p.file === SHEET).map((p) => [p.kind, p.repo, p.field]), [['org-left-out', 'gremlin', 'measurements']], 'one part of a sheet left out, of Gremlin, its field named');
+  assert.deepEqual(
+    catalog.problems.filter((p) => p.file === SHEET).map((p) => [p.kind, p.repo, p.field]),
+    [['poster-left-out', 'berserker', 'poster'], ['org-left-out', 'gremlin', 'measurements']],
+    'one part of a sheet left out by the organisation, of Gremlin, its field named — beside Berserker, the simulator\'s product without a poster',
+  );
   assert.match(report.lines[0], / 11 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
   assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /a part LEFT OUT \(problems below\)$/);
   assert.match(report.markdown, /### Parts left out by the organisation \(the product is published\)\n\n- repository gremlin \(9_Assets\/zurp\.yml\): field `measurements`, result 5 \("Encode time, 1 KB document"\): `protocol`: missing/);
@@ -842,9 +888,11 @@ test('15. the gap is deduced, never declared: a factor ≥ 1 and the side that w
   assert.match(problems.find((x) => x.includes('("Declared")')), /`factor`: not allowed \(the factor is deduced from the two values\) — not published$/);
   assert.match(problems.find((x) => x.includes('("DeclaredInRef")')), /`reference`: `winner`: not allowed \(the side that wins is deduced/);
   assert.equal(problems.length, 2);
-  // At the root of the sheet, a gap is a field the sheet does not know: the product is skipped, as before.
-  assert.deepEqual(r.skipped.map((s) => s.repo), ['bravo']);
-  assert.match(r.skipped[0].problems.join('\n'), /field `factor`: unknown field/);
+  // At the root of the sheet, a gap is a field the sheet does not know: ignored by the engine, the
+  // product published without it, and said (the engine's doctrine « blocking by danger only »).
+  assert.deepEqual(r.skipped, []);
+  assert.ok(!('factor' in r.products.find((x) => x.slug === 'bravo')), 'never published');
+  assert.deepEqual(kindByRepo(r.problems, 'sheet-field-ignored'), [{ repo: 'bravo', problems: [`repository bravo (${SHEET}): field \`factor\`: unknown field — ignored, the product is published without it`] }]);
 });
 
 // 16 ------------------------------------------------------------------------------------------------
@@ -950,4 +998,38 @@ test('18. Mustache is pinned to the exact version of the lockfile: the guard of 
   assert.equal(pkg.dependencies.mustache, locked, 'package.json: an exact version, the lockfile’s — no range');
   assert.equal(lock.packages[''].dependencies.mustache, locked, 'package-lock.json: the root’s declaration, the same');
   assert.equal(JSON.parse(readFileSync(join(ROOT, 'node_modules', 'mustache', 'package.json'), 'utf8')).version, locked, 'the version installed by npm ci');
+});
+
+// 19 ------------------------------------------------------------------------------------------------
+test('19. a status out of the vocabulary publishes its product at the fallback status `wip` of zurp-o-matic.yml, and the catalog report says so; a section out of it still leaves the product out (no fallback section) — through the real chain', async () => {
+  assert.equal(CONFIG.vocabulary.fallbackStatus, 'wip', 'zurp-o-matic.yml: `vocabulary.fallbackStatus: wip` (the human\'s decision, 2026-12-03)');
+  assert.equal(CONFIG.vocabulary.fallbackSection, null, 'zurp-o-matic.yml: no `vocabulary.fallbackSection`');
+  const root = tempRoot((sim) => {
+    const sheet = (name) => join(sim, 'repos', name, '9_Assets', 'zurp.yml');
+    const edit = (name, from, to) => {
+      const text = readFileSync(sheet(name), 'utf8');
+      assert.ok(from.test(text), `${name}: ${from}`);
+      writeFileSync(sheet(name), text.replace(from, to));
+    };
+    edit('kraken', /^status: wip\b/m, 'status: shipped');
+    edit('unicorn', /^section: \w+/m, 'section: gadgets');
+  });
+  const catalog = await built(root);
+  const kraken = catalog.products.find((p) => p.slug === 'kraken');
+  assert.ok(kraken, `Kraken published\n${catalog.problems.map((p) => p.message).join('\n')}`);
+  assert.equal(kraken.status, 'wip', 'at the fallback status');
+  assert.deepEqual(
+    catalog.problems.filter((p) => p.kind === 'sheet-fallback').map((p) => [p.repo, p.field]),
+    [['kraken', 'status']],
+    'one notice: the status of Kraken',
+  );
+  const report = catalogReport(catalog.built);
+  const fallback = report.warnings.filter((w) => w.startsWith('section or status out of the vocabulary, the fallback taken (product published) — '));
+  assert.equal(fallback.length, 1, report.warnings.join('\n'));
+  assert.match(fallback[0], /repository kraken \(9_Assets\/zurp\.yml\): .*shipped.* — published at the fallback status `wip`/);
+  assert.match(report.markdown, /### Sections or statuses out of the vocabulary \(the product is published under the organisation's fallback\)\n\n- repository kraken /);
+  // No fallback section: Unicorn, its section out of the vocabulary, is left out, and said so.
+  assert.ok(!catalog.products.some((p) => p.slug === 'unicorn'), 'Unicorn left out');
+  assert.deepEqual(catalog.skipped.map((s) => s.repo), ['unicorn']);
+  assert.match(catalog.skipped[0].problems.join('\n'), /field `section`/);
 });

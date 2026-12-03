@@ -4,11 +4,15 @@
 //
 //   https://zurp-embedded.github.io/brand/placeholders/<id>.webp     one per drawing below (DRAWINGS)
 //
-// A product sheet requires a poster (`poster:`, the engine's zurp-o-matic/catalog/schema.mjs) and the
-// README kit shows it at the head of each product README (the file `poster:` names in 9_Assets/). Until the human decides the style of the
-// posters, a repository downloads one of these, puts it in its 9_Assets/ and names it in `poster:`
-// (content/readme-kit/guide.md, § 2). ⚠ A README and a repository may link these URLs: once
-// published, an id is never renamed (the rule of every stable URL of src/lib/brand-images.ts).
+// A poster is optional (`poster:`, the engine's zurp-o-matic/catalog/schema.mjs): a product without
+// one, or whose poster is missing or unreadable, is published without it, and the README kit then
+// shows none at the head of its README. Until the human decides the style of the posters, a
+// repository may download one of these, put it in its 9_Assets/ and name it in `poster:`
+// (content/readme-kit/guide.md, § 2), and its README shows it. A product published without a poster
+// gets one of these on the site all the same, chosen by its slug (placeholderFor): on its tile of the
+// home page (src/pages/index.astro) and in its social card (src/pages/brand/social/[slug].jpg.ts),
+// its page's og:image. ⚠ A README and a repository may link these URLs: once published, an id is
+// never renamed (the rule of every stable URL of src/lib/brand-images.ts).
 //
 // WHAT IS WHERE. The drawings are this code; every word written on them comes from
 // content/placeholders.yml (the slogan, the title block, the notes, the stamp, and each drawing's
@@ -33,6 +37,7 @@
 // the site's interpretation (src/lib/interpretation.mjs: the guide's `placeholders`) and the tests
 // share it.
 
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
@@ -421,6 +426,20 @@ const DRAWINGS = {
 
 /** The ids of the posters, the names of their files: stable URLs, never renamed. */
 export const PLACEHOLDER_IDS = Object.freeze(Object.keys(DRAWINGS));
+
+/**
+ * The provisional poster the site shows for a product published without its own, by its slug: the
+ * same slug, the same drawing, from one build to the next. Each id is scored by the SHA-256 of
+ * `<slug> <id>` and the highest wins (rendezvous hashing): a drawing added later takes only the
+ * slugs it wins, every other product keeps its drawing.
+ * @param {string} slug
+ * @param {readonly string[]} [ids]  the drawings to pick from (the tests give another list)
+ * @returns {string} one of `ids`
+ */
+export function placeholderFor(slug, ids = PLACEHOLDER_IDS) {
+  const score = (id) => createHash('sha256').update(`${slug} ${id}`).digest('hex');
+  return ids.reduce((best, id) => (score(id) > score(best) ? id : best));
+}
 
 // --- The content: content/placeholders.yml, checked ----------------------------------------------
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
