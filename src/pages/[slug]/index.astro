@@ -62,12 +62,16 @@
 // licences and the references 0.25 px, the running text and the values none.
 // What each part says is computed by src/lib/sheet-page.mjs from the catalog and the texts of
 // content/ (site.yml `product`, catalog.yml, licences.yml): no word is written here.
+// The fields of the organisation are optional (zurp-o-matic.yml): a product without a tagline has
+// no sentence under its name, and its meta description is the site's (the layout's default);
+// without a category, no CLASS box. Nothing stands in place of a field the sheet does not write.
 //
-// The inherited parts are gone from the page (the human: « l'héritage c'est un exemple »): the
-// poster, the badges and « based on », « About », the manual's toggling tabs (its blocks replace
-// them), the ESP install block and the web bench, the product's accent. The catalog still reads them
-// and the site still serves the firmware and the bench at their routes (<slug>/firmware|bench/), the
-// images of the manual at theirs (<slug>/manual/);
+// The page builds only what the template shows (the human: « l'héritage c'est un exemple »): not the
+// poster, the badges and « based on », « About », tabs that toggle (the manual's blocks are read
+// without a script), the product's accent — nor the install of a release (an ESP Web Tools button, a
+// web bench), which is not built: the day a product needs it on its page, a ticket writes it.
+// The catalog still reads them and the site serves the firmware and the bench at their routes
+// (<slug>/firmware|bench/), the images of the manual at theirs (<slug>/manual/);
 // the poster is still the page's social card (og:image, as a JPEG) — without a poster, the product's
 // social card, with the provisional poster the site shows in its place.
 //
@@ -136,7 +140,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
           ))}
         </dl>
         <h1 class="product-name">{page.name}</h1>
-        <p class="tagline">{page.tagline}</p>
+        {page.tagline && <p class="tagline">{page.tagline}</p>}
         {page.licences.length > 0 && (
           <p class="licences">
             {page.licences.map((licence) => (

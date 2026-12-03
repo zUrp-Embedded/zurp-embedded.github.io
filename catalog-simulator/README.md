@@ -25,7 +25,8 @@ simulateur les liste comme GitHub (`assets` de chaque release : `{ id, name, siz
 browser_download_url }`, la taille lue sur le disque, l'adresse construite comme GitHub la donne :
 `https://github.com/<org>/<dépôt>/releases/download/<tag>/<nom>`) et les sert tels quels. Un
 `assets` écrit dans `releases/<nom>.json` est refusé : le dossier est la seule vérité. C'est là
-qu'un produit attache ce qu'il publie (norme : § 6 de `content/readme-kit/guide.md`).
+qu'un produit attache ce qu'il publie (la page produit n'en montre aucun fichier ; leur norme sera
+écrite au § 6 de `content/readme-kit/guide.md` quand un produit en aura besoin).
 
 - **Basilisk** (ESP) : sa release `v0.1.0` porte un `manifest.json` d'ESP Web Tools valide pour deux
   familles de puces (`ESP32-S3`, `ESP32-C3`, une image fusionnée chacune) et un banc web,
@@ -100,6 +101,15 @@ zurp-o-matic en ligne (son commit de 40 caractères mettait sa page 87 px au-del
 build. Son nom et les mots de sa phrase restent courts : la page d'accueil, qui les montre aussi,
 n'est pas l'objet de la garde. Elle n'a ni release, ni licence ; son manuel est plus haut ; son
 statut est `wip`.
+
+**Wyvern** (`repos/wyvern/`) est un outil dont la fiche n'écrit aucun des champs propres à
+l'organisation (`sheetFields` de `zurp-o-matic.yml`, tous facultatifs) : son nom, sa section, son
+statut et une vraie affiche (celle de Chimera et de Mirage), rien d'autre. Le build la publie, et
+rien ne tient la place d'un champ absent : sa page n'a ni phrase sous le nom ni case CLASS au
+cartouche, et sa description meta est celle du site ; sa tuile n'a pas d'accroche, son affiche y est
+nommée par le nom du produit ; sa carte d'aperçu n'a pas de ligne de slogan ; sa ligne du tableau
+des projets n'a ni accroche ni le « — » qui l'introduit. Elle n'a ni release, ni manuel, ni licence ;
+son statut est `wip`.
 
 Les autres fiches ne portent aucune de ces données.
 

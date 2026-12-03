@@ -19,14 +19,19 @@
 // placeholderFor, src/pages/index.astro), the file the site serves at its stable URL
 // brand/placeholders/<id>.webp, in the same frame; its alt text says it is a provisional poster
 // (content/site.yml, `home.placeholderAlt`), never the alt text of the poster the product lacks.
+// The fields of the organisation are optional (zurp-o-matic.yml): a product without a tagline has
+// none under its name, no empty line in its place; a poster without `posterAlt` is named by the
+// product's name (src/pages/index.astro).
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 interface Props {
   name: string;
-  tagline: string;
+  /** Its tagline; none when its sheet writes none. */
+  tagline?: string | null;
   href: string;
   poster: ImageMetadata | null;
+  /** The alt text of its poster: the sheet's `posterAlt`, else the product's name. */
   posterAlt: string;
   /** Without a poster: the provisional poster shown in its place, its URL and its alt text. */
   placeholder: { src: string; alt: string } | null;
@@ -63,7 +68,7 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
     />
   )}
   <strong class="tile-name">{name}</strong>
-  <span class="tile-tagline">{tagline}</span>
+  {tagline && <span class="tile-tagline">{tagline}</span>}
 </a>
 
 <style>

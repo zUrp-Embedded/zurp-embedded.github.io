@@ -1,0 +1,19 @@
+# Fiche de démonstration du simulateur : Wyvern, un outil dont la fiche n'écrit AUCUN des champs
+# propres à l'organisation (`sheetFields` de zurp-o-matic.yml : tagline, slogan, category,
+# description, posterAlt, accent, basedOn et les trois données du « Bureau of Measures ») — seulement
+# les champs du moteur et une vraie affiche. Ce n'est pas un vrai produit.
+#
+# Ces champs sont tous facultatifs (décision de l'humain du 2026-12-03 : le site habille ce que les
+# dépôts écrivent, il ne choisit pas ce qui s'affiche). Wyvern est publiée comme les autres, et chaque
+# sortie montre ce qui est présent sans rien inventer pour le reste : sa page sans phrase sous le nom
+# ni case CLASS au cartouche, sa description meta celle du site ; sa tuile sans accroche, l'affiche
+# nommée par le nom du produit ; sa carte d'aperçu sans ligne de slogan ; sa ligne du tableau des
+# projets sans accroche ni le « — » qui l'introduit.
+#
+# Son affiche est celle de démonstration de Chimera et de Mirage (le même fichier).
+
+name: Wyvern
+section: tools           # libraries | tools | future
+status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
+
+poster: wyvern.png        # à côté de cette fiche

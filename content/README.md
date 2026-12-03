@@ -110,9 +110,10 @@ norme : § 5 de `readme-kit/guide.md`).
 
 ## Les logiciels : dans les releases des produits, pas ici
 
-Un produit publie son logiciel dans une release de son dépôt (la norme : § 6 de
-`readme-kit/guide.md`) : pour un ESP, un `manifest.json` d'ESP Web Tools et ses images ; pour un
-STM32, un `.hex` ; pour un Raspberry Pi, un `.img.xz` ; et un banc web à côté. Le site les lit et
+Un produit publie son logiciel dans une release de son dépôt (§ 6 de `readme-kit/guide.md`, qui dit
+ce que la page en montre ; la norme de ces fichiers y sera écrite quand un produit en aura besoin) :
+pour un ESP, un `manifest.json` d'ESP Web Tools et ses images ; pour un STM32, un `.hex` ; pour un
+Raspberry Pi, un `.img.xz` ; et un banc web à côté. Le site les lit et
 sert les fichiers d'ESP Web Tools et le banc à leurs adresses (`<slug>/firmware/…`,
 `<slug>/bench/…`), mais la page du produit ne les montre plus : son bloc INSTALL est la commande de
 la fiche. Aucun mot de ces publications n'est donc ici.

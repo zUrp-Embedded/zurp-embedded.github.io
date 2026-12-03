@@ -3,7 +3,7 @@ Date: 2026-10-06
 Dernière révision: 2026-12-03
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest (le nom exact du manifeste ESP), espWebToolsVersion (la version d'ESP Web Tools que charge le site), espChipFamilies (ses familles de puces, séparées par des virgules), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche ; fallbackSection et fallbackStatus (la section et le statut sous lesquels est publiée une fiche dont la section ou le statut est un texte hors du vocabulaire, `vocabulary.fallbackSection` et `vocabulary.fallbackStatus` de `zurp-o-matic.yml` ; null quand l'org n'en déclare pas : une telle fiche laisse alors le projet hors du catalogue) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, fallbackSection, fallbackStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche ; fallbackSection et fallbackStatus (la section et le statut sous lesquels est publiée une fiche dont la section ou le statut est un texte hors du vocabulaire, `vocabulary.fallbackSection` et `vocabulary.fallbackStatus` de `zurp-o-matic.yml` ; null quand l'org n'en déclare pas : une telle fiche laisse alors le projet hors du catalogue) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, fallbackSection, fallbackStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
@@ -45,8 +45,10 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
    chaque champ que la fiche peut porter, sous un commentaire (en anglais) qui dit ce qu'il doit
    être. Copie-le en `{{{members.sheet}}}` du dépôt, puis remplis-le : un champ obligatoire y est
    vide, et tant qu'il l'est, le site laisse le projet hors de son catalogue, son rapport nommant le
-   champ ; un champ facultatif y est en commentaire, à décommenter quand il s'écrit. Le site ne lit
-   jamais le fichier `.example`. Pose ensuite l'affiche que la fiche nomme, si elle en nomme une
+   champ ; un champ facultatif y est en commentaire, à décommenter quand il s'écrit. Un champ
+   facultatif absent ne retire que lui-même : la page du projet, sa tuile, sa carte d'aperçu et sa
+   ligne du README de l'organisation montrent ce que la fiche écrit, et rien à la place du reste.
+   Le site ne lit jamais le fichier `.example`. Pose ensuite l'affiche que la fiche nomme, si elle en nomme une
    (§ 2, « L'affiche, facultative »), et déclare les natures du projet (§ 5, « Les natures du
    projet »).
 2. **Son README.** [`{{{readmeSkeleton}}}`]({{{readmeSkeleton}}}) (ce dossier) est le **squelette de
@@ -58,8 +60,9 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
    en CI »).
 
 **Ce que le site fait d'une fiche qui se trompe.** Seul ce qu'il ne peut pas publier laisse le
-projet hors du catalogue : une fiche qui n'est pas du YAML lisible, un champ obligatoire absent ou
-qui n'est pas de son type, un slug qu'une page ne peut pas porter. Le reste est publié, et dit :
+projet hors du catalogue : une fiche qui n'est pas du YAML lisible, un champ obligatoire (l'exemple
+de fiche marque chacun `required`) absent ou qui n'est pas de son type, un slug qu'une page ne peut
+pas porter. Le reste est publié, et dit :
 
 - **un champ facultatif mal formé est retiré** (un type faux, un texte vide, un texte hors de sa
   forme, une liste vide, une adresse qui n'est pas `https://`) : le produit est publié sans lui ;
@@ -88,8 +91,8 @@ jeton : expiré, pas encore approuvé par l'organisation, ou branche protégée 
 site, lui, est déjà déployé à ce moment-là.
 
 **Où mènent les liens.** Dans la liste des projets, la miniature et le nom mènent tous deux à la page
-du produit sur le site (`{{{siteUrl}}}/<produit>/`). Le petit badge **GitHub** placé après l'accroche, et
-lui seul, mène au dépôt du produit. Dans une section, le produit dont la release
+du produit sur le site (`{{{siteUrl}}}/<produit>/`). Le petit badge **GitHub** placé en fin de ligne (après
+l'accroche, quand le produit en a une), et lui seul, mène au dépôt du produit. Dans une section, le produit dont la release
 est la plus récente vient en tête ; les produits sans release suivent, par ordre alphabétique.
 
 ## 2. En-tête et pied de page de README de chaque produit
@@ -602,27 +605,40 @@ du site pour les voir.
 
 ## 6. Publier un logiciel
 
-Un produit publie le logiciel de sa carte dans une release GitHub, construite par GitHub Actions. Le
-site la lit et, sur la page du produit, dans son bloc **Install** (ancre `#install`), propose de
-l'installer. Quand le produit a un manuel (§ 7), ce bloc est dans l'onglet **Setup** de sa page ;
-sans manuel, il est dans la page, sous la présentation du produit. Une seule façon de faire pour tous les produits, avec l'outil habituel de chaque
-famille : ESP Web Tools pour un ESP, un `.hex` pour un STM32, une image `.img.xz` pour un Raspberry
-Pi. Ce qui suit est le contrat entre le site et les produits ; le site le vérifie à chaque build.
+Un produit publie le logiciel de sa carte dans une release GitHub, construite par GitHub Actions.
+Voici ce que la page du produit en montre aujourd'hui, et rien de plus :
 
-### Commun à toutes les familles
+- **le tag de la release.** Le site lit la plus récente release publiée du produit (brouillons
+  exclus, prereleases comprises) ; la page du produit montre son tag dans son cartouche
+  (« REVISION »), ou « No release » quand le produit n'en a aucune ;
+- **la commande d'installation.** La page du produit montre la commande de sa fiche,
+  `installCommand` (§ 5, « Les données facultatives de la fiche »), telle qu'écrite, à copier ; une
+  fiche sans `installCommand` n'en montre aucune ;
+- **aucun fichier de release à installer.** La page n'affiche aucun des fichiers attachés à une
+  release : ni firmware, ni image de carte, ni binaire, ni bouton qui installe depuis le navigateur.
+
+### Publier quelque chose à installer
+
+Un produit qui veut publier, depuis sa page, quelque chose à installer — un firmware, une image de
+carte, un binaire — **le signale aux mainteneurs du site avant de publier**, en disant ce qu'il
+publie, pour quelle carte, et comment on l'installe. Le site ajoute ce qu'il faut — à la page du
+produit, et à ce guide, qui dira alors comment nommer et décrire ces fichiers — : rien n'est
+construit d'avance. Tant que ce n'est pas fait, une release peut porter ces fichiers, mais la page
+du produit ne les montre pas.
+
+Un produit qui tourne sous le firmware d'un projet amont **ne publie rien** : il n'a rien à
+signaler.
+
+### Le workflow de release
 
 1. **Un tag semver** (`v1.2.0`), poussé sur le dépôt, lance le workflow de release.
 2. **GitHub Actions construit** les fichiers, **crée la release** et les y attache, avec
    `softprops/action-gh-release`.
-3. **Les fichiers sont nommés** `<produit>_<version>_<cible>.<ext>`, en minuscules : `<produit>` est
-   le slug (le nom du dépôt en minuscules), `<version>` le tag sans le `v`, `<cible>` la puce ou la
-   carte. Par exemple : `basilisk_1.2.0_esp32s3.bin`, `maelstrom_1.2.0_stm32f411.hex`,
-   `cyclops_1.2.0_rpi4.img.xz`. **Seule exception : le manifeste ESP**, reconnu par son nom exact
-   `{{{espManifest}}}`.
-4. **Le workflow envoie ensuite le signal{{#signal}} `{{{event}}}`{{/signal}}** au site{{#signal}}, avec
+3. **Le workflow envoie ensuite le signal{{#signal}} `{{{event}}}`{{/signal}}** au site{{#signal}}, avec
    `{{{secret}}}`{{/signal}}, le secret de l'org qu'utilise déjà le workflow de signal du dépôt (§ 5,
-   « Le workflow de signal »). Tant que ce signal n'est pas parti, la release n'apparaît pas : le
-   build que lance la publication de la release peut partir avant que les fichiers soient attachés.
+   « Le workflow de signal »). Le workflow de signal l'a déjà envoyé à la publication de la release ;
+   celui-ci le renvoie une fois la release construite, pour que le build qui suit la lise telle
+   qu'elle est publiée.
 
 {{=<% %>=}}
 <%#signal%>
@@ -652,101 +668,6 @@ jobs:
 <%/signal%>
 <%={{ }}=%>
 
-**La release retenue.** La plus récente release publiée (brouillons exclus, prereleases comprises)
-**qui porte au moins un fichier installable** : `{{{espManifest}}}`, un `*.hex` ou un `*.img.xz`. Une
-release plus récente sans fichier installable laisse publiée la précédente : c'est le cas normal
-pendant qu'une release se construit. La version installée est le tag de cette release ; elle peut
-être plus ancienne que la version affichée du produit.
-
-### ESP : ESP Web Tools
-
-Une **image fusionnée par puce** (`esptool.py merge_bin`, écrite à l'offset 0) et un
-**`{{{espManifest}}}`** au format d'[ESP Web Tools](https://github.com/esphome/esp-web-tools). Le
-bouton de la page détecte la puce branchée et choisit son build : un seul manifeste couvre toutes
-les puces du produit.
-
-```json
-{
-  "name": "Basilisk",
-  "version": "1.2.0",
-  "new_install_prompt_erase": true,
-  "builds": [
-    { "chipFamily": "ESP32-S3", "parts": [ { "path": "basilisk_1.2.0_esp32s3.bin", "offset": 0 } ] },
-    { "chipFamily": "ESP32-C3", "parts": [ { "path": "basilisk_1.2.0_esp32c3.bin", "offset": 0 } ] }
-  ]
-}
-```
-
-- `name` et `version` : des textes non vides (la version : le tag sans le `v`).
-- `builds` : au moins un. `chipFamily` est une famille que reconnaît ESP Web Tools
-  {{{espWebToolsVersion}}}, la version que charge le site : {{{espChipFamilies}}}.
-- `serialType`, facultatif : `cdc` (USB natif de la puce) ou `uart` (pont USB-série). Deux builds
-  d'une même puce peuvent ne différer que par lui ; le couple (`chipFamily`, `serialType`)
-  n'apparaît qu'une fois.
-- Chaque part : `path`, le nom d'un fichier attaché à la **même** release (sans `/`, jamais une URL),
-  et `offset`, un entier (`0` pour une image fusionnée).
-- Les autres champs d'ESP Web Tools (`new_install_prompt_erase`, `funding_url`…) passent tels quels.
-
-Le site copie le manifeste tel quel, avec les fichiers qu'il nomme, sur GitHub Pages : ESP Web Tools
-les télécharge depuis le navigateur. Un manifeste invalide, ou un fichier qu'il nomme que la release
-ne porte pas : **l'ESP n'est pas publié**, et le site ne revient pas à une release plus ancienne. La
-page du produit reste en ligne ; le rapport du catalogue (résumé du job `build` du déploiement du
-site, onglet **Actions**) dit pourquoi, champ par champ. Corrige la release, puis renvoie le signal.
-
-### STM32 : un `.hex`
-
-Un `.hex`, qui porte son adresse de chargement. La page du produit le lie là où GitHub le sert, avec
-une notice courte : un ST-Link en SWD, STM32CubeProgrammer, ouvrir le `.hex`, **Download**. Ce qui
-est propre au produit (où sont ses pastilles SWD…) va dans son README.
-
-### Raspberry Pi : un `.img.xz`
-
-Une image `.img.xz`, que l'utilisateur écrit sur une carte microSD avec Raspberry Pi Imager
-(« Use custom ») ou Etcher. La page du produit la lie là où GitHub la sert, avec cette notice.
-
-### Banc web : un `_bench.html`
-
-Un produit peut joindre à sa release un **banc web** : une page HTML autonome (sans dépendance ni
-appel réseau) qui pilote la carte par Web Serial et parle le protocole du firmware de **cette**
-release. La page du produit l'ouvre, dans son bloc Install, par-dessus la page (bouton **Bench**) ou
-dans un nouvel onglet.
-
-- **Son nom** : `<produit>_<version>_bench.html`, en minuscules (par exemple
-  `basilisk_1.2.0_bench.html`). Le site le reconnaît au suffixe exact `_bench.html` ; un seul par
-  release : avec deux bancs ou plus, aucun n'est publié.
-- **La même release que le firmware** : le banc est pris dans la release retenue (ci-dessus), et
-  dans aucune autre. Il suit le firmware dont il parle le protocole : une release retenue sans banc
-  n'a pas de banc, le site ne reprend pas celui d'une release plus ancienne.
-- **Un banc seul ne publie rien** : il ne rend pas une release installable, et il n'est publié qu'à
-  côté d'une installation publiée (un ESP valide, un `.hex` ou un `.img.xz`). Une release dont le
-  seul fichier installable est un manifeste invalide ne publie pas non plus son banc ; le rapport du
-  catalogue le dit, à part des manifestes rejetés.
-- **Servi par le site, sur sa propre origine** : le site copie le banc tel quel, octet pour octet, sur
-  GitHub Pages, et la page l'ouvre dans un cadre qui a le droit d'accéder au port série. Web Serial est
-  refusé dans un cadre d'une autre origine, et les fichiers d'une release GitHub sont d'une autre
-  origine : un lien vers la release ne marcherait pas.
-
-### Firmware de l'amont
-
-Un produit qui tourne sous le firmware d'un projet amont **ne publie rien** : le site n'a rien à faire, et sa page n'a pas de bloc Install.
-
-### La phrase du README du produit
-
-Mot pour mot, dans le texte du README (jamais dans le bloc d'en-tête du § 2, collé dans tous les
-produits), `<slug>` remplacé par le slug du produit :
-
-- ESP :
-
-  ```markdown
-  Install it from your browser on the [product page]({{{siteUrl}}}/<slug>/) (Firefox, Chrome or Edge).
-  ```
-
-- STM32 et Raspberry Pi :
-
-  ```markdown
-  Install it from your browser on the [product page]({{{siteUrl}}}/<slug>/).
-  ```
-
 {{#signal}}
 Le signal à la main, avec `gh` connecté sous un compte qui peut écrire dans le dépôt du site :
 `gh api repos/{{{siteRepo}}}/dispatches -f event_type={{{event}}}` — ou, dans l'onglet **Actions**
@@ -774,8 +695,8 @@ chaque bloc.
 
 ### Les fichiers
 
-Les onglets forment un **vocabulaire commun**, tenu par l'agence (l'architecte du site) et le même
-pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fichier de
+Les onglets forment un **vocabulaire commun**, tenu par les mainteneurs du site et le même pour
+tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fichier de
 `9_Assets/manual/`, au nom fixe, facultatif pour le site — une nature du projet peut en exiger un
 (§ 5, « Les natures du projet ») :
 
@@ -785,12 +706,14 @@ pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un
 | {{{title}}} | `{{{id}}}.en.md` | {{{holds}}} |
 {{/manualTabs}}
 
-- **Aucun autre nom n'est publié.** Un fichier `.md` de `9_Assets/manual/` dont le nom n'est pas
-  `<onglet>.<langue>.md`, avec un onglet de ce vocabulaire et une langue parmi {{{manualLangs}}}
-  (`api.en.md`, `Overview.md`, `setup.md`, `notes.en.md`…), n'est pas publié, et il est **signalé
-  au build** (voir plus bas). Les images du manuel, et ce qui est rangé dans un sous-dossier, ne
-  sont pas concernés. Un tel fichier peut pourtant tenir l'exigence d'une nature, sans être publié
-  (§ 5, « Les natures du projet »).
+- **Seuls ces noms sont publiés**, et seulement rangés directement dans `9_Assets/manual/`. Un
+  fichier `.md` de ce dossier dont le nom n'est pas `<onglet>.<langue>.md`, avec un onglet de ce
+  vocabulaire, n'est pas publié, et il est **signalé
+  au build** (voir plus bas) : `api.en.md`, `notes.en.md`, `Overview.md`, `setup.md`… Un tel
+  fichier peut pourtant tenir l'exigence d'une nature, sans être publié (§ 5, « Les natures du
+  projet »).
+- **Un sous-dossier de `9_Assets/manual/` n'est pas lu** : ses fichiers ne sont ni publiés ni
+  signalés, même au nom d'un onglet.
 - **Les titres des onglets sont ceux du site**, pas ceux du projet : le fichier n'en porte pas.
 - **Un onglet sans fichier n'apparaît pas** : la page n'a pas son bloc. Un produit sans aucun
   fichier de manuel a une page sans bloc de manuel : sa fiche seule.
@@ -800,8 +723,9 @@ pour tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un
 Chaque fichier existe en anglais, `<onglet>.en.md`, et en français, `<onglet>.fr.md`. La page montre
 l'anglais ; quand il manque (ou qu'il est illisible), elle montre le français à sa place, **marqué
 comme tel** : une ligne en tête de son bloc dit qu'il n'est écrit qu'en français. Le site est en
-anglais : un `.fr.md` seul est un repli, pas une traduction. Une page dans une autre langue n'est
-pas montrée, même quand elle tient l'exigence d'une nature du projet (§ 5, « Les natures du
+anglais : un `.fr.md` seul est un repli, pas une traduction. Le site montre un manuel en
+{{{manualLangs}}} seulement : une page dans une autre langue n'est pas montrée, et elle est
+signalée, même quand elle tient l'exigence d'une nature du projet (§ 5, « Les natures du
 projet »).
 
 ### Le Markdown
@@ -809,14 +733,18 @@ projet »).
 - **Un en-tête facultatif** entre deux lignes `---`, en tête du fichier (date, statut…) : il n'est
   jamais affiché.
 - **Pas de titre de niveau 1** (`# …`) : le site pose le nom du produit et le titre du bloc. Les
-  sections commencent à `##`, et la page les range sous le titre du bloc. Un `#` est affiché tel
-  quel, sous le titre du bloc lui aussi, et signalé.
+  sections commencent à `##`. La page range les titres du fichier sous le titre du bloc : le
+  premier titre du fichier prend le niveau juste en dessous, et chaque titre se range un niveau
+  sous le plus proche titre de niveau supérieur qui le précède, sans sauter de niveau (un `##`
+  suivi d'un `####` donne deux niveaux qui se suivent). Un `#` est rangé de la même façon, sous le
+  titre du bloc, jamais au niveau du nom du produit (un `#` suivi d'un `##` donne deux niveaux,
+  l'un sous l'autre), et il est signalé.
 - **Pas de HTML** : une balise écrite dans un manuel s'affiche en texte, elle n'est pas interprétée.
   Tout ce qui se met en forme passe par le Markdown.
 - **Les liens** : un lien vers un autre fichier du manuel (`[Setup](setup.en.md)`) mène au bloc de
   son onglet, sur la même page ; un lien relatif vers un autre fichier du dépôt
-  (`[schéma](../../1_Board/…pdf)`, relatif au fichier `.md`) mène à ce fichier sur GitHub ; un lien
-  absolu (`https://…`) est inchangé.
+  (`[schéma](../../1_Board/…pdf)`, relatif au fichier `.md`), ou vers un fichier du manuel que la
+  page ne montre pas, mène à ce fichier sur GitHub ; un lien absolu (`https://…`) est inchangé.
 
 ### Les images
 
@@ -827,6 +755,8 @@ projet »).
   dépôt : vise moins de 1 Mo, 1600 px de large au plus (le site ne sert pas plus large).
 - **Une image absente, hors de `9_Assets/` ou illisible n'est pas affichée**, et elle est signalée.
   Le reste du manuel est publié.
+- **Seules les images d'un fichier montré sont servies** : une image du dossier qu'aucun fichier
+  montré n'affiche n'est pas publiée.
 
 ### Les ancres
 
@@ -837,11 +767,12 @@ fait un.
 
 ### Demander un onglet
 
-Un manuel qui a besoin d'un onglet absent du vocabulaire ne l'invente pas : son projet le demande
-à l'architecte du site, en disant ce que l'onglet porterait. L'architecte l'ajoute au vocabulaire
-s'il n'existe pas déjà sous un autre nom, et s'il peut servir à d'autres produits que celui qui le
-demande. L'onglet sert alors à tous les produits, avec le même titre sur toutes les pages : le
-projet écrit son fichier, et le site le publie au build suivant.
+Un dépôt qui a besoin d'une page de manuel que le site n'affiche pas — un onglet absent du
+vocabulaire, une autre langue — ne l'invente pas : il le signale aux mainteneurs du site, en disant
+ce que la page porterait. Les mainteneurs du site ajoutent ce qu'il faut : un onglet entre au
+vocabulaire s'il n'existe pas déjà sous un autre nom, et s'il peut servir à d'autres produits que
+celui qui le demande. L'onglet sert alors à tous les produits, avec le même titre sur toutes les
+pages : le projet écrit son fichier, et le site le publie au build suivant.
 
 Tant que l'onglet n'existe pas, son fichier est signalé au build et n'est pas publié : le reste
 du manuel l'est.
@@ -849,11 +780,12 @@ du manuel l'est.
 ### Ce que le site signale
 
 Le rapport du catalogue (résumé du job `build` du déploiement du site, onglet **Actions**) dit, par
-produit, quels onglets ont été publiés et dans quelle langue, puis chaque problème de manuel, en
-nommant le dépôt et le fichier :
+produit, quels fichiers de manuel ont été lus et dans quelle langue, puis chaque problème de manuel,
+en nommant le dépôt et le fichier :
 
 - un fichier hors vocabulaire : un `.md` de `9_Assets/manual/` dont le nom n'est pas celui d'un
   onglet (voir « Demander un onglet ») ;
+- un fichier dans une langue que le site ne montre pas ;
 - une image écartée : absente, hors de `9_Assets/`, d'un autre format ou illisible ;
 - un titre de niveau 1 (`# …`) ;
 - un fichier illisible (pas du texte UTF-8).

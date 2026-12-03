@@ -33,7 +33,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -405,25 +405,53 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes('GH_TOKEN: ${{ secrets.ZURP_SITE_DISPATCH }}'), 'the GitHub expression of the workflow extract, as written');
   assert.ok(!guide.includes('<SECRET>'), 'no <SECRET> placeholder left in the guide');
   assert.ok(guide.includes('gh api repos/zUrp-Embedded/zurp-embedded.github.io/dispatches -f event_type=zurp-catalog'));
-  // Ticket #101: the README sentence of the contract (the human's, 2026-10-12), word for word — with
-  // the browsers for an ESP, without them for an STM32 or an RPi — and no ESP Launchpad left.
-  // Ticket #102: the ESP sentence names the browsers of ESP Web Tools (the human's, 2026-10-12), not ESP Launchpad's.
-  assert.ok(guide.includes('Install it from your browser on the [product page](https://zurp-embedded.github.io/<slug>/) (Firefox, Chrome or Edge).\n'));
+  // Ticket #52 (the human's decision of 2026-12-03): § 6 says what the page does today — the tag of
+  // the latest release, the sheet's install command, no file of a release to install — and that a
+  // product wanting to publish something to install says so to the site's maintainers first; the
+  // contract of the release files (#101, #102, #107) is out of the guide, the README sentence that
+  // promised an install from the product page with it. The workflow extract and the dispatch stay.
+  assert.ok(!guide.includes('Install it from your browser'), 'no README sentence promising an install the page does not make');
   assert.ok(!guide.includes('(Chrome or Edge)'), 'no ESP Launchpad browser list left in the guide');
-  assert.ok(guide.includes('Install it from your browser on the [product page](https://zurp-embedded.github.io/<slug>/).\n'));
   assert.ok(guide.includes('## 6. Publier un logiciel'));
   assert.doesNotMatch(guide, /launchpad|zurp-firmware|flashConfigURL/i);
+  const flat = guide.replace(/\s+/g, ' ');
+  const section6 = flat.slice(flat.indexOf('## 6. Publier un logiciel'), flat.indexOf("## 7. Le manuel d'un produit"));
+  assert.ok(section6.length > 500, '§ 6 found');
+  for (const said of [
+    'la page du produit montre son tag dans son cartouche',
+    "La page du produit montre la commande de sa fiche, `installCommand`",
+    "La page n'affiche aucun des fichiers attachés à une release",
+    '**le signale aux mainteneurs du site avant de publier**',
+    'Le site ajoute ce qu\'il faut',
+    '### Le workflow de release',
+  ]) assert.ok(section6.includes(said), `§ 6 says: ${said}`);
+  for (const former of [
+    'bloc **Install**',
+    'bloc Install',
+    '#install',
+    "l'onglet **Setup**",
+    'ESP Web Tools',
+    'manifest.json',
+    '.hex',
+    '.img.xz',
+    '_bench.html',
+    'Banc web',
+    '### La phrase du README du produit',
+    '### La release retenue',
+    '<produit>_<version>_<cible>.<ext>',
+    'le site le vérifie à chaque build',
+    'architecte',
+  ]) assert.ok(!section6.includes(former), `§ 6 no longer says: ${former}`);
   // Ticket #119: § 7's table of the tabs and their anchors come from the vocabulary of
   // content/site.yml, in its order; the template lists no tab by hand; asking for a tab is said.
   const { tabs } = manualContent(ROOT);
   const rows = tabs.map((t) => `| ${t.title} | \`${t.id}.en.md\` | ${t.holds} |`).join('\n');
   assert.ok(guide.includes(`| onglet | fichier | ce qu'il porte |\n|---|---|---|\n${rows}\n\n`), 'the table of § 7, row by row from the vocabulary');
   assert.ok(guide.includes(`: ${tabs.map((t) => `\`https://zurp-embedded.github.io/<slug>/#${t.id}\``).join(', ')}.\n`), 'the anchors of § 7');
-  assert.ok(guide.includes('### Demander un onglet') && guide.includes("à l'architecte du site"), 'how to ask for a tab');
+  assert.ok(guide.includes('### Demander un onglet') && flat.includes("il le signale aux mainteneurs du site, en disant ce que la page porterait"), 'how to ask for a tab, or any page of a manual the site does not show');
   // Ticket #37: what the engine 2eff520 asks of a member and checks — its natures (a), the signal
   // workflow (b), the check in its CI (c), what the build compares with the kit (d) — read on the
-  // guide as rendered, its line breaks folded.
-  const flat = guide.replace(/\s+/g, ' ');
+  // guide as rendered, its line breaks folded (`flat`, above).
   const released = CONFIG.readmeKit.releasedStatus;
   // Ticket #49: § 7 says what the page does with the manual — one block of the page per tab written,
   // in the vocabulary's order, read without a script; the anchors; the French fall-back marked; a
@@ -440,6 +468,13 @@ test('7. the README kit is generated from the built catalog: one header per prod
     '### Les ancres',
     'Elle mène à son bloc sur la page du produit',
     "n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en fait un",
+    // Ticket #52: what the build does with each file, said as it does it.
+    '**Un sous-dossier de `9_Assets/manual/` n\'est pas lu** : ses fichiers ne sont ni publiés ni signalés',
+    'une page dans une autre langue n\'est pas montrée, et elle est signalée',
+    'le premier titre du fichier prend le niveau juste en dessous',
+    'Un `#` est rangé de la même façon, sous le titre du bloc, jamais au niveau du nom du produit',
+    "**Seules les images d'un fichier montré sont servies**",
+    'tenu par les mainteneurs du site',
   ]) {
     assert.ok(section7.includes(said), `§ 7 says: ${said}`);
   }
@@ -454,6 +489,10 @@ test('7. the README kit is generated from the built catalog: one header per prod
     'mène à son onglet sur la page',
     'le bloc Install du site y est ajouté',
     '#install',
+    // Ticket #52: an H1 is not shown as written, it is ranked under the block's title; no agent named.
+    'Un `#` est affiché tel quel',
+    'architecte',
+    "l'agence",
   ]) {
     assert.ok(!section7.includes(former), `§ 7 no longer says: ${former}`);
   }
@@ -563,14 +602,14 @@ test('7. the README kit is generated from the built catalog: one header per prod
 });
 
 // 8 -------------------------------------------------------------------------------------------------
-test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, Mirage, the library of the test data, and Chimera, the library of the long words — each with its repository as « Source » link', async () => {
+test('8. the offline build publishes every product of the simulator — the eight of the organisation, Cyclops and Wraith included, Gremlin, the library of the sheet data, Mirage, the library of the test data, Chimera, the library of the long words, and Wyvern, the sheet without the organisation\'s fields — each with its repository as « Source » link', async () => {
   const orgUrl = siteContent(ROOT).org.url.replace(/\/+$/, '');
   const { products, skipped } = await built(tempRoot());
   assert.deepEqual(skipped, [], 'no sheet of the simulator is skipped');
   const repos = readdirSync(join(SIM, 'repos'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   assert.deepEqual(products.map((p) => p.slug).sort(), repos.map((r) => r.toLowerCase()).sort(), 'one product per repository of the simulator');
-  assert.equal(products.length, 11, 'the eight products of the organisation, Gremlin, Mirage and Chimera');
-  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage', 'chimera']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
+  assert.equal(products.length, 12, 'the eight products of the organisation, Gremlin, Mirage, Chimera and Wyvern');
+  for (const slug of ['cyclops', 'wraith', 'gremlin', 'mirage', 'chimera', 'wyvern']) assert.ok(products.some((p) => p.slug === slug), `${slug} is published`);
   for (const p of products) assert.equal(p.repo, `${orgUrl}/${p.slug}`, `${p.slug}: its « Source » link is its repository`);
 });
 
@@ -722,7 +761,7 @@ ${results}`;
 const dataProblems = (r, repo) => r.sheetDataProblems.filter((d) => d.repo === repo).flatMap((d) => d.problems);
 
 // 11 ------------------------------------------------------------------------------------------------
-test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin, Mirage and Chimera is published as before', async () => {
+test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin, Mirage, Chimera and Wyvern (test 20) is published as before', async () => {
   const read = await readSim(makeSim({ plain: gizmo(), full: gizmo(VALID_SHEET + DATA) }));
   assert.deepEqual(read.skipped, [], 'neither sheet is skipped: the three fields are allowed');
   assert.deepEqual(read.sheetDataProblems, []);
@@ -732,7 +771,7 @@ test('11. a sheet without measurements, file status or install command stays val
   assert.deepEqual(rest(by.full), rest(by.plain), 'the data change no other key of the product');
 
   const { products } = await built(tempRoot());
-  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera'].includes(p.slug));
+  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera', 'wyvern'].includes(p.slug));
   assert.equal(old.length, 8);
   for (const p of old) {
     const expected = [...KEYS_BEFORE, ...('basedOn' in p ? ['basedOn'] : []), ...NEW_KEYS].sort();
@@ -806,7 +845,7 @@ test('13. no protocol, no line: a measurement without one is left out, the catal
     [['poster-left-out', 'berserker', 'poster'], ['org-left-out', 'gremlin', 'measurements']],
     'one part of a sheet left out by the organisation, of Gremlin, its field named — beside Berserker, the simulator\'s product without a poster',
   );
-  assert.match(report.lines[0], / 11 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
+  assert.match(report.lines[0], / 12 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
   assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /a part LEFT OUT \(problems below\)$/);
   assert.match(report.markdown, /### Parts left out by the organisation \(the product is published\)\n\n- repository gremlin \(9_Assets\/zurp\.yml\): field `measurements`, result 5 \("Encode time, 1 KB document"\): `protocol`: missing/);
 
@@ -1064,4 +1103,51 @@ test('19. a status out of the vocabulary publishes its product at the fallback s
   assert.ok(!catalog.products.some((p) => p.slug === 'unicorn'), 'Unicorn left out');
   assert.deepEqual(catalog.skipped.map((s) => s.repo), ['unicorn']);
   assert.match(catalog.skipped[0].problems.join('\n'), /field `section`/);
+});
+
+// 20 ------------------------------------------------------------------------------------------------
+/** The fields of a sheet that are the organisation's own (zurp-o-matic.yml `sheetFields`) before the three data of the Bureau. */
+const ORG_FIELDS = ['tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent'];
+test('20. every field of the organisation is optional (the human\'s decision, 2026-12-03): Wyvern, a sheet writing none of them, with a poster, is published — no product skipped, its README line without a tagline nor the « — » that introduces it, the example sheet showing each optional, the check of a member without an error', async () => {
+  for (const k of ORG_FIELDS) assert.equal(CONFIG.sheetFields[k]?.optional, true, `zurp-o-matic.yml: \`sheetFields.${k}\` is declared, optional`);
+  const sheet = readFileSync(join(SIM, 'repos', 'wyvern', '9_Assets', 'zurp.yml'), 'utf8');
+  for (const k of Object.keys(CONFIG.sheetFields)) assert.doesNotMatch(sheet, new RegExp(`^${k}:`, 'm'), `Wyvern's sheet writes no \`${k}\``);
+
+  // Through the real chain: published, with its poster, and no `product-skipped` in the report.
+  const root = tempRoot();
+  const catalog = await built(root);
+  const { products, snapshotFile } = catalog;
+  const wyvern = products.find((p) => p.slug === 'wyvern');
+  assert.ok(wyvern, `Wyvern is published\n${catalog.problems.map((p) => p.message).join('\n')}`);
+  assert.equal(wyvern.posterPath, '9_Assets/wyvern.png', 'with its poster');
+  for (const k of ORG_FIELDS) assert.equal(wyvern[k] ?? null, null, `no \`${k}\` in the built catalog, nothing in its place`);
+  assert.deepEqual(catalog.problems.filter((p) => p.repo === 'wyvern' && p.kind === 'product-skipped'), []);
+  const report = catalogReport(catalog.built);
+  assert.match(report.lines[0], / 0 skipped,/, report.lines[0]);
+
+  // The projects table of the organisation README: its line has no tagline and no « — »; a product
+  // with one keeps it, as before.
+  const out = join(root, 'kit');
+  execFileSync(process.execPath, [join(ROOT, 'zurp-o-matic', 'readme-kit.mjs'), '--catalog', snapshotFile, '--out', out], { stdio: 'pipe' });
+  const org = readFileSync(join(out, 'profile', 'README.md'), 'utf8');
+  const line = (slug) => org.split('\n').find((l) => l.includes(`/${slug}/">`) && l.startsWith('<td><b>'));
+  assert.equal(line('wyvern'), '<td><b><a href="https://zurp-embedded.github.io/wyvern/">Wyvern</a></b> <a href="https://github.com/zUrp-Embedded/wyvern"><img src="https://img.shields.io/badge/-GitHub-181717?logo=github" alt="GitHub repository"></a></td>');
+  const kraken = products.find((p) => p.slug === 'kraken');
+  assert.ok(line('kraken').startsWith(`<td><b><a href="https://zurp-embedded.github.io/kraken/">Kraken</a></b> — ${kraken.tagline} <a href="https://github.com/zUrp-Embedded/kraken">`), line('kraken'));
+  assert.doesNotMatch(org, /\bundefined\b|\bnull\b/, 'no « undefined » nor « null » in the organisation README');
+
+  // The example sheet the kit publishes: each of them optional, commented out.
+  const example = readFileSync(join(out, 'readme-kit', '9_Assets', 'zurp.yml.example'), 'utf8');
+  for (const k of ORG_FIELDS) {
+    assert.match(example, new RegExp(`^# ${k} — optional;`, 'm'), `the example says \`${k}\` optional`);
+    assert.match(example, new RegExp(`^# ${k}:`, 'm'), `the example leaves \`${k}\` commented out`);
+    assert.doesNotMatch(example, new RegExp(`^${k}:`, 'm'), `the example does not ask for \`${k}\``);
+  }
+
+  // The check of a member, run with the site's configuration on Wyvern's repository: no error (no
+  // kit compared: a folder that does not exist, never the network).
+  const check = spawnSync(process.execPath, [join(ROOT, 'zurp-o-matic', 'member-check', 'check.mjs'), '--config', join(ROOT, 'zurp-o-matic.yml'), '--root', join(SIM, 'repos', 'wyvern'), '--kit', join(root, 'no-kit')], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ZURP_MEMBER_KIT: '' } });
+  const said = `${check.stdout}${check.stderr}`;
+  assert.equal(check.status, 0, said);
+  assert.doesNotMatch(said, /^error:/m, said);
 });

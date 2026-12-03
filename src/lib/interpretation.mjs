@@ -113,8 +113,10 @@ export function pageSheetData(fields, slug) {
 /**
  * The values of this organisation's domain the README kit's guide shows (content/readme-kit/guide.md):
  * § 2, the provisional posters (their ids and the titles drawn on them, content/placeholders.yml;
- * their side in px); § 6, the ESP manifest's exact name, the ESP Web Tools version the site loads,
- * its chip families; § 7, the languages a manual file is shown in. The URLs are the templates'.
+ * their side in px); § 7, the languages a manual file is shown in. The URLs are the templates'. The
+ * ESP manifest's exact name, the ESP Web Tools version the site loads and its chip families are
+ * given too, and not used: § 6 describes no file of a release to install, the product page showing
+ * none.
  */
 const placeholderTitles = new Map(placeholderContent(process.cwd()).posters.map((p) => [p.id, p.title]));
 export const readmeKitValues = Object.freeze({

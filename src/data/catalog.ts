@@ -141,7 +141,7 @@ export type FileState = 'done' | 'in-progress' | 'not-started' | 'out-of-scope';
  * import, the three data as written left behind), and what the site's interpretation reads in it.
  */
 export type CatalogProduct = Omit<CollectionEntry<'repoProducts'>['data'], 'measurements' | 'fileStatus' | 'installCommand'> & {
-  /** What it publishes to install; null: nothing. Served at its routes, never shown on its page. */
+  /** What it publishes to install; null: nothing. Served at its routes; its page builds nothing of it today. */
   install: Install | null;
   /** Hardware licence of its repository: the first non-empty line of its LICENSE-HARDWARE; null: none. */
   hardwareLicense: { title: string } | null;

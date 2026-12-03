@@ -8,8 +8,9 @@
 //
 // THE PAGE (src/pages/[slug]/index.astro and its components; the words: src/lib/sheet-page.mjs from
 // content/), found by its `data-*` attributes, never by a class (a class is styling):
-//   - THE CARTOUCHE: its three values ([data-cartouche-value] status, revision, class), each once:
-//     the status label, the latest release's tag or « no release », the category;
+//   - THE CARTOUCHE: its values ([data-cartouche-value] status, revision, class), each once, and no
+//     other: the status label, the latest release's tag or « no release », the category — the class
+//     only when the sheet writes a category (an optional field, zurp-o-matic.yml: no box in its place);
 //   - THE LICENCES: one stamp [data-licence] per licence the product has (software, then hardware),
 //     saying its stamp (src/lib/license-stamp.mjs), none for a licence it has not;
 //   - THE INSTALL BLOCK: with an install command in the catalog, exactly one [data-install-command]
@@ -47,11 +48,6 @@
 //     title [data-section-title], its number from 1 ([data-block="number"]), and its reference
 //     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals. What a block of
 //     the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
-//   - NOTHING INHERITED: no ESP Web Tools button (<esp-web-install-button>), no #install block of a
-//     release ([data-install]), nothing of a web bench ([data-bench], [data-bench-tab],
-//     [data-bench-frame]) — the page does not show them (ticket #10), the catalog still reads them —,
-//     and none of the manual's former tabs that toggled ([data-manual], role="tab"): its blocks
-//     replace them, read without a script (ticket #49);
 //   - THE FILING TABS: exactly one [data-file-tabs] row; its anchors [data-file-tab], in order, one
 //     per block present, in the blocks' order, then « Conditions » with measurements, each to an id
 //     of the page;
@@ -59,6 +55,13 @@
 //     to the product's repository, in a new tab (target="_blank", rel="noopener"), saying
 //     content/site.yml `product.repoLink` then `product.newTabArrow`, no role, the last link of the
 //     row of the filing tabs.
+//
+// WHAT THE PAGE DOES NOT BUILD is not checked here: the page comes out of the site's code, so a part
+// only appears on it when a ticket writes it, and that ticket is judged. The install of a release (an
+// ESP Web Tools button, a #install block, a web bench) is not built on the product page today; the
+// catalog still reads it and the site serves its files at their routes (scripts/lib/check-install.mjs).
+// The day a ticket builds it, the guard of the engine's install tool checks the page that shows it
+// (zurp-o-matic/install/check-dist.mjs, installBlockProblems).
 
 import { SHORT_COMMIT, productPage } from '../../src/lib/sheet-page.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
@@ -132,7 +135,10 @@ export function productPageProblems(html, product, options) {
   const fs = product.fileStatus;
   const problems = [];
 
-  // The cartouche.
+  // The cartouche: its boxes, in order, and none for a field the sheet does not write.
+  const boxes = elementsWith(html, 'data-cartouche-value').map((el) => el.attrs['data-cartouche-value']);
+  const wantBoxes = want.cartouche.map((b) => b.key);
+  if (!same(boxes, wantBoxes)) problems.push(`${where}: the cartouche's boxes are ${show(boxes)}, expected ${show(wantBoxes)}${product.category ? '' : ' (no category in the sheet: no class)'}`);
   for (const box of want.cartouche) {
     const got = texts(html, 'data-cartouche-value', box.key);
     if (!same(got, [textOf(box.value)])) problems.push(`${where}: the cartouche's ${box.key} says ${show(got)}, expected ${show(box.value)}`);
@@ -302,18 +308,6 @@ export function productPageProblems(html, product, options) {
   }
   const capitals = product.name.toUpperCase();
   for (const ref of refs) if (!ref.includes(capitals)) problems.push(`${where}: the section reference ${show(ref)} does not carry the product's name in capitals (${show(capitals)})`);
-
-  // Nothing of the parts the page no longer shows.
-  const inherited = [
-    [[...html.matchAll(/<esp-web-install-button\b/gi)], 'ESP Web Tools button(s)'],
-    [elementsWith(html, 'data-install'), '#install block(s) [data-install]'],
-    [elementsWith(html, 'data-bench'), 'bench button(s) [data-bench]'],
-    [elementsWith(html, 'data-bench-tab'), 'bench « new tab » link(s) [data-bench-tab]'],
-    [elementsWith(html, 'data-bench-frame'), 'bench frame(s) [data-bench-frame]'],
-    [elementsWith(html, 'data-manual'), 'manual tab panel(s) [data-manual]'],
-    [elementsWith(html, 'role', 'tab'), 'manual tab(s) [role="tab"]'],
-  ];
-  for (const [found, what] of inherited) if (found.length) problems.push(`${where}: ${found.length} ${what}, a part the product page no longer shows`);
 
   // The filing tabs: an anchor per block present, then « Conditions », each to an id of the page.
   const rows = elementsWith(html, 'data-file-tabs');

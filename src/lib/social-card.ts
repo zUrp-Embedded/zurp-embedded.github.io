@@ -13,7 +13,8 @@
 // sits on the wall with no visible edge. Right: the name in a red block (the posters' and the
 // site's red name band), the poster's slogan in wide-tracked capitals, and the site's name as a
 // signature between two red rules, as on the posters (`name` in content/site.yml, passed in by the
-// endpoint). Wall: soot, faint blueprint grid, two water stains, grain — the wall of the engine's
+// endpoint). The slogan is an optional field of the sheet (zurp-o-matic.yml): without it, no slogan
+// line — the name's block and the signature, centred together, nothing in its place. Wall: soot, faint blueprint grid, two water stains, grain — the wall of the engine's
 // first theme (the pages no longer use it; this card keeps its drawing), drawn as SVG.
 //
 // TEXT. Rendered with the engine's display face, Black Ops One, from the font file vendored in
@@ -107,7 +108,7 @@ function wallSvg(blocks: string): Buffer {
  * the site shows in its place (src/lib/placeholder-posters.mjs, placeholderFor): the same square,
  * on the left.
  */
-export async function socialCard(poster: ImageMetadata | Buffer, name: string, slogan: string, signature: string): Promise<Response> {
+export async function socialCard(poster: ImageMetadata | Buffer, name: string, slogan: string | null | undefined, signature: string): Promise<Response> {
   if (!existsSync(FONT_FILE)) {
     throw new Error(`social card: font not found at ${FONT_FILE} — run the build from the repository root`);
   }
@@ -118,28 +119,30 @@ export async function socialCard(poster: ImageMetadata | Buffer, name: string, s
 
   const posterPng = await sharp(source).resize(POSTER, POSTER).png().toBuffer();
 
-  // Name in its red block; slogan and signature below, each centred on the right column.
+  // Name in its red block; slogan (when the sheet has one) and signature below, each centred on the right column.
   const nameText = await textLine(
     `<span foreground="${CREAM_LIGHT}">${escapeMarkup(name)}</span>`,
     92,
     PANEL_W - 64,
   );
-  const sloganText = await textLine(
-    `<span foreground="${CREAM_DIM}" letter_spacing="3000">${escapeMarkup(slogan.toUpperCase())}</span>`,
-    26,
-    PANEL_W,
-  );
+  const sloganText = slogan
+    ? await textLine(
+        `<span foreground="${CREAM_DIM}" letter_spacing="3000">${escapeMarkup(slogan.toUpperCase())}</span>`,
+        26,
+        PANEL_W,
+      )
+    : null;
   const signText = await textLine(`<span foreground="${CREAM_DIM}">${escapeMarkup(signature)}</span>`, 20, PANEL_W / 2);
 
   const blockH = nameText.height + 56;
   const gap = 34;
-  const totalH = blockH + gap + sloganText.height + gap + signText.height;
+  const totalH = sloganText ? blockH + gap + sloganText.height + gap + signText.height : blockH + gap + signText.height;
   const top = Math.round((SOCIAL_CARD_HEIGHT - totalH) / 2);
   const centreX = (w: number) => Math.round(PANEL_X + (PANEL_W - w) / 2);
 
   const blockY = top;
   const sloganY = blockY + blockH + gap;
-  const signY = sloganY + sloganText.height + gap;
+  const signY = sloganText ? sloganY + sloganText.height + gap : sloganY;
   const signX = centreX(signText.width);
   const ruleY = Math.round(signY + signText.height / 2) - 2;
 
@@ -154,7 +157,7 @@ export async function socialCard(poster: ImageMetadata | Buffer, name: string, s
     .composite([
       { input: posterPng, left: MARGIN, top: MARGIN },
       { input: nameText.data, left: centreX(nameText.width), top: blockY + Math.round((blockH - nameText.height) / 2) },
-      { input: sloganText.data, left: centreX(sloganText.width), top: sloganY },
+      ...(sloganText ? [{ input: sloganText.data, left: centreX(sloganText.width), top: sloganY }] : []),
       { input: signText.data, left: signX, top: signY },
     ])
     .flatten({ background: SOOT })

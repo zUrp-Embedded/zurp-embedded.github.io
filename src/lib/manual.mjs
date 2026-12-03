@@ -32,14 +32,13 @@
 //
 // THE NORM OF WRITING (§ 7 of the guide): no H1, the sections of a manual start at `##`. An H1 of a
 // file the site shows is reported by the site's interpretation (`org-notice`: nothing is left out),
-// as markdown-it — the renderer of content/ — reads it, and rendered as written. The engine examines
-// no heading.
+// as markdown-it — the renderer of content/ — reads it, and rendered like any other heading, under
+// the block's title (THE RENDERING, below). The engine examines no heading.
 //
 // THE BLOCKS (manualTabs): one per manual file shown, in the order of the vocabulary; no block
 // without a file shown. A product with something to install but no setup.*.md has no Setup block:
-// the page shows no Install block (the human's decision on the « Bureau of Measures » page, ticket
-// #10). Their titles are the site's (content/site.yml, `product.manual.tabs[].title`), never the
-// product's.
+// only a file makes a block, and the product page builds no Install block today. Their titles are
+// the site's (content/site.yml, `product.manual.tabs[].title`), never the product's.
 //
 // THE RENDERING (manualHtml), the file's Markdown as written (CommonMark and its tables, markdown-it):
 //   - its front matter is not there: the engine delivers it without;

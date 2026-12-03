@@ -53,7 +53,9 @@ const shelves = sections
         tagline: p.tagline,
         href: `/${p.slug}/`,
         poster: p.poster,
-        posterAlt: p.posterAlt,
+        // The sheet's alt text of its poster, optional: without it, the product's name (a fact of
+        // its repository, never a description the site would invent).
+        posterAlt: p.posterAlt ?? p.name,
         // Without a poster, the provisional one its slug picks (src/lib/placeholder-posters.mjs).
         placeholder: p.poster
           ? null

@@ -56,8 +56,9 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   (`<slug>/firmware/<id>/`, ESP Web Tools épinglé à 10.4.0 dans `package.json`) ;
   son banc web (`*_bench.html`, un seul, et seulement à côté d'une installation publiée) est
   téléchargé et servi tel quel par Pages (`<slug>/bench/<id>/`) ;
-  ses `.hex` et `.img.xz` sont liés là où GitHub les sert, jamais téléchargés (norme au § 6 de
-  `content/readme-kit/guide.md`). Le manuel d'un produit, `9_Assets/manual/<onglet>.<langue>.md` et
+  ses `.hex` et `.img.xz` sont liés là où GitHub les sert, jamais téléchargés (la page produit
+  n'en montre aucun ; leur norme sera écrite au § 6 de `content/readme-kit/guide.md` quand un
+  produit en aura besoin). Le manuel d'un produit, `9_Assets/manual/<onglet>.<langue>.md` et
   les images qu'il montre, est lu par le moteur, livré tel qu'écrit (toutes les langues) ; le site
   en montre l'`en`, sinon le `fr` (`src/lib/manual.mjs`), un bloc de la page produit par onglet
   écrit (décision de l'humain du 2026-12-02 : la page est la doc utilisateur, le README la doc

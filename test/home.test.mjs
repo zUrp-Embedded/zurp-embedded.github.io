@@ -248,3 +248,45 @@ test('8. a product without a poster (the simulator\'s Berserker): the provisiona
     rmSync(copy, { recursive: true, force: true });
   }
 });
+
+/**
+ * The bands of light text in the right column of a social card (src/lib/social-card.ts: from 648 px,
+ * 584 px wide, on the soot wall): the rows holding cream pixels, grouped where they touch. The name
+ * in its red block, the cream rule under it, the slogan when there is one, the signature.
+ */
+async function cardTextBands(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let bands = 0;
+  let open = false;
+  for (let y = 0; y < info.height; y++) {
+    let n = 0;
+    for (let x = 648; x < 1232; x++) {
+      const i = (y * info.width + x) * 3;
+      if (data[i] > 120 && data[i + 1] > 110 && data[i + 2] > 80) n++;
+    }
+    if (n >= 3 && !open) bands++;
+    open = n >= 3;
+  }
+  return bands;
+}
+
+test('9. a product whose sheet writes none of the organisation\'s fields (the simulator\'s Wyvern, every one optional — the human\'s decision of 2026-12-03): its tile, its poster named by the product\'s name and no tagline in its place; its social card without a slogan line', { skip: !built && 'no dist/: run the build first' }, async () => {
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const tileOf = (slug) => home.match(new RegExp(`<a class="tile"[^>]*href="/${slug}/"[^>]*>([\\s\\S]*?)</a>`))?.[1];
+  const tile = tileOf('wyvern');
+  assert.ok(tile, 'Wyvern has its tile');
+  const imgs = [...tile.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 1, tile);
+  assert.ok(imgs[0].includes(' alt="Wyvern"'), `its poster's alt text is the product's name\n${imgs[0]}`);
+  assert.ok(!/data-placeholder-tile/.test(imgs[0]), 'its own poster, not a provisional one');
+  assert.match(tile, /<strong class="tile-name"[^>]*>Wyvern<\/strong>/);
+  assert.doesNotMatch(tile, /tile-tagline/, 'no tagline, no line in its place');
+  assert.doesNotMatch(tile, />\s*(undefined|null)\s*<|="(undefined|null)"/);
+  // Kraken writes them: its tagline under its name, its own alt text.
+  const kraken = tileOf('kraken');
+  assert.match(kraken, /<span class="tile-tagline"[^>]*>[^<]+<\/span>/);
+  assert.doesNotMatch(kraken, / alt="Kraken"/);
+  // The social cards: Kraken's name, rule, slogan and signature; Wyvern's name, rule and signature.
+  assert.equal(await cardTextBands(join(DIST, 'brand', 'social', 'kraken.jpg')), 4, 'Kraken: name, rule, slogan, signature');
+  assert.equal(await cardTextBands(join(DIST, 'brand', 'social', 'wyvern.jpg')), 3, 'Wyvern: name, rule, signature — no slogan line');
+});

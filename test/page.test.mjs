@@ -57,6 +57,8 @@ const MIRAGE = CATALOG.mirage;
 const CHIMERA = CATALOG.chimera;
 /** The products of the simulator with sheet data: every other one has none. */
 const WITH_DATA = ['gremlin', 'mirage', 'chimera'];
+/** The tool of the simulator whose sheet writes none of the organisation's fields (zurp-o-matic.yml `sheetFields`, all optional). */
+const WYVERN = CATALOG.wyvern;
 /** The products of the simulator with a manual the page shows (ticket #49): every other one has none. */
 const WITH_MANUAL = ['basilisk', 'cyclops', 'chimera'];
 
@@ -120,7 +122,7 @@ function pageHtml(product) {
     `<section class="block" id="${b.id}" aria-labelledby="${b.id}-title" data-block="block" data-manual-block="${b.id}">${head(b)}<div data-block="body">` +
     `${b.fallback ? `<p data-manual-fallback="${b.lang}">${esc(b.fallback)}</p>` : ''}<div class="manual-text" lang="${b.lang}" data-manual-text>${manualHtml(product, b.id, ids)}</div></div></section>`;
   const blocks = w.blocks.map((b) => (b.kind === 'measurements' ? measurements : b.kind === 'fileStatus' ? fileStatus : manual(w.manual.find((x) => x.id === b.id)))).join('');
-  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1><p>${esc(w.tagline)}</p>${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1>${w.tagline ? `<p>${esc(w.tagline)}</p>` : ''}${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
 }
 
 const problems = (html, product) => productPageProblems(html, product, OPTIONS).join('\n');
@@ -294,15 +296,6 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace('<span class="block-n" data-block="number">1</span>', ''), GREMLIN, /the « Measurements » section is numbered \[\], expected \["1"\]/);
   fails(g.replace('>GREMLIN / SECT. 1<', '>Gremlin / SECT. 1<'), GREMLIN, /the section reference "Gremlin \/ SECT\. 1" does not carry the product's name in capitals \("GREMLIN"\)/);
 
-  // Nothing of the inherited parts: the ESP button, the #install block, the bench, the manual's tabs.
-  const inherited = [
-    ['<esp-web-install-button manifest="/kraken/firmware/x/manifest.json"></esp-web-install-button>', /1 ESP Web Tools button\(s\), a part the product page no longer shows/],
-    ['<section id="install" data-install><h2>Install</h2></section>', /1 #install block\(s\) \[data-install\]/],
-    ['<button type="button" data-bench="/kraken/bench/x/k_bench.html">Bench</button>', /1 bench button\(s\) \[data-bench\]/],
-    ['<iframe allow="serial" data-bench-frame></iframe>', /1 bench frame\(s\)/],
-    ['<div data-manual><div role="tablist"><button role="tab">Overview</button></div></div>', /1 manual tab panel\(s\) \[data-manual\][\s\S]*1 manual tab\(s\)/],
-  ];
-  for (const [part, re] of inherited) fails(k.replace('</main>', `${part}</main>`), KRAKEN, re, part);
   fails(g.replace('<a class="file-tab" href="#status" data-file-tab>Status</a>', ''), GREMLIN, /filing tabs .*, expected .*one per section present/);
   fails(k.replace('<nav data-file-tabs>', '<nav data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a>'), KRAKEN, /filing tabs \[\{"href":"#measurements"/);
   fails(g.replace('<p id="conditions"', '<p id="conds"'), GREMLIN, /the filing tab "Conditions" points at #conditions, which is not on the page/);
@@ -605,4 +598,61 @@ test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as 
   const dropped = html.replace(overview, '');
   assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is not on the page/);
   assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
+});
+
+// 16 ------------------------------------------------------------------------------------------------
+test('16. a sheet without the organisation\'s fields (Wyvern; the human\'s decision of 2026-12-03, every one optional): no sentence under the name, no CLASS box — nothing in their place; the guard fails a page that writes a CLASS box for it', () => {
+  assert.ok(WYVERN, 'Wyvern is in the built catalog of the simulator');
+  const w = productPage(WYVERN, OPTIONS);
+  assert.deepEqual(w.cartouche.map((b) => b.key), ['status', 'revision'], 'no category, no class box');
+  assert.deepEqual(w.cartouche.map((b) => b.value), ['WIP', 'No release']);
+  assert.equal(w.tagline, null, 'no tagline, no sentence');
+  const html = pageHtml(WYVERN);
+  assert.equal(problems(html, WYVERN), '');
+  // A CLASS box for the category it does not have: empty, or saying anything.
+  for (const value of ['', 'undefined']) {
+    const extra = html.replace('</dl>', `<div><dt>CLASS</dt><dd data-cartouche-value="class">${value}</dd></div></dl>`);
+    assert.match(problems(extra, WYVERN), /the cartouche's boxes are \["status","revision","class"\], expected \["status","revision"\] \(no category in the sheet: no class\)/);
+  }
+  // A product with a category keeps its CLASS box: the guard wants it.
+  const gremlin = pageHtml(GREMLIN);
+  const noClass = gremlin.replace(/<div><dt>[^<]*<\/dt><dd data-cartouche-value="class">[^<]*<\/dd><\/div>/, '');
+  assert.notEqual(noClass, gremlin);
+  assert.match(problems(noClass, GREMLIN), /the cartouche's boxes are \["status","revision"\], expected \["status","revision","class"\]/);
+});
+
+const builtWyvern = existsSync(join(DIST, 'wyvern', 'index.html'));
+
+test('17. the built page of Wyvern (dist/): published, its cartouche without CLASS, no sentence under its name, its meta description the site\'s; nothing says « undefined » or « null »; Kraken keeps its sentence and its own description', { skip: !builtWyvern && 'no dist/wyvern/index.html: run the build first' }, () => {
+  const html = page('wyvern');
+  assert.equal(problems(html, WYVERN), '');
+  assert.deepEqual(elementsWith(html, 'data-cartouche-value').map((el) => el.attrs['data-cartouche-value']), ['status', 'revision']);
+  assert.ok(!/CLASS/.test(html), 'no CLASS label on the page');
+  assert.match(html, /<h1\b[^>]*>Wyvern<\/h1>/);
+  assert.doesNotMatch(html, /<p class="tagline"/, 'no sentence under the name');
+  assert.doesNotMatch(html, /<(p|dd)\b[^>]*>\s*<\/\1>/, 'no empty paragraph nor value');
+  assert.doesNotMatch(html, />\s*(undefined|null)\s*<|="(undefined|null)"/, 'no « undefined » nor « null » as a text or a value');
+  const description = (h) => h.match(/<meta name="description" content="([^"]*)"/)?.[1];
+  assert.equal(description(html), esc(siteContent(ROOT).tagline), 'the site\'s description (content/site.yml `tagline`)');
+  const kraken = page('kraken');
+  assert.match(kraken, /<p class="tagline"[^>]*>/, 'Kraken keeps its sentence');
+  assert.equal(description(kraken), esc(KRAKEN.tagline), 'Kraken keeps its own description');
+});
+
+// 18 ------------------------------------------------------------------------------------------------
+test('18. the guard of a page forbids nothing the page does not build (the human\'s decision of 2026-12-03): an ESP Web Tools button, a #install block, a web bench, a tab panel or a tab added to a built page is no problem of scripts/lib/check-page.mjs', () => {
+  const parts = [
+    '<esp-web-install-button manifest="/kraken/firmware/x/manifest.json"></esp-web-install-button>',
+    '<section id="install" data-install><h2>Install</h2></section>',
+    '<button type="button" data-bench="/kraken/bench/x/k_bench.html">Bench</button>',
+    '<a href="/kraken/bench/x/k_bench.html" target="_blank" rel="noopener" data-bench-tab>Bench</a>',
+    '<iframe allow="serial" data-bench-frame></iframe>',
+    '<div data-manual><div role="tablist"><button role="tab">Overview</button></div></div>',
+  ];
+  for (const [product, html] of [[KRAKEN, pageHtml(KRAKEN)], [GREMLIN, pageHtml(GREMLIN)]]) {
+    assert.equal(problems(html, product), '', `${product.slug}: the page as the site writes it`);
+    for (const part of parts) assert.equal(problems(html.replace('</main>', `${part}</main>`), product), '', `${product.slug}: ${part}`);
+    const all = html.replace('</main>', `${parts.join('')}</main>`);
+    assert.equal(problems(all, product), '', `${product.slug}: all of them at once`);
+  }
 });

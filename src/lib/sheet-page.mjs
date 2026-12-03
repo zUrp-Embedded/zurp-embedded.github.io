@@ -14,6 +14,9 @@
 //     no « Measurements » nor « Conditions » tab; no file status, no « File status » section nor
 //     « Status » tab; no install command, no install block; no file of a tab of the manual shown, no
 //     block of that tab nor its filing tab. « Full file » (the repository) is always there;
+//   - the fields of the organisation are optional (zurp-o-matic.yml, the human's decision of
+//     2026-12-03): no tagline, no sentence under the name (`tagline` null); no category, no CLASS
+//     box in the cartouche — nothing stands in place of a field the sheet does not write;
 //   - THE MANUAL (ticket #49, the human's decision of 2026-12-02: the page is the users' documentation):
 //     each tab of the vocabulary the product writes is a numbered block, in this order on the page —
 //     the blocks of the manual up to the tab that took the place of « About » (`replacesAbout`,
@@ -188,12 +191,12 @@ export function productPage(product, { texts, statuses, licences }) {
 
   return {
     name,
-    tagline: product.tagline,
+    tagline: product.tagline ?? null,
     cartouche: [
       { key: 'status', label: t.cartouche.status, value: statuses[product.status].label },
       { key: 'revision', label: t.cartouche.revision, value: product.release?.tag ?? t.cartouche.noRelease },
-      { key: 'class', label: t.cartouche.class, value: product.category },
-    ],
+      product.category && { key: 'class', label: t.cartouche.class, value: product.category },
+    ].filter(Boolean),
     licences: ['software', 'hardware'].filter((kind) => stamps[kind]).map((kind) => ({ kind, text: stamps[kind].text, title: stamps[kind].title })),
     install: product.installCommand ? { label: t.install.label, prompt: t.install.prompt, command: product.installCommand } : null,
     // Every block, in the order of the page: `kind` (manual, measurements, fileStatus), its id (its
