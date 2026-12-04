@@ -115,9 +115,10 @@ n'est pas l'objet de la garde. Elle n'a ni release, ni licence ; son manuel est 
 statut est `wip`.
 
 **Wyvern** (`repos/wyvern/`) est un outil dont la fiche n'écrit aucun des champs propres à
-l'organisation (`sheetFields` de `zurp-o-matic.yml`, tous facultatifs) : son nom, sa section, son
-statut et une vraie affiche (celle de Chimera et de Mirage), rien d'autre. Le build la publie, et
-rien ne tient la place d'un champ absent : sa page n'a ni phrase sous le nom ni case CLASS au
+l'organisation (`sheetFields` de `zurp-o-matic.yml` : `tagline` et `category` attendus, les autres
+facultatifs) : son nom, sa section, son statut et une vraie affiche (celle de Chimera et de Mirage),
+rien d'autre. Le build la publie, son rapport portant un avis `sheet-field-missing` pour `tagline`
+et un pour `category` (le contrôle d'un membre les écrit en avertissement, et passe), et rien ne tient la place d'un champ absent : sa page n'a ni phrase sous le nom ni case CLASS au
 cartouche, et sa description meta est celle du site ; sa tuile n'a pas d'accroche, son affiche y est
 nommée par le nom du produit ; sa carte d'aperçu n'a pas de ligne de slogan ; sa ligne du tableau
 des projets n'a ni accroche ni le « — » qui l'introduit. Elle n'a ni release, ni manuel, ni licence ;

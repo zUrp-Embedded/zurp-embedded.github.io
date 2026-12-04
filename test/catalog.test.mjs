@@ -544,7 +544,12 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // leave the product out.
   assert.ok(flat.includes('**un champ mal formé est retiré**') && flat.includes('**un champ que la fiche ne connaît pas est ignoré**'), 'the fields left out or ignored, the product published');
   assert.ok(flat.includes('**un autre champ obligatoire absent est signalé**') && flat.includes('le produit est publié sans lui'), 'an expected field missing: said, the product published');
-  assert.ok(Object.values(CONFIG.sheetFields).every((f) => f.optional) && flat.includes("aucun aujourd'hui, ils sont tous facultatifs"), 'no field of the organisation expected, as the guide says');
+  // The fields of the organisation it expects (ticket #58: `tagline` and `category`, the theme's
+  // baseline), named by the guide as the configuration declares them; the old « none today » gone.
+  const expected = Object.entries(CONFIG.sheetFields).filter(([, f]) => !f.optional).map(([k]) => k);
+  assert.deepEqual(expected, ['tagline', 'category'], 'zurp-o-matic.yml: the organisation expects `tagline` and `category`, nothing else');
+  assert.ok(flat.includes("l'exemple de fiche marque `required` : `tagline`, l'accroche de la tuile, et `category`, la case CLASS de la page, que chaque projet remplit ; absent ou écrit vide, le rapport du build le nomme et le contrôle en CI du dépôt l'écrit en avertissement, et passe ; écrit par langue, il est présent) : le produit est publié sans lui"), 'the guide names the two expected fields: said, the product published');
+  assert.ok(!flat.includes("aucun aujourd'hui, ils sont tous facultatifs"), 'no « none today, all optional » left in the guide');
   assert.ok(flat.includes(`**une section ou un statut écrit hors du vocabulaire est publié tel qu'écrit**, jamais remplacé par une autre valeur : un \`status:\` qui n'est aucun de ${CONFIG.vocabulary.statuses.map((x) => `\`${x}\``).join(', ')}, une \`section:\` qui n'est aucune de ${CONFIG.vocabulary.sections.map((x) => `\`${x}\``).join(', ')}. Le site l'affiche sous son nom, après les valeurs connues`), 'a section or a status out of the vocabulary: published as written, shown under its name');
   assert.ok(flat.includes("Le contrôle en CI du dépôt l'écrit en avertissement, et passe."), 'a warning of the member\'s CI');
   assert.ok(flat.includes("Une section ou un statut absent, ou qui n'est pas un texte, laisse toujours le projet hors du catalogue."), 'absent or not a text: still out');
@@ -866,8 +871,8 @@ test('13. no protocol, no line: a measurement without one is left out, the catal
   assert.deepEqual(
     // Golem and Sphinx aside, their sheet out of the vocabulary on purpose (test 19).
     catalog.problems.filter((p) => p.file === SHEET && !['golem', 'sphinx'].includes(p.repo)).map((p) => [p.kind, p.repo, p.field]),
-    [['poster-left-out', 'berserker', 'poster'], ['org-left-out', 'gremlin', 'measurements']],
-    'one part of a sheet left out by the organisation, of Gremlin, its field named — beside Berserker, the simulator\'s product without a poster',
+    [['poster-left-out', 'berserker', 'poster'], ['org-left-out', 'gremlin', 'measurements'], ['sheet-field-missing', 'wyvern', 'tagline'], ['sheet-field-missing', 'wyvern', 'category']],
+    'one part of a sheet left out by the organisation, of Gremlin, its field named — beside Berserker, the simulator\'s product without a poster, and Wyvern, whose sheet writes neither of the two fields the organisation expects (test 20)',
   );
   assert.match(report.lines[0], / 14 product\(s\) published, 0 skipped, .* 1 part\(s\) left out /, 'every product published, one part left out');
   assert.match(report.lines.find((l) => l.startsWith('  gremlin ')), /a part LEFT OUT \(problems below\)$/);
@@ -1132,8 +1137,13 @@ test('19. a section and a status out of the vocabulary are published as written,
 // 20 ------------------------------------------------------------------------------------------------
 /** The fields of a sheet that are the organisation's own (zurp-o-matic.yml `sheetFields`) before the three data of the Bureau. */
 const ORG_FIELDS = ['tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent'];
-test('20. every field of the organisation is optional (the human\'s decision, 2026-12-03): Wyvern, a sheet writing none of them, with a poster, is published — no product skipped, its README line without a tagline nor the « — » that introduces it, the example sheet showing each optional, the check of a member without an error', async () => {
-  for (const k of ORG_FIELDS) assert.equal(CONFIG.sheetFields[k]?.optional, true, `zurp-o-matic.yml: \`sheetFields.${k}\` is declared, optional`);
+/** The fields of the organisation it expects (ticket #58, the theme's baseline): said missing when not written, the product published. */
+const EXPECTED_FIELDS = ['tagline', 'category'];
+test('20. the organisation expects `tagline` and `category`, and only them (ticket #58); every other field of the organisation is optional (the human\'s decision, 2026-12-03): Wyvern, a sheet writing none of them, with a poster, is published — no product skipped, each expected field said missing once in the report, no other product said missing anything (Basilisk writing both by language), its README line without a tagline nor the « — » that introduces it, the example sheet asking for the two and showing the others optional, the check of a member warning of the two and passing', async () => {
+  for (const k of ORG_FIELDS) {
+    const expected = EXPECTED_FIELDS.includes(k);
+    assert.equal(CONFIG.sheetFields[k]?.optional ?? false, !expected, `zurp-o-matic.yml: \`sheetFields.${k}\` is declared, ${expected ? 'expected (not optional)' : 'optional'}`);
+  }
   const sheet = readFileSync(join(SIM, 'repos', 'wyvern', '9_Assets', 'zurp.yml'), 'utf8');
   for (const k of Object.keys(CONFIG.sheetFields)) assert.doesNotMatch(sheet, new RegExp(`^${k}:`, 'm'), `Wyvern's sheet writes no \`${k}\``);
 
@@ -1149,6 +1159,20 @@ test('20. every field of the organisation is optional (the human\'s decision, 20
   const report = catalogReport(catalog.built);
   assert.match(report.lines[0], / 0 skipped,/, report.lines[0]);
 
+  // Each expected field it does not write: said once, `sheet-field-missing`, the product published
+  // without it — the field that would be optional said by nothing (schema.mjs of the engine).
+  const missing = catalog.problems.filter((p) => p.kind === 'sheet-field-missing');
+  assert.deepEqual(missing.map((p) => [p.repo, p.field]), EXPECTED_FIELDS.map((k) => ['wyvern', k]), `the expected fields Wyvern does not write, and nothing else\n${missing.map((p) => p.message).join('\n')}`);
+  for (const k of EXPECTED_FIELDS) {
+    const said = report.warnings.filter((w) => w.startsWith('field of the sheet expected, missing (product published without it) — repository wyvern (9_Assets/zurp.yml): ') && w.includes(`field \`${k}\`: missing — expected by the organisation, the product is published without it`));
+    assert.equal(said.length, 1, `the report says Wyvern's \`${k}\` missing, once\n${report.warnings.join('\n')}`);
+  }
+  assert.match(report.markdown, /### Fields of a sheet expected and missing \(the product is published without them\)\n\n- repository wyvern /);
+  // A product writing both — Basilisk, by language — is said missing nothing.
+  const basilisk = products.find((p) => p.slug === 'basilisk');
+  for (const k of EXPECTED_FIELDS) assert.ok(basilisk[k] && typeof basilisk[k] === 'object' && basilisk[k].en, `Basilisk writes \`${k}\` by language`);
+  assert.deepEqual(catalog.problems.filter((p) => p.kind === 'sheet-field-missing' && p.repo !== 'wyvern'), [], 'no product writing both is said missing either');
+
   // The projects table of the organisation README: its line has no tagline and no « — »; a product
   // with one keeps it, as before.
   const out = join(root, 'kit');
@@ -1160,18 +1184,31 @@ test('20. every field of the organisation is optional (the human\'s decision, 20
   assert.ok(line('kraken').startsWith(`<td><b><a href="https://zurp-embedded.github.io/kraken/">Kraken</a></b> — ${kraken.tagline} <a href="https://github.com/zUrp-Embedded/kraken">`), line('kraken'));
   assert.doesNotMatch(org, /\bundefined\b|\bnull\b/, 'no « undefined » nor « null » in the organisation README');
 
-  // The example sheet the kit publishes: each of them optional, commented out.
+  // The example sheet the kit publishes (generated by the engine from the configuration): the two
+  // expected fields required, written empty; every other optional, commented out.
   const example = readFileSync(join(out, 'readme-kit', '9_Assets', 'zurp.yml.example'), 'utf8');
   for (const k of ORG_FIELDS) {
-    assert.match(example, new RegExp(`^# ${k} — optional;`, 'm'), `the example says \`${k}\` optional`);
-    assert.match(example, new RegExp(`^# ${k}:`, 'm'), `the example leaves \`${k}\` commented out`);
-    assert.doesNotMatch(example, new RegExp(`^${k}:`, 'm'), `the example does not ask for \`${k}\``);
+    if (EXPECTED_FIELDS.includes(k)) {
+      assert.match(example, new RegExp(`^# ${k} — required;`, 'm'), `the example says \`${k}\` required`);
+      assert.match(example, new RegExp(`^${k}:$`, 'm'), `the example asks for \`${k}\`, written empty`);
+      assert.doesNotMatch(example, new RegExp(`^# ${k}:`, 'm'), `the example does not leave \`${k}\` commented out`);
+    } else {
+      assert.match(example, new RegExp(`^# ${k} — optional;`, 'm'), `the example says \`${k}\` optional`);
+      assert.match(example, new RegExp(`^# ${k}:`, 'm'), `the example leaves \`${k}\` commented out`);
+      assert.doesNotMatch(example, new RegExp(`^${k}:`, 'm'), `the example does not ask for \`${k}\``);
+    }
   }
 
-  // The check of a member, run with the site's configuration on Wyvern's repository: no error (no
+  // The check of a member, run with the site's configuration on Wyvern's repository: no error, a
+  // warning for each expected field it does not write, word for word the build's, and it passes (no
   // kit compared: a folder that does not exist, never the network).
   const check = spawnSync(process.execPath, [join(ROOT, 'zurp-o-matic', 'member-check', 'check.mjs'), '--config', join(ROOT, 'zurp-o-matic.yml'), '--root', join(SIM, 'repos', 'wyvern'), '--kit', join(root, 'no-kit')], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ZURP_MEMBER_KIT: '' } });
   const said = `${check.stdout}${check.stderr}`;
   assert.equal(check.status, 0, said);
   assert.doesNotMatch(said, /^error:/m, said);
+  for (const k of EXPECTED_FIELDS) {
+    const line = missing.find((p) => p.field === k).message;
+    assert.ok(said.split('\n').includes(`warning: ${line}`), `the check warns of Wyvern's \`${k}\`, the build's words\n${said}`);
+  }
+  assert.match(said, /the check passes$/m, said);
 });

@@ -3,9 +3,11 @@
 # description, posterAlt, accent, basedOn et les trois données du « Bureau of Measures ») — seulement
 # les champs du moteur et une vraie affiche. Ce n'est pas un vrai produit.
 #
-# Ces champs sont tous facultatifs (décision de l'humain du 2026-12-03 : le site habille ce que les
-# dépôts écrivent, il ne choisit pas ce qui s'affiche). Wyvern est publiée comme les autres, et chaque
-# sortie montre ce qui est présent sans rien inventer pour le reste : sa page sans phrase sous le nom
+# Deux de ces champs sont attendus, `tagline` et `category` (la baseline commune du thème, ticket
+# #58), les autres facultatifs (décision de l'humain du 2026-12-03 : le site habille ce que les dépôts
+# écrivent, il ne choisit pas ce qui s'affiche). Wyvern est publiée comme les autres, le rapport du
+# catalogue portant un avis `sheet-field-missing` pour chacun des deux (le contrôle d'un membre les
+# écrit en avertissement, et passe), et chaque sortie montre ce qui est présent sans rien inventer pour le reste : sa page sans phrase sous le nom
 # ni case CLASS au cartouche, sa description meta celle du site ; sa tuile sans accroche, l'affiche
 # nommée par le nom du produit ; sa carte d'aperçu sans ligne de slogan ; sa ligne du tableau des
 # projets sans accroche ni le « — » qui l'introduit.

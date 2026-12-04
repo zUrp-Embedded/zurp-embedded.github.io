@@ -272,7 +272,7 @@ async function cardTextBands(file) {
   return bands;
 }
 
-test('9. a product whose sheet writes none of the organisation\'s fields (the simulator\'s Wyvern, every one optional — the human\'s decision of 2026-12-03): its tile, its poster named by the product\'s name and no tagline in its place; its social card without a slogan line', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('9. a product whose sheet writes none of the organisation\'s fields (the simulator\'s Wyvern: `tagline` and `category` expected but missing — ticket #58 —, every other one optional — the human\'s decision of 2026-12-03): its tile, its poster named by the product\'s name and no tagline in its place; its social card without a slogan line', { skip: !built && 'no dist/: run the build first' }, async () => {
   const home = readFileSync(join(DIST, 'index.html'), 'utf8');
   const tileOf = (slug) => home.match(new RegExp(`<a class="tile"[^>]*href="/${slug}/"[^>]*>([\\s\\S]*?)</a>`))?.[1];
   const tile = tileOf('wyvern');

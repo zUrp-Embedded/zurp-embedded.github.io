@@ -9,7 +9,7 @@ Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar,
 # Kit README — mode d'emploi
 
 **Date** : 2026-10-03
-**Dernière révision** : 2026-12-03
+**Dernière révision** : 2026-12-04
 **Statut** : généré par `zurp-o-matic/readme-kit.mjs` (dépôt du site) à chaque déploiement — ne pas éditer à la main
 **Référencé par** : `.github/workflows/deploy.yml` du site (job « README de l'org »), `readme-kit/README.md` du site
 
@@ -66,8 +66,10 @@ projet hors du catalogue : une fiche qui n'est pas du YAML lisible, un `name`, u
 publié, et dit :
 
 - **un autre champ obligatoire absent est signalé** (un champ propre à l'organisation que
-  l'exemple de fiche marque `required` ; aucun aujourd'hui, ils sont tous facultatifs) : le produit
-  est publié sans lui ;
+  l'exemple de fiche marque `required` : `tagline`, l'accroche de la tuile, et `category`, la case
+  CLASS de la page, que chaque projet remplit ; absent ou écrit vide, le rapport du build le nomme
+  et le contrôle en CI du dépôt l'écrit en avertissement, et passe ; écrit par langue, il est
+  présent) : le produit est publié sans lui, et rien n'est affiché à sa place ;
 - **un champ mal formé est retiré**, hors de `name`, `section` et `status` (un type faux, un texte
   vide, un texte hors de sa forme, une liste vide, une adresse qui n'est pas `https://`) : le
   produit est publié sans lui ;

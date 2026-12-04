@@ -61,13 +61,19 @@ readmeKit:
 # the catalog report says it (`sheet-field-missing`); a field ill-formed, expected or not, is left
 # out, and said.
 #
-# Every field of the organisation is optional (the human's decision, 2026-12-03: the site dresses
-# what the members write, it does not choose what shows, and a product never leaves the site for a
-# field the page can do without): only the engine's required fields keep a product out. A page, a
+# Two fields of the organisation are expected, `tagline` and `category`: the tile's line and the
+# CLASS box of the page, the two pieces of the theme's common baseline every product fills (decided
+# with that baseline, ticket #58). A sheet without one is published without it, and the catalog
+# report says it (`sheet-field-missing`), as the check of a member does in its CI, as a warning;
+# `strict: false`, it never fails the build. Every other field of the organisation is optional (the
+# human's decision, 2026-12-03: the site dresses what the members write, it does not choose what
+# shows, and a product never leaves the site for a field the page can do without — which still
+# holds for the two expected ones): only the engine's required fields keep a product out. A page, a
 # tile, a social card and a row of the projects table show the fields a sheet writes and nothing in
 # place of one it does not — no tagline, no CLASS line, no slogan line; a poster without `posterAlt`
 # takes the product's name as its alt text; the page's meta description falls back to the site's.
-# They stay declared, so that a member's sheet that writes them gets no notice of a field ignored.
+# The optional ones stay declared, so that a member's sheet that writes them gets no notice of a
+# field ignored.
 #
 # The three data of the « Bureau of Measures » — `measurements`, `fileStatus`, `installCommand` —
 # are `opaque`: the engine passes them on as the sheet writes them, and checks nothing of them, not
@@ -76,9 +82,9 @@ readmeKit:
 # skips its product. Declared `text`, a wrong install command would be left out by the engine,
 # never judged by the site.
 sheetFields:
-  tagline: { type: text, optional: true }
+  tagline: { type: text }
   slogan: { type: text, optional: true }
-  category: { type: text, optional: true }
+  category: { type: text }
   description: { type: list, items: { type: text }, optional: true }
   basedOn: { type: text, optional: true }
   posterAlt: { type: text, optional: true }

@@ -36,9 +36,12 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   STATUS et son badge gris (`statusBadge.otherColor` de `content/catalog.yml`), le titre ou le
   libellé lu par `sectionTitle` / `statusLabel` de `src/lib/content.mjs` ; le moteur n'a plus de
   valeur de repli, décision de l'humain du 2026-12-03 ; aucune section `natures`, à dessein :
-  aucune nature n'a d'exigence), les champs de fiche propres à l'org (`sheetFields` : les trois données du
-  « Bureau of Measures », `measurements`, `fileStatus`, `installCommand`, en `opaque`, passées
-  telles qu'écrites), les sortes d'artefacts de release, `repoFiles` (`LICENSE-HARDWARE`) et le
+  aucune nature n'a d'exigence), les champs de fiche propres à l'org (`sheetFields` : `tagline` et
+  `category` attendus, la baseline commune du thème (ticket #58) — un absent, ou écrit vide, est
+  signalé au rapport (`sheet-field-missing`) et en avertissement par le contrôle d'un membre, le
+  produit publié sans lui ; écrit par langue, il est présent —, les autres facultatifs ; les trois
+  données du « Bureau of Measures », `measurements`, `fileStatus`, `installCommand`, en `opaque`,
+  passées telles qu'écrites), les sortes d'artefacts de release, `repoFiles` (`LICENSE-HARDWARE`) et le
   module d'interprétation du site (`files.interpretation`).
 - **L'interprétation du site, `src/lib/interpretation.mjs`**, dit ce que le moteur a lu veut dire
   pour zUrp Embedded, pendant la lecture (ses problèmes vont au rapport) et au rendu, par la même
@@ -74,9 +77,11 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   mécanisme (`langPageProblems`).
 - Le catalogue est lu au build dans les dépôts produit de l'organisation zUrp-Embedded, et seulement
   là (`9_Assets/zurp.yml`, son affiche s'il en a une + releases GitHub). Seul ce qui ne peut pas se
-  publier écarte un produit (un champ obligatoire absent ou mal formé, un slug impossible) : un champ
-  inconnu est ignoré, un champ facultatif mal formé retiré, une affiche absente ou illisible laisse
-  le produit publié sans elle, chacun signalé au rapport (doctrine du moteur b794a6e). Des fichiers attachés aux
+  publier écarte un produit (`name`, `section` ou `status` absent ou mal formé, un slug impossible) :
+  un champ inconnu est ignoré, un autre champ mal formé retiré, un champ attendu de l'org
+  (`tagline`, `category`) absent laisse le produit publié sans lui (`sheet-field-missing`), une
+  affiche absente ou illisible laisse le produit publié sans elle, chacun signalé au rapport
+  (doctrine du moteur b794a6e). Des fichiers attachés aux
   releases, seule compte UNE release, la plus récente qui porte un fichier installable : son
   `manifest.json` d'ESP Web Tools et les fichiers qu'il nomme sont téléchargés et servis par Pages
   (`<slug>/firmware/<id>/`, ESP Web Tools épinglé à 10.4.0 dans `package.json`) ;
@@ -317,9 +322,10 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   écrit et `dist/` : lance le kit avant.
 - Une fiche invalide dans un dépôt produit ne fait pas échouer le build : le produit est sauté, et
   seul le rapport du catalogue en fin de build le dit (`strict: false` de `zurp-o-matic.yml`). Une
-  fiche sans affiche, à un champ inconnu, ou dont la section ou le statut est hors du vocabulaire
-  n'est pas invalide : son produit est publié, sa section ou son statut tel qu'écrit, et le rapport
-  le dit (`sheet-off-vocabulary`). Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
+  fiche sans affiche, à un champ inconnu, sans `tagline` ou sans `category`, ou dont la section ou
+  le statut est hors du vocabulaire n'est pas invalide : son produit est publié, sans le champ
+  absent, sa section ou son statut tel qu'écrit, et le rapport le dit (`sheet-field-missing`,
+  `sheet-off-vocabulary`) ; Wyvern, au simulateur, n'écrit ni l'un ni l'autre, à dessein. Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
 - Le moteur (`zurp-o-matic/`) ne se modifie pas ici : il est identique à celui de zurp-o-matic, et
   se remplace en entier. Ce qu'il ne sait pas fournir se demande à zurp-o-matic.
 - Un catalogue vide fait échouer `scripts/check-dist.mjs` (« the built catalog holds no product ») :

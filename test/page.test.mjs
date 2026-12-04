@@ -57,7 +57,7 @@ const MIRAGE = CATALOG.mirage;
 const CHIMERA = CATALOG.chimera;
 /** The products of the simulator with sheet data: every other one has none. */
 const WITH_DATA = ['gremlin', 'mirage', 'chimera', 'basilisk'];
-/** The tool of the simulator whose sheet writes none of the organisation's fields (zurp-o-matic.yml `sheetFields`, all optional). */
+/** The tool of the simulator whose sheet writes none of the organisation's fields (zurp-o-matic.yml `sheetFields`: `tagline` and `category` expected, said missing in the catalog report, the product published; every other one optional). */
 const WYVERN = CATALOG.wyvern;
 /** The products of the simulator with a manual the page shows (ticket #49): every other one has none. */
 const WITH_MANUAL = ['basilisk', 'cyclops', 'chimera'];
@@ -601,7 +601,7 @@ test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as 
 });
 
 // 16 ------------------------------------------------------------------------------------------------
-test('16. a sheet without the organisation\'s fields (Wyvern; the human\'s decision of 2026-12-03, every one optional): no sentence under the name, no CLASS box — nothing in their place; the guard fails a page that writes a CLASS box for it', () => {
+test('16. a sheet without the organisation\'s fields (Wyvern; `tagline` and `category` expected but missing, published without them — ticket #58 —, every other one optional — the human\'s decision of 2026-12-03): no sentence under the name, no CLASS box — nothing in their place; the guard fails a page that writes a CLASS box for it', () => {
   assert.ok(WYVERN, 'Wyvern is in the built catalog of the simulator');
   const w = productPage(WYVERN, OPTIONS);
   assert.deepEqual(w.cartouche.map((b) => b.key), ['status', 'revision'], 'no category, no class box');
