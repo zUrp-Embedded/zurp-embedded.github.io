@@ -1,13 +1,12 @@
-// What the site makes of a product's manual: the file each tab shows, its Markdown rendered for the
-// block of the product page that shows it, what it reports of the manual, the images it serves and
+// What the site makes of a product's manual: the files each tab shows, their Markdown rendered for
+// the block of the product page that shows it, what it reports of the manual, the images it serves and
 // their paths in dist/, the tabs and their titles of content/site.yml.
 //
 // The engine (zurp-o-matic/catalog/manual.mjs) reads the manual of a member and delivers it as
 // written: every file `<name>.<lang>.md`, whatever its name, in every language it is written in, the
 // images they show in their original bytes (beside the snapshot, zurp-o-matic/catalog/loader.mjs
 // manualFile), and the problems it finds (a `.md` not named `<name>.<lang>.md`, an image absent or
-// outside 9_Assets/: `manual-left-out`). Choosing the names that are tabs, the file a tab shows,
-// rendering it, judging its writing and serving its images are the site's: the rules below are zUrp
+// outside 9_Assets/: `manual-left-out`). Choosing the names that are tabs, rendering their files, judging its writing and serving its images are the site's: the rules below are zUrp
 // Embedded's. Plain JavaScript, so that the page (src/pages/[slug]/index.astro, through
 // src/lib/sheet-page.mjs), the route of the images (src/pages/[slug]/manual/[file].ts), the site's
 // interpretation (src/lib/interpretation.mjs, for the problems below), the post-build guard
@@ -25,18 +24,22 @@
 // the manual for the site: never published, nor its images, and reported by the site
 // (`org-notice`), as § 7 of the guide promises (« signalé au build »).
 //
-// THE LANGUAGE SHOWN (MANUAL_LANGS_SHOWN): for each tab, its `.en.md`; without it (absent, or
-// unreadable: the engine did not deliver it), its `.fr.md`, which the page marks as such. A file in
-// any other language is shown nowhere: the site reports it (`org-left-out`), as § 7 of the guide
-// promises.
+// THE LANGUAGES (zurp-o-matic 7ec8e70, the human's rule of 2026-12-04): every file of a tab the
+// engine delivered is the site's, whatever its language — none is left out nor reported for it. A
+// tab written in two languages or more is in its block in each of them, through the engine's
+// mechanism of languages (src/lib/languages.mjs: a group, a version per file), and the reader sees
+// one: theirs, else English, else the first the tab writes. A tab written in one language is one
+// content, shown to every reader as it is; written in another language than English, the line of
+// content/site.yml `product.manual.fallback.<lang>` says so above it, when the site has one for that
+// language (src/lib/sheet-page.mjs). The images of every file are served.
 //
 // THE NORM OF WRITING (§ 7 of the guide): no H1, the sections of a manual start at `##`. An H1 of a
-// file the site shows is reported by the site's interpretation (`org-notice`: nothing is left out),
+// file of a tab is reported by the site's interpretation (`org-notice`: nothing is left out),
 // as markdown-it — the renderer of content/ — reads it, and rendered like any other heading, under
 // the block's title (THE RENDERING, below). The engine examines no heading.
 //
-// THE BLOCKS (manualTabs): one per manual file shown, in the order of the vocabulary; no block
-// without a file shown. A product with something to install but no setup.*.md has no Setup block:
+// THE BLOCKS (manualTabs): one per tab of the vocabulary the manual has a file of, with every file of
+// it, in the order of the vocabulary; no block without a file. A product with something to install but no setup.*.md has no Setup block:
 // only a file makes a block, and the product page builds no Install block today. Their titles are
 // the site's (content/site.yml, `product.manual.tabs[].title`), never the product's.
 //
@@ -63,7 +66,7 @@
 //     the manual reaches another table of the page by its tag (scripts/lib/check-style.mjs,
 //     fileTableProblems).
 //
-// THE IMAGES SERVED (manualImages): each image a file shown of a tab of the vocabulary shows, that
+// THE IMAGES SERVED (manualImages): each image a file of a tab of the vocabulary shows, that
 // the engine delivered, decoded and re-encoded as WebP under the 600 KB ceiling of
 // scripts/check-dist.mjs (encodeManualImage: never wider than MANUAL_IMAGE_WIDTH, never enlarged,
 // orientation applied — an original is never served as is). PATHS IN dist/:
@@ -75,9 +78,7 @@ import MarkdownIt from 'markdown-it';
 import sharp from 'sharp';
 import { MANUAL_FILE_NAME, imageTarget, isAbsoluteRef, resolveInRepo, splitRef } from '../../zurp-o-matic/catalog/manual.mjs';
 import { manualContentOf, manualTabIds } from './content.mjs';
-
-/** The languages a tab of the manual is shown in, the first one preferred, the next its fall-back. */
-export const MANUAL_LANGS_SHOWN = Object.freeze(['en', 'fr']);
+import { readIn } from './languages.mjs';
 
 /** The ceiling of scripts/check-dist.mjs (600 KB), with a margin: every image served stays under it. */
 export const MANUAL_IMAGE_MAX_BYTES = 560 * 1024;
@@ -94,31 +95,42 @@ const ENCODINGS = [
 ];
 
 /**
- * The file of the manual the site shows for tab `id`: the one in the first language of
- * MANUAL_LANGS_SHOWN the engine delivered, or null.
+ * The files of the manual of tab `id`: every file of that name the engine delivered, in its order,
+ * one per language — none when it delivered none.
  * @param {null | undefined | { tabs: Array<{ id: string, files: Array<{ lang: string, file: string, markdown: string, images: Array<{ src: string, target: string | null }> }> }> }} manual
  * @param {string} id
  */
-export function manualFileShown(manual, id) {
-  const files = manual?.tabs.find((t) => t.id === id)?.files ?? [];
-  for (const lang of MANUAL_LANGS_SHOWN) {
-    const file = files.find((f) => f.lang === lang);
-    if (file) return file;
-  }
-  return null;
+export function manualFilesOf(manual, id) {
+  return manual?.tabs.find((t) => t.id === id)?.files ?? [];
 }
 
 /**
- * The tabs of a product's manual the page shows, each a block of it, in order: null without a manual
- * file shown. Each: its id (its anchor), the language and path of the file shown.
- * @param {{ manual?: Parameters<typeof manualFileShown>[0] }} product
+ * The file of tab `id` a reader of `lang` reads: the one in `lang`, else the one the page shows
+ * without JavaScript (English, else the first the tab writes; src/lib/languages.mjs, readIn) — or
+ * null when the tab has none.
+ * @param {Parameters<typeof manualFilesOf>[0]} manual
+ * @param {string} id
+ * @param {string | null} [lang] null: the page without JavaScript
+ */
+export function manualFileIn(manual, id, lang = null) {
+  const files = manualFilesOf(manual, id);
+  if (!files.length) return null;
+  const pick = readIn(files.map((f) => f.lang), lang);
+  return files.find((f) => f.lang === pick);
+}
+
+/**
+ * The tabs of a product's manual the page shows, each a block of it, in order: null without a file
+ * of a tab of the vocabulary. Each: its id (its anchor) and its files, one per language, in the
+ * engine's order — the language and the path of each.
+ * @param {{ manual?: Parameters<typeof manualFilesOf>[0] }} product
  * @param {readonly string[]} [order] the ids of the vocabulary (default: content/site.yml's)
- * @returns {null | Array<{ id: string, lang: string, file: string }>}
+ * @returns {null | Array<{ id: string, files: Array<{ lang: string, file: string }> }>}
  */
 export function manualTabs(product, order) {
   const shown = (order ?? manualTabIds()).flatMap((id) => {
-    const file = manualFileShown(product.manual, id);
-    return file ? [{ id, lang: file.lang, file: file.file }] : [];
+    const files = manualFilesOf(product.manual, id);
+    return files.length ? [{ id, files: files.map((f) => ({ lang: f.lang, file: f.file })) }] : [];
   });
   return shown.length ? shown : null;
 }
@@ -128,11 +140,11 @@ const markdown = new MarkdownIt({ html: false, linkify: false, typographer: fals
 /**
  * What the site reports of a product's manual (the rules above), as problems of its interpretation
  * (zurp-o-matic/catalog/interpretation.mjs), in the order of the manual: a file whose name is no tab
- * of the vocabulary (`org-notice`: never published), a file in a language the site does not show
- * (`org-left-out`), an H1 of a file it shows (`org-notice`, one per heading).
- * @param {{ origin: string, manual?: Parameters<typeof manualFileShown>[0] }} product
+ * of the vocabulary (`org-notice`: never published), an H1 of a file of a tab, in any language
+ * (`org-notice`, one per heading). A file is never reported for its language.
+ * @param {{ origin: string, manual?: Parameters<typeof manualFilesOf>[0] }} product
  * @param {readonly string[]} [order] the ids of the vocabulary (default: content/site.yml's)
- * @returns {Array<{ kind: 'org-left-out' | 'org-notice', release: null, file: string, field: null, message: string }>}
+ * @returns {Array<{ kind: 'org-notice', release: null, file: string, field: null, message: string }>}
  */
 export function manualProblems(product, order) {
   const tabIds = order ?? manualTabIds();
@@ -144,18 +156,12 @@ export function manualProblems(product, order) {
       }
       continue;
     }
-    const shown = manualFileShown(product.manual, tab.id);
     for (const f of tab.files) {
-      if (!MANUAL_LANGS_SHOWN.includes(f.lang)) {
-        const langs = MANUAL_LANGS_SHOWN.join(', ');
-        problems.push({ kind: 'org-left-out', release: null, file: f.file, field: null, message: `${product.origin}, ${f.file}: written in ${JSON.stringify(f.lang)} — a manual is shown in ${langs} only; not published` });
-      } else if (f === shown) {
-        const tokens = markdown.parse(f.markdown, {});
-        tokens.forEach((t, i) => {
-          if (t.type !== 'heading_open' || t.tag !== 'h1') return;
-          problems.push({ kind: 'org-notice', release: null, file: f.file, field: null, message: `${product.origin}, ${f.file}: a level-1 heading (# ${tokens[i + 1].content}) — the sections of a manual start at ##` });
-        });
-      }
+      const tokens = markdown.parse(f.markdown, {});
+      tokens.forEach((t, i) => {
+        if (t.type !== 'heading_open' || t.tag !== 'h1') return;
+        problems.push({ kind: 'org-notice', release: null, file: f.file, field: null, message: `${product.origin}, ${f.file}: a level-1 heading (# ${tokens[i + 1].content}) — the sections of a manual start at ##` });
+      });
     }
   }
   return problems;
@@ -166,7 +172,7 @@ export const manualImageName = (sha256) => `${sha256.slice(0, 16)}.webp`;
 
 /**
  * The images of a product's manual the site serves, in the order the engine delivered them: each
- * image a file shown of a tab of the vocabulary shows that the engine delivered — its published
+ * image a file of a tab of the vocabulary shows, in any language, that the engine delivered — its published
  * `name`, its path in the repository (`source`), the file and SHA-256 of its original beside the
  * snapshot (`file`, `sha256`).
  * @param {{ manual?: null | { tabs: Array<{ id: string, files: Array<{ lang: string, images: Array<{ target: string | null }> }> }>, images: Array<{ source: string, file: string, sha256: string }> } }} product
@@ -176,7 +182,7 @@ export const manualImageName = (sha256) => `${sha256.slice(0, 16)}.webp`;
 export function manualImages(product, order) {
   const manual = product.manual;
   if (!manual) return [];
-  const shown = new Set((order ?? manualTabIds()).flatMap((id) => manualFileShown(manual, id)?.images.map((i) => i.target) ?? []));
+  const shown = new Set((order ?? manualTabIds()).flatMap((id) => manualFilesOf(manual, id).flatMap((f) => f.images.map((i) => i.target))));
   return manual.images.filter((i) => shown.has(i.source)).map((i) => ({ name: manualImageName(i.sha256), source: i.source, file: i.file, sha256: i.sha256 }));
 }
 
@@ -207,16 +213,17 @@ function* inlineTokens(tokens) {
 }
 
 /**
- * The HTML of the block of tab `id` on the page of `product`: the file of the manual it shows,
- * rendered (THE RENDERING, above). Fails, naming the file and the image, on an image the engine
+ * The HTML of a file of tab `id` on the page of `product`, rendered (THE RENDERING, above): the one
+ * a reader of `lang` reads (manualFileIn). Fails, naming the file and the image, on an image the engine
  * neither delivered nor reported.
  * @param {{ slug: string, repo: string, manual?: null | { tabs: Array<{ id: string, files: Array<{ lang: string, file: string, markdown: string, images: Array<{ src: string, target: string | null }> }> }>, images: Array<{ source: string, sha256: string, width: number, height: number }> } }} product
  * @param {string} id a tab the page shows
  * @param {readonly string[]} blocks the ids of the tabs that are blocks of the page: a link to one of their files goes to its anchor
+ * @param {string | null} [lang] the reader's language; null: the file the page shows without JavaScript
  * @returns {string}
  */
-export function manualHtml(product, id, blocks) {
-  const file = manualFileShown(product.manual, id);
+export function manualHtml(product, id, blocks, lang = null) {
+  const file = manualFileIn(product.manual, id, lang);
   if (!file) throw new Error(`manual: ${product.slug} shows no file of the tab ${JSON.stringify(id)}`);
   const dir = posix.dirname(file.file);
   const env = {};

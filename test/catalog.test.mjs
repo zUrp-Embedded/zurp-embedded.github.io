@@ -447,7 +447,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // Ticket #119: § 7's table of the tabs and their anchors come from the vocabulary of
   // content/site.yml, in its order; the template lists no tab by hand; asking for a tab is said.
   const { tabs } = manualContent(ROOT);
-  const rows = tabs.map((t) => `| ${t.title} | \`${t.id}.en.md\` | ${t.holds} |`).join('\n');
+  const rows = tabs.map((t) => `| ${t.title} | \`${t.id}.<langue>.md\` | ${t.holds} |`).join('\n');
   assert.ok(guide.includes(`| onglet | fichier | ce qu'il porte |\n|---|---|---|\n${rows}\n\n`), 'the table of § 7, row by row from the vocabulary');
   assert.ok(guide.includes(`: ${tabs.map((t) => `\`https://zurp-embedded.github.io/<slug>/#${t.id}\``).join(', ')}.\n`), 'the anchors of § 7');
   assert.ok(guide.includes('### Demander un onglet') && flat.includes("il le signale aux mainteneurs du site, en disant ce que la page porterait"), 'how to ask for a tab, or any page of a manual the site does not show');
@@ -456,26 +456,30 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // guide as rendered, its line breaks folded (`flat`, above).
   const released = CONFIG.readmeKit.releasedStatus;
   // Ticket #49: § 7 says what the page does with the manual — one block of the page per tab written,
-  // in the vocabulary's order, read without a script; the anchors; the French fall-back marked; a
-  // link between files leading to a block — and nothing of the tabs that toggled nor of the Install
-  // block in Setup: each former sentence fails on the former text.
+  // in the vocabulary's order, read without a script; the anchors; a link between files leading to a
+  // block — and nothing of the tabs that toggled nor of the Install block in Setup: each former
+  // sentence fails on the former text. zurp-o-matic 7ec8e70 (ticket #57): every language of a tab
+  // published, the reader's shown; a tab written in one language other than English marked; no file
+  // left out nor reported for its language.
   const section7 = flat.slice(flat.indexOf("## 7. Le manuel d'un produit"), flat.indexOf('### Ce que le site signale'));
   assert.ok(section7.length > 1000, '§ 7 found');
   for (const said of [
     'Chaque onglet que le projet écrit est **un bloc de la page du produit**, numéroté comme les sections de sa fiche',
     "Les blocs se suivent dans l'ordre du vocabulaire",
-    'sans onglet qui bascule ni script',
-    "**marqué comme tel** : une ligne en tête de son bloc dit qu'il n'est écrit qu'en français",
+    'sans onglet qui bascule, sans JavaScript',
+    '**Le site publie toutes les langues livrées** : aucun fichier n\'est écarté pour sa langue',
+    "celle qu'il a choisie avec le bouton des langues, sinon celle de son navigateur, sinon l'anglais",
+    "Écrit dans une autre langue que l'anglais, une ligne en tête de son bloc le dit",
+    '**Aucune traduction n\'est exigée**',
     'mène au bloc de son onglet, sur la même page',
     '### Les ancres',
     'Elle mène à son bloc sur la page du produit',
     "n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en fait un",
     // Ticket #52: what the build does with each file, said as it does it.
     '**Un sous-dossier de `9_Assets/manual/` n\'est pas lu** : ses fichiers ne sont ni publiés ni signalés',
-    'une page dans une autre langue n\'est pas montrée, et elle est signalée',
     'le premier titre du fichier prend le niveau juste en dessous',
     'Un `#` est rangé de la même façon, sous le titre du bloc, jamais au niveau du nom du produit',
-    "**Seules les images d'un fichier montré sont servies**",
+    "**Seules les images d'un fichier d'un onglet sont servies**, dans toutes ses langues",
     'tenu par les mainteneurs du site',
   ]) {
     assert.ok(section7.includes(said), `§ 7 says: ${said}`);
@@ -493,6 +497,10 @@ test('7. the README kit is generated from the built catalog: one header per prod
     '#install',
     // Ticket #52: an H1 is not shown as written, it is ranked under the block's title; no agent named.
     'Un `#` est affiché tel quel',
+    // Ticket #57: no language left out.
+    'une page dans une autre langue n\'est pas montrée',
+    'un `.fr.md` seul est un repli',
+    'un fichier dans une langue que le site ne montre pas',
     'architecte',
     "l'agence",
   ]) {
@@ -775,7 +783,7 @@ ${results}`;
 const dataProblems = (r, repo) => r.sheetDataProblems.filter((d) => d.repo === repo).flatMap((d) => d.problems);
 
 // 11 ------------------------------------------------------------------------------------------------
-test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin, Mirage, Chimera and Wyvern (test 20) is published as before', async () => {
+test('11. a sheet without measurements, file status or install command stays valid and reads as before; the three data change nothing else of the product; every product of the simulator but Gremlin, Mirage, Chimera, Basilisk and Wyvern (test 20) is published as before', async () => {
   const read = await readSim(makeSim({ plain: gizmo(), full: gizmo(VALID_SHEET + DATA) }));
   assert.deepEqual(read.skipped, [], 'neither sheet is skipped: the three fields are allowed');
   assert.deepEqual(read.sheetDataProblems, []);
@@ -785,8 +793,9 @@ test('11. a sheet without measurements, file status or install command stays val
   assert.deepEqual(rest(by.full), rest(by.plain), 'the data change no other key of the product');
 
   const { products } = await built(tempRoot());
-  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera', 'wyvern', 'golem', 'sphinx'].includes(p.slug));
-  assert.equal(old.length, 8);
+  // Basilisk writes its three data by language (ticket #57).
+  const old = products.filter((p) => !['gremlin', 'mirage', 'chimera', 'wyvern', 'golem', 'sphinx', 'basilisk'].includes(p.slug));
+  assert.equal(old.length, 7);
   for (const p of old) {
     const expected = [...KEYS_BEFORE, ...('basedOn' in p ? ['basedOn'] : []), ...NEW_KEYS].sort();
     assert.deepEqual(Object.keys(p).sort(), expected, `${p.slug}: the keys of before, and the three new ones`);

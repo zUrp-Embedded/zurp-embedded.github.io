@@ -47,9 +47,31 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   n'écarte qu'elle-même, jamais le produit, et passe ensuite `sheetDataSchema`), l'installation
   (`src/lib/install.mjs`, branché sur l'outil du moteur `zurp-o-matic/install/`, comme
   `scripts/lib/check-install.mjs` et les routes `firmware` et `bench`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
-  `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un fichier dans une
-  langue que le site ne montre pas, écarté ; un titre de niveau 1, une remarque), et les valeurs du
-  guide du kit (`readmeKitValues`).
+  `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, une
+  remarque ; aucun fichier écarté pour sa langue), et les valeurs du guide du kit
+  (`readmeKitValues`). Une des trois données écrite par langue est jugée langue par langue : une
+  langue fautive n'écarte qu'elle-même (`measurements.fr` au rapport).
+- **Les langues** (moteur 7ec8e70, règle de l'humain du 2026-12-04 : « on affiche ce qu'on a et qui
+  match ») : un champ de fiche propre à l'org s'écrit une fois ou par langue (`tagline: { en: …,
+  fr: … }`, `zurp-o-matic/catalog/languages.mjs`), un onglet du manuel un fichier par langue. La
+  page porte toutes les langues, dans les groupes du mécanisme du moteur
+  (`zurp-o-matic/lang/page.mjs`, appelé par `src/lib/languages.mjs`), et le lecteur en voit une :
+  celle du bouton, sinon celle du navigateur, sinon l'anglais (`SITE_LANG`, la langue par défaut que
+  le site donne au mécanisme), sinon la première écrite ; sans JavaScript, l'anglais, sinon la
+  première. Le site ne choisit pas ce qui s'affiche ; il tient l'apparence : le bouton
+  (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`), le style des
+  groupes et du bouton (`src/components/v2/LangHead.astro`, en ligne dans le `<head>`, avec le
+  `<style>` et le `<script>` du moteur, après le `<title>`), les groupes (`Lang.astro`,
+  `LangBox.astro`). Tout cela n'existe que sur une page qui tient deux langues ou plus (un champ
+  affiché, ou un onglet du manuel écrit en deux) : une page en une langue reste à l'octet celle
+  d'avant, et aucun de ces composants n'a de `<style>` à lui (un style de composant rejoint la
+  feuille de toute page qui l'importe, rendu ou non) ; la page produit importe ses composants de
+  langue avant ceux des blocs (la feuille partagée avec l'accueil porte le nom du dernier module
+  partagé importé, `Block`). Ce qui ne peut pas changer avec le lecteur (meta description, cartes
+  d'aperçu) prend l'anglais (`fixedOf`) ; le kit README écrit toutes les langues d'un champ,
+  séparées par ` / `. `scripts/check-dist.mjs` lit une page en plusieurs langues une fois par
+  langue, telle que la voit son lecteur (`scripts/lib/check-languages.mjs`), et y vérifie le
+  mécanisme (`langPageProblems`).
 - Le catalogue est lu au build dans les dépôts produit de l'organisation zUrp-Embedded, et seulement
   là (`9_Assets/zurp.yml`, son affiche s'il en a une + releases GitHub). Seul ce qui ne peut pas se
   publier écarte un produit (un champ obligatoire absent ou mal formé, un slug impossible) : un champ
@@ -64,7 +86,7 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   n'en montre aucun ; leur norme sera écrite au § 6 de `content/readme-kit/guide.md` quand un
   produit en aura besoin). Le manuel d'un produit, `9_Assets/manual/<onglet>.<langue>.md` et
   les images qu'il montre, est lu par le moteur, livré tel qu'écrit (toutes les langues) ; le site
-  en montre l'`en`, sinon le `fr` (`src/lib/manual.mjs`), un bloc de la page produit par onglet
+  en publie toutes les langues (`src/lib/manual.mjs`), un bloc de la page produit par onglet
   écrit (décision de l'humain du 2026-12-02 : la page est la doc utilisateur, le README la doc
   dev) ; les onglets possibles sont le vocabulaire,
   ses identifiants dans `zurp-o-matic.yml` (`vocabulary.manualTabs`) et ses titres dans
@@ -86,9 +108,11 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   produit écrit, ancré `#<onglet>`, titré par le vocabulaire : son fichier rendu par
   `src/lib/manual.mjs` (`manualHtml` : sans HTML interprété, ses titres sous le `h2` du bloc, ses
   liens vers un autre fichier du manuel menant à son bloc, ses autres liens relatifs à GitHub, ses
-  images servies par le site), marqué d'une ligne quand il est montré en français de repli
-  (`product.manual.fallback`) ; rien de caché, aucun script : tout se lit sans JavaScript
-  (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
+  images servies par le site) ; un onglet écrit en deux langues ou plus porte un texte par langue,
+  dans un groupe du mécanisme des langues, le lecteur en voit un ; un onglet écrit dans une seule
+  langue autre que l'anglais est marqué d'une ligne (`product.manual.fallback.<langue>`, quand le
+  site a la phrase de cette langue) ; rien d'autre de caché, aucun script hors de celui des langues :
+  tout se lit sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
   installer n'a pas de bloc Setup sans `setup.*.md`. La fiche de mesure (`MeasurementSlip.astro`)
   est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
   haut, la perforation répétée un nombre entier de fois, jamais coupée, la pièce du bas ; les deux
@@ -229,7 +253,8 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
-  contre le catalogue construit — les blocs de son manuel compris —, coque des pages, textures
+  contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
+  mécanisme des langues exactement sur les pages qui en tiennent deux (`scripts/lib/check-languages.mjs`), coque des pages, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
@@ -333,5 +358,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

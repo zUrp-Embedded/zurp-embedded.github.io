@@ -2,13 +2,15 @@
 // A block of a product's manual on its page (ticket #49): one tab of the vocabulary the product
 // writes, a block of the mock-up « Bureau chaleureux » v11 (src/components/v2/Block.astro) as
 // « Measurements » and « File status » are — its band says the block's number, the separator, the
-// tab's title (content/site.yml, `product.manual.tabs[].title`) and the reference; its anchor is the
 // tab's id. In its body, the file of the manual it shows, rendered by src/lib/manual.mjs
 // (manualHtml: no HTML of the manual interpreted, its headings under the band's <h2>, its links and
-// images rewritten), marked with its language (`lang`); shown in its fall-back language (its .en.md
-// missing), the line that says so above it (`manual.fallback.<lang>`). Nothing is hidden, nothing
-// toggles: the manual reads whole without a script. Its model is src/lib/sheet-page.mjs (`manual`);
-// the `data-*` attributes are what scripts/lib/check-manual.mjs reads: keep them.
+// images rewritten), marked with its language (`lang`); a tab written in one language other than
+// English, the line that says so above it (`manual.fallback.<lang>`). A tab written in two languages
+// or more (`versions`): one text per language, in a group of the engine's mechanism
+// (src/components/v2/LangBox.astro), the reader sees one — theirs, else English, else the first the
+// tab writes; without JavaScript, English, else the first. Nothing else is hidden, nothing toggles:
+// the manual reads whole without a script. Its model is src/lib/sheet-page.mjs (`manual`); the
+// `data-*` attributes are what scripts/lib/check-manual.mjs reads: keep them.
 //
 // The text is set as HTML: its elements carry no scope attribute, hence the :global() of the styles
 // below, each under `.manual-text`. Its running text is the page's (IBM Plex Sans, the ink, no
@@ -21,6 +23,7 @@
 // the manual names its classes, never its tags alone: a `th` rule would reach the « File status »
 // table too (scripts/lib/check-style.mjs, fileTableProblems).
 import Block from './Block.astro';
+import LangBox from './LangBox.astro';
 
 interface Props {
   section: {
@@ -29,14 +32,18 @@ interface Props {
     separator: string;
     title: string;
     reference: string;
-    lang: string;
+    langs: string[];
     fallback: string | null;
   };
-  /** The file of the manual the block shows, rendered (src/lib/manual.mjs, manualHtml). */
+  /** The file of the manual the block shows without JavaScript, rendered (src/lib/manual.mjs, manualHtml). */
   html: string;
+  /** A tab written in two languages or more: the group, and each file rendered with its attributes; null otherwise. */
+  versions?: { group: Record<string, string>; versions: Array<{ lang: string; attrs: Record<string, string>; html: string }> } | null;
 }
 
-const { section, html } = Astro.props;
+const { section, html, versions = null } = Astro.props;
+/** Its texts: one per language in a group, or the one file, with no element around it. */
+const texts = versions ? versions.versions : [{ lang: section.langs[0], attrs: null, html }];
 const titleId = `${section.id}-title`;
 ---
 
@@ -51,8 +58,8 @@ const titleId = `${section.id}-title`;
   refAttrs={{ 'data-section-ref': '' }}
   data-manual-block={section.id}
 >
-  {section.fallback && <p class="manual-fallback" data-manual-fallback={section.lang}>{section.fallback}</p>}
-  <div class="manual-text" lang={section.lang} data-manual-text set:html={html} />
+  {section.fallback && <p class="manual-fallback" data-manual-fallback={section.langs[0]}>{section.fallback}</p>}
+  <LangBox attrs={versions?.group ?? null}>{texts.map((v) => (<LangBox attrs={v.attrs}><div class="manual-text" lang={v.lang} data-manual-text set:html={v.html} /></LangBox>))}</LangBox>
 </Block>
 
 <style>

@@ -62,8 +62,10 @@
 //   - for EVERY product (ticket #49, scripts/lib/check-manual.mjs, manualPageProblems): its page does
 //     not show exactly the blocks of its manual the built catalog gives (one per tab of the vocabulary
 //     it writes, none without a manual), each anchored by its tab, titled by the vocabulary, saying
-//     its file rendered in its language — marked when it is the fall-back's —, nothing of it hidden,
-//     its headings under the block's, its in-page links to ids of the page;
+//     its file rendered in its language — the line of a tab written in one language other than
+//     English when the model has one —, every language of a tab written in two in its block, read in
+//     each, nothing else of it hidden, its headings under the block's, its in-page links to ids of
+//     the page;
 //   - for a product whose built catalog holds images of a manual (ticket #111,
 //     scripts/lib/check-manual.mjs): dist/<slug>/manual/ is not exactly the images the site serves of
 //     it (src/lib/manual.mjs, manualImages), each a WebP, none its original as is (no folder without
@@ -86,6 +88,16 @@
 //     band; a filing tab per block present, then « Conditions »; and not exactly one repository
 //     link, « Full file ↗ »
 //     (content/site.yml) in a new tab, last on the row of the filing tabs;
+//   - (zurp-o-matic 7ec8e70, scripts/lib/check-languages.mjs) a page holding a field in several
+//     languages (the tagline, the category, the three data) or a tab of its manual in two lacks a
+//     language the catalog writes it in, or fails one of the rules of a page as the reader of one of
+//     its languages sees it — each group of the engine's mechanism replaced by that reader's version:
+//     the page, its manual, its slip, its blocks, its tables, its stamp and its reflow are checked
+//     once per language; a page that holds two languages or more has not, in its head after its
+//     <title>, the engine's <style> and its inline <script> (no src: no request) given the page's
+//     languages and English, a native <button> per language in a named <nav>, each group a version
+//     per language it names with English (else its first) shown without JavaScript; a page that holds
+//     fewer has any of them (langPageProblems);
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
 //     label, and the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29), or moves anything under the pointer (:hover) (the footer's signature left both lists
@@ -202,6 +214,9 @@ import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { reflowCheck } from './lib/check-reflow.mjs';
+import { langPageProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
+import { PAGE_FIELDS } from './lib/check-page.mjs';
+import { SITE_LANG, inLanguage } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
 import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
@@ -365,7 +380,7 @@ for (const f of pages) {
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
   if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
-  errors.push(...fileTableProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
 console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s)`);
@@ -449,7 +464,7 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const home = f.rel === HOME_PAGE;
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
-  errors.push(...blockPageProblems(html, `dist/${f.rel}`, home ? { titles: [site.home.catalogTitle] } : {}));
+  errors.push(...problemsInEachLanguage(html, (page) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [site.home.catalogTitle] } : {})));
   if (/\bdata-block="block"/.test(html)) errors.push(...blockStyleProblems(css, `dist/${f.rel}`));
   if (home) {
     errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
@@ -472,7 +487,8 @@ for (const f of pages) {
   if (!/\bdata-slip\b/.test(html)) continue;
   slipped++;
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
-  errors.push(...slipPageProblems(html, `dist/${f.rel}`));
+  // A slip per language of the measurements: its structure checked as each reader sees it.
+  errors.push(...problemsInEachLanguage(html, (page) => slipPageProblems(page, `dist/${f.rel}`)));
   errors.push(...slipStyleProblems(css, `dist/${f.rel}`));
   errors.push(...perforationProblems(css, `dist/${f.rel}`, stripPieces));
 }
@@ -485,10 +501,15 @@ for (const f of pages) {
   const product = productOf.get(f.rel);
   if (!product) continue;
   const html = readFileSync(f.abs, 'utf8');
-  const { problems, texts, widths } = reflowCheck(html, `${sheetsCss}\n${inlineStyles(html)}`, product, `dist/${f.rel}`);
-  errors.push(...problems);
-  reflowTexts += texts;
-  reflowWidths = widths;
+  // Each language of the page as its reader sees it, against the product in that language.
+  const langs = pageLanguages(html);
+  for (const lang of langs.length ? langs : [null]) {
+    const page = lang === null ? html : pageInLanguage(html, lang);
+    const { problems, texts, widths } = reflowCheck(page, `${sheetsCss}\n${inlineStyles(html)}`, inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), `dist/${f.rel}`);
+    errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
+    reflowTexts += texts;
+    reflowWidths = widths;
+  }
 }
 console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s) — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
 
@@ -520,8 +541,8 @@ for (const f of pages) {
   if (brownGround) errors.push(...footerContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
-  errors.push(...stampContrastProblems(html, css, `dist/${f.rel}`));
-  errors.push(...tableProblems(html, `dist/${f.rel}`));
+  errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));
+  errors.push(...problemsInEachLanguage(html, (page) => tableProblems(page, `dist/${f.rel}`)));
   if (/\bdata-stamp\b/.test(html)) stamped++;
   if (/\bdata-specimen\b/.test(html)) specimens++;
   if (/\bdata-file-status\b/.test(html)) {
@@ -531,6 +552,15 @@ for (const f of pages) {
 }
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+
+// --- 10c. The languages: the engine's mechanism exactly on a page that holds two languages ----------
+let multilingual = 0;
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  if (pageLanguages(html).length > 1) multilingual++;
+  errors.push(...langPageProblems(html, `dist/${f.rel}`));
+}
+console.log(`Languages: the mechanism in the head after the <title>, the button and the groups on ${multilingual} page(s) holding two languages or more; none of them on the ${pages.length - multilingual} other(s)`);
 
 // --- 11. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
 // And every image a page shows — each `src` and each candidate of a `srcset` of an <img> or a

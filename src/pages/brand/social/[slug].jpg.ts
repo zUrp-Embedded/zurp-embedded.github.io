@@ -11,10 +11,13 @@
 // and its page names this card as its og:image). A new product gets its card
 // with no change here. Uploaded by hand in each repository's Settings → Social preview (see
 // readme-kit/README.md): never move or rename. Convention: src/lib/brand-images.ts.
+// A slogan the sheet writes by language (src/lib/languages.mjs): an image cannot change with its
+// reader, it is drawn in English, else in the first language the sheet writes.
 import type { APIRoute } from 'astro';
 import { getCatalog, type CatalogProduct } from '../../../data/catalog';
 import { socialCard } from '../../../lib/social-card';
 import { siteContent } from '../../../lib/content.mjs';
+import { fixedOf } from '../../../lib/languages.mjs';
 import { placeholderContent, placeholderFor, placeholderWebp } from '../../../lib/placeholder-posters.mjs';
 
 export async function getStaticPaths() {
@@ -23,5 +26,5 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute<{ product: CatalogProduct }> = async ({ props }) => {
   const { poster, slug, name, slogan } = props.product;
-  return socialCard(poster ?? (await placeholderWebp(placeholderFor(slug), placeholderContent())), name, slogan, siteContent().name);
+  return socialCard(poster ?? (await placeholderWebp(placeholderFor(slug), placeholderContent())), name, fixedOf(slogan), siteContent().name);
 };

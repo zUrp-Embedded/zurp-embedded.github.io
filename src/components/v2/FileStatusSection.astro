@@ -20,7 +20,13 @@
 // foot (a scroll bar of 15 px where scroll bars take room) and was clipped 10 px at its top (the
 // linbench audit of 0a53c90, observation A4). scripts/lib/check-style.mjs (fileTableProblems) fails
 // the build on a negative margin of the table or on a vertical border-spacing again.
+//
+// A file status written by language (src/lib/sheet-page.mjs, productVariants): the section, its band
+// and its anchor are one; its table has a version per language (`versions`, in one group of the
+// engine's mechanism, `group`), the reader sees one. The wrappers have no box of their own
+// (src/components/v2/LangBox.astro). Written once (`versions` null), no wrapper: the section as it was.
 import Block from './Block.astro';
+import LangBox from './LangBox.astro';
 
 interface Props {
   section: {
@@ -32,9 +38,13 @@ interface Props {
     heads: string[];
     entries: Array<{ state: string; label: string; text: string }>;
   };
+  /** The group of the versions per language, and each version with its attributes; null: written once. */
+  group?: Record<string, string> | null;
+  versions?: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }> | null;
 }
 
-const { section } = Astro.props;
+const { section, group = null, versions = null } = Astro.props;
+const all = versions ?? [{ attrs: null, section }];
 const titleId = `${section.id}-title`;
 ---
 
@@ -49,7 +59,7 @@ const titleId = `${section.id}-title`;
   refAttrs={{ 'data-section-ref': '' }}
   data-file-status=""
 >
-  <div class="table-wrap">
+  <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap">
     <table aria-labelledby={titleId}>
       <thead class="heads">
         <tr>{section.heads.map((head) => <th scope="col"><span class="unseen">{head}</span></th>)}</tr>
@@ -63,7 +73,7 @@ const titleId = `${section.id}-title`;
         ))}
       </tbody>
     </table>
-  </div>
+  </div></LangBox>))}</LangBox>
 </Block>
 
 <style>

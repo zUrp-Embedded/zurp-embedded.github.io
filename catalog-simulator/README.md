@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-03
+**Dernière révision** : 2026-12-04
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -19,6 +19,17 @@ licenses/<nom>.json      sa licence, comme l'API GitHub la donne dans la liste d
 `poster-left-out` au rapport, un avertissement du contrôle d'un membre), et le site montre à sa
 place, sur sa tuile et dans sa carte sociale, l'affiche provisoire que son slug choisit
 (`src/lib/placeholder-posters.mjs`, `placeholderFor`) : c'est le produit sans affiche du simulateur.
+
+**Basilisk écrit son accroche, sa catégorie et les trois données du « Bureau of Measures » par
+langue** (ticket #57, moteur 7ec8e70) : `tagline:`, `category:`, `measurements:`, `fileStatus:` et
+`installCommand:`, puis `en:` et `fr:`. Le moteur les livre telles qu'écrites, l'interprétation du
+site juge chaque langue des trois données seule ; sa page et sa tuile portent les deux langues de
+l'accroche, son cartouche les deux de sa catégorie, sa commande d'installation, sa fiche de mesure,
+ses mesures et l'état de son dossier une version par langue — les sections, leurs ancres et les
+onglets de classement une seule fois —, et le lecteur en voit une (l'anglais sans JavaScript) ; le
+README de l'organisation écrit les deux langues de l'accroche. Son onglet Overview est lui aussi en
+deux langues (plus bas). C'est le seul produit du simulateur à tenir deux langues : les pages de
+tous les autres restent celles qu'elles étaient avant les langues.
 
 **Les fichiers attachés à une release** sont ceux de son dossier `releases/<nom>/<tag>/` : le
 simulateur les liste comme GitHub (`assets` de chaque release : `{ id, name, size,
@@ -44,9 +55,10 @@ démonstration, pas ceux des produits :
 - **Basilisk** (`repos/basilisk/9_Assets/manual/`) exerce toute la norme : `overview.en.md` (un
   en-tête `---`, une image de plus de 600 Ko, `images/basilisk-on-the-bench.png`, que le site sert
   réencodée sous le plafond ; un lien vers un autre onglet, un vers un fichier du dépôt, un lien
-  absolu, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` (pas
-  affiché : l'anglais existe) ; pas d'`assembly` (onglet absent) ; `setup.fr.md` seul (affiché en
-  repli, marqué comme tel et `lang="fr"`) ; `usage.en.md`, qui porte un titre de niveau 1, une image
+  absolu, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` :
+  l'onglet Overview en deux langues, toutes deux publiées, le lecteur en voit une ; pas
+  d'`assembly` (onglet absent) ; `setup.fr.md` seul (montré à tout lecteur, marqué comme écrit en
+  français seulement et `lang="fr"`) ; `usage.en.md`, qui porte un titre de niveau 1, une image
   manquante et une image hors de `9_Assets/` : trois avertissements du rapport du catalogue — les
   deux images, des problèmes du moteur (`manual-left-out`) ; le titre, une remarque de
   l'interprétation du site (`org-notice`, `src/lib/manual.mjs` : le moteur n'examine pas les titres),

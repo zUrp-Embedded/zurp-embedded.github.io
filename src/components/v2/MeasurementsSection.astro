@@ -24,7 +24,18 @@
 // in scripts/lib/check-style.mjs (`measured-stamp`, `specimen-stamp`): MEASURED in vermilion,
 // SPECIMEN in --brown-light, each at 4.5:1 at least on its ground (scripts/lib/check-a11y.mjs). The
 // `data-*` attributes are what scripts/lib/check-page.mjs reads: keep them.
+//
+// Measurements written by language (src/lib/sheet-page.mjs, productVariants): the section, its band,
+// its anchor and the conditions' sentence and its anchor are one; the table, the words of the
+// conditions and the stamp have a version per language (`versions`, in groups of the engine's
+// mechanism, `group`), the reader sees one. The wrappers of a group and of a version have no box of
+// their own (src/components/v2/LangBox.astro): the layout is the version's. Written once (`versions`
+// null), no wrapper: the section as it was, to the byte — hence the stamps written twice below, once
+// as they were and once per version: the whitespace the build keeps between them depends on the
+// tree around them.
 import Block from './Block.astro';
+import Lang from './Lang.astro';
+import LangBox from './LangBox.astro';
 
 interface Props {
   section: {
@@ -43,9 +54,15 @@ interface Props {
   };
   /** The anchor of the conditions' sentence (the « Conditions » tab). */
   conditionsId: string;
+  /** The group of the versions per language, and each version with its attributes; null: written once. */
+  group?: Record<string, string> | null;
+  versions?: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }> | null;
 }
 
-const { section, conditionsId } = Astro.props;
+const { section, conditionsId, group = null, versions = null } = Astro.props;
+const all = versions ?? [{ lang: null, attrs: null, section }];
+/** The words of the conditions, in every language (the sentence and its anchor are one), or as written once. */
+const conditions = versions ? Object.fromEntries(versions.map((v) => [v.lang, v.section.conditions])) : section.conditions;
 const titleId = `${section.id}-title`;
 /** The columns of numbers: the product's value and the gap. */
 const NUMERIC = [2, 3];
@@ -64,7 +81,7 @@ const NUMERIC = [2, 3];
 >
   <div class="measures">
     <div class="table-place">
-      <div class="table-wrap">
+      <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap">
         <table aria-labelledby={titleId}>
           <thead>
             <tr>{section.heads.map((head, i) => <th scope="col" class:list={[{ num: NUMERIC.includes(i) }]} data-head>{head}</th>)}</tr>
@@ -83,10 +100,10 @@ const NUMERIC = [2, 3];
             ))}
           </tbody>
         </table>
-      </div>
-      <p class="conditions" id={conditionsId} data-conditions>{section.conditions}</p>
+      </div></LangBox>))}</LangBox>
+      <p class="conditions" id={conditionsId} data-conditions><Lang value={conditions} /></p>
     </div>
-    {section.stamp && (
+    {!versions && section.stamp && (
       <div class="stamp-place">
         <div class="measured-stamp" data-stamp>
           <span class="stamp-title">{section.stamp.title}</span>
@@ -94,12 +111,27 @@ const NUMERIC = [2, 3];
         </div>
       </div>
     )}
-    {section.specimen && (
+    {!versions && section.specimen && (
       <div class="stamp-place">
         <div class="specimen-stamp" data-specimen>
           <span class="stamp-title">{section.specimen.word}</span>
         </div>
       </div>
+    )}{versions && (
+      <LangBox attrs={group}>{versions.map(({ attrs, section }) => (<LangBox attrs={attrs}>{section.stamp && (
+      <div class="stamp-place">
+        <div class="measured-stamp" data-stamp>
+          <span class="stamp-title">{section.stamp.title}</span>
+          <span class="stamp-line" data-stamp-line>{section.stamp.line}</span>
+        </div>
+      </div>
+      )}{section.specimen && (
+      <div class="stamp-place">
+        <div class="specimen-stamp" data-specimen>
+          <span class="stamp-title">{section.specimen.word}</span>
+        </div>
+      </div>
+      )}</LangBox>))}</LangBox>
     )}
   </div>
 </Block>

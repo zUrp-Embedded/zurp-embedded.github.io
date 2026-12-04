@@ -25,9 +25,10 @@
 //     the blocks of the manual up to the tab that took the place of « About » (`replacesAbout`,
 //     content/site.yml: Overview), « Measurements », the other blocks of the manual (Assembly,
 //     Setup, Usage), « File status »: what the product is, then the proof, then the how, then the
-//     state of the file. No tab is named here: the vocabulary says them and their order. Each block
-//     says its language; a tab shown in its fall-back language carries the line that says so
-//     (`manual.fallback.<lang>`). The filing tabs follow the blocks, « Conditions » last;
+//     state of the file. No tab is named here: the vocabulary says them and their order. A block
+//     holds every file of its tab, one per language (src/lib/manual.mjs); a tab written in one
+//     language other than English carries the line that says so (`manual.fallback.<lang>`, when
+//     content/site.yml has one for it). The filing tabs follow the blocks, « Conditions » last;
 //   - the slip shows the FIRST measurement the sheet publishes (the sheet's order decides). With a
 //     comparison: the factor, two graduated rules on one scale (the larger value fills it), and who
 //     wins, said in words — the factor alone would read as the product winning; without one: the
@@ -50,10 +51,21 @@
 //     git's convention (ticket #40): a sheet may write the commit whole, 40 characters, which on one
 //     unbreakable line widened the page past a 320 px screen. The commit stays whole in the sheet, in
 //     the catalog and in the slip's COMMIT field, which the slip's validity line points at.
+//   - THE LANGUAGES (zurp-o-matic 7ec8e70, src/lib/languages.mjs): the tagline and the category
+//     written by language are in the model as written, a table of languages, which the page renders
+//     in a group of the engine's mechanism. The three data written by language make the parts that
+//     say them — the install command, the slip, the table, the conditions and the stamp of
+//     « Measurements », the entries of « File status » — one version per language (productVariants),
+//     each the model of the page in that language, a datum without it in the language the page shows
+//     without JavaScript; the reader sees one. Which parts exist, their sections, numbers, anchors
+//     and filing tabs are the same in every language (a datum is present in all or none): one of
+//     each, the model of the page in the site's language (productPage).
 
 import { fill, manualContentOf, statusLabel } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
-import { MANUAL_LANGS_SHOWN, manualTabs } from './manual.mjs';
+import { manualTabs } from './manual.mjs';
+import { SITE_LANG, inLanguage, pageLangs } from './languages.mjs';
+import { SHEET_DATA } from './sheet-data.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
@@ -63,9 +75,6 @@ export const SHORT_COMMIT = 7;
 
 /** The anchors of the page's sections of the sheet: the filing tabs point at them (a block of the manual is anchored by its id). */
 export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
-
-/** The languages a tab of the manual falls back to, each with the line that marks it (`manual.fallback.<lang>`). */
-const FALLBACK_LANGS = MANUAL_LANGS_SHOWN.slice(1);
 
 /** The keys of content/site.yml `product` the page reads, each a text. */
 const TEXT_KEYS = [
@@ -114,7 +123,6 @@ const TEXT_KEYS = [
   'fileStatus.state',
   'fileStatus.item',
   ...FILE_STATES.map((s) => `fileStatus.states.${s}`),
-  ...FALLBACK_LANGS.map((lang) => `manual.fallback.${lang}`),
 ];
 
 /**
@@ -129,6 +137,10 @@ export function productPageTexts(site) {
     return typeof v !== 'string' || v.trim() === '';
   });
   if (missing.length) throw new Error(`content: content/site.yml: ${missing.map((k) => `\`product.${k}\``).join(', ')} missing`);
+  // The lines of a tab written in one language other than English: optional, each a text.
+  const fallback = texts.manual?.fallback ?? {};
+  const wrong = Object.entries(fallback).filter(([, v]) => typeof v !== 'string' || v.trim() === '');
+  if (wrong.length) throw new Error(`content: content/site.yml: ${wrong.map(([k]) => `\`product.manual.fallback.${k}\``).join(', ')} must be a non-empty text`);
   manualContentOf(site);
   return texts;
 }
@@ -147,12 +159,15 @@ const winsText = (comparison, product, texts) =>
 const width = (value, max) => (max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 1000) / 10)) : 0);
 
 /**
- * The model of the page of `product`.
- * @param {any} product a product of the built catalog
+ * The model of the page of `product`: its three data in the site's language, else in the first
+ * language each is written in (the model of the page without JavaScript; productVariants gives the
+ * others).
+ * @param {any} written a product of the built catalog
  * @param {{ texts: any, statuses: Record<string, { label: string }>, licences: any }} options
  *   `texts` productPageTexts(content/site.yml), `statuses` content/catalog.yml, `licences` content/licences.yml
  */
-export function productPage(product, { texts, statuses, licences }) {
+export function productPage(written, { texts, statuses, licences }) {
+  const product = inLanguage(written, SITE_LANG, SHEET_DATA);
   const t = texts;
   const name = product.name;
   const m = product.measurements;
@@ -167,13 +182,16 @@ export function productPage(product, { texts, statuses, licences }) {
   const vocabulary = manualContentOf({ product: t });
   const ids = vocabulary.tabs.map((x) => x.id);
   const lead = vocabulary.aboutTab ? ids.slice(0, ids.indexOf(vocabulary.aboutTab) + 1) : [];
-  const manual = (manualTabs(product, ids) ?? []).map((x) => ({
-    kind: 'manual',
-    id: x.id,
-    title: vocabulary.tabs.find((v) => v.id === x.id).title,
-    lang: x.lang,
-    fallback: x.lang === MANUAL_LANGS_SHOWN[0] ? null : t.manual.fallback[x.lang],
-  }));
+  const manual = (manualTabs(product, ids) ?? []).map((x) => {
+    const one = x.files.length === 1 ? x.files[0].lang : null;
+    return {
+      kind: 'manual',
+      id: x.id,
+      title: vocabulary.tabs.find((v) => v.id === x.id).title,
+      langs: x.files.map((f) => f.lang),
+      fallback: one !== null && one !== SITE_LANG ? (t.manual.fallback?.[one] ?? null) : null,
+    };
+  });
   const present = [
     ...manual.filter((b) => lead.includes(b.id)),
     m && { kind: 'measurements', id: ANCHORS.measurements, title: t.measurements.title, tab: t.tabs.measurements },
@@ -204,7 +222,8 @@ export function productPage(product, { texts, statuses, licences }) {
     licences: ['software', 'hardware'].filter((kind) => stamps[kind]).map((kind) => ({ kind, text: stamps[kind].text, title: stamps[kind].title })),
     install: product.installCommand ? { label: t.install.label, prompt: t.install.prompt, command: product.installCommand } : null,
     // Every block, in the order of the page: `kind` (manual, measurements, fileStatus), its id (its
-    // anchor), number, title and reference; a block of the manual its language and its fall-back line.
+    // anchor), number, title and reference; a block of the manual the languages of its files, in the
+    // engine's order, and the line of a tab written in one language other than English.
     blocks: blocks.map(({ tab, ...b }) => b),
     manual: blocks.filter((b) => b.kind === 'manual').map(({ tab, kind, ...b }) => b),
     tabs: {
@@ -254,4 +273,20 @@ export function productPage(product, { texts, statuses, licences }) {
       entries: product.fileStatus.map((e) => ({ state: e.state, label: t.fileStatus.states[e.state], text: e.text })),
     },
   };
+}
+
+/**
+ * The models of the page per language of `fields` (some of the three data), when one at least is
+ * written by language: one per language they are written in, in the order they first appear — each
+ * datum in that language, else in the language the page shows without JavaScript; null when none is.
+ * The page groups the parts of a datum by its own languages: the slip and « Measurements » by those
+ * of `measurements`, « File status » by those of `fileStatus`.
+ * @param {any} product a product of the built catalog
+ * @param {Parameters<typeof productPage>[1]} options
+ * @param {readonly string[]} [fields]
+ * @returns {null | Array<{ lang: string, page: ReturnType<typeof productPage> }>}
+ */
+export function productVariants(product, options, fields = SHEET_DATA) {
+  const langs = pageLangs(fields.map((k) => product[k]));
+  return langs.length ? langs.map((lang) => ({ lang, page: productPage(inLanguage(product, lang, SHEET_DATA), options) })) : null;
 }

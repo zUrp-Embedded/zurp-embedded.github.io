@@ -28,7 +28,13 @@
 // (the bands reversed, then the framed brown footer, src/components/v2/Footer.astro) after it — the
 // only rounded corners of the shell. scripts/check-dist.mjs checks both on every page
 // (scripts/lib/check-shell.mjs).
+//
+// Languages (src/lib/languages.mjs): `<html lang>` is the site's default language, English; on a page
+// that holds two languages or more (`langs`, given by the page, which places the button:
+// src/components/v2/LangChoice.astro), the head holds after its <title> the engine's mechanism and the
+// look of the languages (src/components/v2/LangHead.astro) — nothing on any other page.
 import Footer from '../components/v2/Footer.astro';
+import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
 import { SITE_CARD_PATH } from '../lib/brand-images';
 import { siteContent } from '../lib/content.mjs';
@@ -47,6 +53,8 @@ interface Props {
   product?: { name: string; section: string };
   /** Home page: the full header, the plate as the page's title (src/components/v2/SiteHeader.astro). */
   home?: boolean;
+  /** The languages the page holds (src/lib/languages.mjs); fewer than two: none of the mechanism. */
+  langs?: string[];
 }
 
 const site = siteContent();
@@ -56,6 +64,7 @@ const {
   ogImage = `/${SITE_CARD_PATH}`,
   product,
   home = false,
+  langs = [],
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://zurp-embedded.github.io').toString();
@@ -98,6 +107,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
       rel="stylesheet"
     />
     <title>{title}</title>
+    <LangHead langs={langs} />
   </head>
   <body>
     <SiteHeader home={home} />

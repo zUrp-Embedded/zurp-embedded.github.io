@@ -1,9 +1,9 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-12-03
+Dernière révision: 2026-12-04
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier), manualLangs (les langues d'un fichier de manuel, séparées par des virgules) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion, espChipFamilies et manualLangs viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les affiches provisoires, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les affiches provisoires, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion et espChipFamilies viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
@@ -447,8 +447,7 @@ Ce qu'en font le build du site et le contrôle en CI (plus bas, « Le contrôle 
 
 **Le contrôle lit le manuel comme le moteur, pas comme le site.** Une page qu'exige une nature tient
 son exigence même quand son nom n'est pas un onglet du site (§ 7) : le site ne la publie pas, et son
-build la signale. De même, une page écrite dans une autre langue que {{{manualLangs}}} tient
-l'exigence de sa nature, mais le site ne la montre pas.
+build la signale.
 
 ### Les données facultatives de la fiche (`9_Assets/zurp.yml`)
 
@@ -526,6 +525,43 @@ sans protocole, des conditions incomplètes ou un `illustrative` qui n'est ni `t
 (aucune mesure n'est alors publiée) ne sont pas publiées,
 et le rapport du catalogue (résumé du job `build` du déploiement du site, onglet **Actions**) les
 nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
+
+### Une fiche en plusieurs langues
+
+Chaque champ de la fiche propre à l'organisation — `tagline`, `slogan`, `category`, `description`,
+`basedOn`, `posterAlt`, et les trois données ci-dessus — s'écrit une fois, ou **une fois par
+langue** : sous le champ, une ligne par langue, son étiquette de langue (`en`, `fr`, `pt-BR`…) puis
+sa valeur. Les champs du moteur (`name`, `section`, `status`, `poster`) s'écrivent une fois.
+
+```yaml
+tagline:
+  en: Sleek but deadly Sony E adapter for astro cameras.
+  fr: Adaptateur Sony E élégant mais redoutable pour caméras astro.
+category:
+  en: Adapter
+  fr: Adaptateur
+```
+
+- **La page porte toutes les langues** d'un champ écrit par langue, et le lecteur en voit une :
+  celle qu'il a choisie avec le bouton des langues, sinon celle de son navigateur, sinon l'anglais,
+  la langue du site, sinon la première que le champ écrit. Son choix est retenu d'une page à
+  l'autre. Sans JavaScript, la page montre l'anglais, sinon la première langue écrite.
+- **Le bouton des langues** n'apparaît que sur une page qui porte deux langues ou plus (en haut de
+  la page du produit, ou de l'accueil quand une tuile en porte deux) ; une page en une seule langue
+  n'en a pas, et reste telle qu'elle est.
+- **Ce qui ne peut pas changer avec le lecteur** — la description de la page pour les moteurs de
+  recherche, la carte d'aperçu (§ 3), dessinée au build — prend l'anglais, sinon la première langue
+  écrite.
+- **Le README de l'organisation** écrit toutes les langues d'un champ (l'accroche, « based on »),
+  dans l'ordre de la fiche, séparées par ` / `.
+- **Les trois données** (`measurements`, `fileStatus`, `installCommand`) s'écrivent de même, chaque
+  langue étant la donnée entière ; chaque langue est jugée seule : une langue fautive n'est pas
+  publiée, et le rapport du catalogue la nomme (`measurements.fr`), les autres le sont. La page en
+  porte une version par langue — la fiche de mesure, le tableau, ses conditions et son tampon,
+  l'état du dossier, la commande d'installation —, ses sections une seule fois.
+- **Aucune traduction n'est exigée**, et rien ne signale qu'elle manque : une fiche en une seule
+  langue est valide. Une langue fautive (une étiquette qui n'en est pas une) écarte le champ entier,
+  signalé, comme un champ mal formé.
 
 ### Le workflow de signal
 
@@ -701,8 +737,8 @@ Chaque onglet que le projet écrit est **un bloc de la page du produit**, numér
 de sa fiche (« Measurements », « File status ») et titré par le site. Les blocs se suivent dans
 l'ordre du vocabulaire (ci-dessous) : le premier onglet d'abord — ce qu'est le produit —, puis les
 mesures de la fiche, puis les autres onglets, puis l'état du dossier. Tout le manuel se lit d'un
-trait, sans onglet qui bascule ni script ; les onglets de classement en haut de la page mènent à
-chaque bloc.
+trait, sans onglet qui bascule, sans JavaScript (seul le choix de la langue en demande, plus bas) ;
+les onglets de classement en haut de la page mènent à chaque bloc.
 
 ### Les fichiers
 
@@ -714,7 +750,7 @@ tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fich
 | onglet | fichier | ce qu'il porte |
 |---|---|---|
 {{#manualTabs}}
-| {{{title}}} | `{{{id}}}.en.md` | {{{holds}}} |
+| {{{title}}} | `{{{id}}}.<langue>.md` | {{{holds}}} |
 {{/manualTabs}}
 
 - **Seuls ces noms sont publiés**, et seulement rangés directement dans `9_Assets/manual/`. Un
@@ -731,13 +767,19 @@ tous les produits. Le voici, dans l'ordre de la page ; chaque onglet est un fich
 
 ### La langue
 
-Chaque fichier existe en anglais, `<onglet>.en.md`, et en français, `<onglet>.fr.md`. La page montre
-l'anglais ; quand il manque (ou qu'il est illisible), elle montre le français à sa place, **marqué
-comme tel** : une ligne en tête de son bloc dit qu'il n'est écrit qu'en français. Le site est en
-anglais : un `.fr.md` seul est un repli, pas une traduction. Le site montre un manuel en
-{{{manualLangs}}} seulement : une page dans une autre langue n'est pas montrée, et elle est
-signalée, même quand elle tient l'exigence d'une nature du projet (§ 5, « Les natures du
-projet »).
+Chaque onglet s'écrit dans une langue ou plusieurs, un fichier par langue : `<onglet>.en.md`,
+`<onglet>.fr.md`… — toute langue écrite comme une étiquette de langue (`en`, `fr`, `pt-BR`). **Le
+site publie toutes les langues livrées** : aucun fichier n'est écarté pour sa langue, et les images
+de chacun sont servies.
+
+- **Un onglet écrit en deux langues ou plus** : son bloc les porte toutes, et le lecteur en voit une,
+  comme pour un champ de la fiche écrit par langue (§ 5, « Une fiche en plusieurs langues ») —
+  celle qu'il a choisie avec le bouton des langues, sinon celle de son navigateur, sinon l'anglais,
+  sinon la première que l'onglet écrit ; sans JavaScript, l'anglais, sinon la première.
+- **Un onglet écrit dans une seule langue** est montré dans cette langue à tout lecteur. Écrit dans
+  une autre langue que l'anglais, une ligne en tête de son bloc le dit, pour les langues dont le site
+  a la phrase (aujourd'hui le français) : le site est en anglais.
+- **Aucune traduction n'est exigée** : un manuel en une seule langue est complet.
 
 ### Le Markdown
 
@@ -766,8 +808,8 @@ projet »).
   dépôt : vise moins de 1 Mo, 1600 px de large au plus (le site ne sert pas plus large).
 - **Une image absente, hors de `9_Assets/` ou illisible n'est pas affichée**, et elle est signalée.
   Le reste du manuel est publié.
-- **Seules les images d'un fichier montré sont servies** : une image du dossier qu'aucun fichier
-  montré n'affiche n'est pas publiée.
+- **Seules les images d'un fichier d'un onglet sont servies**, dans toutes ses langues : une image
+  du dossier qu'aucun fichier d'un onglet n'affiche n'est pas publiée.
 
 ### Les ancres
 
@@ -779,7 +821,7 @@ fait un.
 ### Demander un onglet
 
 Un dépôt qui a besoin d'une page de manuel que le site n'affiche pas — un onglet absent du
-vocabulaire, une autre langue — ne l'invente pas : il le signale aux mainteneurs du site, en disant
+vocabulaire — ne l'invente pas : il le signale aux mainteneurs du site, en disant
 ce que la page porterait. Les mainteneurs du site ajoutent ce qu'il faut : un onglet entre au
 vocabulaire s'il n'existe pas déjà sous un autre nom, et s'il peut servir à d'autres produits que
 celui qui le demande. L'onglet sert alors à tous les produits, avec le même titre sur toutes les
@@ -796,7 +838,6 @@ en nommant le dépôt et le fichier :
 
 - un fichier hors vocabulaire : un `.md` de `9_Assets/manual/` dont le nom n'est pas celui d'un
   onglet (voir « Demander un onglet ») ;
-- un fichier dans une langue que le site ne montre pas ;
 - une image écartée : absente, hors de `9_Assets/`, d'un autre format ou illisible ;
 - un titre de niveau 1 (`# …`) ;
 - un fichier illisible (pas du texte UTF-8).

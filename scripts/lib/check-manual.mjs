@@ -20,8 +20,12 @@
 //     its order), and no other — none without a manual. Each a <section> anchored by its tab's id
 //     ([data-manual-block]), titled by the vocabulary, holding the file it shows rendered
 //     ([data-manual-text], its text the one src/lib/manual.mjs renders, `lang` its language), the
-//     line of the fall-back language ([data-manual-fallback]) exactly when it is shown in it; nothing
-//     of it hidden (`hidden`, a `display: none` or `visibility: hidden` of its own; `aria-hidden="true"`
+//     line of a tab written in one language other than English ([data-manual-fallback]) exactly when
+//     the model has one (src/lib/sheet-page.mjs); a tab written in two languages or more holds each of
+//     them, and the page is checked once per language as its reader sees it
+//     (scripts/lib/check-languages.mjs: each group of the engine's mechanism replaced by the version
+//     of that language, else the one shown without JavaScript), the block holding the file that
+//     reader reads (src/lib/manual.mjs, manualFileIn); nothing of it hidden (`hidden`, a `display: none` or `visibility: hidden` of its own; `aria-hidden="true"`
 //     on the block or its text — the band's separator alone is a decoration hidden from a screen
 //     reader): the manual reads whole without a script; its headings under the block's <h2>, from
 //     an <h3>, never skipping a level; each in-page link of it to an id of the page;
@@ -44,6 +48,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { MANUAL_HEADING_TOP, manualHtml, manualImagePath, manualImages } from '../../src/lib/manual.mjs';
 import { productPage } from '../../src/lib/sheet-page.mjs';
+import { readIn } from '../../src/lib/languages.mjs';
+import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { elementsWith } from './check-page.mjs';
 
@@ -85,6 +91,15 @@ const openingOf = (el) => `<${el.tag} ${Object.entries(el.attrs).map(([k, v]) =>
 export function manualPageProblems(html, product, options) {
   const where = `dist/${product.slug}/index.html`;
   const want = productPage(product, options).manual;
+  const held = pageLanguages(html);
+  const missing = [...new Set(want.filter((b) => b.langs.length > 1).flatMap((b) => b.langs.filter((l) => !held.includes(l)).map((l) => `${b.id}.${l}`)))];
+  const problems = missing.length ? [`${where}: the page holds no version of the files ${missing.join(', ')} of the manual: every language of a tab is in its block`] : [];
+  return [...problems, ...problemsInEachLanguage(html, (page, lang) => blockProblems(page, product, want, lang))];
+}
+
+/** The problems of the blocks of the manual on `html`, the page read in `lang` (null: written once). */
+function blockProblems(html, product, want, lang) {
+  const where = `dist/${product.slug}/index.html`;
   const ids = want.map((b) => b.id);
   const problems = [];
   const blocks = elementsWith(html, 'data-manual-block');
@@ -113,12 +128,13 @@ export function manualPageProblems(html, product, options) {
       problems.push(`${at} holds ${text.length} text(s) [data-manual-text], expected 1`);
       continue;
     }
-    if ((text[0].attrs.lang ?? null) !== b.lang) problems.push(`${at} is marked lang=${show(text[0].attrs.lang ?? null)}, its file is in ${show(b.lang)}`);
-    if (letters(text[0].inner) !== letters(manualHtml(product, b.id, ids))) problems.push(`${at} does not say what its file says, rendered (src/lib/manual.mjs, manualHtml)`);
+    const read = readIn(b.langs, lang);
+    if ((text[0].attrs.lang ?? null) !== read) problems.push(`${at} is marked lang=${show(text[0].attrs.lang ?? null)}, its file read in ${show(lang ?? 'the page without JavaScript')} is in ${show(read)}`);
+    if (letters(text[0].inner) !== letters(manualHtml(product, b.id, ids, lang))) problems.push(`${at} does not say what its file in ${show(read)} says, rendered (src/lib/manual.mjs, manualHtml)`);
     const fallback = elementsWith(el.inner, 'data-manual-fallback');
-    if (b.fallback === null && fallback.length) problems.push(`${at} says it is shown in its fall-back language, its file is in ${show(b.lang)}`);
-    if (b.fallback !== null && (fallback.length !== 1 || textOf(fallback[0].inner) !== textOf(b.fallback) || fallback[0].attrs['data-manual-fallback'] !== b.lang)) {
-      problems.push(`${at} is shown in ${show(b.lang)}, its fall-back language, and does not say so once: ${show(b.fallback)}`);
+    if (b.fallback === null && fallback.length) problems.push(`${at} says it is written in another language than English only, its files are in ${show(b.langs)}`);
+    if (b.fallback !== null && (fallback.length !== 1 || textOf(fallback[0].inner) !== textOf(b.fallback) || fallback[0].attrs['data-manual-fallback'] !== b.langs[0])) {
+      problems.push(`${at} is written in ${show(b.langs[0])} only, and does not say so once: ${show(b.fallback)}`);
     }
     // Its headings under the block's <h2>: from an <h3>, never skipping a level.
     const levels = [...text[0].inner.matchAll(/<h([1-6])\b/gi)].map((h) => Number(h[1]));

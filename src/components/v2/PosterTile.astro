@@ -22,17 +22,23 @@
 // The fields of the organisation are optional (zurp-o-matic.yml): a product without a tagline has
 // none under its name, no empty line in its place; a poster without `posterAlt` is named by the
 // product's name (src/pages/index.astro).
+// A tagline or an alt text the sheet writes by language (src/lib/languages.mjs): every language in
+// the tile, the reader's shown — the tagline in a group of the engine's mechanism
+// (src/components/v2/Lang.astro), the alt text English (else the first written) without JavaScript,
+// the reader's set by the mechanism (`data-lang-attrs`).
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import Lang from './Lang.astro';
+import { attributesOf } from '../../lib/languages.mjs';
 
 interface Props {
   name: string;
-  /** Its tagline; none when its sheet writes none. */
-  tagline?: string | null;
+  /** Its tagline, written once or by language; none when its sheet writes none. */
+  tagline?: unknown;
   href: string;
   poster: ImageMetadata | null;
-  /** The alt text of its poster: the sheet's `posterAlt`, else the product's name. */
-  posterAlt: string;
+  /** The alt text of its poster, written once or by language: the sheet's `posterAlt`, else the product's name. */
+  posterAlt: unknown;
   /** Without a poster: the provisional poster shown in its place, its URL and its alt text. */
   placeholder: { src: string; alt: string } | null;
 }
@@ -45,7 +51,7 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
   {poster ? (
     <Image
       src={poster}
-      alt={posterAlt}
+      {...attributesOf({ alt: posterAlt })}
       width={600}
       widths={[320, 480, 600]}
       sizes="(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 1100px) 45vw, 380px"
@@ -68,7 +74,7 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
     />
   )}
   <strong class="tile-name">{name}</strong>
-  {tagline && <span class="tile-tagline">{tagline}</span>}
+  {tagline && <span class="tile-tagline"><Lang value={tagline} /></span>}
 </a>
 
 <style>

@@ -56,7 +56,7 @@ const MIRAGE = CATALOG.mirage;
 /** The library of the simulator whose sheet writes its texts long: a commit of 40 characters, words of 60 (ticket #40). */
 const CHIMERA = CATALOG.chimera;
 /** The products of the simulator with sheet data: every other one has none. */
-const WITH_DATA = ['gremlin', 'mirage', 'chimera'];
+const WITH_DATA = ['gremlin', 'mirage', 'chimera', 'basilisk'];
 /** The tool of the simulator whose sheet writes none of the organisation's fields (zurp-o-matic.yml `sheetFields`, all optional). */
 const WYVERN = CATALOG.wyvern;
 /** The products of the simulator with a manual the page shows (ticket #49): every other one has none. */
@@ -120,7 +120,7 @@ function pageHtml(product) {
   const ids = w.manual.map((b) => b.id);
   const manual = (b) =>
     `<section class="block" id="${b.id}" aria-labelledby="${b.id}-title" data-block="block" data-manual-block="${b.id}">${head(b)}<div data-block="body">` +
-    `${b.fallback ? `<p data-manual-fallback="${b.lang}">${esc(b.fallback)}</p>` : ''}<div class="manual-text" lang="${b.lang}" data-manual-text>${manualHtml(product, b.id, ids)}</div></div></section>`;
+    `${b.fallback ? `<p data-manual-fallback="${b.langs[0]}">${esc(b.fallback)}</p>` : ''}<div class="manual-text" lang="${b.langs[0]}" data-manual-text>${manualHtml(product, b.id, ids)}</div></div></section>`;
   const blocks = w.blocks.map((b) => (b.kind === 'measurements' ? measurements : b.kind === 'fileStatus' ? fileStatus : manual(w.manual.find((x) => x.id === b.id)))).join('');
   return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1>${w.tagline ? `<p>${esc(w.tagline)}</p>` : ''}${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
 }

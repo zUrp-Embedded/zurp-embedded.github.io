@@ -1,0 +1,18 @@
+---
+// A part of a page a member may write by language, as a block (src/lib/languages.mjs): given
+// attributes — a group of the engine's mechanism, or one of its versions (versionsOf) —, a <div>
+// that carries them around its content, without a box of its own (`display: contents`, in the head
+// of a page that holds two languages: src/components/v2/LangHead.astro); given null, its content
+// alone, with no element around it: the page as it was written once. The content is the caller's,
+// styled by the caller.
+//
+// No <style> here, for the reason src/components/v2/Lang.astro says.
+
+interface Props {
+  attrs: Record<string, string> | null;
+}
+
+const { attrs } = Astro.props;
+---
+
+{attrs ? <div {...attrs}><slot /></div> : <slot />}

@@ -79,6 +79,15 @@ shell:
       engine: zurp-o-matic
       line: '{{date}}{{#rev}} · rev {{rev}}{{/rev}}'
 
+# The button of the languages, on a page that holds two languages or more (a field of a sheet or a
+# tab of a manual written by language: src/lib/languages.mjs): `label`, its name for screen readers;
+# `names`, the name of each language on it — a language not named here shows its tag in capitals.
+languages:
+  label: Language
+  names:
+    en: EN
+    fr: FR
+
 # Home page: the title of the catalog, under the header and the pitch (content/home/pitch.md).
 home:
   catalogTitle: Catalog
@@ -191,8 +200,9 @@ product:
   # build validates.
   manual:
     label: '{{product}} manual'
-    # A tab shown in its fall-back language, its `.en.md` missing: the line at the top of its block
-    # that says so, by language.
+    # A tab written in one language other than English: the line at the top of its block that says
+    # so, by language (none for a language not named here). A tab written in English and another
+    # language has no line: its block holds both, the reader sees theirs.
     fallback:
       fr: In French — this page of the manual is not written in English yet.
     # THE VOCABULARY of the manuals (ticket #119): the tabs a product's manual may have, held by the

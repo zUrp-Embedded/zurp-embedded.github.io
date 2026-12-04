@@ -13,7 +13,8 @@
 //
 // THE RULE, for every element of the page's <main> whose own text holds a text of the product's
 // sheet (sheetTexts: the name, the sentence, the category, the release's tag, the install command,
-// the conditions, the quantities, the units, the references' names, the texts of the file status;
+// the conditions, the quantities, the units, the references' names, the texts of the file status —
+// in every language a field is written in;
 // each looked for, case aside, from SHEET_WORD characters on — a shorter one widens nothing and
 // would be found in the site's own words), and for every element with a text of its own inside a
 // text of the manual ([data-manual-text], ticket #49: the member writes it, any word of it may be
@@ -33,7 +34,11 @@
 //      bare `fr`, `min-content`, `max-content`, `fit-content()`, nor no columns at all, which are
 //      tracks `auto`). The items of a column of flex are left: their minimum width is not `min-width`
 //      (it is the main axis's), they take the width of their flex, or their content's when centred,
-//      which (1) keeps breakable;
+//      which (1) keeps breakable. An element of `display: contents` has no box: it is no item, and
+//      its children are the items of its nearest ancestor that has one (the groups of the engine's
+//      mechanism of languages and their versions, src/components/v2/LangHead.astro); a text under an
+//      element of `display: none` (a version hidden without JavaScript) shows nothing, and is left
+//      — scripts/check-dist.mjs reads such a page once per language, each version shown in turn;
 //   3. A BLOCK OF CODE OR A TABLE OF THE MANUAL SCROLLS IN A FRAME: each <pre> and each <table> inside
 //      a text of the manual, or an element between it and that text, scrolls across by itself — a
 //      line of code never wraps, and a table of many columns is as wide as their words, however they
@@ -47,6 +52,7 @@
 import { cssRules, splitTop } from './check-style.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
+import { langEntries } from '../../zurp-o-matic/catalog/languages.mjs';
 
 /** The attribute of a text of the manual on a product page (src/components/v2/ManualSection.astro). */
 export const MANUAL_TEXT = 'data-manual-text';
@@ -82,27 +88,28 @@ const USER_STATES = /:(hover|active|focus-visible|focus-within|focus|visited|tar
 const WIDE = /^(inherit|unset|revert|revert-layer)$/i;
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
+/** Every value of a field: each language of one written by language, else the value itself. */
+const everyLanguage = (value) => langEntries(value)?.map(([, v]) => v) ?? [value];
+
 /**
  * The texts of a product's sheet the page may show, each of SHEET_WORD characters at least, as the
- * catalog carries them (src/lib/sheet-data.mjs reads the three data of the « Bureau of Measures »).
+ * catalog carries them (src/lib/sheet-data.mjs reads the three data of the « Bureau of Measures »),
+ * in every language a field is written in.
  * @param {any} product a product of the built catalog, with the site's interpretation
  * @returns {string[]}
  */
 export function sheetTexts(product) {
-  const m = product?.measurements;
-  const c = m?.conditions;
   const values = [
     product?.name,
-    product?.tagline,
-    product?.category,
+    ...everyLanguage(product?.tagline),
+    ...everyLanguage(product?.category),
     product?.release?.tag,
-    product?.installCommand,
-    c?.machine,
-    c?.statistic,
-    c?.date,
-    c?.commit,
-    ...(m?.results ?? []).flatMap((r) => [r.quantity, r.unit, r.comparison?.name]),
-    ...(product?.fileStatus ?? []).map((e) => e.text),
+    ...everyLanguage(product?.installCommand),
+    ...everyLanguage(product?.measurements).flatMap((m) => {
+      const c = m?.conditions;
+      return [c?.machine, c?.statistic, c?.date, c?.commit, ...(m?.results ?? []).flatMap((r) => [r.quantity, r.unit, r.comparison?.name])];
+    }),
+    ...everyLanguage(product?.fileStatus).flatMap((list) => (list ?? []).map((e) => e.text)),
   ];
   return [...new Set(values.filter((v) => typeof v === 'string').map(textOf).filter((v) => v.length >= SHEET_WORD))];
 }
@@ -310,9 +317,17 @@ export function reflowCheck(html, css, product, where) {
         }
       }
       // 2. No track takes its width, from it (or its frame) up to <main>.
+      // An element of `display: contents` has no box: no item; its children are the items of its
+      // nearest boxed ancestor. Under one of `display: none`, the text is not shown.
+      const displayOf = (n) => (winner(n, ['display'], width)?.value ?? '').replace(/!\s*important/i, '').trim().toLowerCase();
+      if (path.some((n) => displayOf(n) === 'none')) continue;
+      const boxed = (n) => displayOf(n) !== 'contents';
       for (let i = frame >= 0 ? frame : path.length - 1; i > main; i--) {
         const item = path[i];
-        const parent = path[i - 1];
+        if (!boxed(item)) continue;
+        let up = i - 1;
+        while (up > main && !boxed(path[up])) up--;
+        const parent = path[up];
         const display = (winner(parent, ['display'], width)?.value ?? '').toLowerCase();
         const own = () => {
           const min = winner(item, ['min-width'], width);

@@ -35,6 +35,8 @@
 import V2Layout from '../layouts/V2Layout.astro';
 import Block from '../components/v2/Block.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
+import LangChoice from '../components/v2/LangChoice.astro';
+import { TILE_FIELDS, pageLangs } from '../lib/languages.mjs';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, fill, inlineMarkdown, readMarkdown, siteContent } from '../lib/content.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from '../lib/placeholder-posters.mjs';
@@ -67,11 +69,15 @@ const shelves = shelvesOf(sections, catalog)
             },
       })),
   }));
+// A tagline or an alt text a member writes by language (src/lib/languages.mjs): every language in
+// its tile (PosterTile); with two languages or more on the page, the button above the pitch, the
+// mechanism in the head.
+const langs = pageLangs(shelves.flatMap((shelf) => shelf.tiles.flatMap((t) => TILE_FIELDS.map((f) => t[f]))));
 ---
 
-<V2Layout title={site.name} home>
+<V2Layout title={site.name} home langs={langs}>
   <main class="home">
-    <p class="pitch" data-home="pitch" set:html={pitch} />
+    <LangChoice langs={langs} /><p class="pitch" data-home="pitch" set:html={pitch} />
     <Block id="catalog-title" title={site.home.catalogTitle}>
       <div class="shelves">
         {

@@ -1,0 +1,70 @@
+---
+// What the <head> of a page holds for its languages, after its <title> (src/layouts/V2Layout.astro),
+// on a page that holds two languages or more (src/lib/languages.mjs) — nothing on any other page,
+// which stays the page it was before the languages, to the byte:
+//   - the engine's mechanism (zurp-o-matic/lang/page.mjs, langHead): a <style> that hides, without
+//     JavaScript, every version but the one the build shows (English, else the first a content
+//     writes), and an inline <script> that shows the reader's language before the first paint — the
+//     one chosen with the button, else the browser's, else English — and wires the button; it makes
+//     no request: every language is in the page;
+//   - the site's look of them (inline, not a component's style: a component's style joins the
+//     stylesheet of every page that imports it, and the pages written once keep theirs): a group and
+//     its versions have no box of their own (`display: contents`), the layout is the page's, as
+//     written once; the button of the languages (src/components/v2/LangChoice.astro), in the
+//     charte's palette and fonts only (scripts/lib/check-charte.mjs), square — no rounded corner out
+//     of the template's list —, its focus ring the global one of `button:focus-visible`.
+// scripts/check-dist.mjs checks the mechanism's head on every page that holds two languages, and its
+// absence on any other (scripts/lib/check-languages.mjs, langHeadProblems).
+import { LANG_GROUP_CLASS, LANG_VERSION_CLASS, headOf } from '../../lib/languages.mjs';
+
+interface Props {
+  /** The languages the page holds. */
+  langs: string[];
+}
+
+const { langs } = Astro.props;
+const head = langs.length > 1 ? headOf(langs) : null;
+
+/** The site's look of the groups and of the button. */
+const LOOK = `.${LANG_GROUP_CLASS},
+.${LANG_VERSION_CLASS} {
+  display: contents;
+}
+
+.lang-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.lang-choice {
+  cursor: pointer;
+  padding: 4px 10px;
+  border: 1.5px solid var(--brown);
+  border-radius: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.lang-choice[aria-pressed='true'] {
+  background-color: var(--brown);
+  color: var(--cream);
+}
+`;
+---
+
+{
+  head && (
+    <Fragment>
+      <style is:inline set:html={head.style}></style>
+      <script is:inline set:html={head.script}></script>
+      <style is:inline set:html={LOOK}></style>
+    </Fragment>
+  )
+}
