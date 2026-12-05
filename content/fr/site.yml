@@ -1,0 +1,110 @@
+# The texts of content/site.yml a page shows, in French: the same keys, the same markers ({{…}}, said
+# beside each text in content/site.yml), nothing else — src/lib/content.mjs (SHOWN_TEXTS) lists them,
+# and the build fails on a text missing here or on one no page shows. What stays English in every
+# language (the name, the <title>, the meta description, the README kit's texts) is not written here:
+# src/lib/content.mjs (UNSHOWN_TEXTS) says each one and why. A list keeps the length of the English
+# one (the motto: one line per line of the full header); a tab of the manual is found by its `id`.
+#
+# French as it is written: every accent, the non-breaking space before « : », and the tone of the
+# site, never a word-for-word copy of the English. Names are not translated (zUrp Embedded,
+# zurp-o-matic, GitHub, the products), nor the values of a sheet.
+
+header:
+  homeLabel: zUrp Embedded — accueil
+  subtitle: Low-tech · DIY · L’embarqué qui vise la Lune
+
+shell:
+  header:
+    title: Bureau des mesures
+    motto:
+      - Mesuré.
+      - Tamponné.
+      - Classé.
+  footer:
+    filed: '{{product}} · classé sous {{section}}'
+    owner: Une filiale de zUrp Industries
+    orgLink: GitHub · @zUrp-Embedded
+    stamp:
+      by: Tamponné & classé par
+      line: '{{date}}{{#rev}} · rév. {{rev}}{{/rev}}'
+
+languages:
+  label: Langue
+  names:
+    en: EN
+    fr: FR
+
+home:
+  catalogTitle: Catalogue
+  placeholderAlt: 'Affiche provisoire, en attendant la sienne : {{title}}'
+
+product:
+  cartouche:
+    status: STATUT
+    revision: RÉVISION
+    noRelease: Aucune version
+    class: CLASSE
+  install:
+    label: INSTALLATION
+    prompt: $
+  tabs:
+    label: 'Dossier {{product}}'
+    measurements: Mesures
+    status: État
+    conditions: Conditions
+  repoLink: Dossier complet
+  newTabArrow: ↗
+  value: '{{value}} {{unit}}'
+  factor: '×{{factor}}'
+  none: —
+  wins: '{{name}} l’emporte'
+  tie: Égalité
+  slip:
+    title: FICHE DE MESURE
+    against: '{{quantity}}, face à {{reference}}'
+    alone: '{{quantity}}'
+    reference: RÉF.
+    commit: COMMIT
+    passes: PASSES
+    passesValue: '{{runs}} · {{statistic}}'
+    machine: MACHINE
+    date: DATE
+    valid: VALABLE POUR LE SEUL COMMIT CI-DESSUS.
+  section:
+    separator: /
+    reference: '{{product}} / SECT. {{n}}'
+  measurements:
+    title: Mesures
+    quantity: GRANDEUR
+    reference: RÉFÉRENCE
+    product: '{{product}}'
+    gap: RAPPORT
+    referenceValue: '{{name}} · {{value}}'
+    conditions: >-
+      Conditions de mesure : {{machine}}, {{runs}} passes, {{statistic}}. Chaque grandeur renvoie
+      à son protocole, rejouable. Une ligne sans protocole n’est pas publiée.
+    stamp: MESURÉ
+    stampLine: '{{date}} · {{commit}}'
+    specimen: SPÉCIMEN
+    illustrative: DONNÉES ILLUSTRATIVES — PAS UNE MESURE
+  fileStatus:
+    title: État du dossier
+    state: État
+    item: Élément
+    states:
+      done: FAIT
+      in-progress: EN COURS
+      not-started: PAS COMMENCÉ
+      out-of-scope: HORS CHAMP
+  manual:
+    fallback:
+      fr: Écrite en français seulement — cette page du manuel n’a pas encore sa version anglaise.
+    tabs:
+      - id: overview
+        title: Vue d’ensemble
+      - id: assembly
+        title: Assemblage
+      - id: setup
+        title: Mise en route
+      - id: usage
+        title: Utilisation

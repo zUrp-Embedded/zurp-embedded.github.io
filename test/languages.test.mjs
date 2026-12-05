@@ -1,15 +1,18 @@
-// The languages of zUrp Embedded's pages (zurp-o-matic 7ec8e70, ticket #57), in the dist/ the build
-// wrote from the simulator. Basilisk writes its tagline, its category and its three data in English
-// and in French, and its manual's Overview in both: its page holds both languages of each, in groups
-// of the engine's mechanism (zurp-o-matic/lang/page.mjs), English — the site's default, SITE_LANG —
-// shown without JavaScript; its head holds the mechanism after the <title>, given the page's
-// languages; the button proposes them. The inline script of the built page, played on a page made for
-// the occasion, shows the reader's language — the one chosen with the button, else the browser's,
-// else English —, and keeps the choice from page to page (test 5: a mutant of that order, made from
-// the page's own script, is caught). A product written once (every other) has no group, no button and
-// no mechanism. The three data by language are judged language by language
-// (src/lib/interpretation.mjs); a page is checked as the reader of each language sees it, and the
-// mechanism by scripts/lib/check-languages.mjs (langPageProblems).
+// The languages of zUrp Embedded's pages (zurp-o-matic 7ec8e70, ticket #57; the site's own texts,
+// ticket #62), in the dist/ the build wrote from the simulator. Every text a page takes from the
+// site's sources is written in English and in French (content/ and content/fr/, src/lib/content.mjs
+// SHOWN_TEXTS — test 10 enumerates them), so every page holds both, in groups of the engine's
+// mechanism (zurp-o-matic/lang/page.mjs), English — the site's default, SITE_LANG — shown without
+// JavaScript; its head holds the mechanism after the <title>; the button proposes them. Basilisk
+// writes its tagline, its category and its three data in English and in French, and its manual's
+// Overview in both: its page holds both languages of each. The inline script of the built page,
+// played on a page made for the occasion, shows the reader's language — the one chosen with the
+// button, else the browser's, else English —, and keeps the choice from page to page (test 3: a
+// mutant of that order, made from the page's own script, is caught; test 11: what a French reader
+// sees of the home page and of product pages, the style the script writes applied). The three data
+// by language are judged language by language (src/lib/interpretation.mjs); a page is checked as the
+// reader of each language sees it, the mechanism by scripts/lib/check-languages.mjs
+// (langPageProblems), and no French shows without JavaScript (noScriptProblems, test 12).
 //
 // Run with `npm test`, after the build (the `## Test` sequence of CLAUDE.md builds first): without
 // dist/, the tests that read it are skipped, saying so.
@@ -17,7 +20,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,12 +30,16 @@ import yaml from 'js-yaml';
 import { LANG_BOOT, LANG_STORAGE_KEY, LANG_STYLE } from '../zurp-o-matic/lang/page.mjs';
 import { SNAPSHOT_CONTRACT, artifactFile } from '../zurp-o-matic/catalog/loader.mjs';
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
-import { catalogContent, licenseContent, siteContent } from '../src/lib/content.mjs';
-import { productPageTexts } from '../src/lib/sheet-page.mjs';
-import { productPageProblems } from '../scripts/lib/check-page.mjs';
-import { SITE_LANG, fixedOf, pageLangsOf, versionsOf } from '../src/lib/languages.mjs';
+import { SHOWN_PROSE, SHOWN_TEXTS, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, siteTexts, translationProblems } from '../src/lib/content.mjs';
+import { pageOptionsIn, productPage } from '../src/lib/sheet-page.mjs';
+import { PAGE_FIELDS, elementsWith, productPageProblems } from '../scripts/lib/check-page.mjs';
+import { textOf } from '../scripts/lib/check-install.mjs';
+import { shellPageProblems } from '../scripts/lib/check-shell.mjs';
+import { blockPageProblems } from '../scripts/lib/check-block.mjs';
+import { SITE_LANG, SITE_LANGS, fixedOf, inLanguage, inSiteLangs, pageLangsOf, siteLangOf, versionsOf, withSiteLangs } from '../src/lib/languages.mjs';
 import { sheetDataOf, withInterpretation } from '../src/lib/interpretation.mjs';
-import { langPageProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
+import { groupsKept, langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
+import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -96,13 +103,13 @@ test('1. Basilisk\'s page holds its tagline and the class of its cartouche in En
   // The button: a native button per language of the page, English pressed without JavaScript, in a named <nav>.
   const choices = [...html.matchAll(/<button\b([^>]*\bdata-lang-choice="([^"]+)"[^>]*)>\s*([^<]*?)\s*<\/button>/g)].map((m) => [m[2], m[1].match(/aria-pressed="([^"]+)"/)[1], m[3]]);
   assert.deepEqual(choices, [['en', 'true', 'EN'], ['fr', 'false', 'FR']]);
-  assert.match(html, /<nav class="lang-choices" aria-label="Language" data-langs>/);
+  assert.match(html, /<nav class="lang-choices" aria-label="Language" data-lang-attrs="\{&quot;aria-label&quot;:\{&quot;en&quot;:&quot;Language&quot;,&quot;fr&quot;:&quot;Langue&quot;\}\}" data-langs>/, 'named in English without JavaScript, in French for a French reader');
   assert.equal(text(html.match(/<meta name="description" content="([^"]*)"/)[1]), basilisk.tagline.en, 'the meta description, which cannot change with the reader: English');
   assert.equal(fixedOf(basilisk.tagline), basilisk.tagline.en);
   assert.ok(!html.includes('[object Object]'));
 });
 
-test('2. the home page holds Basilisk\'s tile tagline in both languages, English shown without JavaScript, the button and the mechanism; a product page written once has no group, no button and no mechanism', { skip: built }, () => {
+test('2. every page holds the site\'s texts in English and in French — the home page and every product page, its sheet written once or by language —: a group of the mechanism per text, English shown without JavaScript, the button and the mechanism in its head; the home page holds Basilisk\'s tile tagline in both languages; a field written once stays one text', { skip: built }, () => {
   const home = homePage();
   const tile = home.match(/<a class="tile"[^>]*href="\/basilisk\/"[^>]*>([\s\S]*?)<\/a>/)[1];
   assert.deepEqual(groupLangs(tile), [['en', 'fr']]);
@@ -110,18 +117,23 @@ test('2. the home page holds Basilisk\'s tile tagline in both languages, English
     ['en', false, sheet('basilisk').tagline.en],
     ['fr', true, sheet('basilisk').tagline.fr],
   ]);
-  assert.ok(/data-lang-choice="en"/.test(home) && /data-lang-choice="fr"/.test(home), 'the button');
-  assert.ok(scriptOf(home), 'the mechanism');
-  // Every product page but Basilisk's: written once.
   const slugs = productSlugs();
   assert.ok(slugs.includes('kraken') && slugs.includes('gremlin') && slugs.includes('chimera'));
-  for (const slug of slugs.filter((s) => s !== 'basilisk')) {
-    const html = page(slug);
-    assert.deepEqual(pageLanguages(html), [], `${slug}: no group`);
-    assert.ok(!html.includes('data-lang-choice') && !html.includes('lang-choices'), `${slug}: no button`);
-    assert.ok(!html.includes(LANG_STYLE) && !scriptOf(html), `${slug}: no mechanism`);
-    assert.equal(versionsOf(sheet(slug).tagline), null, `${slug}: its tagline written once`);
+  const [en, fr] = SITE_LANGS.map((lang) => siteContent(ROOT, lang));
+  for (const [where, html] of [['index.html', home], ...slugs.map((slug) => [slug, page(slug)])]) {
+    assert.deepEqual(pageLanguages(html), ['en', 'fr'], `${where}: the site's languages`);
+    assert.ok(/data-lang-choice="en"/.test(html) && /data-lang-choice="fr"/.test(html), `${where}: the button`);
+    assert.ok(html.includes(`<style>${LANG_STYLE}</style>`) && scriptOf(html), `${where}: the mechanism`);
+    // The shell's title, a text of the site: both languages, French hidden without JavaScript.
+    const title = html.match(/<p class="shell-title"[^>]*data-shell="title"[^>]*>([\s\S]*?)<\/p>/)[1];
+    assert.deepEqual(spans(title), [['en', false, en.shell.header.title], ['fr', true, fr.shell.header.title]], where);
   }
+  // A product written once: its fields once, as written — no group of their own.
+  const kraken = page('kraken');
+  assert.equal(versionsOf(sheet('kraken').tagline), null);
+  assert.deepEqual(groupLangs(kraken.match(/<p class="tagline"[^>]*>([\s\S]*?)<\/p>/)[1]), [], 'Kraken\'s tagline, written once: no group');
+  assert.equal(text(kraken.match(/<p class="tagline"[^>]*>([\s\S]*?)<\/p>/)[1]), sheet('kraken').tagline);
+  assert.equal(text(kraken.match(/data-cartouche-value="class"[^>]*>([\s\S]*?)<\/dd>/)[1]), sheet('kraken').category, 'its category, once');
 });
 
 /**
@@ -250,7 +262,7 @@ test('6. Basilisk\'s three data by language (dist/): the install command, the sl
   for (const id of ['measurements', 'status']) assert.equal((html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"`, 'g')) ?? []).length, 1, `one section #${id}`);
 });
 
-test('7. the guard of the mechanism (langPageProblems): every built page passes; a page in two languages without its style, its script after the <title>, a script with a src, another default, a choice missing or not a <button>, a group showing French without JavaScript fails; a page written once with the mechanism or a button fails', { skip: built }, () => {
+test('7. the guard of the mechanism (langPageProblems): every built page passes; a page in two languages without its style, its script after the <title>, a script with a src, another default, a choice missing or not a <button>, a group showing French without JavaScript fails; a page without the French of the site\'s texts, or without its button, fails', { skip: built }, () => {
   assert.deepEqual(langPageProblems(homePage(), 'index.html'), [], 'the home page');
   for (const slug of productSlugs()) assert.deepEqual(langPageProblems(page(slug), slug), [], slug);
   const html = page('basilisk');
@@ -264,9 +276,13 @@ test('7. the guard of the mechanism (langPageProblems): every built page passes;
   fails(html.replace(/<button\b[^>]*data-lang-choice="fr"[^>]*>[\s\S]*?<\/button>/, ''), /the choices of language are \["en"\], the page holds \["en","fr"\]/);
   fails(html.replace(/<button type="button"([^>]*data-lang-choice="fr"[^>]*)>([\s\S]*?)<\/button>/, '<span$1>$2</span>'), /the choice of fr is a <span>/);
   fails(html.replace('<span class="lang-version" lang="fr" data-lang-off>', '<span class="lang-version" lang="fr">').replace('<span class="lang-version" lang="en">', '<span class="lang-version" lang="en" data-lang-off>'), /shows \["fr"\] without JavaScript, expected "en"/);
+  // Every page holds the languages of the site: Kraken's page — its sheet written once — reduced to
+  // its English texts fails, and so does it without its button.
   const kraken = page('kraken');
-  fails(kraken.replace('</title>', `</title><style>${LANG_STYLE}</style>${script}`), /holds 0 language\(s\) and the engine's mechanism of languages/);
-  fails(kraken.replace('</main>', '<nav data-langs aria-label="Language"><button type="button" data-lang-choice="fr" aria-pressed="false">FR</button></nav></main>'), /holds 0 language\(s\) and 1 choice\(s\) of language/);
+  assert.deepEqual(langPageProblems(kraken, 'p'), []);
+  fails(pageInLanguage(kraken, 'en'), /holds \[\], no version in en, fr: every page holds the site's texts in each language of the site \(en, fr\)/);
+  fails(kraken.replace(/<nav class="lang-choices"[\s\S]*?<\/nav>/, ''), /the choices of language are \[\], the page holds \["en","fr"\]/);
+  fails(kraken.replaceAll(/data-lang-group="en fr"/g, 'data-lang-group="en"').replaceAll(/<span class="lang-version" lang="fr" data-lang-off>[^<]*<\/span>/g, ''), /no version in fr/);
 });
 
 test('8. the snapshot the build wrote is of contract 13 (zurp-o-matic 7ec8e70), Basilisk\'s tagline in it as the sheet writes it; the README kit of the site, from it: the organisation README writes Basilisk\'s tagline in both languages, in the sheet\'s order, never [object Object]; a tagline written once as before', { skip: built }, () => {
@@ -295,7 +311,7 @@ test('9. the guard of a product page read in each language (scripts/lib/check-pa
   const basilisk = withInterpretation(products.find((p) => p.slug === 'basilisk'), (sha256) => readFileSync(artifactFile(ROOT, sha256)));
   assert.deepEqual(basilisk.category, { en: 'Adapter', fr: 'Adaptateur' });
   assert.deepEqual(['measurements', 'fileStatus', 'installCommand'].map((k) => Object.keys(basilisk[k])), [['en', 'fr'], ['en', 'fr'], ['en', 'fr']], 'the three data, judged, by language');
-  const options = { texts: productPageTexts(siteContent(ROOT)), statuses: catalogContent(ROOT).statuses, licences: licenseContent(ROOT) };
+  const options = (lang) => pageOptionsIn(ROOT, lang);
   const problems = (h) => productPageProblems(h, basilisk, options).join('\n');
   const html = page('basilisk');
   assert.equal(problems(html), '', 'as the catalog says, in each language');
@@ -303,10 +319,281 @@ test('9. the guard of a product page read in each language (scripts/lib/check-pa
   for (const part of ['data-file-tabs', 'data-measurements', 'data-file-status', 'data-install-command', 'data-conditions']) assert.equal(count(new RegExp(`\\s${part}[\\s>=]`, 'g')), 1, `${part}: once`);
   for (const [part, n] of [['data-slip', 2], ['data-stamp', 2], ['data-measure', 2], ['data-file-entry', 4]]) assert.equal(count(new RegExp(`\\s${part}[\\s>=]`, 'g')), n, `${part}: one per language`);
   assert.match(problems(html.replace('>Adaptateur<', '>Adapteur<')), /the cartouche's class says \["Adapteur"\], expected "Adaptateur" \(read in fr\)/);
+  // A word of the site in French wrong: caught in French only.
+  const label = problems(html.replace('>STATUT<', '>STATUS<'));
+  assert.match(label, /the cartouche's status is labelled \["STATUS"\], expected "STATUT" \(read in fr\)/);
+  assert.doesNotMatch(label, /\(read in en\)/);
   assert.match(problems(html.replace('Mise au point et ouverture pilotées par USB.', 'Autre chose.')), /: file status .* \(read in fr\)/);
   assert.match(problems(html.replace('pio pkg install -l', 'pio pkg install -x')), /: the install command is .* \(read in fr\)/);
   const quantity = problems(html.replace('Course de mise au point, de bout en bout', 'Course'));
   assert.match(quantity, /\(read in fr\)/);
   assert.doesNotMatch(quantity, /\(read in en\)/, 'the English reader sees the English version, intact');
   assert.match(problems(html.replaceAll(/data-lang-group="en fr"/g, 'data-lang-group="en"')), /the page holds no version in fr, a language the catalog writes a field of it in \(tagline, category, measurements, fileStatus, installCommand\)/);
+});
+
+// 10 -----------------------------------------------------------------------------------------------
+/** The template of an .astro file: what follows its frontmatter, its <style>, <script> and comments left out. */
+const templateOf = (source) => {
+  const parts = source.split(/^---\s*$/m);
+  return parts.slice(2).join('---').replace(/<style\b[\s\S]*?<\/style>/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+};
+/**
+ * The words a template writes itself: each run of text between a tag or an expression and the next
+ * (`>` or `}` … `<` or `{`) that holds a letter and none of the tokens of the code around JSX
+ * (`(`, `)`, `?`, `&&`, `||`, `;`) nor of an attribute (`=`) — a heuristic, which reads the templates of this site.
+ */
+const wordsOf = (template) => [...template.matchAll(/[>}]([^<>{}]*)(?=[<{])/g)].map((m) => m[1].trim()).filter((w) => /\p{L}/u.test(w) && !/[()?;=]|&&|\|\|/.test(w));
+const astroFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? astroFiles(join(dir, d.name)) : d.name.endsWith('.astro') ? [join(dir, d.name)] : []));
+
+test('10. every text a page takes from the site\'s sources is written in English and in French: each text of content/site.yml, content/catalog.yml and content/licences.yml is one a page shows (SHOWN_TEXTS), its French in content/fr/, or one it does not, said why (UNSHOWN_TEXTS); the pitch in content/fr/home/pitch.md; no word written in a template of src/; a French text missing, or one no page shows, fails, named', () => {
+  for (const rel of Object.keys(SHOWN_TEXTS)) {
+    const { shown, unshown, unclassified } = siteTexts(rel, ROOT);
+    assert.deepEqual(unclassified.map((t) => t.at), [], `${rel}: every text said shown on a page or not (SHOWN_TEXTS, UNSHOWN_TEXTS)`);
+    assert.ok(shown.length > 0 && unshown.every((t) => t.why.trim()), rel);
+    for (const lang of SITE_LANGS.filter((l) => l !== SITE_LANG)) assert.deepEqual(translationProblems(rel, lang, ROOT), [], `content/${lang}/${rel}`);
+  }
+  const shownAt = (rel) => siteTexts(rel, ROOT).shown.map((t) => t.at);
+  // The texts a reader of the pages reads, among them (criterion 2 of ticket #62): the shell, the
+  // catalog's title and shelves, the cartouche, the titles of the blocks, the statuses.
+  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.filed', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
+    assert.ok(shownAt('site.yml').includes(at), `site.yml: ${at} is shown, and written in French`);
+  }
+  assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
+  assert.deepEqual(shownAt('licences.yml'), ['software.stamp', 'software.unrecognised', 'hardware.stamp', 'hardware.unrecognised']);
+  // What stays English, on purpose: the name, the <title>, the meta description, the README kit's, the images'.
+  for (const at of ['name', 'tagline', 'product.title', 'signature']) assert.ok(!shownAt('site.yml').includes(at), at);
+  // Read in French: the French of each text a page shows, the rest the English file's.
+  const [en, fr] = SITE_LANGS.map((lang) => siteContent(ROOT, lang));
+  assert.deepEqual([fr.shell.header.title, fr.shell.header.motto, fr.home.catalogTitle], ['Bureau des mesures', ['Mesuré.', 'Tamponné.', 'Classé.'], 'Catalogue']);
+  assert.deepEqual([fr.name, fr.tagline, fr.product.title, fr.org.url], [en.name, en.tagline, en.product.title, en.org.url], 'names, address, <title> and meta description: English');
+  assert.deepEqual(catalogContent(ROOT, 'fr').sections.map((s) => s.id), catalogContent(ROOT).sections.map((s) => s.id), 'the sections keep their ids and order');
+  for (const rel of SHOWN_PROSE) assert.ok(readMarkdown(rel, ROOT, 'fr').trim() && readMarkdown(rel, ROOT, 'fr') !== readMarkdown(rel, ROOT), `content/fr/${rel}`);
+
+  // A copy of content/ whose French misses a text, or writes one no page shows: named, and the build's reader fails.
+  const root = mkdtempSync(join(tmpdir(), 'zurp-content-'));
+  try {
+    cpSync(join(ROOT, 'content'), join(root, 'content'), { recursive: true });
+    const frSite = join(root, 'content', 'fr', 'site.yml');
+    const written = readFileSync(frSite, 'utf8');
+    writeFileSync(frSite, written.replace('    title: Bureau des mesures\n', ''));
+    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`shell.header.title` missing']);
+    assert.throws(() => siteContent(root, 'fr'), /content\/fr\/site\.yml: `shell\.header\.title` missing/);
+    writeFileSync(frSite, written.replace('      - Classé.\n', ''));
+    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`shell.header.motto` must be a list of 3 non-empty texts']);
+    writeFileSync(frSite, `${written}name: zUrp Embarqué\n`);
+    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`name` is no text a page shows in content/site.yml (SHOWN_TEXTS)']);
+    const frCatalog = join(root, 'content', 'fr', 'catalog.yml');
+    writeFileSync(frCatalog, readFileSync(frCatalog, 'utf8').replace('    title: Outils\n', ''));
+    assert.deepEqual(translationProblems('catalog.yml', 'fr', root), ['`sections[tools].title` missing']);
+    rmSync(join(root, 'content', 'fr', 'home', 'pitch.md'));
+    assert.throws(() => readMarkdown('home/pitch.md', root, 'fr'), /missing file content\/fr\/home\/pitch\.md/);
+    // A text added to an English file and said neither shown nor not: unclassified.
+    writeFileSync(join(root, 'content', 'site.yml'), `${readFileSync(join(root, 'content', 'site.yml'), 'utf8')}\nfootnote: A new text.\n`);
+    assert.deepEqual(siteTexts('site.yml', root).unclassified.map((t) => t.at), ['footnote']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+
+  // No word of the site written in a template of src/: every text a page shows comes from content/.
+  const offenders = [];
+  for (const file of astroFiles(join(ROOT, 'src'))) {
+    const template = templateOf(readFileSync(file, 'utf8'));
+    for (const w of wordsOf(template)) offenders.push(`${file.slice(ROOT.length + 1)}: « ${w} »`);
+    for (const m of template.matchAll(/\s(alt|title|aria-label|placeholder)="([^"]*)"/g)) if (/\p{L}/u.test(m[2])) offenders.push(`${file.slice(ROOT.length + 1)}: ${m[1]}="${m[2]}"`);
+  }
+  assert.deepEqual(offenders, [], 'a word written in a template');
+  // The scan bites: a word and a name written in a template are found.
+  const planted = templateOf(readFileSync(join(ROOT, 'src', 'components', 'v2', 'LangChoice.astro'), 'utf8')).replace('{c.name}', '{c.name} language').replace('</nav>', '<span>Choose</span></nav>');
+  assert.deepEqual(wordsOf(planted), ['language', 'Choose']);
+});
+
+// 11 -----------------------------------------------------------------------------------------------
+const OPEN_TAG = /<([a-z][a-z0-9-]*)\b([^>]*)>/gi;
+const ATTR = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+const attrsOf = (t) => Object.fromEntries([...t.matchAll(ATTR)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
+const decodeAttr = (v) => v.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const encodeAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The rules of the mechanism's styles this test reads: `html` marked or not, a group having or lacking a language, its versions hidden (`data-lang-off`, or not of a language). */
+const RULE = /^html(?::not\(\[([\w-]+)\]\)|\[([\w-]+)\]) \[([\w-]+)(?:~="([^"]+)")?\](?::not\(\[([\w-]+)~="([^"]+)"\]\))? > (?:\[([\w-]+)\]|:not\(\[lang="([^"]+)"\]\))$/;
+/** Each rule of `css` as a predicate (root, group, version) → hidden; a rule of another form fails the test: it would not be read. */
+function hidesOf(css) {
+  return css.split('}').map((r) => r.trim()).filter(Boolean).map((rule) => {
+    const [selector, declarations] = rule.split('{');
+    assert.equal(declarations.replace(/\s/g, ''), 'display:none!important', rule);
+    const m = RULE.exec(selector.trim());
+    assert.ok(m, `a rule of the mechanism this test reads: ${selector}`);
+    const [, rootLacks, rootHas, groupAttr, groupHas, lacksAttr, groupLacks, versionAttr, versionNotLang] = m;
+    const langsOf = (group, attr) => (group[attr] ?? '').split(/\s+/).filter(Boolean);
+    return (root, group, version) =>
+      (rootLacks ? !(rootLacks in root) : rootHas in root) &&
+      groupAttr in group &&
+      (groupHas === undefined || langsOf(group, groupAttr).includes(groupHas)) &&
+      (groupLacks === undefined || !langsOf(group, lacksAttr).includes(groupLacks)) &&
+      (versionAttr ? versionAttr in version : version.lang !== versionNotLang);
+  });
+}
+
+/**
+ * A built page in a browser: its own inline script played (or not: `script: false`) on a page made
+ * for the occasion — the browser's languages, a storage shared by the pages of a visit, the elements
+ * the script reads (the choices of the button, the elements of an attribute written by language) —,
+ * then the page as the reader sees it: the engine's <style> of the head and the style the script
+ * wrote applied to the groups (groupsKept), the attributes the script set written in. `click(lang)`
+ * chooses with the button.
+ */
+function browse(html, { languages = [], storage = {}, script = true } = {}) {
+  const head = html.slice(0, html.indexOf('</head>'));
+  const own = [...head.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).filter((css) => css === LANG_STYLE);
+  assert.equal(own.length, 1, 'the engine\'s <style> in the head');
+  const root = {};
+  const styles = [];
+  const handlers = {};
+  const element = (attrs) => ({ attrs, getAttribute: (n) => attrs[n] ?? null, setAttribute: (n, v) => (attrs[n] = String(v)), closest() { return this; } });
+  const tags = [...html.matchAll(OPEN_TAG)].map((m) => ({ at: m.index, end: m.index + m[0].length, name: m[1], el: element(Object.fromEntries(Object.entries(attrsOf(m[2])).map(([k, v]) => [k, decodeAttr(v)]))) }));
+  const buttons = tags.filter((t) => 'data-lang-choice' in t.el.attrs).map((t) => t.el);
+  const valued = tags.filter((t) => 'data-lang-attrs' in t.el.attrs);
+  const doc = {
+    documentElement: { getAttribute: (n) => root[n] ?? null, setAttribute: (n, v) => (root[n] = String(v)) },
+    head: { appendChild: (c) => c },
+    readyState: 'complete',
+    createElement: () => {
+      const style = { textContent: '' };
+      styles.push(style);
+      return style;
+    },
+    querySelector: () => null,
+    querySelectorAll: (q) => (q === '[data-lang-choice]' ? buttons : q === '[data-lang-attrs]' ? valued.map((t) => t.el) : []),
+    addEventListener: (type, fn) => (handlers[type] = fn),
+  };
+  const api = script
+    ? runInNewContext(scriptOf(html), { window: { document: doc, navigator: { languages }, localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) } } })
+    : null;
+  const view = () => {
+    const hides = hidesOf([...own, ...styles.map((s) => s.textContent)].join(''));
+    // The attributes the script set, written in their tags.
+    let out = '';
+    let pos = 0;
+    for (const t of valued) {
+      const text = Object.entries(t.el.attrs).map(([k, v]) => ` ${k}="${encodeAttr(v)}"`).join('');
+      out += `${html.slice(pos, t.at)}<${t.name}${text}>`;
+      pos = t.end;
+    }
+    out += html.slice(pos);
+    return groupsKept(out, (group, version) => !hides.some((hidden) => hidden(root, group, version)));
+  };
+  return {
+    lang: () => (api ? api.lang() : null),
+    root: () => ({ ...root }),
+    view,
+    click: (lang) => handlers.click({ target: buttons.find((b) => b.attrs['data-lang-choice'] === lang) }),
+  };
+}
+
+/** The built catalog, with the site's interpretation, by slug. */
+const builtProducts = async () => Object.fromEntries((await loadBuiltCatalog({ root: ROOT })).products.map((p) => [p.slug, withInterpretation(p, (sha256) => readFileSync(artifactFile(ROOT, sha256)))]));
+
+/**
+ * The problems of `seen`, a page as its reader sees it, against the site's texts in `lang`: its shell
+ * (header, footer), on the home page its pitch, the title of its catalog and its shelves, on a
+ * product page every part of it — the cartouche and the status, the titles of the blocks — as the
+ * guards of check-dist read them, each in that language.
+ */
+function readerProblems(seen, lang, product) {
+  const where = product ? product.slug : 'index.html';
+  const site = siteContent(ROOT, lang);
+  const { sections } = catalogContent(ROOT, lang);
+  const rev = shortRev(builtCommit({ cwd: ROOT }));
+  const problems = shellPageProblems(seen, where, {
+    home: !product,
+    name: site.name,
+    title: site.shell.header.title,
+    motto: site.shell.header.motto,
+    homeLabel: site.header.homeLabel,
+    filed: product ? fill(site.shell.footer.filed, { product: product.name, section: sectionTitle(sections, product.section) }) : null,
+    devise: site.header.subtitle,
+    owner: site.shell.footer.owner,
+    orgLink: site.shell.footer.orgLink,
+    orgUrl: site.org.url,
+    stamp: { by: site.shell.footer.stamp.by, engine: site.shell.footer.stamp.engine, lines: [buildDate(), buildDate(new Date(Date.now() - 864e5))].map((date) => fill(site.shell.footer.stamp.line, { date, rev })), href: existsSync(join(DIST, ENGINE_SLUG, 'index.html')) ? `/${ENGINE_SLUG}/` : null },
+  });
+  const nav = elementsWith(seen, 'data-langs')[0];
+  if (nav?.attrs['aria-label'] !== site.languages.label) problems.push(`${where}: the button is named ${JSON.stringify(nav?.attrs['aria-label'])}, expected ${JSON.stringify(site.languages.label)}`);
+  if (!product) {
+    problems.push(...blockPageProblems(seen, where, { titles: [site.home.catalogTitle] }));
+    const pitch = textOf(elementsWith(seen, 'data-home', 'pitch')[0]?.inner ?? '');
+    const want = textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang)));
+    if (pitch !== want) problems.push(`${where}: the pitch says ${JSON.stringify(pitch)}, expected ${JSON.stringify(want)}`);
+    const shelves = [...seen.matchAll(/<h3 id="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => [textOf(m[2]), sectionTitle(sections, m[1])]);
+    for (const [said, title] of shelves) if (said !== title) problems.push(`${where}: a shelf is titled ${JSON.stringify(said)}, expected ${JSON.stringify(title)}`);
+    if (!shelves.length) problems.push(`${where}: no shelf`);
+  } else {
+    // No group left: the page as its reader sees it, checked against the product and the site's texts in `lang`.
+    problems.push(...productPageProblems(seen, inLanguage(product, lang, PAGE_FIELDS), pageOptionsIn(ROOT, lang)));
+  }
+  return problems;
+}
+
+test('11. a French reader sees the site in French (the script of the built page played, the style it writes applied): on the home page the header, the footer, the pitch, the catalog\'s title and its shelves; on a product page — Kraken, its sheet written once; Basilisk, written by language; Gremlin — the shell, the cartouche, its labels and the status, the titles of the blocks; without JavaScript, all in English; a choice with the button primes over the browser and is kept from page to page; a French version taken out of the page is caught', { skip: built }, async () => {
+  const products = await builtProducts();
+  const pages = [['index.html', homePage(), null], ...['kraken', 'basilisk', 'gremlin'].map((slug) => [slug, page(slug), products[slug]])];
+  for (const [where, html, product] of pages) {
+    const french = browse(html, { languages: ['fr-FR', 'fr', 'en'] });
+    assert.equal(french.lang(), 'fr', where);
+    assert.deepEqual([french.root().lang, french.root()['data-lang-shown']], ['fr', 'fr'], where);
+    assert.deepEqual(readerProblems(french.view(), 'fr', product), [], `${where}, a French browser`);
+    assert.deepEqual(readerProblems(browse(html, { languages: ['en-GB'] }).view(), 'en', product), [], `${where}, an English browser`);
+    assert.deepEqual(readerProblems(browse(html, { languages: ['de-DE'] }).view(), 'en', product), [], `${where}, a German browser: English`);
+    assert.deepEqual(readerProblems(browse(html, { script: false }).view(), 'en', product), [], `${where}, without JavaScript: English`);
+  }
+  // The French words, seen: a few written here by hand.
+  const seen = browse(homePage(), { languages: ['fr'] }).view();
+  for (const words of ['Bureau des mesures', 'Mesuré.', 'Une filiale de zUrp Industries', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
+  for (const words of ['Bureau of Measures', 'A zUrp Industries subsidiary', 'Libraries', 'We build embedded systems']) assert.ok(!seen.includes(words), `no ${words}`);
+  const kraken = browse(page('kraken'), { languages: ['fr'] }).view();
+  for (const words of ['>STATUT<', '>RÉVISION<', '>CLASSE<', '>En chantier<', '>Aucune version<', 'Kraken · classé sous Bibliothèques']) assert.ok(kraken.includes(words), words);
+
+  // The button primes over the browser, and the choice is kept from page to page.
+  const storage = {};
+  const visit = browse(page('kraken'), { languages: ['fr'], storage });
+  visit.click('en');
+  assert.equal(visit.lang(), 'en');
+  assert.deepEqual(readerProblems(visit.view(), 'en', products.kraken), [], 'English chosen on a French browser');
+  assert.equal(storage[LANG_STORAGE_KEY], 'en');
+  assert.deepEqual(readerProblems(browse(homePage(), { languages: ['fr'], storage }).view(), 'en', null), [], 'the next page of the visit: English');
+  assert.deepEqual(readerProblems(browse(page('gremlin'), { languages: ['en-US'], storage: { [LANG_STORAGE_KEY]: 'fr' } }).view(), 'fr', products.gremlin), [], 'French chosen before, on an English browser');
+
+  // A French version taken out of the page: the French reader sees no title, a label in English — caught.
+  const noTitle = homePage().replaceAll('<span class="lang-version" lang="fr" data-lang-off>Bureau des mesures</span>', '');
+  assert.match(readerProblems(browse(noTitle, { languages: ['fr'] }).view(), 'fr', null).join('\n'), /the title says "", expected "Bureau des mesures"/);
+  const noLabel = page('kraken').replace('<span class="lang-version" lang="fr" data-lang-off>STATUT</span>', '').replace('data-lang-group="en fr"> <span class="lang-version" lang="en">STATUS</span>', 'data-lang-group="en"> <span class="lang-version" lang="en">STATUS</span>');
+  assert.notEqual(noLabel, page('kraken'));
+  assert.match(readerProblems(browse(noLabel, { languages: ['fr'] }).view(), 'fr', products.kraken).join('\n'), /the cartouche's status is labelled \["STATUS"\], expected "STATUT"/);
+});
+
+// 12 -----------------------------------------------------------------------------------------------
+test('12. no French without JavaScript (scripts/lib/check-languages.mjs, noScriptProblems): every built page passes — Basilisk\'s Setup, a tab only written in French, outside the groups —; a French version not hidden, the engine\'s <style> gone, <html lang="fr">, or an attribute in French as served fails', { skip: built }, () => {
+  for (const [where, html] of [['index.html', homePage()], ...productSlugs().map((slug) => [slug, page(slug)])]) assert.deepEqual(noScriptProblems(html, where), [], where);
+  const kraken = page('kraken');
+  const fails = (h, re) => assert.match(noScriptProblems(h, 'p').join('\n'), re);
+  fails(kraken.replace('<span class="lang-version" lang="fr" data-lang-off>STATUT</span>', '<span class="lang-version" lang="fr">STATUT</span>'), /the group "en fr" \(« STATUS STATUT »\) shows \["en","fr"\] without JavaScript, expected its English version alone/);
+  fails(kraken.replace(`<style>${LANG_STYLE}</style>`, ''), /its head has not the engine's <style> \(LANG_STYLE\)/);
+  fails(kraken.replace('<html lang="en"', '<html lang="fr"'), /<html lang="fr">, expected "en"/);
+  fails(kraken.replace('aria-label="Language"', 'aria-label="Langue"'), /a <nav>'s aria-label is "Langue" without JavaScript, expected its English "Language"/);
+  // The guard runs in check-dist on every page.
+  assert.match(readFileSync(join(ROOT, 'scripts', 'check-dist.mjs'), 'utf8'), /errors\.push\(\.\.\.noScriptProblems\(html, `dist\/\$\{f\.rel\}`\)\)/);
+});
+
+// 13 -----------------------------------------------------------------------------------------------
+test('13. the site\'s texts in every language of the site as one value (inSiteLangs): a text the same in each stays one, a text that differs a table of languages, lists and mappings item by item; a language the site does not write reads English', () => {
+  assert.deepEqual(SITE_LANGS, ['en', 'fr']);
+  const v = inSiteLangs((lang) => ({ name: 'Kraken', label: lang === 'en' ? 'STATUS' : 'STATUT', motto: lang === 'en' ? ['Measured.', 'Filed.'] : ['Mesuré.', 'Filed.'], n: 2, tagline: { en: 'a', fr: 'b' } }));
+  assert.deepEqual(v, { name: 'Kraken', label: { en: 'STATUS', fr: 'STATUT' }, motto: [{ en: 'Measured.', fr: 'Mesuré.' }, 'Filed.'], n: 2, tagline: { en: 'a', fr: 'b' } });
+  assert.deepEqual(versionsOf(v.label).versions.map((x) => [x.lang, x.shown]), [['en', true], ['fr', false]], 'English shown without JavaScript');
+  assert.deepEqual(inSiteLangs((lang) => (lang === 'en' ? ['a'] : ['a', 'b'])), { en: ['a'], fr: ['a', 'b'] }, 'lists of another length: a table');
+  assert.deepEqual([siteLangOf('fr'), siteLangOf('de'), siteLangOf(null)], ['fr', 'en', 'en']);
+  assert.deepEqual(withSiteLangs(['fr', 'de']), ['en', 'fr', 'de']);
+  // The page's texts of a product in French: its sections titled by content/fr/site.yml.
+  const fr = productPage({ name: 'X', status: 'wip', slug: 'x', repo: 'https://x', release: null, measurements: null, fileStatus: [{ state: 'done', text: 't' }], manual: null }, pageOptionsIn(ROOT, 'fr'));
+  assert.deepEqual([fr.blocks.map((b) => b.title), fr.cartouche.map((b) => [b.label, b.value])], [['État du dossier'], [['STATUT', 'En chantier'], ['RÉVISION', 'Aucune version']]]);
 });

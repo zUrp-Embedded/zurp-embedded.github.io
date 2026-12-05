@@ -14,11 +14,15 @@
 // without it in the language the page shows without JavaScript (src/lib/languages.mjs, inLanguage):
 // every rule below holds in each.
 //
+// THE SITE'S WORDS are in the page in each language of the site (content/ and content/fr/, ticket #62):
+// the page read in a language is checked against them in that language (optionsFor).
+//
 // THE PAGE (src/pages/[slug]/index.astro and its components; the words: src/lib/sheet-page.mjs from
 // content/), found by its `data-*` attributes, never by a class (a class is styling):
 //   - THE CARTOUCHE: its values ([data-cartouche-value] status, revision, class), each once, and no
 //     other: the status label, the latest release's tag or « no release », the category — the class
 //     only when the sheet writes a category (an optional field, zurp-o-matic.yml: no box in its place);
+//     each labelled ([data-cartouche-label]) by its word of content/site.yml `product.cartouche`;
 //   - THE LICENCES: one stamp [data-licence] per licence the product has (software, then hardware),
 //     saying its stamp (src/lib/license-stamp.mjs), none for a licence it has not;
 //   - THE INSTALL BLOCK: with an install command in the catalog, exactly one [data-install-command]
@@ -72,13 +76,22 @@
 // (zurp-o-matic/install/check-dist.mjs, installBlockProblems).
 
 import { SHORT_COMMIT, productPage } from '../../src/lib/sheet-page.mjs';
-import { SITE_LANG, inLanguage, pageLangs } from '../../src/lib/languages.mjs';
+import { SITE_LANG, inLanguage, pageLangs, siteLangOf } from '../../src/lib/languages.mjs';
 import { SHEET_DATA } from '../../src/lib/sheet-data.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 
 /** The fields of a product the page shows that a sheet may write by language. */
 export const PAGE_FIELDS = Object.freeze(['tagline', 'category', ...SHEET_DATA]);
+
+/**
+ * The options of productPage for a reader of `lang` (null: the page without JavaScript): given by
+ * language — a function of a language of the site, src/lib/sheet-page.mjs pageOptionsIn —, those of
+ * the site's language that reader reads (siteLangOf); given once, the same in every language.
+ * @param {any} options
+ * @param {string | null} lang
+ */
+export const optionsFor = (options, lang) => (typeof options === 'function' ? options(siteLangOf(lang)) : options);
 
 /**
  * Every element of `html` whose opening tag carries the attribute `name` (and, when given, the value
@@ -138,8 +151,10 @@ function noticeProblems(found, notice, where, part) {
  * The problems of the page of `product` against the built catalog.
  * @param {string} html the page, dist/<slug>/index.html
  * @param {any} product a product of the built catalog
- * @param {{ texts: any, statuses: any, licences: any }} options src/lib/sheet-page.mjs productPageTexts(content/site.yml),
- *   content/catalog.yml `statuses`, content/licences.yml
+ * @param {any} options src/lib/sheet-page.mjs productPageTexts(content/site.yml), content/catalog.yml
+ *   `statuses`, content/licences.yml — `{ texts, statuses, licences }`, or a function of a language
+ *   of the site giving them in that language (pageOptionsIn): the page read in each of its languages
+ *   is checked against the site's texts in that language (optionsFor)
  * @returns {string[]}
  */
 export function productPageProblems(html, product, options) {
@@ -149,7 +164,7 @@ export function productPageProblems(html, product, options) {
   const missing = written.filter((lang) => !held.includes(lang));
   const fields = PAGE_FIELDS.filter((f) => pageLangs([product[f]]).some((l) => missing.includes(l)));
   const problems = missing.length ? [`${where}: the page holds no version in ${missing.join(', ')}, a language the catalog writes a field of it in (${fields.join(', ')})`] : [];
-  return [...problems, ...problemsInEachLanguage(html, (page, lang) => pageProblems(page, inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), options))];
+  return [...problems, ...problemsInEachLanguage(html, (page, lang) => pageProblems(page, inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), optionsFor(options, lang)))];
 }
 
 /** The problems of `html`, the page read in one language, against `product` in that language. */
@@ -167,6 +182,9 @@ function pageProblems(html, product, options) {
   for (const box of want.cartouche) {
     const got = texts(html, 'data-cartouche-value', box.key);
     if (!same(got, [textOf(box.value)])) problems.push(`${where}: the cartouche's ${box.key} says ${show(got)}, expected ${show(box.value)}`);
+    // Its label, the site's word (content/site.yml `product.cartouche`, in the reader's language).
+    const label = texts(html, 'data-cartouche-label', box.key);
+    if (!same(label, [textOf(box.label)])) problems.push(`${where}: the cartouche's ${box.key} is labelled ${show(label)}, expected ${show(box.label)}`);
   }
 
   // The licences.
@@ -351,13 +369,18 @@ function pageProblems(html, product, options) {
 
 /**
  * The problems of the repository link on the page of `product`: « Full file ↗ », the last link of
- * the row of the filing tabs.
+ * the row of the filing tabs — read in each language of the page, saying the site's words in it.
  * @param {string} html the page, dist/<slug>/index.html
  * @param {{ slug: string, repo: string }} product from the built catalog
- * @param {{ texts: { repoLink: string, newTabArrow: string } }} options content/site.yml `product`
+ * @param {any} options `{ texts }`, content/site.yml `product` — or a function of a language of the site giving it (optionsFor)
  * @returns {string[]}
  */
-export function repoLinkProblems(html, product, { texts: t }) {
+export function repoLinkProblems(html, product, options) {
+  return problemsInEachLanguage(html, (page, lang) => repoLinkProblemsIn(page, product, optionsFor(options, lang)));
+}
+
+/** The problems of the repository link on `html`, the page read in one language. */
+function repoLinkProblemsIn(html, product, { texts: t }) {
   const where = `dist/${product.slug}/index.html`;
   const links = elementsWith(html, 'data-repo-link').filter((el) => el.tag === 'a');
   if (links.length !== 1) return [`${where}: ${links.length} repository link(s) [data-repo-link], expected 1`];

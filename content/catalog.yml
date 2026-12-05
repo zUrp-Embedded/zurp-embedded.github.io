@@ -6,6 +6,9 @@
 # REVISED: 2026-10-06 (ticket #72) — no list of products here any more: the site publishes the
 #   products it discovers in the organisation's repositories (zurp-o-matic/catalog/)
 
+# The titles of the sections and the labels of the statuses are in French in content/fr/catalog.yml,
+# under the same ids: change the two together (src/lib/content.mjs, SHOWN_TEXTS).
+
 # Catalog sections, in display order (home page shelves, org README). `id` is what a product sheet
 # names in its `section:` field — change an id only together with every sheet using it; `title` is
 # free text. Inside a section, the order of the products is not set here: the latest release first,

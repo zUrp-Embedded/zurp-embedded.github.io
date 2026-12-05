@@ -13,6 +13,7 @@
 // source loses a rule.
 
 import { test } from 'node:test';
+import { problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -356,7 +357,8 @@ test('8. the pieces dist/ serves: each a WebP at /texture/<id>.webp, the size of
   for (const slug of ['gremlin', 'mirage']) {
     const html = readFileSync(join(DIST, slug, 'index.html'), 'utf8');
     const css = [...sheets, ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
-    assert.equal(slipPageProblems(html, slug).join('\n'), '', slug);
+    // A slip per language of the site: each reader's checked.
+    assert.equal(problemsInEachLanguage(html, (page) => slipPageProblems(page, slug)).join('\n'), '', slug);
     assert.equal(slipStyleProblems(css, slug).join('\n'), '', slug);
     assert.equal(perforationProblems(css, slug, PIECES).join('\n'), '', slug);
     assert.equal(ink(css), '', slug);

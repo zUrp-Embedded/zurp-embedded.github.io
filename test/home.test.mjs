@@ -26,6 +26,8 @@ import { HOME_PLATE, homePlateProblems } from '../scripts/lib/check-home.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { badgeStatus, catalogContent, fill, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
 import { shelvesOf } from '../src/lib/shelves.mjs';
+import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
+import { SITE_LANGS } from '../src/lib/languages.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -319,7 +321,8 @@ test('10. a section and a status out of content/catalog.yml (zurp-o-matic 19ef48
 });
 
 test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `retired`), out of the vocabulary (dist/): Sphinx\'s shelf on the home page, last, built as a known one, titled `observatories`; its page filed under `observatories`; Golem\'s STATUS box and badge say `retired`, the badge grey; nothing says « undefined » or « null »', { skip: !built && 'no dist/: run the build first' }, () => {
-  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  // As an English reader reads it: a known shelf's title is in a group of the languages of the site, Sphinx's (a value) is not.
+  const home = pageInLanguage(readFileSync(join(DIST, 'index.html'), 'utf8'), 'en');
   const shelfIds = [...home.matchAll(/<section class="shelf"[^>]*aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
   const known = catalogContent(ROOT).sections.map((s) => `shelf-${s.id}`);
   assert.equal(shelfIds.at(-1), 'shelf-observatories', `the section out of the vocabulary, last: ${shelfIds.join(', ')}`);
@@ -338,13 +341,14 @@ test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `r
   assert.match(tiles.slice(0, tiles.indexOf('</section>')), /href="\/sphinx\/"/, 'Sphinx on its shelf');
   assert.doesNotMatch(home, />\s*(undefined|null)\s*<|="(undefined|null)"/);
 
-  const site = siteContent(ROOT);
   const sphinx = readFileSync(join(DIST, 'sphinx', 'index.html'), 'utf8');
-  const filed = sphinx.match(/<p[^>]*data-shell="filed"[^>]*>([^<]*)<\/p>/)?.[1];
-  assert.equal(filed, fill(site.shell.footer.filed, { product: 'Sphinx', section: 'observatories' }), 'filed under its section, as written');
-
   const golem = readFileSync(join(DIST, 'golem', 'index.html'), 'utf8');
-  assert.match(golem, /data-cartouche-value="status"[^>]*>retired<\/dd>/, 'Golem\'s status, by its value');
+  for (const lang of SITE_LANGS) {
+    const site = siteContent(ROOT, lang);
+    const filed = pageInLanguage(sphinx, lang).match(/<p[^>]*data-shell="filed"[^>]*>([^<]*)<\/p>/)?.[1];
+    assert.equal(filed, fill(site.shell.footer.filed, { product: 'Sphinx', section: 'observatories' }), `filed under its section, as written (${lang})`);
+    assert.match(pageInLanguage(golem, lang), /data-cartouche-value="status"[^>]*>retired<\/dd>/, `Golem's status, by its value (${lang})`);
+  }
   for (const html of [sphinx, golem]) assert.doesNotMatch(html, />\s*(undefined|null)\s*<|="(undefined|null)"/);
   const { statusBadge } = catalogContent(ROOT);
   assert.deepEqual(JSON.parse(readFileSync(join(DIST, 'brand', 'status', 'golem.json'), 'utf8')), { schemaVersion: 1, label: statusBadge.label, message: 'retired', color: statusBadge.otherColor });

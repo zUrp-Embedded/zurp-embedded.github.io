@@ -1,0 +1,11 @@
+# The texts of content/licences.yml a page shows, in French: the two stamps of a product page and the
+# label of a licence the site does not recognise — src/lib/content.mjs (SHOWN_TEXTS). The names of
+# the licences and the badges of the READMEs (images) stay as content/licences.yml writes them.
+
+software:
+  stamp: 'Logiciel · {{licence}}'
+  unrecognised: Autre licence
+
+hardware:
+  stamp: 'Matériel · {{licence}}'
+  unrecognised: Autre licence

@@ -8,18 +8,26 @@
 // des sources avec des tags langue, un navigateur qui publie sa langue, on affiche ce qu'on a et qui
 // match »).
 //
-// THE DEFAULT LANGUAGE (SITE_LANG) is English: the language of the site's own texts (content/), of
-// <html lang>, and of what a page shows without JavaScript — each content in English, or, for one
-// without English, in the first language it writes.
+// THE DEFAULT LANGUAGE (SITE_LANG) is English: the language of content/, of <html lang>, and of what a
+// page shows without JavaScript — each content in English, or, for one without English, in the first
+// language it writes.
 //
-// WHAT A PAGE HOLDS BY LANGUAGE (pageLangsOf): the fields of a product it shows (SHOWN_FIELDS) written
-// by language — the three data of the « Bureau of Measures » included, each judged language by
-// language (src/lib/interpretation.mjs, sheetDataOf) —, and each tab of its manual written in two
-// languages or more. A tab written in one language is one content, outside the mechanism: it shows to
-// every reader as it is (src/lib/manual.mjs). A page that holds two languages or more has the
-// mechanism in its head (src/components/v2/LangHead.astro) and the button
-// (src/components/v2/LangChoice.astro); a page that holds fewer has neither, and is the page it was
-// before the languages.
+// THE SITE'S OWN TEXTS (ticket #62, the human's decision of 2026-12-04: the projects of the
+// organisation in French and English) are written in each language of the site (SITE_LANGS): English
+// in content/, French in content/fr/ (src/lib/content.mjs, SHOWN_TEXTS). A page computes them in each
+// (inSiteLangs): a text that differs is a table of languages, which the page renders as a content
+// written by language — a group of the mechanism, an attribute the mechanism sets —; the rest (a
+// name, a value of a sheet) stays one. The <title>, the meta description and the social cards, which
+// cannot change with the reader, stay English (src/lib/content.mjs, UNSHOWN_TEXTS; fixedOf).
+//
+// WHAT A PAGE HOLDS BY LANGUAGE: the languages of the site, then (pageLangsOf) those of the fields of a
+// product it shows (SHOWN_FIELDS) written by language — the three data of the « Bureau of Measures »
+// included, each judged language by language (src/lib/interpretation.mjs, sheetDataOf) —, and of each
+// tab of its manual written in two languages or more (withSiteLangs). A tab written in one language is
+// one content, outside the mechanism: it shows to every reader as it is (src/lib/manual.mjs). Every
+// page thus holds two languages at least: the mechanism in its head
+// (src/components/v2/LangHead.astro) and the button (src/components/v2/LangChoice.astro), and one
+// choice of language for the whole page — the site's texts and the member's fields alike.
 //
 // Plain JavaScript, so that the pages, the post-build guard (scripts/check-dist.mjs) and the tests
 // read the same functions.
@@ -29,6 +37,47 @@ import { langEntries } from '../../zurp-o-matic/catalog/languages.mjs';
 
 /** The site's default language. */
 export const SITE_LANG = 'en';
+
+/**
+ * The languages of the site's own texts — content/ in English, content/fr/ in French
+ * (src/lib/content.mjs, SHOWN_TEXTS) —, the default first. Every page holds them.
+ */
+export const SITE_LANGS = Object.freeze([SITE_LANG, 'fr']);
+
+/** The language of the site's texts a reader of `lang` reads: `lang` when the site writes it, else the default (null: the page without JavaScript). */
+export const siteLangOf = (lang) => (lang !== null && lang !== undefined && SITE_LANGS.includes(lang) ? lang : SITE_LANG);
+
+/** `langs` (a page's, in order) after the languages of the site's texts, which every page holds. */
+export const withSiteLangs = (langs) => [...SITE_LANGS, ...langs.filter((l) => !SITE_LANGS.includes(l))];
+
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isPlainMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+
+/**
+ * Values computed in each language as one value: the same in every language, that value; lists of
+ * as many items, or mappings of the same keys (not tables of languages), item by item and key by
+ * key; otherwise a table of languages (`{ en: …, fr: … }`), which the page renders as a content
+ * written by language (versionsOf, attributesOf).
+ * @param {Array<[string, unknown]>} entries each language and its value
+ */
+function zipLangs(entries) {
+  const values = entries.map(([, v]) => v);
+  if (values.every((v) => sameValue(v, values[0]))) return values[0];
+  if (values.every((v) => Array.isArray(v) && v.length === values[0].length)) return values[0].map((_, i) => zipLangs(entries.map(([l, v]) => [l, v[i]])));
+  const keys = isPlainMap(values[0]) ? Object.keys(values[0]) : null;
+  if (keys && values.every((v) => isPlainMap(v) && langEntries(v) === null && sameValue(Object.keys(v), keys))) return Object.fromEntries(keys.map((k) => [k, zipLangs(entries.map(([l, v]) => [l, v[k]]))]));
+  return Object.fromEntries(entries);
+}
+
+/**
+ * What a page makes of the site's texts, in every language of the site, as one value
+ * (zipLangs): `of(lang)` is computed in each language of SITE_LANGS; a text that differs becomes a
+ * table of languages, the rest stays as it is — a name, a value of a sheet, a number.
+ * @template T
+ * @param {(lang: string) => T} of
+ * @returns {T}
+ */
+export const inSiteLangs = (of) => zipLangs(SITE_LANGS.map((lang) => [lang, of(lang)]));
 
 /** The classes of a group of the mechanism and of each of its versions: neither has a box of its own (LangHead.astro). */
 export const LANG_GROUP_CLASS = 'lang-group';

@@ -20,7 +20,9 @@
 #
 # Edit the texts freely: the code only places them. `{{…}}` are markers the code fills (`{{product}}`
 # the product's name; the others are named beside their text). Prose (several sentences) is in the
-# .md files of content/, see content/README.md.
+# .md files of content/, see content/README.md. Each text a page shows is in French in
+# content/fr/site.yml, under the same key: change the two together (src/lib/content.mjs, SHOWN_TEXTS;
+# what stays English, and why: UNSHOWN_TEXTS).
 
 # The name, as everywhere: <title> of the home page (and the alt text of the plate, on every page's
 # header — on the home page, its h1 — and in the org README's header), og:site_name,
@@ -79,8 +81,8 @@ shell:
       engine: zurp-o-matic
       line: '{{date}}{{#rev}} · rev {{rev}}{{/rev}}'
 
-# The button of the languages, on a page that holds two languages or more (a field of a sheet or a
-# tab of a manual written by language: src/lib/languages.mjs): `label`, its name for screen readers;
+# The button of the languages, on every page (the site's texts are in English and in French: this
+# file and content/fr/site.yml; src/lib/languages.mjs): `label`, its name for screen readers;
 # `names`, the name of each language on it — a language not named here shows its tag in capitals.
 languages:
   label: Language

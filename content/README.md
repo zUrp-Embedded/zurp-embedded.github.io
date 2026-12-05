@@ -1,13 +1,30 @@
 # content/ — les textes et les ressources du site
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-03
+**Dernière révision** : 2026-12-05
 **Statut** : actif — tout texte destiné au lecteur vit ici ; le code (`src/`, `scripts/`) ne fait que le placer
 **Référencé par** : `src/lib/content.mjs`, `src/lib/status-badge.mjs`, `src/lib/license-stamp.mjs`, `src/lib/license-badge.mjs`, `src/lib/signature-image.mjs`, `src/lib/placeholder-posters.mjs`, `zurp-o-matic/readme-kit.mjs`, `CLAUDE.md`
 
 Une structure fixe d'un côté (`src/`, `scripts/`), les ressources de l'autre : ce dossier. Pour
 changer un mot du site ou du README de l'organisation, on édite un fichier d'ici, jamais du code. Le
 changement part au déploiement suivant (push sur `main`).
+
+## Les deux langues du site
+
+Les fichiers de ce dossier sont en anglais. Le site est en anglais et en français : **`fr/`** porte,
+sous le même nom de fichier, le français de chaque texte qu'une page montre — `fr/site.yml`,
+`fr/catalog.yml`, `fr/licences.yml` (les mêmes clés, les mêmes marqueurs `{{…}}`, une section ou un
+onglet du manuel retrouvé par son `id`) et `fr/home/pitch.md` —, et rien d'autre. Chaque page porte
+les deux langues ; le lecteur voit la sienne (celle du bouton, sinon de son navigateur, sinon
+l'anglais), et sans JavaScript l'anglais. Un texte changé ici se change aussi dans `fr/` quand une
+page le montre : le build échoue sur un texte qui manque à `fr/`, ou qu'aucune page ne montre. Ce qui
+reste en anglais dans toutes les langues n'est pas dans `fr/` : les noms (zUrp Embedded,
+zurp-o-matic, les licences), le titre de la page, sa description et ses balises de partage, les
+textes du README de l'organisation et du kit (le moteur ne lit que les fichiers anglais), et ceux
+des images (badges, signature, affiches provisoires, cartes d'aperçu). La liste des uns et des
+autres, avec la raison de chaque texte laissé en anglais, est dans `src/lib/content.mjs`
+(`SHOWN_TEXTS`, `UNSHOWN_TEXTS`). Le français s'écrit avec tous ses accents et l'espace insécable
+avant « : », dans le ton du site, jamais au mot à mot.
 
 ## Ce qui est où
 
@@ -18,6 +35,7 @@ changement part au déploiement suivant (push sur `main`).
 | `licences.yml` | le vocabulaire des deux licences d'un produit : le texte des tampons « Software · … » et « Hardware · … », le libellé générique d'une licence non reconnue, le libellé et la couleur des badges de licence, la table des titres de licences matérielles (titre officiel → libellé court, nom complet) | pages produit (tampons), en-tête de README de chaque produit (badges `/brand/badges/<slug>/software.svg` et `hardware.svg`) |
 | `placeholders.yml` | les textes des affiches provisoires, les « plans d'ingénieur ratés » : le slogan, le bandeau, le tampon, les libellés du cartouche ; pour chaque dessin (par `id`, le nom de son fichier, qui ne change jamais), son titre, son cartouche, ses notes et ses cotes et légendes (`dims`, par clé : le dessin les place, une clé manquante ou en trop fait échouer le build) | les affiches `/brand/placeholders/<id>.webp`, que le § 2 du guide du kit liste ; à la place de l'affiche d'un produit publié sans, celle que son slug choisit, sur sa tuile de l'accueil (son texte alternatif : `home.placeholderAlt` de `site.yml`) et dans sa carte d'aperçu |
 | `home/pitch.md` | le pitch, sur une ligne | accueil (sous l'en-tête), README de l'org (« Hi here ») |
+| `fr/site.yml`, `fr/catalog.yml`, `fr/licences.yml`, `fr/home/pitch.md` | le français des textes que les pages montrent (« Les deux langues du site », ci-dessus) | toutes les pages, pour un lecteur en français |
 | `readme-kit/org-readme.md` | le gabarit du README de l'organisation | `zUrp-Embedded/.github` → `profile/README.md` |
 | `readme-kit/projects-table.md` | le tableau d'une liste de projets de ce README | idem |
 | `readme-kit/product-header.md` | le gabarit de l'en-tête de README d'un produit, collé une fois : que des URL (affiche, badge de statut, badges de licence logicielle et matérielle), aucun texte de la fiche | `…/.github` → `readme-kit/repos/<slug>.md` |

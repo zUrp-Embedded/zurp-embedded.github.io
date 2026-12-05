@@ -214,14 +214,14 @@ import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { reflowCheck } from './lib/check-reflow.mjs';
-import { langPageProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
+import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
-import { SITE_LANG, inLanguage } from '../src/lib/languages.mjs';
+import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
 import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
-import { LICENSE_KINDS, catalogContent, fill, licenseContent, sectionTitle, siteContent } from '../src/lib/content.mjs';
-import { productPageTexts } from '../src/lib/sheet-page.mjs';
+import { LICENSE_KINDS, catalogContent, fill, sectionTitle, siteContent } from '../src/lib/content.mjs';
+import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
@@ -354,14 +354,15 @@ console.log(`Manual images: ${catalog.products.reduce((n, p) => n + manualImages
 
 // --- 6. Each product page as the catalog says: its sheet's data, its licences, its repository link --
 const productTexts = productPageTexts(siteContent(repoRoot));
-const pageOptions = { texts: productTexts, statuses: catalogContent(repoRoot).statuses, licences: licenseContent(repoRoot) };
+// The site's texts in each language of the site: a page read in a language is checked against them in it.
+const pageOptions = (lang) => pageOptionsIn(repoRoot, lang);
 for (const p of catalog.products) {
   const page = join(distDir, p.slug, 'index.html');
   if (!existsSync(page)) continue;
   const html = readFileSync(page, 'utf8');
   errors.push(...productPageProblems(html, p, pageOptions));
   errors.push(...manualPageProblems(html, p, pageOptions));
-  errors.push(...repoLinkProblems(html, p, { texts: productTexts }));
+  errors.push(...repoLinkProblems(html, p, pageOptions));
 }
 const count = (f) => catalog.products.filter(f).length;
 console.log(
@@ -388,32 +389,36 @@ console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
 const productOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p]));
-const { sections: catalogSectionTitles } = catalogContent(repoRoot);
 // The footer's stamp: the build's day (today's, or yesterday's for a build just before midnight, UTC)
 // and the commit built, read as the build read it (src/lib/build-stamp.mjs); a link to the engine's
 // page exactly when the catalog has one.
 const rev = shortRev(builtCommit({ cwd: repoRoot }));
-const stampLines = [buildDate(), buildDate(new Date(Date.now() - 864e5))].map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
+const dates = [buildDate(), buildDate(new Date(Date.now() - 864e5))];
+const stampLines = dates.map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
 const engineHref = slugs.includes(ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : null;
-const stamp = { by: site.shell.footer.stamp.by, engine: site.shell.footer.stamp.engine, lines: stampLines, href: engineHref };
+/** What the shell of a page says to a reader of `lang`, a language of the site (content/ and content/fr/). */
+const shellWant = (lang, product, home) => {
+  const s = siteContent(repoRoot, lang);
+  const { sections } = catalogContent(repoRoot, lang);
+  return {
+    home,
+    name: s.name,
+    title: s.shell.header.title,
+    motto: s.shell.header.motto,
+    homeLabel: s.header.homeLabel,
+    filed: product ? fill(s.shell.footer.filed, { product: product.name, section: sectionTitle(sections, product.section) }) : null,
+    devise: s.header.subtitle,
+    owner: s.shell.footer.owner,
+    orgLink: s.shell.footer.orgLink,
+    orgUrl: s.org.url,
+    stamp: { by: s.shell.footer.stamp.by, engine: s.shell.footer.stamp.engine, lines: dates.map((date) => fill(s.shell.footer.stamp.line, { date, rev })), href: engineHref },
+  };
+};
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const product = productOf.get(f.rel);
-  errors.push(
-    ...shellPageProblems(html, `dist/${f.rel}`, {
-      home: f.rel === HOME_PAGE,
-      name: site.name,
-      title: site.shell.header.title,
-      motto: site.shell.header.motto,
-      homeLabel: site.header.homeLabel,
-      filed: product ? fill(site.shell.footer.filed, { product: product.name, section: sectionTitle(catalogSectionTitles, product.section) }) : null,
-      devise: site.header.subtitle,
-      owner: site.shell.footer.owner,
-      orgLink: site.shell.footer.orgLink,
-      orgUrl: site.org.url,
-      stamp,
-    }),
-  );
+  // The shell as each reader reads it, in the site's words of their language.
+  errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), product, f.rel === HOME_PAGE))));
   errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
 }
 // « Filed with », the footer's line before the stamp of zurp-o-matic (ticket #35): in no file of dist/.
@@ -464,7 +469,7 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const home = f.rel === HOME_PAGE;
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
-  errors.push(...problemsInEachLanguage(html, (page) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [site.home.catalogTitle] } : {})));
+  errors.push(...problemsInEachLanguage(html, (page, lang) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [siteContent(repoRoot, siteLangOf(lang)).home.catalogTitle] } : {})));
   if (/\bdata-block="block"/.test(html)) errors.push(...blockStyleProblems(css, `dist/${f.rel}`));
   if (home) {
     errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
@@ -553,14 +558,15 @@ for (const f of pages) {
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
-// --- 10c. The languages: the engine's mechanism exactly on a page that holds two languages ----------
+// --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   if (pageLanguages(html).length > 1) multilingual++;
   errors.push(...langPageProblems(html, `dist/${f.rel}`));
+  errors.push(...noScriptProblems(html, `dist/${f.rel}`));
 }
-console.log(`Languages: the mechanism in the head after the <title>, the button and the groups on ${multilingual} page(s) holding two languages or more; none of them on the ${pages.length - multilingual} other(s)`);
+console.log(`Languages: ${multilingual} of ${pages.length} page(s) in two languages or more, each language of the site among them, the mechanism in the head after the <title>, the button and the groups; without JavaScript, English on every page (no version of a group but its English one shown, every attribute in English, <html lang="en">)`);
 
 // --- 11. The social cards: each page's in dist/, the plate's on the home page; no panel anywhere ----
 // And every image a page shows — each `src` and each candidate of a `srcset` of an <img> or a

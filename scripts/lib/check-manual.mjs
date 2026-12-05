@@ -51,7 +51,7 @@ import { productPage } from '../../src/lib/sheet-page.mjs';
 import { readIn } from '../../src/lib/languages.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
-import { elementsWith } from './check-page.mjs';
+import { elementsWith, optionsFor } from './check-page.mjs';
 
 function walk(dir) {
   const out = [];
@@ -85,16 +85,16 @@ const openingOf = (el) => `<${el.tag} ${Object.entries(el.attrs).map(([k, v]) =>
  * The problems of the blocks of the manual on the page of `product` (THE BLOCKS OF THE PAGE, above).
  * @param {string} html the page, dist/<slug>/index.html
  * @param {any} product a product of the built catalog, with the site's interpretation
- * @param {{ texts: any, statuses: any, licences: any }} options as scripts/lib/check-page.mjs's productPageProblems
+ * @param {any} options as scripts/lib/check-page.mjs's productPageProblems: given once, or by language (optionsFor)
  * @returns {string[]}
  */
 export function manualPageProblems(html, product, options) {
   const where = `dist/${product.slug}/index.html`;
-  const want = productPage(product, options).manual;
+  const want = productPage(product, optionsFor(options, null)).manual;
   const held = pageLanguages(html);
   const missing = [...new Set(want.filter((b) => b.langs.length > 1).flatMap((b) => b.langs.filter((l) => !held.includes(l)).map((l) => `${b.id}.${l}`)))];
   const problems = missing.length ? [`${where}: the page holds no version of the files ${missing.join(', ')} of the manual: every language of a tab is in its block`] : [];
-  return [...problems, ...problemsInEachLanguage(html, (page, lang) => blockProblems(page, product, want, lang))];
+  return [...problems, ...problemsInEachLanguage(html, (page, lang) => blockProblems(page, product, productPage(product, optionsFor(options, lang)).manual, lang))];
 }
 
 /** The problems of the blocks of the manual on `html`, the page read in `lang` (null: written once). */

@@ -1,33 +1,35 @@
 ---
-// A content of a product a member may write by language (src/lib/languages.mjs), set inline in the
-// element of the page around it — the tagline, the class of the cartouche, the install command, the
-// conditions' sentence. Written once, it is rendered as it is, with no element of its own: the page
-// as before. Written by language, a <span> is the group of the engine's mechanism
+// A content written by language (src/lib/languages.mjs), set inline in the element of the page around
+// it: a content of a product a member may write by language — the tagline, the class of the
+// cartouche, the install command, the conditions' sentence —, or a text of the site, in each of its
+// languages (inSiteLangs: content/ and content/fr/) — a label, a title, the pitch. Written once (or
+// the same in every language), it is rendered as it is, with no element of its own. Written by
+// language, a <span> is the group of the engine's mechanism
 // (zurp-o-matic/lang/page.mjs) and holds one <span> per language, each with its `lang`, every one but
 // the one shown without JavaScript `data-lang-off` — the reader sees one. The element a page styles
-// stays the page's, around this one.
+// stays the page's, around this one. With `html`, each value is inline HTML the site rendered (the
+// pitch), set as it is.
 //
-// No <style> here, on purpose: a component's style joins the stylesheet of every page that imports
-// it, rendered or not, and the pages of a product written once must stay as they were, to the byte.
-// The look of the groups is the head's, on a page that holds two languages
-// (src/components/v2/LangHead.astro).
+// No <style> here: the look of the groups is the head's (src/components/v2/LangHead.astro).
 import { versionsOf } from '../../lib/languages.mjs';
 
 interface Props {
   value: unknown;
+  /** Each value is inline HTML, set as it is (the site's own rendering: the pitch). */
+  html?: boolean;
 }
 
-const { value } = Astro.props;
+const { value, html = false } = Astro.props;
 const grouped = versionsOf(value);
 ---
 
 {
   grouped ? (
     <span {...grouped.group}>
-      {grouped.versions.map((v) => (
-        <span {...v.attrs}>{String(v.value)}</span>
-      ))}
+      {grouped.versions.map((v) => (html ? <span {...v.attrs} set:html={String(v.value)} /> : <span {...v.attrs}>{String(v.value)}</span>))}
     </span>
+  ) : html ? (
+    <Fragment set:html={String(value)} />
   ) : (
     value
   )

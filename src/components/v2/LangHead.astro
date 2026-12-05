@@ -1,20 +1,21 @@
 ---
 // What the <head> of a page holds for its languages, after its <title> (src/layouts/V2Layout.astro),
-// on a page that holds two languages or more (src/lib/languages.mjs) — nothing on any other page,
-// which stays the page it was before the languages, to the byte:
+// on a page that holds two languages or more (src/lib/languages.mjs) — every page, since the site's
+// own texts are written in English and in French (ticket #62); nothing on a page that would hold one:
 //   - the engine's mechanism (zurp-o-matic/lang/page.mjs, langHead): a <style> that hides, without
 //     JavaScript, every version but the one the build shows (English, else the first a content
 //     writes), and an inline <script> that shows the reader's language before the first paint — the
 //     one chosen with the button, else the browser's, else English — and wires the button; it makes
 //     no request: every language is in the page;
 //   - the site's look of them (inline, not a component's style: a component's style joins the
-//     stylesheet of every page that imports it, and the pages written once keep theirs): a group and
+//     stylesheet of every page that imports it, and would rename the stylesheet the pages share): a group and
 //     its versions have no box of their own (`display: contents`), the layout is the page's, as
 //     written once; the button of the languages (src/components/v2/LangChoice.astro), in the
 //     charte's palette and fonts only (scripts/lib/check-charte.mjs), square — no rounded corner out
 //     of the template's list —, its focus ring the global one of `button:focus-visible`.
-// scripts/check-dist.mjs checks the mechanism's head on every page that holds two languages, and its
-// absence on any other (scripts/lib/check-languages.mjs, langHeadProblems).
+// scripts/check-dist.mjs checks the mechanism's head, and the languages of the site, on every page
+// (scripts/lib/check-languages.mjs, langPageProblems), and that the page without JavaScript shows no
+// French (noScriptProblems).
 import { LANG_GROUP_CLASS, LANG_VERSION_CLASS, headOf } from '../../lib/languages.mjs';
 
 interface Props {

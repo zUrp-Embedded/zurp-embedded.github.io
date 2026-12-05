@@ -20,16 +20,20 @@
 // 320 px screen. No credit and no joke: the footer says these lines and nothing else.
 //
 // The texts are content/site.yml's: `name`, `header.subtitle`, `shell.footer` (`filed`, `owner`,
-// `orgLink`, `stamp`), the link's address `org.url`. The ground, the frame and the bands share their
-// style with the header (src/components/v2/SiteHeader.astro, global). Every text is cream on the
-// rusty brown (5.15:1 at its lightest pixel, under the pointer too), and the links keep the brown
-// grounds' cream ring (scripts/lib/check-a11y.mjs).
+// `orgLink`, `stamp`), the link's address `org.url` — each but the names and the address in every
+// language of the site (content/fr/site.yml, src/lib/languages.mjs inSiteLangs), in a group of the
+// engine's mechanism (src/components/v2/Lang.astro): the reader sees one. The ground, the frame and
+// the bands share their style with the header (src/components/v2/SiteHeader.astro, global). Every
+// text is cream on the rusty brown (5.15:1 at its lightest pixel, under the pointer too), and the
+// links keep the brown grounds' cream ring (scripts/lib/check-a11y.mjs).
 //
 // scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs): it finds
 // it by its `data-shell` attributes.
 import { getCatalog } from '../../data/catalog';
 import { ENGINE_SLUG, buildStamp } from '../../lib/build-stamp.mjs';
 import { catalogContent, fill, sectionTitle, siteContent } from '../../lib/content.mjs';
+import { inSiteLangs } from '../../lib/languages.mjs';
+import Lang from './Lang.astro';
 
 interface Props {
   /** The product of a product page, for the line « <Name> · filed under <Section> »; none on the home page. */
@@ -38,15 +42,22 @@ interface Props {
 
 const { product } = Astro.props;
 
-const { name, header, org, shell } = siteContent();
-const { footer } = shell;
-let filed: string | null = null;
-if (product) {
-  // A section out of content/catalog.yml (the engine publishes it as the sheet writes it): its value, as written.
-  filed = fill(footer.filed, { product: product.name, section: sectionTitle(catalogContent().sections, product.section) });
-}
+const { name, org, shell } = siteContent();
 const { date, rev } = buildStamp();
-const line = fill(footer.stamp.line, { date, rev });
+const texts = inSiteLangs((lang) => {
+  const { header, shell } = siteContent(undefined, lang);
+  const { footer } = shell;
+  return {
+    // A section out of content/catalog.yml (the engine publishes it as the sheet writes it): its value, as written.
+    filed: product ? fill(footer.filed, { product: product.name, section: sectionTitle(catalogContent(undefined, lang).sections, product.section) }) : null,
+    devise: header.subtitle,
+    owner: footer.owner,
+    orgLink: footer.orgLink,
+    by: footer.stamp.by,
+    line: fill(footer.stamp.line, { date, rev }),
+  };
+});
+const { filed } = texts;
 const engineHref = (await getCatalog()).some((p) => p.slug === ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : undefined;
 const Stamp = engineHref ? 'a' : 'div';
 ---
@@ -62,16 +73,16 @@ const Stamp = engineHref ? 'a' : 'div';
 <footer class="shell-ground shell-framed shell-foot" data-shell="footer">
   <div class="shell-inner">
     <div class="shell-foot-id" data-shell="identity">
-      {filed && <p class="shell-foot-filed" data-shell="filed">{filed}</p>}
+      {filed && <p class="shell-foot-filed" data-shell="filed"><Lang value={filed} /></p>}
       <p class="shell-foot-name" data-shell="name">{name}</p>
-      <p data-shell="devise">{header.subtitle}</p>
-      <p data-shell="owner">{footer.owner}</p>
-      <p><a href={org.url} data-shell="org">{footer.orgLink}</a></p>
+      <p data-shell="devise"><Lang value={texts.devise} /></p>
+      <p data-shell="owner"><Lang value={texts.owner} /></p>
+      <p><a href={org.url} data-shell="org"><Lang value={texts.orgLink} /></a></p>
     </div>
     <Stamp class="shell-stamp" href={engineHref} data-shell="stamp">
-      <span class="shell-stamp-by" data-shell="stamp-by">{footer.stamp.by}</span>
-      <span class="shell-stamp-engine" data-shell="stamp-engine">{footer.stamp.engine}</span>
-      <span class="shell-stamp-line" data-shell="stamp-line">{line}</span>
+      <span class="shell-stamp-by" data-shell="stamp-by"><Lang value={texts.by} /></span>
+      <span class="shell-stamp-engine" data-shell="stamp-engine">{shell.footer.stamp.engine}</span>
+      <span class="shell-stamp-line" data-shell="stamp-line"><Lang value={texts.line} /></span>
     </Stamp>
   </div>
 </footer>

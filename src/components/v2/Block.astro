@@ -22,16 +22,21 @@
 // `data-section-title`, `data-section-ref`); any other attribute on the <section> itself
 // (`data-measurements`).
 //
-// The texts are the page's (content/): this component places them. scripts/check-dist.mjs checks
+// The texts are the page's (content/): this component places them — the title and the reference
+// written once, or in each language of the site (a table of languages, src/lib/languages.mjs,
+// inSiteLangs), each then in a group of the engine's mechanism (src/components/v2/Lang.astro): the
+// reader sees one. scripts/check-dist.mjs checks
 // every block of the site (scripts/lib/check-block.mjs): it finds it by its `data-block` attributes,
 // and reads its rules by these classes.
+import Lang from './Lang.astro';
+
 interface Props {
   /** The id of the block's title, the name of the section (`aria-labelledby`). */
   id: string;
-  /** The block's title, in the band. */
-  title: string;
-  /** A reference at the right end of the band (« LIBCOADD / SECT. 1 »); none by default. */
-  reference?: string;
+  /** The block's title, in the band: a text, or a table of languages. */
+  title: unknown;
+  /** A reference at the right end of the band (« LIBCOADD / SECT. 1 »), a text or a table of languages; none by default. */
+  reference?: unknown;
   /** The id of the block itself (an anchor); none by default. */
   anchor?: string;
   /** The number of a numbered section, before its title; none by default. */
@@ -53,8 +58,8 @@ const numbered = number !== undefined && number !== null && number !== '';
 
 <section class="block" id={anchor} aria-labelledby={id} data-block="block" {...attrs}>
   <div class="block-band" data-block="band">
-    {numbered && <span class="block-n" data-block="number">{number}</span>}{numbered && separator && <span class="block-s" aria-hidden="true">{separator}</span>}<h2 id={id} class="block-title" data-block="title" {...titleAttrs}>{title}</h2>
-    {reference && <span class="block-ref" data-block="ref" {...refAttrs}>{reference}</span>}
+    {numbered && <span class="block-n" data-block="number">{number}</span>}{numbered && separator && <span class="block-s" aria-hidden="true">{separator}</span>}<h2 id={id} class="block-title" data-block="title" {...titleAttrs}><Lang value={title} /></h2>
+    {reference && <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={reference} /></span>}
   </div>
   <div class="block-body" data-block="body">
     <slot />

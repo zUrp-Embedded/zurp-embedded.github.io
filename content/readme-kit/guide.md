@@ -548,9 +548,10 @@ category:
   celle qu'il a choisie avec le bouton des langues, sinon celle de son navigateur, sinon l'anglais,
   la langue du site, sinon la première que le champ écrit. Son choix est retenu d'une page à
   l'autre. Sans JavaScript, la page montre l'anglais, sinon la première langue écrite.
-- **Le bouton des langues** n'apparaît que sur une page qui porte deux langues ou plus (en haut de
-  la page du produit, ou de l'accueil quand une tuile en porte deux) ; une page en une seule langue
-  n'en a pas, et reste telle qu'elle est.
+- **Le bouton des langues** est sur chaque page, en haut de la page : le site écrit ses propres
+  textes en anglais et en français, et toute page porte donc ces deux langues, que la fiche soit
+  écrite une fois ou par langue. Un seul choix vaut pour toute la page, les textes du site comme
+  les champs de la fiche.
 - **Ce qui ne peut pas changer avec le lecteur** — la description de la page pour les moteurs de
   recherche, la carte d'aperçu (§ 3), dessinée au build — prend l'anglais, sinon la première langue
   écrite.

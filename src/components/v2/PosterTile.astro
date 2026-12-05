@@ -18,7 +18,8 @@
 // shows in its place the provisional poster its slug picks (`placeholder`: src/lib/placeholder-posters.mjs,
 // placeholderFor, src/pages/index.astro), the file the site serves at its stable URL
 // brand/placeholders/<id>.webp, in the same frame; its alt text says it is a provisional poster
-// (content/site.yml, `home.placeholderAlt`), never the alt text of the poster the product lacks.
+// (content/site.yml, `home.placeholderAlt`, in each language of the site: the mechanism sets the
+// reader's), never the alt text of the poster the product lacks.
 // The fields of the organisation are optional (zurp-o-matic.yml): a product without a tagline has
 // none under its name, no empty line in its place; a poster without `posterAlt` is named by the
 // product's name (src/pages/index.astro).
@@ -39,8 +40,8 @@ interface Props {
   poster: ImageMetadata | null;
   /** The alt text of its poster, written once or by language: the sheet's `posterAlt`, else the product's name. */
   posterAlt: unknown;
-  /** Without a poster: the provisional poster shown in its place, its URL and its alt text. */
-  placeholder: { src: string; alt: string } | null;
+  /** Without a poster: the provisional poster shown in its place, its URL and its alt text (in each language of the site). */
+  placeholder: { src: string; alt: unknown } | null;
 }
 
 const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
@@ -63,7 +64,7 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
   ) : placeholder && (
     <img
       src={placeholder.src}
-      alt={placeholder.alt}
+      {...attributesOf({ alt: placeholder.alt })}
       width="600"
       height="600"
       loading="lazy"

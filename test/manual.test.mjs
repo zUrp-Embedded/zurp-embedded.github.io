@@ -58,7 +58,8 @@ import {
   manualTexts,
 } from '../src/lib/manual.mjs';
 import { MANUAL_RESERVED_IDS, catalogContent, licenseContent, manualContent, manualContentOf, manualTabIds, siteContent } from '../src/lib/content.mjs';
-import { ANCHORS, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { ANCHORS, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, UNPUBLISHED_MARKER, unpublishedProblems } from '../scripts/lib/check-manual.mjs';
 import { elementsWith, productPageProblems } from '../scripts/lib/check-page.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
@@ -719,7 +720,11 @@ test('15. the rendering of a file of the manual (manualHtml, ticket #49): no fro
 const DIST = join(ROOT, 'dist');
 const builtPages = existsSync(join(DIST, 'basilisk', 'index.html')) && existsSync(join(DIST, 'chimera', 'index.html'));
 const page = (slug) => readFileSync(join(DIST, slug, 'index.html'), 'utf8');
+/** A built page as a reader of `lang` sees it (scripts/lib/check-languages.mjs): the site's texts in that language. */
+const pageIn = (slug, lang) => pageInLanguage(page(slug), lang);
 const OPTIONS = { texts: productPageTexts(siteContent(ROOT)), statuses: catalogContent(ROOT).statuses, licences: licenseContent(ROOT) };
+/** The options in each language of the site: the guards read a built page in each. */
+const OPTIONS_IN = (lang) => pageOptionsIn(ROOT, lang);
 const builtCatalog = async () => {
   const { products } = await loadBuiltCatalog({ root: ROOT });
   return Object.fromEntries(products.map((p) => [p.slug, withInterpretation(p, (sha256) => readFileSync(artifactFile(ROOT, sha256)))]));
@@ -736,14 +741,22 @@ const headingsOf = (html) => [...html.matchAll(/<(h[1-6])\b/g)].map((m) => m[1])
 
 test('16. the built page of Basilisk (dist/): its manual in three blocks, Overview in English and in French — one text per language in a group of the mechanism, English shown without JavaScript —, Setup in French only — marked —, Usage, among the sections of its three data; no front matter, the tag and the <script> of the manual as text, its image served by the site, its links to a block, to GitHub or as written; its headings under the blocks\', one <h1>', { skip: !builtPages && 'no dist/basilisk/index.html: run the build first' }, () => {
   const html = page('basilisk');
-  assert.deepEqual(blocksOf(html), [
+  assert.deepEqual(blocksOf(pageIn('basilisk', 'en')), [
     ['overview', '1', 'Overview'],
     ['measurements', '2', 'Measurements'],
     ['setup', '3', 'Setup'],
     ['usage', '4', 'Usage'],
     ['status', '5', 'File status'],
   ]);
-  assert.deepEqual(tabsOf(html), [
+  // The French reader: the titles of the vocabulary in French (content/fr/site.yml).
+  assert.deepEqual(blocksOf(pageIn('basilisk', 'fr')), [
+    ['overview', '1', 'Vue d’ensemble'],
+    ['measurements', '2', 'Mesures'],
+    ['setup', '3', 'Mise en route'],
+    ['usage', '4', 'Utilisation'],
+    ['status', '5', 'État du dossier'],
+  ]);
+  assert.deepEqual(tabsOf(pageIn('basilisk', 'en')), [
     ['#overview', 'Overview'],
     ['#measurements', 'Measurements'],
     ['#setup', 'Setup'],
@@ -755,8 +768,9 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
   assert.deepEqual([overview, setup, usage].map((t) => t.attrs.lang), ['en', 'fr', 'en'], 'each text in its language');
   // Overview in two languages: a group of the engine's mechanism, a version per file, English shown without JavaScript.
   const overviewBlock = elementsWith(html, 'data-manual-block', 'overview')[0].inner;
-  const groups = elementsWith(overviewBlock, 'data-lang-group');
-  assert.equal(groups.length, 1, 'one group');
+  // (Its title is a group too: the site's word in each language of the site.)
+  const groups = elementsWith(overviewBlock, 'data-lang-group').filter((g) => g.inner.includes('data-manual-text'));
+  assert.equal(groups.length, 1, 'one group of its texts');
   assert.equal(groups[0].attrs['data-lang-group'], 'en fr');
   const versions = elementsWith(groups[0].inner, 'lang').filter((v) => 'data-lang-off' in v.attrs || v.attrs.class === 'lang-version');
   assert.deepEqual(versions.map((v) => [v.attrs.lang, 'data-lang-off' in v.attrs]), [['en', false], ['fr', true]]);
@@ -764,9 +778,11 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
   assert.deepEqual(texts.map((t) => t.attrs.lang), ['en', 'fr'], 'both files, each in its language');
   assert.match(textOf(texts[1].inner), /Basilisk monte un objectif Sony E/, 'the French file, as written');
   assert.equal(elementsWith(html, 'data-manual-text').length, 4, 'Overview twice, Setup, Usage');
-  // The French fall-back, marked; the English ones not.
-  const fallbacks = elementsWith(html, 'data-manual-fallback');
-  assert.deepEqual(fallbacks.map((f) => [f.attrs['data-manual-fallback'], textOf(f.inner)]), [['fr', 'In French — this page of the manual is not written in English yet.']]);
+  // The French fall-back, marked — its line in the reader's language —; the English ones not.
+  for (const [lang, line] of [['en', 'In French — this page of the manual is not written in English yet.'], ['fr', 'Écrite en français seulement — cette page du manuel n’a pas encore sa version anglaise.']]) {
+    const fallbacks = elementsWith(pageIn('basilisk', lang), 'data-manual-fallback');
+    assert.deepEqual(fallbacks.map((f) => [f.attrs['data-manual-fallback'], textOf(f.inner)]), [['fr', line]], lang);
+  }
   assert.equal(elementsWith(elementsWith(html, 'data-manual-block', 'setup')[0].inner, 'data-manual-fallback').length, 1, 'in the Setup block');
   assert.ok(textOf(setup.inner).startsWith('Avant d\'installer'), textOf(setup.inner));
   // No front matter; the HTML of the manual as text.
@@ -793,7 +809,7 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
 
 // 17 ------------------------------------------------------------------------------------------------
 test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measurements and a file status — Overview, Measurements, Assembly, Setup, Usage, File status, numbered 1 to 6, a filing tab each, then Conditions; a page without a manual unchanged: Gremlin\'s Measurements and File status, Kraken\'s none; every heading of every product page one level at most under the one before it, one <h1>', { skip: !builtPages && 'no dist/chimera/index.html: run the build first' }, async () => {
-  const chimera = page('chimera');
+  const chimera = pageIn('chimera', 'en');
   assert.deepEqual(blocksOf(chimera), [
     ['overview', '1', 'Overview'],
     ['measurements', '2', 'Measurements'],
@@ -813,7 +829,7 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
   ]);
   assert.deepEqual(hrefsOf(manualTextOf(chimera, 'overview').inner), ['#setup', '#usage', 'https://github.com/zUrp-Embedded/chimera/blob/HEAD/9_Assets/zurp.yml']);
   // Without a manual, the page is as it was: Gremlin's two sections and three tabs, Kraken's none.
-  const gremlin = page('gremlin');
+  const gremlin = pageIn('gremlin', 'en');
   assert.deepEqual(blocksOf(gremlin), [
     ['measurements', '1', 'Measurements'],
     ['status', '2', 'File status'],
@@ -827,8 +843,8 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
     assert.equal(elementsWith(page(slug), 'data-manual-block').length, 0, `${slug}: no block of a manual`);
     assert.equal(elementsWith(page(slug), 'data-manual-text').length, 0, slug);
   }
-  assert.deepEqual(blocksOf(page('kraken')), []);
-  assert.deepEqual(tabsOf(page('kraken')), []);
+  assert.deepEqual(blocksOf(pageIn('kraken', 'en')), []);
+  assert.deepEqual(tabsOf(pageIn('kraken', 'en')), []);
   // Every product page: one <h1>, then no heading more than one level under the one before it.
   const catalog = await builtCatalog();
   for (const slug of Object.keys(catalog)) {
@@ -855,12 +871,12 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
 test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, manualPageProblems): the built pages pass; a block missing, a block on a page without a manual, a block hidden, its text hidden, its language, its fall-back line, its text, a language of a tab written in two missing, a heading skipping a level or an in-page link to nowhere fails; scripts/lib/check-page.mjs fails a filing tab or a title of a block missing', { skip: !builtPages && 'no dist/basilisk/index.html: run the build first' }, async () => {
   const catalog = await builtCatalog();
   for (const p of Object.values(catalog)) {
-    assert.deepEqual(manualPageProblems(page(p.slug), p, OPTIONS), [], p.slug);
-    assert.deepEqual(productPageProblems(page(p.slug), p, OPTIONS), [], p.slug);
+    assert.deepEqual(manualPageProblems(page(p.slug), p, OPTIONS_IN), [], p.slug);
+    assert.deepEqual(productPageProblems(page(p.slug), p, OPTIONS_IN), [], p.slug);
   }
   const html = page('basilisk');
   const b = catalog.basilisk;
-  const fails = (h, re, product = b) => assert.match(manualPageProblems(h, product, OPTIONS).join('\n'), re);
+  const fails = (h, re, product = b) => assert.match(manualPageProblems(h, product, OPTIONS_IN).join('\n'), re);
   /** The opening tag of an element found by elementsWith, as the page writes it. */
   const openTag = (el) => html.slice(el.at, html.indexOf('>', el.at) + 1);
   /** `html` with the opening tag of `el` edited by `edit`. */
@@ -881,12 +897,16 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   assert.deepEqual([overviewText, overviewFr, setupText, usageText].map((t) => t.attrs.lang), ['en', 'fr', 'fr', 'en']);
   // Its language, its fall-back line, its text.
   fails(retag(setupText, (t) => t.replace('lang="fr"', 'lang="en"')), /the block "setup" of the manual is marked lang="en", its file read in "en" is in "fr"/);
-  fails(html.replace(/<p\b[^>]*data-manual-fallback[^>]*>[^<]*<\/p>/, ''), /the block "setup" of the manual is written in "fr" only, and does not say so once/);
+  fails(html.replace(/<p\b[^>]*data-manual-fallback[^>]*>[\s\S]*?<\/p>/, ''), /the block "setup" of the manual is written in "fr" only, and does not say so once/);
+  // Its line in French gone, the French reader is caught, the English one not.
+  const lineFr = manualPageProblems(html.replace(/<span class="lang-version" lang="fr" data-lang-off>Écrite en français seulement[^<]*<\/span>/, ''), b, OPTIONS_IN).join('\n');
+  assert.match(lineFr, /the block "setup" of the manual is written in "fr" only, and does not say so once: "Écrite en français seulement .*" \(read in fr\)/);
+  assert.doesNotMatch(lineFr, /\(read in en\)/);
   fails(html.replace('this is not bold', 'this is bold'), /the block "overview" of the manual does not say what its file in "en" says, rendered .* \(read in en\)/);
   // A tab written in two languages: the French reader reads the French file — its text replaced by
   // the English one, or its version gone, is caught in French; the English reader is not concerned.
   const frenchGone = html.slice(0, overviewFr.at) + html.slice(overviewFr.at).replace(/Basilisk monte un objectif Sony E/, 'Basilisk mounts a Sony E lens');
-  const said = manualPageProblems(frenchGone, b, OPTIONS).join('\n');
+  const said = manualPageProblems(frenchGone, b, OPTIONS_IN).join('\n');
   assert.match(said, /the block "overview" of the manual does not say what its file in "fr" says, rendered .* \(read in fr\)/);
   assert.doesNotMatch(said, /\(read in en\)/, 'the English reader reads the English file, intact');
   fails(html.replaceAll(/data-lang-group="[^"]*"/g, 'data-lang-group="en"'), /the page holds no version of the files overview\.fr of the manual/);
@@ -894,8 +914,8 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   fails(html.replace('<h4>Focus</h4>', '<h6>Focus</h6>'), /the block "usage" of the manual: its headings are \["h3","h4","h6"\]/);
   fails(html.replace('href="#setup">Setup</a>', 'href="#nowhere">Setup</a>'), /the block "usage" of the manual links #nowhere, which is not on the page/);
   // The page's guard: a filing tab of a block, or its title, missing.
-  const page5 = (h) => productPageProblems(h, b, OPTIONS).join('\n');
-  assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[^<]*<\/a>/, '')), /filing tabs .*, expected .*one per section present/);
+  const page5 = (h) => productPageProblems(h, b, OPTIONS_IN).join('\n');
+  assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[\s\S]*?<\/a>/, '')), /filing tabs .*, expected .*one per section present/);
   assert.match(page5(html.replace(setupHtml, '')), /section titles \["Overview","Measurements","Usage","File status"\]/);
   // The text of a manual is running text: no spread of the ink.
   const css = [...readFileSync(join(ROOT, 'src', 'components', 'v2', 'ManualSection.astro'), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');

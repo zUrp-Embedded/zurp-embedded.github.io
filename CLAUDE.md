@@ -4,7 +4,8 @@ Site vitrine statique de **zUrp Embedded** (librairies et outils de dev pour l'e
 DIY), en Astro, publié sur GitHub Pages (`https://zurp-embedded.github.io`) par
 `.github/workflows/deploy.yml`. Son catalogue est lu par le moteur commun, `zurp-o-matic/` (une copie,
 identique à l'octet près à celui de zurp-o-matic, qui ne se modifie jamais ici), configuré pour
-l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en anglais, son style est celui du template
+l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en anglais et en français (ses
+propres textes dans les deux langues, le lecteur voit la sienne), son style est celui du template
 « Bureau of Measures » retenu par l'humain.
 
 ## Stack
@@ -12,7 +13,9 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - Astro (Node 24, `engines` de `package.json`), ESM. Une structure fixe d'un côté (`src/`,
   `scripts/` : structure et logique), les ressources de l'autre : **`content/`**, à la racine, porte
   tout texte destiné au lecteur (YAML pour les données courtes, Markdown pour la prose et les
-  gabarits, marqueurs Mustache). `content/README.md` dit ce qui est où ; `src/lib/content.mjs` le lit.
+  gabarits, marqueurs Mustache), en anglais ; **`content/fr/`** porte, sous le même nom de fichier,
+  le français de chaque texte qu'une page montre, et rien d'autre. `content/README.md` dit ce qui
+  est où ; `src/lib/content.mjs` le lit.
 - **Le moteur, `zurp-o-matic/`**, lit les dépôts membres de l'organisation et en tire le catalogue
   (sources GitHub et simulateur, lecture et validation des fiches, loader Astro et snapshot
   `.zurp-catalog/`, assemblage, rapport, manuel, lecteur du snapshot `catalog/built.mjs`), le kit
@@ -65,16 +68,31 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
   (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`), le style des
   groupes et du bouton (`src/components/v2/LangHead.astro`, en ligne dans le `<head>`, avec le
   `<style>` et le `<script>` du moteur, après le `<title>`), les groupes (`Lang.astro`,
-  `LangBox.astro`). Tout cela n'existe que sur une page qui tient deux langues ou plus (un champ
-  affiché, ou un onglet du manuel écrit en deux) : une page en une langue reste à l'octet celle
-  d'avant, et aucun de ces composants n'a de `<style>` à lui (un style de composant rejoint la
-  feuille de toute page qui l'importe, rendu ou non) ; la page produit importe ses composants de
-  langue avant ceux des blocs (la feuille partagée avec l'accueil porte le nom du dernier module
-  partagé importé, `Block`). Ce qui ne peut pas changer avec le lecteur (meta description, cartes
-  d'aperçu) prend l'anglais (`fixedOf`) ; le kit README écrit toutes les langues d'un champ,
-  séparées par ` / `. `scripts/check-dist.mjs` lit une page en plusieurs langues une fois par
-  langue, telle que la voit son lecteur (`scripts/lib/check-languages.mjs`), et y vérifie le
-  mécanisme (`langPageProblems`).
+  `LangBox.astro`). **Les textes du site** sont dans les deux langues du site (`SITE_LANGS` : `en`,
+  `fr`, décision de l'humain du 2026-12-04, ticket #62) : l'anglais dans `content/`, le français
+  dans `content/fr/` (`content/fr/site.yml`, `catalog.yml`, `licences.yml`, `home/pitch.md`), qui
+  n'écrit que les textes qu'une page montre (`SHOWN_TEXTS`, `SHOWN_PROSE` de `src/lib/content.mjs`)
+  — un texte manquant, ou qu'aucune page ne montre, fait échouer le build ; ce qui reste anglais
+  dans toutes les langues, avec sa raison, est dans `UNSHOWN_TEXTS` : les noms (zUrp Embedded,
+  zurp-o-matic, les licences), le `<title>`, la meta description et `og:*`, les textes du kit et
+  des images (badges, signature, affiches, cartes d'aperçu). Une page calcule ses textes dans
+  chaque langue du site (`inSiteLangs` de `src/lib/languages.mjs`) : un texte qui diffère est un
+  groupe du mécanisme, le reste (un nom, une valeur de fiche) s'écrit une fois ; les parties que
+  font les trois données (fiche de mesure, « Measurements », « File status ») ont une version par
+  langue du site et de la donnée (`productVariants`), chacune dans les mots de sa langue. Toute page
+  tient donc au moins l'anglais et le français, le mécanisme et le bouton : sur chaque page, le
+  lecteur français voit l'en-tête, le pied, l'accroche, les étagères, le cartouche, les blocs et le
+  statut en français ; sans JavaScript, tout est en anglais. Aucun de ces composants n'a de
+  `<style>` à lui ; la page produit et l'accueil importent leurs composants de langue avant ceux
+  des blocs (la feuille partagée porte le nom du dernier module partagé importé, `Block`). Ce qui
+  ne peut pas changer avec le lecteur (meta description, cartes d'aperçu) prend l'anglais
+  (`fixedOf`) ; le kit README écrit toutes les langues d'un champ, séparées par ` / `, et ne lit
+  que les fichiers anglais de `content/` (`zurp-o-matic.yml` `files`). `scripts/check-dist.mjs` lit
+  chaque page une fois par langue, telle que la voit son lecteur — chaque groupe à sa version,
+  chaque attribut écrit par langue (`data-lang-attrs`) à sa valeur — contre les textes du site de
+  cette langue (`scripts/lib/check-languages.mjs`), y vérifie le mécanisme et les deux langues du
+  site sur chaque page (`langPageProblems`), et qu'aucun français ne se voit sans JavaScript
+  (`noScriptProblems`).
 - Le catalogue est lu au build dans les dépôts produit de l'organisation zUrp-Embedded, et seulement
   là (`9_Assets/zurp.yml`, son affiche s'il en a une + releases GitHub). Seul ce qui ne peut pas se
   publier écarte un produit (`name`, `section` ou `status` absent ou mal formé, un slug impossible) :
@@ -259,7 +277,7 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
-  mécanisme des langues exactement sur les pages qui en tiennent deux (`scripts/lib/check-languages.mjs`), coque des pages, textures
+  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
@@ -299,9 +317,14 @@ l'organisation GitHub **zUrp-Embedded** par `zurp-o-matic.yml` ; le site est en 
 
 ## Conventions
 
-- Changer un texte : éditer `content/` (jamais `src/` ni `scripts/`), puis les commandes ci-dessus
-  pour le voir. Aucun texte destiné au lecteur dans le code. Les textes du site sont en anglais ;
-  seul le mode d'emploi du kit (`content/readme-kit/guide.md`) est en français.
+- Changer un texte : éditer `content/` (jamais `src/` ni `scripts/`), et sa version française dans
+  `content/fr/` quand une page le montre, puis les commandes ci-dessus pour le voir. Aucun texte
+  destiné au lecteur dans le code (`test/languages.test.mjs`, test 10, le vérifie dans les gabarits
+  de `src/`). Les textes du site sont en anglais et en français : un texte ajouté à `content/` est
+  dit montré par une page (`SHOWN_TEXTS`, et écrit dans `content/fr/`) ou non (`UNSHOWN_TEXTS`,
+  avec sa raison) ; le français s'écrit avec tous ses accents, dans le ton du site, jamais au mot à
+  mot, et les noms ne se traduisent pas. Le mode d'emploi du kit (`content/readme-kit/guide.md`) est
+  en français seulement.
 - Le code ne porte pas d'en-tête de révision : les lignes `SOURCE:` et
   `REVISED: …` héritées du moteur disent une provenance vraie, elles restent telles quelles ; n'en
   ajoute pas et ne les tiens pas à jour (git tient l'histoire).

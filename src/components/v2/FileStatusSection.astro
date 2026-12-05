@@ -21,10 +21,11 @@
 // linbench audit of 0a53c90, observation A4). scripts/lib/check-style.mjs (fileTableProblems) fails
 // the build on a negative margin of the table or on a vertical border-spacing again.
 //
-// A file status written by language (src/lib/sheet-page.mjs, productVariants): the section, its band
-// and its anchor are one; its table has a version per language (`versions`, in one group of the
-// engine's mechanism, `group`), the reader sees one. The wrappers have no box of their own
-// (src/components/v2/LangBox.astro). Written once (`versions` null), no wrapper: the section as it was.
+// The languages (src/lib/sheet-page.mjs, productVariants): the section, its band and its anchor are
+// one; its table has a version per language of the site and of the file status (`versions`, in one
+// group of the engine's mechanism, `group`), each in the site's words of its language: the reader
+// sees one. The wrappers have no box of their own (src/components/v2/LangBox.astro). Without
+// `versions` (a caller that gives none), no wrapper.
 import Block from './Block.astro';
 import LangBox from './LangBox.astro';
 

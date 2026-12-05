@@ -59,12 +59,17 @@
 //     each the model of the page in that language, a datum without it in the language the page shows
 //     without JavaScript; the reader sees one. Which parts exist, their sections, numbers, anchors
 //     and filing tabs are the same in every language (a datum is present in all or none): one of
-//     each, the model of the page in the site's language (productPage).
+//     each, the model of the page (productPage).
+//   - THE SITE'S WORDS (ticket #62) are the texts of `options`, in one language of the site
+//     (pageOptionsIn: content/ in English, content/fr/ in French): the page computes the model in
+//     each and renders what differs in a group of the mechanism (src/lib/languages.mjs,
+//     inSiteLangs); the versions of the parts the three data make are one per language of the site
+//     and of the datum (productVariants), each in the words of its language.
 
-import { fill, manualContentOf, statusLabel } from './content.mjs';
+import { catalogContent, fill, licenseContent, manualContentOf, siteContent, statusLabel } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
 import { manualTabs } from './manual.mjs';
-import { SITE_LANG, inLanguage, pageLangs } from './languages.mjs';
+import { SITE_LANG, inLanguage, pageLangs, siteLangOf, withSiteLangs } from './languages.mjs';
 import { SHEET_DATA } from './sheet-data.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
@@ -276,17 +281,26 @@ export function productPage(written, { texts, statuses, licences }) {
 }
 
 /**
- * The models of the page per language of `fields` (some of the three data), when one at least is
- * written by language: one per language they are written in, in the order they first appear — each
- * datum in that language, else in the language the page shows without JavaScript; null when none is.
- * The page groups the parts of a datum by its own languages: the slip and « Measurements » by those
- * of `measurements`, « File status » by those of `fileStatus`.
+ * The models of the page per language — those of the site's texts (SITE_LANGS) and those `fields`
+ * (some of the three data) are written in, in that order: each the page as a reader of that language
+ * reads it, each datum in that language (else in the language the page shows without JavaScript),
+ * the site's texts in that language (else in English: `optionsIn(siteLangOf(lang))`). The page
+ * groups the parts of a datum, which say both the datum and the site's words, by these languages:
+ * the slip and « Measurements » by those of `measurements`, « File status » by those of `fileStatus`.
  * @param {any} product a product of the built catalog
- * @param {Parameters<typeof productPage>[1]} options
+ * @param {(lang: string) => Parameters<typeof productPage>[1]} optionsIn the options of productPage, in a language of the site
  * @param {readonly string[]} [fields]
- * @returns {null | Array<{ lang: string, page: ReturnType<typeof productPage> }>}
+ * @returns {Array<{ lang: string, page: ReturnType<typeof productPage> }>}
  */
-export function productVariants(product, options, fields = SHEET_DATA) {
-  const langs = pageLangs(fields.map((k) => product[k]));
-  return langs.length ? langs.map((lang) => ({ lang, page: productPage(inLanguage(product, lang, SHEET_DATA), options) })) : null;
+export function productVariants(product, optionsIn, fields = SHEET_DATA) {
+  const langs = withSiteLangs(pageLangs(fields.map((k) => product[k])));
+  return langs.map((lang) => ({ lang, page: productPage(inLanguage(product, lang, SHEET_DATA), optionsIn(siteLangOf(lang))) }));
 }
+
+/**
+ * The options of productPage in `lang`, a language of the site: content/site.yml `product`,
+ * content/catalog.yml `statuses` and content/licences.yml in that language (src/lib/content.mjs).
+ * @param {string | undefined} root
+ * @param {string} lang
+ */
+export const pageOptionsIn = (root, lang) => ({ texts: productPageTexts(siteContent(root, lang)), statuses: catalogContent(root, lang).statuses, licences: licenseContent(root, lang) });

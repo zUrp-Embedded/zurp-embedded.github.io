@@ -25,14 +25,14 @@
 // SPECIMEN in --brown-light, each at 4.5:1 at least on its ground (scripts/lib/check-a11y.mjs). The
 // `data-*` attributes are what scripts/lib/check-page.mjs reads: keep them.
 //
-// Measurements written by language (src/lib/sheet-page.mjs, productVariants): the section, its band,
-// its anchor and the conditions' sentence and its anchor are one; the table, the words of the
-// conditions and the stamp have a version per language (`versions`, in groups of the engine's
-// mechanism, `group`), the reader sees one. The wrappers of a group and of a version have no box of
-// their own (src/components/v2/LangBox.astro): the layout is the version's. Written once (`versions`
-// null), no wrapper: the section as it was, to the byte — hence the stamps written twice below, once
-// as they were and once per version: the whitespace the build keeps between them depends on the
-// tree around them.
+// The languages (src/lib/sheet-page.mjs, productVariants): the section, its band, its anchor and the
+// conditions' sentence and its anchor are one; the table, the words of the conditions and the stamp
+// have a version per language of the site and of the measurements (`versions`, in groups of the
+// engine's mechanism, `group`), each in the site's words of its language (content/, content/fr/):
+// the reader sees one. The wrappers of a group and of a version have no box of their own
+// (src/components/v2/LangBox.astro): the layout is the version's. Without `versions` (a caller that
+// gives none), no wrapper — hence the stamps written twice below, once without and once per
+// version: the whitespace the build keeps between them depends on the tree around them.
 import Block from './Block.astro';
 import Lang from './Lang.astro';
 import LangBox from './LangBox.astro';

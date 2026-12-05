@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 import { BAND_EDGE, BLOCK_TEXTURES, INK, NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, lastRows, spreadOf } from '../scripts/lib/check-block.mjs';
 import { pitchProblems } from '../scripts/lib/check-home.mjs';
+import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
+import { siteContent } from '../src/lib/content.mjs';
+import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -157,7 +160,8 @@ test('4. the pitch in vermilion, and nothing else, whatever the media query', ()
 
 test('5. the sources: the home page lays its catalog in a block, the pitch in <main>, the tiles on their grid', () => {
   const index = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
-  assert.match(index, /<Block id="catalog-title" title=\{site\.home\.catalogTitle\}>/);
+  assert.match(index, /<Block id="catalog-title" title=\{texts\.catalogTitle\}>/);
+  assert.match(index, /catalogTitle: siteContent\(undefined, lang\)\.home\.catalogTitle/, 'its title, `site.home.catalogTitle`, in each language of the site');
   assert.ok(index.indexOf('<main') < index.indexOf('class="pitch"') && index.indexOf('class="pitch"') < index.indexOf('<Block '), 'the pitch in <main>, before the block');
   assert.match(styles('src/pages/index.astro'), /grid-template-columns: repeat\(auto-fill, minmax\(280px, 1fr\)\);\s*gap: 18px;/);
   const tile = styles('src/components/v2/PosterTile.astro');
@@ -172,7 +176,8 @@ test('6. the built home page: its catalog in a block, its CSS drawing the block,
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
   const sheets = readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8'));
   const css = [...sheets, ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
-  assert.equal(pageProblems(html), '');
+  // As each reader reads it: its block titled in their language (content/site.yml, content/fr/site.yml).
+  for (const lang of SITE_LANGS) assert.equal(pageProblems(pageInLanguage(html, lang), [siteContent(ROOT, lang).home.catalogTitle]), '', lang);
   assert.equal(blockCss(css), '');
   assert.equal(ink(css), '');
   assert.equal(pitch(css), '');

@@ -1,18 +1,20 @@
 ---
 // The button of the languages: one choice per language the page holds, named by content/site.yml
-// `languages` (its `label` the name of the group for screen readers, `names` the name of each) — the
+// `languages` (its `label` the name of the group for screen readers, in each language of the site,
+// set by the mechanism — attributesOf —; `names` the name of each) — the
 // engine's mechanism (zurp-o-matic/lang/page.mjs, in the head: src/components/v2/LangHead.astro)
 // wires each `data-lang-choice`, marks the one shown (`aria-pressed`) and keeps the choice from page
 // to page. Native <button>s: a tab stop each, Enter or Space chooses; the focus ring is the global
 // one of `button:focus-visible` (src/layouts/V2Layout.astro). Without JavaScript the buttons do
 // nothing, and the page shows English — the pressed one.
 //
-// Nothing on a page that holds fewer than two languages. Placed by the page at the top of its
+// On every page: every page holds the site's texts in each of its languages (src/lib/languages.mjs,
+// SITE_LANGS); nothing on a page that would hold fewer than two. Placed by the page at the top of its
 // <main>: the shell's header and footer are the first and the last of <body>
 // (scripts/lib/check-shell.mjs). No <style> here, for the reason Lang.astro says: its look is in
 // the head of a page that holds two languages (LangHead.astro).
 import { siteContent } from '../../lib/content.mjs';
-import { SITE_LANG, langChoices } from '../../lib/languages.mjs';
+import { SITE_LANG, attributesOf, inSiteLangs, langChoices } from '../../lib/languages.mjs';
 
 interface Props {
   langs: string[];
@@ -20,12 +22,13 @@ interface Props {
 
 const { langs } = Astro.props;
 const texts = siteContent().languages;
+const label = inSiteLangs((lang) => siteContent(undefined, lang).languages.label);
 const choices = langs.length > 1 ? langChoices(langs, texts) : [];
 ---
 
 {
   choices.length > 0 && (
-    <nav class="lang-choices" aria-label={texts.label} data-langs>
+    <nav class="lang-choices" {...attributesOf({ 'aria-label': label })} data-langs>
       {choices.map((c) => (
         <button type="button" class="lang-choice" lang={c.lang} data-lang-choice={c.lang} aria-pressed={c.lang === SITE_LANG ? 'true' : 'false'}>
           {c.name}

@@ -9,6 +9,9 @@
 // dist/, they are skipped and say so.
 
 import { test } from 'node:test';
+import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
+import { PAGE_FIELDS } from '../scripts/lib/check-page.mjs';
+import { SITE_LANGS, inLanguage } from '../src/lib/languages.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -296,13 +299,14 @@ test('6. the built pages (dist/): Chimera\'s — the simulator\'s sheet of long 
   const { products } = await loadBuiltCatalog({ root: ROOT });
   const bySlug = Object.fromEntries(products.map((p) => [p.slug, withInterpretation(p, (sha256) => readFileSync(artifactFile(ROOT, sha256)))]));
   const sheets = sheetsOf(DIST);
+  // Each page as the reader of each language of the site reads it (scripts/lib/check-languages.mjs).
   for (const p of Object.values(bySlug)) {
-    const html = readFileSync(join(DIST, p.slug, 'index.html'), 'utf8');
-    assert.deepEqual(reflowCheck(html, `${sheets}\n${inline(html)}`, p, p.slug).problems, [], p.slug);
+    const served = readFileSync(join(DIST, p.slug, 'index.html'), 'utf8');
+    for (const lang of SITE_LANGS) assert.deepEqual(reflowCheck(pageInLanguage(served, lang), `${sheets}\n${inline(served)}`, inLanguage(p, lang, PAGE_FIELDS), p.slug).problems, [], `${p.slug} (${lang})`);
   }
   const chimera = bySlug.chimera;
   assert.equal(chimera.measurements.conditions.commit, COMMIT);
-  const html = readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8');
+  const html = pageInLanguage(readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8'), 'en');
   const css = `${sheets}\n${inline(html)}`;
   const head = reflowCheck(html, css, chimera, 'chimera');
   assert.ok(head.texts >= 15, `${head.texts} texts of Chimera's sheet checked`);

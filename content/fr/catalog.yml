@@ -1,0 +1,19 @@
+# The texts of content/catalog.yml a page shows, in French: the title of each section (found by its
+# `id`, which stays the English file's) and the label of each status — src/lib/content.mjs
+# (SHOWN_TEXTS). The status badges of the READMEs stay English: they are images (UNSHOWN_TEXTS).
+
+sections:
+  - id: libraries
+    title: Bibliothèques
+  - id: tools
+    title: Outils
+  - id: future
+    title: À venir
+
+statuses:
+  wip:
+    label: En chantier
+  future:
+    label: À venir
+  released:
+    label: Publié

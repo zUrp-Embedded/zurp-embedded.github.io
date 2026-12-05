@@ -20,7 +20,8 @@ import { artifactFile, readAndSnapshot } from '../zurp-o-matic/catalog/loader.mj
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { catalogContent, licenseContent, siteContent } from '../src/lib/content.mjs';
-import { formatFactor, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
+import { formatFactor, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { manualHtml } from '../src/lib/manual.mjs';
 import { elementsWith, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
 import { manualPageProblems } from '../scripts/lib/check-manual.mjs';
@@ -32,6 +33,8 @@ const DIST = join(ROOT, 'dist');
 const CONFIG = readConfig(ROOT);
 const TEXTS = productPageTexts(siteContent(ROOT));
 const OPTIONS = { texts: TEXTS, statuses: catalogContent(ROOT).statuses, licences: licenseContent(ROOT) };
+/** The options in each language of the site: a built page holds the site's texts in each, read in each by the guards. */
+const OPTIONS_IN = (lang) => pageOptionsIn(ROOT, lang);
 
 /**
  * The catalog of the simulator, as the scripts after the build assemble it: read by the engine with
@@ -74,7 +77,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
  */
 function pageHtml(product) {
   const w = productPage(product, OPTIONS);
-  const cartouche = `<dl>${w.cartouche.map((b) => `<div><dt>${esc(b.label)}</dt><dd data-cartouche-value="${b.key}">${esc(b.value)}</dd></div>`).join('')}</dl>`;
+  const cartouche = `<dl>${w.cartouche.map((b) => `<div><dt data-cartouche-label="${b.key}">${esc(b.label)}</dt><dd data-cartouche-value="${b.key}">${esc(b.value)}</dd></div>`).join('')}</dl>`;
   const licences = w.licences.length ? `<p>${w.licences.map((l) => `<span class="licence" data-licence="${l.kind}">${esc(l.text)}</span>`).join('')}</p>` : '';
   const install = w.install
     ? `<div class="install" data-install-command><span>${esc(w.install.label)}</span><pre><span aria-hidden="true">${esc(w.install.prompt)}</span> <code data-command>${esc(w.install.command)}</code></pre></div>`
@@ -125,7 +128,7 @@ function pageHtml(product) {
   return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1>${w.tagline ? `<p>${esc(w.tagline)}</p>` : ''}${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
 }
 
-const problems = (html, product) => productPageProblems(html, product, OPTIONS).join('\n');
+const problems = (html, product) => productPageProblems(html, product, OPTIONS_IN).join('\n');
 
 // 1 -------------------------------------------------------------------------------------------------
 test('1. Gremlin: the cartouche, the slip of its first measurement (×2.5 against ArduinoJson 7), its 4 measurements and their gaps — jsmn winning one —, its 4 file entries, its install command', () => {
@@ -289,6 +292,7 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace('zurp-embedded/gremlin&quot;</code>', 'zurp-embedded/kraken&quot;</code>'), GREMLIN, /the install command is .*kraken/);
   fails(g.replace('data-cartouche-value="revision">No release', 'data-cartouche-value="revision">v1.0.0'), GREMLIN, /the cartouche's revision says \["v1\.0\.0"\], expected "No release"/);
   fails(g.replace('data-cartouche-value="status">WIP', 'data-cartouche-value="status">wip'), GREMLIN, /the cartouche's status says \["wip"\], expected "WIP"/);
+  fails(g.replace('data-cartouche-label="status">STATUS', 'data-cartouche-label="status">STATE'), GREMLIN, /the cartouche's status is labelled \["STATE"\], expected "STATUS"/);
   fails(k.replace(/<span class="licence" data-licence="software">[^<]*<\/span>/, ''), KRAKEN, /licence stamps \[\], the catalog gives \[\{"kind":"software"/);
   fails(g.replace('<nav', '<p><span data-licence="software">Software · MIT</span></p><nav'), GREMLIN, /licence stamps \[\{"kind":"software","text":"Software · MIT"\}\], the catalog gives \[\]/);
   fails(g.replace('>File status</h2>', '>Status</h2>'), GREMLIN, /section titles \["Measurements","Status"\]/);
@@ -359,11 +363,14 @@ test('7. every text of the page is in content/ (site.yml `product`): none is wri
 
 // 8 -------------------------------------------------------------------------------------------------
 const built = existsSync(join(DIST, 'gremlin', 'index.html'));
-const page = (slug) => readFileSync(join(DIST, slug, 'index.html'), 'utf8');
+/** A built page as served, both languages of the site in it (the guards read it in each). */
+const raw = (slug) => readFileSync(join(DIST, slug, 'index.html'), 'utf8');
+/** A built page as an English reader sees it (scripts/lib/check-languages.mjs): what the assertions below read. */
+const page = (slug) => pageInLanguage(raw(slug), 'en');
 
 test('8. the built page of Gremlin (dist/): its cartouche, its slip, its 4 measurements with ×2.5, ×2.0, ×1.4 and —, jsmn winning one, its stamp, its file status, its install command', { skip: !built && 'no dist/gremlin/index.html: run the build first' }, () => {
   const html = page('gremlin');
-  assert.equal(problems(html, GREMLIN), '');
+  assert.equal(problems(raw('gremlin'), GREMLIN), '');
   const all = (name, value) => elementsWith(html, name, value).map((el) => textOf(el.inner));
   assert.deepEqual(['status', 'revision', 'class'].map((k) => all('data-cartouche-value', k)[0]), ['WIP', 'No release', 'Library']);
   const [slip] = elementsWith(html, 'data-slip');
@@ -393,8 +400,8 @@ test('8. the built page of Gremlin (dist/): its cartouche, its slip, its 4 measu
 test('9. the built pages of the products without the three data (dist/): none of their parts, « Full file » alone, the cartouche, the name, the sentence and the licence; every page as its catalog says', { skip: !built && 'no dist/: run the build first' }, () => {
   for (const p of Object.values(CATALOG)) {
     const html = page(p.slug);
-    assert.equal(problems(html, p), '', p.slug);
-    assert.deepEqual(repoLinkProblems(html, p, { texts: TEXTS }), [], p.slug);
+    assert.equal(problems(raw(p.slug), p), '', p.slug);
+    assert.deepEqual(repoLinkProblems(raw(p.slug), p, OPTIONS_IN), [], p.slug);
     if (WITH_DATA.includes(p.slug) || WITH_MANUAL.includes(p.slug)) continue;
     for (const part of ['data-slip', 'data-measurements', 'data-file-status', 'data-install-command', 'data-file-tab']) assert.equal(elementsWith(html, part).length, 0, `${p.slug}: ${part}`);
     assert.equal(textOf(elementsWith(html, 'data-file-tabs')[0].inner), 'Full file ↗', p.slug);
@@ -515,7 +522,7 @@ const builtMirage = existsSync(join(DIST, 'mirage', 'index.html'));
 
 test('12. the built page of Mirage (dist/): the notice, as text, in its slip only; the SPECIMEN stamp, the word alone, in its « Measurements » section; no MEASURED on it but the motto of the header; Gremlin\'s built page keeps its stamp and has neither', { skip: !builtMirage && 'no dist/mirage/index.html: run the build first' }, () => {
   const html = page('mirage');
-  assert.equal(problems(html, MIRAGE), '');
+  assert.equal(problems(raw('mirage'), MIRAGE), '');
   const [slip] = elementsWith(html, 'data-slip');
   const [section] = elementsWith(html, 'data-measurements');
   const notices = elementsWith(slip.inner, 'data-illustrative');
@@ -578,7 +585,7 @@ test('13. the commit in its short form (ticket #40): the MEASURED stamp names th
 
 test('14. the built page of Chimera (dist/): its stamp says the date and the commit\'s first 7 characters, its slip the commit whole; every part as its catalog says', { skip: !existsSync(join(DIST, 'chimera', 'index.html')) && 'no dist/chimera/index.html: run the build first' }, () => {
   const html = page('chimera');
-  assert.equal(problems(html, CHIMERA), '');
+  assert.equal(problems(raw('chimera'), CHIMERA), '');
   assert.equal(textOf(elementsWith(html, 'data-stamp-line')[0].inner), '2026-12-01 · feedfac');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
   assert.equal(main.split(COMMIT_40).length - 1, 1, 'the whole commit once in the page: the slip\'s COMMIT field');
@@ -589,7 +596,7 @@ test('14. the built page of Chimera (dist/): its stamp says the date and the com
 test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as the site writes it — Overview, Measurements, Assembly, Setup, Usage, File status — passes both guards; Overview moved after Measurements, or a block of the manual dropped, fails', () => {
   const html = pageHtml(CHIMERA);
   assert.equal(problems(html, CHIMERA), '');
-  assert.deepEqual(manualPageProblems(html, CHIMERA, OPTIONS), []);
+  assert.deepEqual(manualPageProblems(html, CHIMERA, OPTIONS_IN), []);
   assert.deepEqual(elementsWith(html, 'data-block', 'block').map((b) => b.attrs.id), ['overview', 'measurements', 'assembly', 'setup', 'usage', 'status']);
   const overview = html.match(/<section class="block" id="overview"[\s\S]*?<\/section>/)[0];
   const moved = html.replace(overview, '').replace('<section class="block" id="assembly"', `${overview}<section class="block" id="assembly"`);
@@ -597,7 +604,7 @@ test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as 
   assert.match(problems(moved, CHIMERA), /section titles \["Measurements","Overview","Assembly","Setup","Usage","File status"\]/);
   const dropped = html.replace(overview, '');
   assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is not on the page/);
-  assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
+  assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS_IN).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
 });
 
 // 16 ------------------------------------------------------------------------------------------------
@@ -611,12 +618,12 @@ test('16. a sheet without the organisation\'s fields (Wyvern; `tagline` and `cat
   assert.equal(problems(html, WYVERN), '');
   // A CLASS box for the category it does not have: empty, or saying anything.
   for (const value of ['', 'undefined']) {
-    const extra = html.replace('</dl>', `<div><dt>CLASS</dt><dd data-cartouche-value="class">${value}</dd></div></dl>`);
+    const extra = html.replace('</dl>', `<div><dt data-cartouche-label="class">CLASS</dt><dd data-cartouche-value="class">${value}</dd></div></dl>`);
     assert.match(problems(extra, WYVERN), /the cartouche's boxes are \["status","revision","class"\], expected \["status","revision"\] \(no category in the sheet: no class\)/);
   }
   // A product with a category keeps its CLASS box: the guard wants it.
   const gremlin = pageHtml(GREMLIN);
-  const noClass = gremlin.replace(/<div><dt>[^<]*<\/dt><dd data-cartouche-value="class">[^<]*<\/dd><\/div>/, '');
+  const noClass = gremlin.replace(/<div><dt\b[^>]*>[^<]*<\/dt><dd data-cartouche-value="class">[^<]*<\/dd><\/div>/, '');
   assert.notEqual(noClass, gremlin);
   assert.match(problems(noClass, GREMLIN), /the cartouche's boxes are \["status","revision"\], expected \["status","revision","class"\]/);
 });
@@ -625,7 +632,7 @@ const builtWyvern = existsSync(join(DIST, 'wyvern', 'index.html'));
 
 test('17. the built page of Wyvern (dist/): published, its cartouche without CLASS, no sentence under its name, its meta description the site\'s; nothing says « undefined » or « null »; Kraken keeps its sentence and its own description', { skip: !builtWyvern && 'no dist/wyvern/index.html: run the build first' }, () => {
   const html = page('wyvern');
-  assert.equal(problems(html, WYVERN), '');
+  assert.equal(problems(raw('wyvern'), WYVERN), '');
   assert.deepEqual(elementsWith(html, 'data-cartouche-value').map((el) => el.attrs['data-cartouche-value']), ['status', 'revision']);
   assert.ok(!/CLASS/.test(html), 'no CLASS label on the page');
   assert.match(html, /<h1\b[^>]*>Wyvern<\/h1>/);

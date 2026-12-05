@@ -32,7 +32,9 @@
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the title
 // `shell.header.title`, the motto's lines `shell.header.motto`, the compact bar's link named
-// `header.homeLabel`.
+// `header.homeLabel` — each but the name in every language of the site (content/fr/site.yml,
+// src/lib/languages.mjs inSiteLangs): a text in a group of the engine's mechanism
+// (src/components/v2/Lang.astro), the link's name an attribute the mechanism sets (attributesOf).
 //
 // Landmarks: one <header> (banner) per page — the full header on the home page, the bar elsewhere.
 // The home page's fixed bar is a <div>.
@@ -42,7 +44,9 @@
 // `data-home-plate` of the title's image.
 import { Image } from 'astro:assets';
 import plate from '../../assets/brand/zurp-embedded-plaque.png';
+import Lang from './Lang.astro';
 import { siteContent } from '../../lib/content.mjs';
+import { attributesOf, inSiteLangs } from '../../lib/languages.mjs';
 
 interface Props {
   /** The home page: the full header, with the plate as the page's <h1>, and the fading bar. */
@@ -50,8 +54,11 @@ interface Props {
 }
 
 const { home = false } = Astro.props;
-const { name, header, shell } = siteContent();
-const { title, motto } = shell.header;
+const { name } = siteContent();
+const { homeLabel, title, motto } = inSiteLangs((lang) => {
+  const { header, shell } = siteContent(undefined, lang);
+  return { homeLabel: header.homeLabel, title: shell.header.title, motto: shell.header.motto };
+});
 
 // The plate's files: the full header shows it up to 540 px wide (at most 420 px once stacked, under
 // 860 px), the compact bar 168 px (120 px under 640 px); every width at double density as well.
@@ -71,9 +78,9 @@ const Bar = home ? 'div' : 'header';
               <Image src={plate} alt={name} {...full} format="webp" quality={80} loading="eager" fetchpriority="high" class="shell-plate" data-home-plate />
             </a>
           </h1>
-          <p class="shell-title" data-shell="title">{title}</p>
+          <p class="shell-title" data-shell="title"><Lang value={title} /></p>
           <p class="shell-motto" data-shell="motto">
-            {motto.map((line: string, i: number) => <Fragment>{i > 0 ? ' ' : ''}<span class="shell-motto-line" data-shell="motto-line">{line}</span></Fragment>)}
+            {motto.map((line: unknown, i: number) => <Fragment>{i > 0 ? ' ' : ''}<span class="shell-motto-line" data-shell="motto-line"><Lang value={line} /></span></Fragment>)}
           </p>
         </div>
       </div>
@@ -91,12 +98,12 @@ const Bar = home ? 'div' : 'header';
 <Bar class:list={['shell-compact', home ? 'shell-fade' : 'shell-stick']} data-shell={home ? 'bar' : 'header'} inert={home ? true : undefined}>
   <div class="shell-ground">
     <div class="shell-compact-inner">
-      <a class="shell-home" href="/" aria-label={header.homeLabel} data-shell="home">
+      <a class="shell-home" href="/" {...attributesOf({ 'aria-label': homeLabel })} data-shell="home">
         <Image src={plate} alt={name} {...compact} format="webp" quality={80} loading="eager" class="shell-plate" />
       </a>
-      <p class="shell-title" data-shell="title">{title}</p>
+      <p class="shell-title" data-shell="title"><Lang value={title} /></p>
       <p class="shell-motto" data-shell="motto">
-        {motto.map((line: string, i: number) => <Fragment>{i > 0 ? ' ' : ''}<span class="shell-motto-line" data-shell="motto-line">{line}</span></Fragment>)}
+        {motto.map((line: unknown, i: number) => <Fragment>{i > 0 ? ' ' : ''}<span class="shell-motto-line" data-shell="motto-line"><Lang value={line} /></span></Fragment>)}
       </p>
     </div>
   </div>

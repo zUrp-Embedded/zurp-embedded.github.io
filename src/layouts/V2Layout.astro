@@ -29,10 +29,12 @@
 // only rounded corners of the shell. scripts/check-dist.mjs checks both on every page
 // (scripts/lib/check-shell.mjs).
 //
-// Languages (src/lib/languages.mjs): `<html lang>` is the site's default language, English; on a page
-// that holds two languages or more (`langs`, given by the page, which places the button:
-// src/components/v2/LangChoice.astro), the head holds after its <title> the engine's mechanism and the
-// look of the languages (src/components/v2/LangHead.astro) — nothing on any other page.
+// Languages (src/lib/languages.mjs): `<html lang>` is the site's default language, English; every page
+// holds two languages or more (`langs`, given by the page, which places the button:
+// src/components/v2/LangChoice.astro) — the site's own texts are in English and in French —, and its
+// head holds after its <title> the engine's mechanism and the look of the languages
+// (src/components/v2/LangHead.astro). The <title>, the meta description and the og:* tags stay
+// English: read without JavaScript, they cannot change with the reader.
 import Footer from '../components/v2/Footer.astro';
 import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';

@@ -5,7 +5,8 @@
 // tab's id. In its body, the file of the manual it shows, rendered by src/lib/manual.mjs
 // (manualHtml: no HTML of the manual interpreted, its headings under the band's <h2>, its links and
 // images rewritten), marked with its language (`lang`); a tab written in one language other than
-// English, the line that says so above it (`manual.fallback.<lang>`). A tab written in two languages
+// English, the line that says so above it (`manual.fallback.<lang>`, in each language of the site: the
+// reader reads it in theirs, src/components/v2/Lang.astro). A tab written in two languages
 // or more (`versions`): one text per language, in a group of the engine's mechanism
 // (src/components/v2/LangBox.astro), the reader sees one — theirs, else English, else the first the
 // tab writes; without JavaScript, English, else the first. Nothing else is hidden, nothing toggles:
@@ -23,6 +24,7 @@
 // the manual names its classes, never its tags alone: a `th` rule would reach the « File status »
 // table too (scripts/lib/check-style.mjs, fileTableProblems).
 import Block from './Block.astro';
+import Lang from './Lang.astro';
 import LangBox from './LangBox.astro';
 
 interface Props {
@@ -33,7 +35,8 @@ interface Props {
     title: string;
     reference: string;
     langs: string[];
-    fallback: string | null;
+    /** The line of a tab written in one language other than English, in each language of the site (a table of languages), or null. */
+    fallback: unknown;
   };
   /** The file of the manual the block shows without JavaScript, rendered (src/lib/manual.mjs, manualHtml). */
   html: string;
@@ -58,7 +61,7 @@ const titleId = `${section.id}-title`;
   refAttrs={{ 'data-section-ref': '' }}
   data-manual-block={section.id}
 >
-  {section.fallback && <p class="manual-fallback" data-manual-fallback={section.langs[0]}>{section.fallback}</p>}
+  {section.fallback && <p class="manual-fallback" data-manual-fallback={section.langs[0]}><Lang value={section.fallback} /></p>}
   <LangBox attrs={versions?.group ?? null}>{texts.map((v) => (<LangBox attrs={v.attrs}><div class="manual-text" lang={v.lang} data-manual-text set:html={v.html} /></LangBox>))}</LangBox>
 </Block>
 
