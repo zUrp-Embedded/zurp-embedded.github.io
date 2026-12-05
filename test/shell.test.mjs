@@ -28,7 +28,7 @@ const WANT = {
   motto: ['Measured.', 'Stamped.', 'Filed.'],
   homeLabel: 'zUrp Embedded — home',
   filed: null,
-  devise: 'Low-tech · DIY · Moon-shot embedded',
+  devise: 'Talent optional. Quitting isn’t.',
   owner: 'A zUrp Industries subsidiary',
   orgLink: 'GitHub · @zUrp-Embedded',
   orgUrl: 'https://github.com/zUrp-Embedded',
@@ -77,7 +77,7 @@ const footer = ({ filed = '', stamp = STAMP_LINK } = {}) =>
   '<footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-x7k2m> <div class="shell-inner" data-astro-cid-x7k2m> ' +
   '<div class="shell-foot-id" data-shell="identity" data-astro-cid-x7k2m>' +
   (filed ? `<p class="shell-foot-filed" data-shell="filed" data-astro-cid-x7k2m>${filed}</p>` : '') +
-  '<p class="shell-foot-name" data-shell="name" data-astro-cid-x7k2m>zUrp Embedded</p><p data-shell="devise" data-astro-cid-x7k2m>Low-tech · DIY · Moon-shot embedded</p>' +
+  '<p class="shell-foot-name" data-shell="name" data-astro-cid-x7k2m>zUrp Embedded</p><p data-shell="devise" data-astro-cid-x7k2m>Talent optional. Quitting isn’t.</p>' +
   '<p data-shell="owner" data-astro-cid-x7k2m>A zUrp Industries subsidiary</p><p data-astro-cid-x7k2m><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-x7k2m>GitHub · @zUrp-Embedded</a></p></div> ' +
   `${stamp} </div> </footer>`;
 const MAIN = '<div class="hero"><p class="pitch">Pitch</p></div><main class="z2-container"><div class="x"><span>Catalog</span></div></main>';
@@ -176,7 +176,7 @@ test('5. the footer (ticket #35): the framed brown ground, last in <body>; on it
   assert.match(problems(page({ foot: `${footer()}<div class="z2-stamp">abc</div>` })), /not the last element of <body>/);
   // The left side: each line, its text.
   assert.match(problems(page({ foot: footer().replace('>zUrp Embedded</p>', '>zUrp</p>') })), /the footer's site's name says "zUrp", expected "zUrp Embedded"/);
-  assert.match(problems(page({ foot: footer().replace('Low-tech · DIY · Moon-shot embedded', 'Low-tech') })), /the footer's motto says "Low-tech", expected "Low-tech · DIY · Moon-shot embedded"/);
+  assert.match(problems(page({ foot: footer().replace('Talent optional. Quitting isn’t.', 'Low-tech') })), /the footer's motto says "Low-tech", expected "Talent optional\. Quitting isn’t\."/);
   assert.match(problems(page({ foot: footer().replace('A zUrp Industries subsidiary', 'zUrp Industries') })), /owner says "zUrp Industries"/);
   assert.match(problems(page({ foot: footer().replace(/<p data-shell="owner"[^>]*>[^<]*<\/p>/, '') })), /0 owner\(s\) \[data-shell="owner"\] in the footer, expected 1/);
   assert.match(problems(page({ foot: footer().replace(/<p data-shell="devise"[^>]*>[^<]*<\/p>/, '') })), /0 motto\(s\) \[data-shell="devise"\]/);

@@ -263,7 +263,7 @@ test('10. the pills of the file status (ticket #29): the text of each of the fou
 const FOOT_HTML = (stamp = 'a') =>
   '<!DOCTYPE html><html lang="en"><body><main>Page</main><footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-f><div class="shell-inner" data-astro-cid-f>' +
   '<div class="shell-foot-id" data-shell="identity" data-astro-cid-f><p class="shell-foot-filed" data-shell="filed" data-astro-cid-f>Basilisk · filed under Libraries</p><p class="shell-foot-name" data-shell="name" data-astro-cid-f>zUrp Embedded</p>' +
-  '<p data-shell="devise" data-astro-cid-f>Low-tech · DIY · Moon-shot embedded</p><p data-shell="owner" data-astro-cid-f>A zUrp Industries subsidiary</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
+  '<p data-shell="devise" data-astro-cid-f>Talent optional. Quitting isn’t.</p><p data-shell="owner" data-astro-cid-f>A zUrp Industries subsidiary</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
   `<${stamp} class="shell-stamp"${stamp === 'a' ? ' href="/zurp-o-matic/"' : ''} data-shell="stamp" data-astro-cid-f><span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-f>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-f>zurp-o-matic</span>` +
   `<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-f>2026-12-01 · rev 4218de0</span></${stamp}></div></footer></body></html>`;
 const FOOT_CSS =
@@ -299,7 +299,7 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.doesNotMatch(mustard, /at rest/, 'at rest the text stays cream');
   // A text of the left side: faded, or in a colour too dark; a rule of another scope does not reach it.
   assert.match(foot(`${FOOT_CSS}.shell-foot-id[data-astro-cid-f]{opacity:.6}`), /« zUrp Embedded » \(\.shell-foot-name\) is #\w{6} on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1 \(its colour var\(--cream\) at opacity 0\.6\)/);
-  assert.match(foot(`${FOOT_CSS}[data-shell=devise][data-astro-cid-f]{color:var(--brown-light)}`), /« Low-tech · DIY · Moon-shot embedded » \(<p>\[data-shell="devise"\]\) is #7a4a26 on the rusty tile's lightest pixel/);
+  assert.match(foot(`${FOOT_CSS}[data-shell=devise][data-astro-cid-f]{color:var(--brown-light)}`), /« Talent optional\. Quitting isn’t\. » \(<p>\[data-shell="devise"\]\) is #7a4a26 on the rusty tile's lightest pixel/);
   assert.match(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]{color:var(--ink-soft)}`), /« 2026-12-01 · rev 4218de0 » \(\.shell-stamp-line\) is #6b5236 on the brown #4a2e1b/);
   assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-x]{color:var(--ink-soft)}`), '', 'another component\'s rule');
   assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]:hover{color:var(--cream)}`), '');

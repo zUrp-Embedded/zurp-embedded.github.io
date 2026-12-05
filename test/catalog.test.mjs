@@ -654,7 +654,7 @@ test('9. the signature image of the README footer is drawn from content/site.yml
     return root;
   };
   const site = siteContent(ROOT);
-  assert.deepEqual(signatureTexts(site), { signature: 'zUrp Embedded — a subsidiary of zUrp Industries.', subtitle: 'Low-tech · DIY · Moon-shot embedded' });
+  assert.deepEqual(signatureTexts(site), { signature: 'zUrp Embedded — a subsidiary of zUrp Industries.', subtitle: 'Talent optional. Quitting isn’t.' });
   const original = await image(ROOT);
   assert.ok(original.equals(await image(tempRoot())), 'the same texts draw the same bytes');
   const meta = await sharp(original).metadata();
@@ -665,7 +665,7 @@ test('9. the signature image of the README footer is drawn from content/site.yml
   for (const [from, to] of [
     ['affiliation: a subsidiary of zUrp Industries', 'affiliation: a subsidiary of zUrp Holdings'],
     ['name: zUrp Embedded', 'name: zUrp Optics'],
-    ['subtitle: Low-tech · DIY · Moon-shot embedded', 'subtitle: Low-tech · DIY · Moon-shot hardware'],
+    ['subtitle: Talent optional. Quitting isn’t.', 'subtitle: Talent optional. Quitting is.'],
   ]) {
     assert.ok(!original.equals(await image(editedSite(from, to))), `${to}: the image changes`);
   }
@@ -683,7 +683,7 @@ const ORG_README_BEFORE = `<div align="center">
 
 # zUrp Embedded
 
-*Low-tech, DIY, moon-shot embedded systems.*
+*Talent optional. Quitting isn’t.*
 
 ![status](https://img.shields.io/badge/status-work_in_progress-orange)
 ![license](https://img.shields.io/badge/license-GPL--3.0-blue)

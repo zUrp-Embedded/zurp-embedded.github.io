@@ -29,8 +29,9 @@
 # the signature drawn on the social preview cards (/brand/social/<slug>.jpg), the title of the org README.
 name: zUrp Embedded
 
-# The tagline: default meta description of every page, org README.
-tagline: Low-tech, DIY, moon-shot embedded systems.
+# The tagline: default meta description of every page, org README. The same sentence as
+# `header.subtitle` below (one sentence per language, the human's choice of 2026-12-05).
+tagline: Talent optional. Quitting isn’t.
 
 # Who owns us, written ONCE: the signature just below takes it through its `{{affiliation}}` marker.
 affiliation: a subsidiary of zUrp Industries
@@ -50,7 +51,7 @@ org:
 # (/brand/signature.png).
 header:
   homeLabel: zUrp Embedded — home
-  subtitle: Low-tech · DIY · Moon-shot embedded
+  subtitle: Talent optional. Quitting isn’t.
 
 # The shell of every page, the « Bureau of Measures » template (ticket #6).
 shell:
