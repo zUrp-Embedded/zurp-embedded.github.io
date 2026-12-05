@@ -535,7 +535,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // The poster is optional (#120 of the engine): a product without one is published, the site shows
   // a provisional poster in its place, the header of its README none.
   assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
-  assert.ok(flat.includes("**est publié quand même** : le site lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`), toujours la même, sur sa tuile de l'accueil et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, a provisional poster on the site, none in the README');
+  assert.ok(flat.includes("**est publié quand même** : le site lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`), toujours la même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, a provisional poster on the site — its tile, the top of its page (ticket #65), its social card —, none in the README');
   assert.ok(flat.includes('**Un produit publié sans affiche n\'en a pas dans son bloc**'), 'the header block without a poster');
   // The fields (#118 and #125 of the engine): a field ill-formed is left out, an unknown one ignored,
   // an expected one missing said, the product published; a section or a status out of the vocabulary

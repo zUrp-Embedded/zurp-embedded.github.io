@@ -39,6 +39,9 @@ home:
   placeholderAlt: 'Affiche provisoire, en attendant la sienne : {{title}}'
 
 product:
+  poster:
+    alt: 'Affiche de {{product}}'
+    provisional: 'Affiche provisoire, en attendant celle de {{product}} : {{title}}'
   cartouche:
     status: STATUT
     revision: RÉVISION

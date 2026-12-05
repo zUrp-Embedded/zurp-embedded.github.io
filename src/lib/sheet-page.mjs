@@ -60,6 +60,14 @@
 //     without JavaScript; the reader sees one. Which parts exist, their sections, numbers, anchors
 //     and filing tabs are the same in every language (a datum is present in all or none): one of
 //     each, the model of the page (productPage).
+//   - THE POSTER (ticket #65, the layout « D · Mix » the human validated on 2026-12-05): on top of
+//     every page, the product's own poster when the catalog carries one (`posterPath`), else the
+//     provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor) — the one of
+//     its tile and of its social card: the page shows what the repository delivers, and its fallback
+//     is the site's everywhere else. Its alt text is the sheet's `posterAlt`, as written (a table of
+//     languages, or one text), for its own poster; the site's words otherwise (`poster.alt`, or
+//     `poster.provisional` with the title drawn on the provisional poster) — never the `posterAlt`
+//     of a poster the product lacks (pagePoster);
 //   - THE SITE'S WORDS (ticket #62) are the texts of `options`, in one language of the site
 //     (pageOptionsIn: content/ in English, content/fr/ in French): the page computes the model in
 //     each and renders what differs in a group of the mechanism (src/lib/languages.mjs,
@@ -71,6 +79,7 @@ import { licenseStamps } from './license-stamp.mjs';
 import { manualTabs } from './manual.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf, withSiteLangs } from './languages.mjs';
 import { SHEET_DATA } from './sheet-data.mjs';
+import { placeholderContent, placeholderFor, placeholderPath } from './placeholder-posters.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
@@ -84,6 +93,8 @@ export const ANCHORS = { measurements: 'measurements', status: 'status', conditi
 /** The keys of content/site.yml `product` the page reads, each a text. */
 const TEXT_KEYS = [
   'title',
+  'poster.alt',
+  'poster.provisional',
   'cartouche.status',
   'cartouche.revision',
   'cartouche.noRelease',
@@ -298,9 +309,38 @@ export function productVariants(product, optionsIn, fields = SHEET_DATA) {
 }
 
 /**
+ * The poster on top of the page of `product` (THE POSTER, above): its own when the catalog carries
+ * one (`own`), else the provisional poster its slug picks (`id`, served at `src`), and its alt text
+ * — the sheet's `posterAlt` as written for its own poster (`written`), else the site's words.
+ * @param {any} product a product of the built catalog
+ * @param {{ texts: any, placeholders: { posters: Array<{ id: string, title: string }> } }} options
+ *   `texts` productPageTexts(content/site.yml), `placeholders` content/placeholders.yml
+ *   (placeholderContent): pageOptionsIn gives both, in a language of the site
+ * @returns {{ own: boolean, id: string | null, src: string | null, alt: unknown, written: boolean }}
+ */
+export function pagePoster(product, { texts, placeholders }) {
+  const name = product.name;
+  if (product.posterPath !== null && product.posterPath !== undefined) {
+    const written = product.posterAlt !== null && product.posterAlt !== undefined && product.posterAlt !== '';
+    return { own: true, id: null, src: null, alt: written ? product.posterAlt : fill(texts.poster.alt, { product: name }), written };
+  }
+  const id = placeholderFor(product.slug);
+  const title = placeholders.posters.find((p) => p.id === id)?.title;
+  if (!title) throw new Error(`content: content/placeholders.yml has no title for the provisional poster ${JSON.stringify(id)}`);
+  return { own: false, id, src: `/${placeholderPath(id)}`, alt: fill(texts.poster.provisional, { product: name, title }), written: false };
+}
+
+/**
  * The options of productPage in `lang`, a language of the site: content/site.yml `product`,
- * content/catalog.yml `statuses` and content/licences.yml in that language (src/lib/content.mjs).
+ * content/catalog.yml `statuses` and content/licences.yml in that language (src/lib/content.mjs), and
+ * the texts of the provisional posters (content/placeholders.yml: the titles drawn on them, English
+ * in every language — an image's text), which pagePoster reads.
  * @param {string | undefined} root
  * @param {string} lang
  */
-export const pageOptionsIn = (root, lang) => ({ texts: productPageTexts(siteContent(root, lang)), statuses: catalogContent(root, lang).statuses, licences: licenseContent(root, lang) });
+export const pageOptionsIn = (root, lang) => ({
+  texts: productPageTexts(siteContent(root, lang)),
+  statuses: catalogContent(root, lang).statuses,
+  licences: licenseContent(root, lang),
+  placeholders: placeholderContent(root),
+});

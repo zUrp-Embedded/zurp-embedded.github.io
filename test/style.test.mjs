@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readFileSync } from 'node:fs';
 
-import { INSTALL_COMMAND, TILTED, cssRules, fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from '../scripts/lib/check-style.mjs';
+import { INSTALL_COMMAND, TILTED, cssRules, fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +26,7 @@ test('1. the rules of a stylesheet: through @media and @supports, not @keyframes
   assert.equal(rules[0].declarations.length, 2);
 });
 
-test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and the « MEASURED » and « SPECIMEN » stamps of a product page (.measured-stamp, .specimen-stamp); rotate(0) is straight', () => {
+test('2. straight: no rule tilts anything but .affiche, .tape, .cartel, the « MEASURED » and « SPECIMEN » stamps of a product page (.measured-stamp, .specimen-stamp) and its slip clipped onto the poster (.pinned-slip); rotate(0) is straight', () => {
   // The exceptions, as the home page and the product page write them, phone layout included.
   const exceptions =
     '.affiche[data-astro-cid-j7pv25f6]{transform:rotate(-1.5deg)}' +
@@ -34,9 +34,21 @@ test('2. straight: no rule tilts anything but .affiche, .tape, .cartel and the �
     '@media (max-width:760px){.cartel[data-astro-cid-j7pv25f6]{transform:rotate(.6deg)}}' +
     '.stamp[data-astro-cid-j7pv25f6]{transform:rotate(0deg)}' +
     '.measured-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}' +
-    '.specimen-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}';
+    '.specimen-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}' +
+    '.pinned-slip[data-astro-cid-p]{transform:rotate(1.4deg)}@media (max-width:860px){.pinned-slip[data-astro-cid-p]{transform:rotate(1.2deg)}}';
   assert.deepEqual(check(exceptions), []);
-  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp'], 'the stamp added by ticket #10, its SPECIMEN twin by ticket #29; no other');
+  assert.deepEqual(
+    TILTED,
+    ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip'],
+    'the stamp added by ticket #10, its SPECIMEN twin by ticket #29, the slip clipped askew onto the poster by ticket #65 (the tilt the human validated with the layout « D · Mix », 2026-12-05); no other',
+  );
+  // The slip's wrapper tilts, nothing of it alone: its clip, the slip itself, its sheet stay straight.
+  for (const part of ['clip', 'slip', 'slip-wrap', 'sheet', 'mount', 'poster', 'board']) assert.match(check(`.${part}[data-astro-cid-p]{transform:rotate(1.4deg)}`).join('\n'), /tilts/, `.${part}`);
+  // The page's own style tilts the slip on the board, nothing else (src/pages/[slug]/index.astro).
+  const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
+  assert.equal(check(page).join('\n'), '', 'src/pages/[slug]/index.astro');
+  assert.match(page, /\.pinned-slip \{[^}]*transform: rotate\(1\.4deg\)/);
+  assert.match(check(page.replace('.pinned-slip {', '.board-slip {')).join('\n'), /`\.board-slip` tilts \(transform: rotate\(1\.4deg\)\)/, 'out of the list, the same tilt is refused');
   assert.match(check('.specimen[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}').join('\n'), /tilts/, 'only the stamp\'s own class');
   // Only the stamp itself: its parts, and a class that only starts like it, stay straight.
   assert.match(check('.stamp-title[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}').join('\n'), /tilts/);
@@ -164,4 +176,37 @@ test('7. the « File status » table holds in its frame (ticket #35): no negativ
   const html = FILE_PAGE.replaceAll(' data-astro-cid-f', '');
   assert.equal(fileTable(source, html), '', 'src/components/v2/FileStatusSection.astro as written');
   assert.match(fileTable(source.replace('border-spacing: 0;', 'border-spacing: 0 10px;'), html), /spaces the rows/);
+});
+
+// 8 ------------------------------------------------------------------------------------------------
+test('8. the top of a product page (ticket #65): the head of the file centred at every width, the rule a brown line, the poster\'s frame on the rusty brown around the poster; the page\'s own style passes, each property taken back or un-centred under a media query fails', () => {
+  const top = (css) => topStyleProblems(css, 'p').join('\n');
+  const minified =
+    '.head[data-astro-cid-p]{min-width:0;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}' +
+    '.cartouche[data-astro-cid-p]{display:flex;justify-content:center}.licences[data-astro-cid-p]{display:flex;justify-content:center}.file-tabs[data-astro-cid-p]{display:flex;justify-content:center}' +
+    '.page-rule[data-astro-cid-p]{margin-top:24px;border-top:2px solid var(--brown)}' +
+    '.mount[data-astro-cid-p]{padding:14px;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp)}';
+  assert.equal(top(minified), '');
+  const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
+  assert.equal(top(page), '', 'src/pages/[slug]/index.astro');
+  // The head as it was before ticket #65 (a column beside the slip, left-aligned): every centring missing.
+  const before = top(page.replace('align-items: center;\n    gap: 16px;\n    padding-top: 26px;\n    text-align: center;', 'gap: 16px;').replaceAll('justify-content: center;\n    gap: 10px 22px;', 'gap: 10px 22px;'));
+  assert.match(before, /`\.head` has no align-items, expected center/);
+  assert.match(before, /`\.head` has no text-align, expected center/);
+  assert.match(before, /`\.cartouche` has no justify-content, expected center/);
+  // Each property alone.
+  assert.match(top(minified.replace('text-align:center', 'text-align:left')), /`\.head` is given text-align: left, expected center/);
+  assert.match(top(minified.replace('.licences[data-astro-cid-p]{display:flex;justify-content:center}', '')), /`\.licences` has no justify-content/);
+  assert.match(top(minified.replace('.file-tabs[data-astro-cid-p]{display:flex;justify-content:center}', '.file-tabs[data-astro-cid-p]{display:flex}')), /`\.file-tabs` has no justify-content/);
+  assert.match(top(`${minified}@media (max-width:640px){.head[data-astro-cid-p]{align-items:flex-start}}`), /`\.head` is given align-items: flex-start \(@media \(max-width:640px\)\)/, 'no width un-centres it');
+  // The rule: a solid brown line of 1.5 px at least.
+  assert.match(top(minified.replace('border-top:2px solid var(--brown)', '')), /`\.page-rule` draws no line/);
+  assert.match(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:2px dashed var(--brown)')), /`\.page-rule` is given border-top: 2px dashed var\(--brown\)/);
+  assert.match(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:2px solid var(--orange)')), /expected a solid line of 1\.5 px at least in --brown/);
+  assert.match(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:1px solid var(--brown)')), /expected a solid line of 1\.5 px/);
+  assert.equal(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:2px solid #4a2e1b')), '', 'the token or its value');
+  // The frame: on the rusty tile, padded.
+  assert.match(top(minified.replace(';background-image:url(/texture/brun-rouille.webp)', '')), /the poster's frame \(`\.mount`\) does not lie on the rusty brown/);
+  assert.match(top(minified.replace('padding:14px;', '')), /the poster's frame \(`\.mount`\) has no padding/);
+  assert.match(top(minified.replace('padding:14px;', 'padding:0;')), /has no padding/);
 });

@@ -37,17 +37,26 @@
 // validated on 2026-11-30 (ticket #29; design/matiere/maquette-bureau-chaleureux.html of the
 // workshop, its product page). It shows the product's sheet as the built catalog carries it, and only
 // what the template shows:
-//   - on top, on the page's cream, in two columns that stack on a narrow screen: on the left the
-//     cartouche — each label (STATUS, REVISION, CLASS) a cream tag on the rusty brown in Archivo 800,
-//     its value in mono: the status label of content/catalog.yml, the tag of the latest release or
-//     « no release », the category —, the name (the page's only h1, Archivo 900 at 125 %), the
-//     sentence, the licences (mono, --ink-soft), the install block (the sheet's install command,
-//     only when it has one: cream mono on the rusty brown, the prompt in mustard, a long command
-//     wrapping) and the filing tabs (Archivo 800 capitals, a brown edge, 4 px corners) — an anchor per
-//     block present, then « Conditions », then « Full file ↗ », the repository in a new tab, filled
-//     brown; on the right the measurement slip (src/components/v2/MeasurementSlip.astro, recomposed
-//     from the pieces of the human's perforated panel), only with measurements: without them, one
-//     column;
+//   - on top (ticket #65, the layout « D · Mix » the human validated on 2026-12-05, the workshop's
+//     design/page-produit-affiche/), the board: the poster, large and centred, in a frame of the
+//     rusty brown edged with ink and orange, two rivets at its top, on the quiet manila rays of a
+//     drawing table — the product's own poster when the catalog carries one, else the provisional
+//     poster its slug picks, the one of its tile and of its social card (src/lib/sheet-page.mjs,
+//     pagePoster); its alt text the sheet's `posterAlt`, else the site's words (content/site.yml
+//     `product.poster`) — and, only with measurements, the measurement slip
+//     (src/components/v2/MeasurementSlip.astro, recomposed from the pieces of the human's perforated
+//     panel) clipped onto the poster's right edge, which it overlaps, tilted 1.4°, a brass clip at its
+//     top; on a narrow screen the slip under the poster, overlapping it a little, still tilted. Without
+//     measurements, the poster alone;
+//   - then a brown rule across the column;
+//   - then the head of the file, centred: the cartouche — each label (STATUS, REVISION, CLASS) a cream
+//     tag on the rusty brown in Archivo 800, its value in mono: the status label of
+//     content/catalog.yml, the tag of the latest release or « no release », the category —, the name
+//     (the page's only h1, Archivo 900 at 125 %), the sentence (the tagline, no label of its own), the
+//     licences (mono, --ink-soft), the install block (the sheet's install command, only when it has
+//     one: cream mono on the rusty brown, the prompt in mustard, a long command wrapping) and the
+//     filing tabs (Archivo 800 capitals, a brown edge, 4 px corners) — an anchor per block present,
+//     then « Conditions », then « Full file ↗ », the repository in a new tab, filled brown;
 //   - the blocks, each only when its datum exists, numbered in their order, each a block of the
 //     mock-up (src/components/v2/Block.astro: the paper card under the brown wavy band, which says
 //     « n / Title » and the reference « <PRODUCT> / SECT. n »): the manual's (ticket #49, the human's
@@ -57,6 +66,12 @@
 //     stamp — MEASURED on measurements, SPECIMEN on test data) and « File status »
 //     (src/components/v2/FileStatusSection.astro: the pills of the four states), in the order
 //     src/lib/sheet-page.mjs gives: Overview, Measurements, Assembly, Setup, Usage, File status.
+// scripts/lib/check-page.mjs (pageTopProblems) holds the top to that order — the board (the poster,
+// the slip exactly with measurements), the rule, the head (its parts in their order, nothing else
+// said) —, the poster to the catalog, its alt text to the sheet or the site's words in each language;
+// scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
+// (brand/posters/<slug>.webp); scripts/lib/check-style.mjs (topStyleProblems) holds the head centred,
+// the rule brown, the frame on the rusty brown.
 // The ink spreads into the paper at the human's dosage (scripts/lib/check-block.mjs, PRODUCT_INK):
 // the bands' titles 0.5 px, the name, the slip's figure and the stamp's word 0.45 px, the labels, the
 // licences and the references 0.25 px, the running text and the values none.
@@ -67,7 +82,7 @@
 // without a category, no CLASS box. Nothing stands in place of a field the sheet does not write.
 //
 // The page builds only what the template shows (the human: « l'héritage c'est un exemple »): not the
-// poster, the badges and « based on », « About », tabs that toggle (the manual's blocks are read
+// badges and « based on », « About », tabs that toggle (the manual's blocks are read
 // without a script), the product's accent — nor the install of a release (an ESP Web Tools button, a
 // web bench), which is not built: the day a product needs it on its page, a ticket writes it.
 // The catalog still reads them and the site serves the firmware and the bench at their routes
@@ -103,13 +118,13 @@
 //
 // scripts/check-dist.mjs checks every product page against the built catalog
 // (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.
-import { getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { brandSocialPath } from '../../lib/brand-images';
 import V2Layout from '../../layouts/V2Layout.astro';
 import { getCatalog } from '../../data/catalog';
 import { fill } from '../../lib/content.mjs';
-import { ANCHORS, pageOptionsIn, productPage, productVariants } from '../../lib/sheet-page.mjs';
-import { SITE_LANG, attributesOf, fixedOf, inSiteLangs, pageLangsOf, versionsOf, withSiteLangs } from '../../lib/languages.mjs';
+import { ANCHORS, pageOptionsIn, pagePoster, productPage, productVariants } from '../../lib/sheet-page.mjs';
+import { SITE_LANG, attributesOf, fixedOf, inSiteLangs, pageLangs, pageLangsOf, versionsOf, withSiteLangs } from '../../lib/languages.mjs';
 // The components of the languages before those of the blocks, on purpose: the chunk the build shares
 // with the home page is named after the last of its modules the page imports — Block — and its
 // stylesheet with it; imported after them, a component of the languages would rename the stylesheet
@@ -157,9 +172,15 @@ const measures = byLang(['measurements']);
 const statuses = byLang(['fileStatus']);
 // The slip: in a group of the mechanism (LangBox: the group and each version a <div> without a box of its own).
 const slips = measures.versions;
-// The languages the page holds — the site's, then those of the sheet and of its manual: the button
-// above it, the mechanism in its head.
-const langs = withSiteLangs(pageLangsOf(product, manualTabs(product) ?? []));
+// The poster on top (src/lib/sheet-page.mjs, pagePoster): the product's own, else the provisional
+// poster its slug picks. Its alt text: the sheet's `posterAlt` as written (one text, or a table of
+// languages), else the site's words in each language of the site — in the attribute's languages
+// (attributesOf), the reader's set by the mechanism.
+const poster = pagePoster(product, optionsIn(SITE_LANG));
+const posterAlt = poster.written ? product.posterAlt : inSiteLangs((lang) => pagePoster(product, optionsIn(lang)).alt);
+// The languages the page holds — the site's, then those of the sheet, of its manual and of the alt
+// text of its poster: the button above it, the mechanism in its head.
+const langs = withSiteLangs([...new Set([...pageLangsOf(product, manualTabs(product) ?? []), ...pageLangs([poster.written ? product.posterAlt : null])])]);
 
 // The social card: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
 // drawing at the same settings, hence 1000 px / q78 to stay well under the 600 KB per-image ceiling.
@@ -178,8 +199,36 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 >
   <main class="file">
     <LangChoice langs={langs} /><section class="top">
-      <div class="head">
-        <dl class="cartouche">
+      <div class:list={['board', { 'with-slip': page.slip }]} data-page-board>
+        <div class="mount" data-poster-mount>
+          {product.poster ? (
+            <Image
+              src={product.poster}
+              {...attributesOf({ alt: posterAlt })}
+              width={1200}
+              widths={[480, 720, 960, 1200]}
+              sizes="(max-width: 860px) min(calc(100vw - 60px), 592px), 592px"
+              format="webp"
+              quality={78}
+              loading="eager"
+              fetchpriority="high"
+              class="poster"
+              data-poster="own"
+            />
+          ) : (
+            <img src={poster.src} {...attributesOf({ alt: posterAlt })} width="1200" height="1200" decoding="async" fetchpriority="high" class="poster" data-poster="placeholder" />
+          )}
+        </div>
+        {page.slip && (
+          <div class="pinned-slip" data-slip-pinned>
+            <LangBox attrs={measures.group}>{slips.map((v) => (<LangBox attrs={v.attrs}><MeasurementSlip slip={v.page.slip} /></LangBox>))}</LangBox>
+            <span class="clip" aria-hidden="true"></span>
+          </div>
+        )}
+      </div>
+      <div class="page-rule" aria-hidden="true" data-page-rule></div>
+      <div class="head" data-page-head>
+        <dl class="cartouche" data-cartouche>
           {page.cartouche.map((box) => (
             <div class="box">
               <dt class="cartouche-label" data-cartouche-label={box.key}><Lang value={box.label} /></dt>
@@ -187,10 +236,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
             </div>
           ))}
         </dl>
-        <h1 class="product-name">{page.name}</h1>
-        {page.tagline && <p class="tagline"><Lang value={page.tagline} /></p>}
+        <h1 class="product-name" data-product-name>{page.name}</h1>
+        {page.tagline && <p class="tagline" data-tagline><Lang value={page.tagline} /></p>}
         {page.licences.length > 0 && (
-          <p class="licences">
+          <p class="licences" data-licences>
             {page.licences.map((licence) => (
               <span class="licence" data-licence={licence.kind} {...attributesOf({ title: licence.title })}><Lang value={licence.text} /></span>
             ))}
@@ -207,9 +256,6 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
           <a class="file-tab file-tab-repo" href={page.tabs.repo.href} target="_blank" rel="noopener" data-repo-link><Lang value={page.tabs.repo.text} /> <span aria-hidden="true"><Lang value={page.tabs.repo.arrow} /></span></a>
         </nav>
       </div>
-      {page.slip && (
-        <LangBox attrs={measures.group}>{slips.map((v) => (<LangBox attrs={v.attrs}><MeasurementSlip slip={v.page.slip} /></LangBox>))}</LangBox>
-      )}
     </section>
     {page.blocks.map((block) =>
       block.kind === 'measurements' ? (
@@ -244,25 +290,152 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     gap: 22px;
   }
 
+  /* THE TOP (ticket #65, the layout « D · Mix » the human validated on 2026-12-05): the board — the
+     poster in its frame on the rays of a drawing table, the slip clipped onto its right edge when the
+     product has measurements —, the brown rule across the column, then the head of the file,
+     centred. */
   .top {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 28px;
+    flex-direction: column;
   }
 
+  /* The board: the poster alone, centred, up to 620 px; with a slip, the poster and the slip side by
+     side, the slip pulled 46 px over the poster's right edge. Every column has a minimum of 0: no
+     text of the slip gives a column its width (scripts/lib/check-reflow.mjs). */
+  .board {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 620px);
+    justify-content: center;
+    align-items: center;
+    padding: 34px 0 10px;
+  }
+
+  .board.with-slip {
+    grid-template-columns: minmax(0, 620px) minmax(0, 360px);
+  }
+
+  /* The drawing table's rays behind the frame, in manila, quiet: a sunburst faded out from its
+     centre (the mask's colour is its opacity only; the layer's opacity, not a translucent colour). */
+  .board::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: repeating-conic-gradient(from 3deg at 50% 46%, var(--manila) 0deg 6deg, transparent 6deg 24deg);
+    -webkit-mask-image: radial-gradient(70% 64% at 50% 46%, var(--ink) 25%, transparent 78%);
+    mask-image: radial-gradient(70% 64% at 50% 46%, var(--ink) 25%, transparent 78%);
+    opacity: 0.55;
+  }
+
+  /* The frame: the rusty brown, edged with ink then orange, two rivets at its top corners; the
+     poster whole inside it, never cropped. */
+  .mount {
+    position: relative;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 6px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      0 0 0 5px var(--orange);
+  }
+
+  .mount::before,
+  .mount::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-image: radial-gradient(circle at 35% 35%, var(--manila), var(--brown-light) 70%);
+  }
+
+  .mount::before {
+    left: 5px;
+  }
+
+  .mount::after {
+    right: 5px;
+  }
+
+  .poster {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+
+  /* The slip, clipped onto the poster: tilted 1.4° (the human's validated tilt, scripts/lib/check-style.mjs
+     TILTED), over the poster's right edge, a brass clip at its top. */
+  .pinned-slip {
+    position: relative;
+    z-index: 1;
+    margin-left: -46px;
+    transform: rotate(1.4deg);
+  }
+
+  .clip {
+    position: absolute;
+    top: -14px;
+    left: 52%;
+    width: 70px;
+    height: 24px;
+    border: 3px solid var(--brown-light);
+    border-bottom: 0;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    background-image: linear-gradient(var(--manila), var(--mustard));
+  }
+
+  /* A narrow screen: everything stacks — the poster, the slip under it (overlapping it a little,
+     still tilted), then the rule and the head. The slip keeps 8 px of the column on each side: its
+     tilt never reaches past the page's margin. */
+  @media (max-width: 860px) {
+    .board.with-slip {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+
+    .board.with-slip .mount {
+      width: min(620px, 100%);
+    }
+
+    .pinned-slip {
+      width: min(400px, calc(100% - 16px));
+      margin: -30px 0 0;
+      transform: rotate(1.2deg);
+    }
+  }
+
+  /* The brown rule, across the whole column, between the board and the head. */
+  .page-rule {
+    margin-top: 24px;
+    border-top: 2px solid var(--brown);
+  }
+
+  /* The head of the file, centred: the cartouche, the name, the sentence, the licences, the install
+     block, the filing tabs. */
   .head {
-    flex: 1 1 440px;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 16px;
+    padding-top: 26px;
+    text-align: center;
   }
 
   /* The cartouche: each label a cream tag on the rusty brown, its value beside it. */
   .cartouche {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 10px 22px;
   }
 
@@ -328,6 +501,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   .licences {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 4px 18px;
   }
 
@@ -348,8 +522,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      inserts no character, the command copies as it is (scripts/lib/check-style.mjs,
      installCommandStyleProblems). */
   .install {
+    max-width: 100%;
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 6px;
   }
 
@@ -364,7 +540,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   .install pre {
+    max-width: 100%;
     padding: 14px 20px;
+    text-align: left;
     border-radius: 5px;
     background-color: var(--brown);
     background-image: url(/texture/brun-rouille.webp);
@@ -386,6 +564,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   .file-tabs {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
   }
 

@@ -32,7 +32,7 @@ import { SNAPSHOT_CONTRACT, artifactFile } from '../zurp-o-matic/catalog/loader.
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { SHOWN_PROSE, SHOWN_TEXTS, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, siteTexts, translationProblems } from '../src/lib/content.mjs';
 import { pageOptionsIn, productPage } from '../src/lib/sheet-page.mjs';
-import { PAGE_FIELDS, elementsWith, productPageProblems } from '../scripts/lib/check-page.mjs';
+import { PAGE_FIELDS, elementsWith, pageTopProblems, productPageProblems } from '../scripts/lib/check-page.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { shellPageProblems } from '../scripts/lib/check-shell.mjs';
 import { blockPageProblems } from '../scripts/lib/check-block.mjs';
@@ -355,7 +355,7 @@ test('10. every text a page takes from the site\'s sources is written in English
   const shownAt = (rel) => siteTexts(rel, ROOT).shown.map((t) => t.at);
   // The texts a reader of the pages reads, among them (criterion 2 of ticket #62): the shell, the
   // catalog's title and shelves, the cartouche, the titles of the blocks, the statuses.
-  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.filed', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
+  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.filed', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
     assert.ok(shownAt('site.yml').includes(at), `site.yml: ${at} is shown, and written in French`);
   }
   assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
@@ -530,13 +530,17 @@ function readerProblems(seen, lang, product) {
   } else {
     // No group left: the page as its reader sees it, checked against the product and the site's texts in `lang`.
     problems.push(...productPageProblems(seen, inLanguage(product, lang, PAGE_FIELDS), pageOptionsIn(ROOT, lang)));
+    // The top (ticket #65): the alt text of the poster in the reader's language among the rest.
+    problems.push(...pageTopProblems(seen, inLanguage(product, lang, [...PAGE_FIELDS, 'posterAlt']), pageOptionsIn(ROOT, lang)));
   }
   return problems;
 }
 
 test('11. a French reader sees the site in French (the script of the built page played, the style it writes applied): on the home page the header, the footer, the pitch, the catalog\'s title and its shelves; on a product page — Kraken, its sheet written once; Basilisk, written by language; Gremlin — the shell, the cartouche, its labels and the status, the titles of the blocks; without JavaScript, all in English; a choice with the button primes over the browser and is kept from page to page; a French version taken out of the page is caught', { skip: built }, async () => {
   const products = await builtProducts();
-  const pages = [['index.html', homePage(), null], ...['kraken', 'basilisk', 'gremlin'].map((slug) => [slug, page(slug), products[slug]])];
+  // Wyvern, its own poster without `posterAlt`, and Berserker, without a poster: the alt text of the
+  // poster on top is the site's words, in each language (ticket #65).
+  const pages = [['index.html', homePage(), null], ...['kraken', 'basilisk', 'gremlin', 'wyvern', 'berserker'].map((slug) => [slug, page(slug), products[slug]])];
   for (const [where, html, product] of pages) {
     const french = browse(html, { languages: ['fr-FR', 'fr', 'en'] });
     assert.equal(french.lang(), 'fr', where);
@@ -569,6 +573,12 @@ test('11. a French reader sees the site in French (the script of the built page 
   const noLabel = page('kraken').replace('<span class="lang-version" lang="fr" data-lang-off>STATUT</span>', '').replace('data-lang-group="en fr"> <span class="lang-version" lang="en">STATUS</span>', 'data-lang-group="en"> <span class="lang-version" lang="en">STATUS</span>');
   assert.notEqual(noLabel, page('kraken'));
   assert.match(readerProblems(browse(noLabel, { languages: ['fr'] }).view(), 'fr', products.kraken).join('\n'), /the cartouche's status is labelled \["STATUS"\], expected "STATUT"/);
+  // The French alt text of a poster taken out (ticket #65): the French reader is given the English one — caught.
+  const wyvern = browse(page('wyvern'), { languages: ['fr'] }).view();
+  assert.match(wyvern, /<img [^>]*alt="Affiche de Wyvern"/, 'the French reader is given the French alt text');
+  const noAlt = page('wyvern').replaceAll('Affiche de Wyvern', 'Poster of Wyvern');
+  assert.notEqual(noAlt, page('wyvern'));
+  assert.match(readerProblems(browse(noAlt, { languages: ['fr'] }).view(), 'fr', products.wyvern).join('\n'), /the poster's alt text is "Poster of Wyvern", expected "Affiche de Wyvern"/);
 });
 
 // 12 -----------------------------------------------------------------------------------------------

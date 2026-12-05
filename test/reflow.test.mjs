@@ -107,19 +107,21 @@ const r = LONG.measurements.results[0];
 const band = (n) =>
   `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref>${LONG.name.toUpperCase()} / SECT. ${n}</span></div>`;
 const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
-  '<!DOCTYPE html><html lang="en"><head><style>.x{}</style></head><body><header class="shell"><p class="motto">MEASURED</p></header><main class="file"><section class="top"><div class="head">' +
-  `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
-  `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
-  '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
-  `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
-  '<nav class="file-tabs" data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a></nav></div>' +
+  '<!DOCTYPE html><html lang="en"><head><style>.x{}</style></head><body><header class="shell"><p class="motto">MEASURED</p></header><main class="file"><section class="top">' +
+  '<div class="board with-slip" data-page-board><div class="mount" data-poster-mount><img class="poster" src="/_astro/chimera.webp" alt="Poster" data-poster="own"></div><div class="pinned-slip" data-slip-pinned>' +
   '<div class="slip-wrap" data-slip-wrap><aside class="slip" data-slip><div class="holes" aria-hidden="true" data-slip-strip><span class="holes-run"></span></div><div class="sheet" data-slip-sheet>' +
   '<p class="slip-title" data-slip-title>MEASUREMENT SLIP</p>' +
   `<div class="slip-sec"><p class="slip-line" data-slip-line>${r.quantity}, against ${r.comparison.name}</p><p class="slip-figure" data-slip-figure>×2.5</p><p class="slip-line verdict verdict-reference" data-slip-verdict data-winner="reference">${r.comparison.name} wins</p></div>` +
   `<div class="slip-sec rules"><div class="rule-row rule-reference" data-slip-rule="reference"><span class="rule-label" data-rule-label>REFERENCE</span><span class="rule" aria-hidden="true"><span class="fill fill-reference" style="width: 40%"></span></span><span class="rule-value" data-rule-value>2.4 ${r.unit}</span></div>` +
   `<div class="rule-row rule-product" data-slip-rule="product"><span class="rule-label" data-rule-label>${LONG.name}</span><span class="rule" aria-hidden="true"><span class="fill fill-product" style="width: 100%"></span></span><span class="rule-value" data-rule-value>6 ${r.unit}</span></div></div>` +
   `<dl class="slip-sec fields"><div class="field" data-slip-field="commit"><dt class="field-label">COMMIT</dt><dd class="field-value">${c.commit}</dd></div><div class="field" data-slip-field="passes"><dt class="field-label">PASSES</dt><dd class="field-value">12 × ${c.statistic}</dd></div><div class="field" data-slip-field="machine"><dt class="field-label">MACHINE</dt><dd class="field-value">${c.machine}</dd></div><div class="field" data-slip-field="date"><dt class="field-label">DATE</dt><dd class="field-value">${c.date}</dd></div></dl>` +
-  '<p class="valid" data-slip-valid>VALID FOR THE COMMIT ABOVE ONLY.</p></div></aside></div></section>' +
+  '<p class="valid" data-slip-valid>VALID FOR THE COMMIT ABOVE ONLY.</p></div></aside></div><span class="clip" aria-hidden="true"></span></div></div>' +
+  '<div class="page-rule" aria-hidden="true" data-page-rule></div><div class="head" data-page-head>' +
+  `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
+  `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
+  '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
+  `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
+  '<nav class="file-tabs" data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a></nav></div></section>' +
   `<section class="block" id="measurements" aria-labelledby="measurements-title" data-block="block" data-measurements>${band(1)}<div class="block-body" data-block="body"><div class="measures"><div class="table-place"><div class="table-wrap"><table aria-labelledby="measurements-title">` +
   `<thead><tr><th scope="col" data-head>QUANTITY</th><th scope="col" data-head>REFERENCE</th><th scope="col" class="num" data-head>${LONG.name.toUpperCase()}</th><th scope="col" class="num" data-head>RATIO</th></tr></thead>` +
   `<tbody><tr data-measure data-winner="reference"><td data-cell="quantity"><a href="https://example.org/" data-protocol>${r.quantity}</a></td><td data-cell="reference">${r.comparison.name} · 2.4 ${r.unit}</td><td class="num" data-cell="value">6 ${r.unit}</td><td class="num" data-cell="gap"><span class="gap-factor" data-gap>×2.5</span><span class="wins" data-wins>${r.comparison.name} wins</span></td></tr></tbody></table></div>` +
@@ -285,6 +287,11 @@ test('5. the page as the sources write it (src/, their styles as written): a she
     assert.notEqual(said(PAGE(), css), '', `without ${property} on .${name}, the page of long words fails`);
   }
   for (const [name, property] of ROBUST) assert.notEqual(drop(SOURCE_CSS, name, property), SOURCE_CSS, `.${name} ${property} is in the sources`);
+  // The board of ticket #65 (the poster, the slip clipped onto it): its columns' minimum of 0 holds
+  // the slip's texts — without them, the slip's column takes the width of its longest word.
+  const boardless = drop(SOURCE_CSS, 'board', 'grid-template-columns');
+  assert.notEqual(boardless, SOURCE_CSS, '.board grid-template-columns is in the sources');
+  assert.match(said(PAGE(), boardless), /<div\.pinned-slip\[data-slip-pinned\]>, holding .* is an item of the grid <div\.board\.with-slip\[data-page-board\]>, which has no columns/);
 });
 
 // 6 ------------------------------------------------------------------------------------------------

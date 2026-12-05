@@ -284,7 +284,7 @@ test('7. the page\'s CSS: the top (cartouche, name, licences, install, tabs), th
   // The name: Archivo 900 at 125 %, 40 to 72 px; the licences in mono, --ink-soft.
   const name = rule(page, '.product-name');
   assert.deepEqual([name['font-family'], name['font-stretch'], name['font-weight'], name['font-size']], ['var(--font-display)', '125%', '900', 'clamp(40px, 6vw, 72px)']);
-  assert.match(readFileSync(join(ROOT, 'src/pages/[slug]/index.astro'), 'utf8'), /<h1 class="product-name">\{page\.name\}<\/h1>/, 'the page\'s only h1');
+  assert.match(readFileSync(join(ROOT, 'src/pages/[slug]/index.astro'), 'utf8'), /<h1 class="product-name" data-product-name>\{page\.name\}<\/h1>/, 'the page\'s only h1');
   const licence = rule(page, '.licence');
   assert.deepEqual([licence['font-family'], licence.color], ['var(--font-mono)', 'var(--ink-soft)']);
   // The install block: the rusty brown, cream mono 17 px, the prompt in mustard, wrapping.
@@ -326,8 +326,9 @@ test('7. the page\'s CSS: the top (cartouche, name, licences, install, tabs), th
   }
   for (const d of declarations.filter((x) => x.property === 'min-width')) assert.equal(d.value, '0', `${d.selectors}: min-width ${d.value}`);
   for (const d of declarations.filter((x) => x.property === 'width' && /px$/.test(x.value))) assert.ok(parseFloat(d.value) <= 150, `${d.selectors}: width ${d.value}`);
+  // A track `minmax(0, <length>)` forces nothing: its minimum is 0 (the board of ticket #65).
   for (const d of declarations.filter((x) => x.property === 'grid-template-columns')) {
-    const fixed = [...d.value.matchAll(/(?<![\w(,])(\d+(?:\.\d+)?)px/g)].reduce((n, m) => n + parseFloat(m[1]), 0);
+    const fixed = [...d.value.replace(/minmax\(\s*0\s*,[^()]*\)/g, '0').matchAll(/(?<![\w(,])(\d+(?:\.\d+)?)px/g)].reduce((n, m) => n + parseFloat(m[1]), 0);
     assert.ok(fixed <= 100, `${d.selectors}: ${fixed} px of fixed tracks`);
   }
   const NOWRAP = ['.file-tab', '.rule-value', '.num', '.state', '.unseen'];

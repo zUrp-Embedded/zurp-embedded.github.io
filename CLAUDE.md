@@ -117,12 +117,22 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   catalogue, jamais publié ; ses images sont réencodées par le site et servies par Pages
   (`<slug>/manual/<id>.webp`), jamais leur original.
 - Une page par produit (`src/pages/[slug]/index.astro`), celle du template « Bureau of Measures »
-  dans la matière de la maquette « Bureau chaleureux » v11 : le cartouche (statut, dernière release,
+  dans la matière de la maquette « Bureau chaleureux » v11, son haut dans la mise en page « D · Mix »
+  validée par l'humain le 2026-12-05 (ticket #65, `design/page-produit-affiche/` de l'atelier) :
+  en haut, l'affiche en grand, centrée, dans un cadre brun rouille bordé d'encre et d'orange, deux
+  rivets, sur les rayons manille d'une table à dessin — celle du produit quand le catalogue en porte
+  une, sinon l'affiche provisoire que son slug choisit (celle de sa tuile), son texte alternatif le
+  `posterAlt` de la fiche, sinon les mots du site (`product.poster` de `content/site.yml`) — et, avec
+  des mesures seulement, la fiche de mesure de la première mesure agrafée de biais (1,4°, 1,2° sur un
+  écran étroit, `.pinned-slip` de `TILTED`) sur le bord droit de l'affiche, qu'elle chevauche, une
+  pince laiton en haut ; sur un écran étroit (860 px), la fiche sous l'affiche ; puis un filet brun
+  sur toute la colonne ; puis le bloc de titre, centré : le cartouche (statut, dernière release,
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
-  (seul `h1`, Archivo 900 à 125 %), la phrase, les licences (mono, `--ink-soft`), le bloc INSTALL (la
+  (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), les licences (mono,
+  `--ink-soft`), le bloc INSTALL (la
   commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde), les
   onglets de classeur (Archivo 800 en capitales, bord brun, coins de 4 px) et « Full file » (le
-  dépôt), la fiche de mesure de la première mesure, les blocs du manuel et les sections
+  dépôt) ; puis les blocs du manuel et les sections
   « Measurements » et « File status », chacun dans un bloc dont le bandeau dit « n / Titre » et la
   référence « <PRODUIT> / SECT. n », dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
   File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
@@ -160,8 +170,14 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   l'inclinaison de MEASURED, en `--brown-light`, à la place de l'ancien bandeau moutarde de la
   section ; la fiche de mesure garde
   sa ligne `ILLUSTRATIVE DATA — NOT A MEASUREMENT`, et aucun MEASURED n'y paraît
-  (`scripts/lib/check-page.mjs`). Elle ne montre ni l'affiche, ni l'installation ESP, ni le banc :
-  ils restent lus et servis à leurs routes.
+  (`scripts/lib/check-page.mjs`). Elle ne montre ni l'installation ESP, ni le banc : ils restent lus
+  et servis à leurs routes. Le haut est tenu par `pageTopProblems` de `scripts/lib/check-page.mjs`
+  (l'ordre, l'affiche contre le catalogue, son texte alternatif dans chaque langue, la fiche exactement
+  avec des mesures, le bloc de titre sans rien d'autre), `posterPictureProblems` (l'image de l'affiche
+  propre est celle de `brand/posters/<slug>.webp`, comparée en pixels par `scripts/check-dist.mjs`) et
+  `topStyleProblems` de `scripts/lib/check-style.mjs` (le bloc de titre centré à toute largeur, le
+  filet brun, le cadre sur le brun rouille) ; le chevauchement réel et l'empilement à l'œil
+  demandent un navigateur.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par le moteur
@@ -186,7 +202,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
   de la coque, aux blocs (10 px), aux affiches des tuiles (6 px) et, sur la page produit, aux
-  petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces : 6 px
+  petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, cadre de l'affiche : 6 px
   au plus). Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
   de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
@@ -256,8 +272,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
   `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Un produit publié
   sans affiche en montre une à sa place, choisie par son slug (`placeholderFor`, toujours la même),
-  sur sa tuile de l'accueil et dans sa carte de partage `brand/social/<slug>.jpg`, l'`og:image` de sa
-  page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas
+  sur sa tuile de l'accueil, en haut de sa page et dans sa carte de partage `brand/social/<slug>.jpg`,
+  l'`og:image` de sa page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas
   d'affiche (`scripts/check-dist.mjs`). Leurs textes sont
   posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
 - La signature du site est la plaque zUrp Embedded de la charte rév. C,

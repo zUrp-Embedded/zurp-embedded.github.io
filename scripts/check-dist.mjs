@@ -88,6 +88,15 @@
 //     band; a filing tab per block present, then « Conditions »; and not exactly one repository
 //     link, « Full file ↗ »
 //     (content/site.yml) in a new tab, last on the row of the filing tabs;
+//   - for EVERY product (ticket #65, scripts/lib/check-page.mjs, pageTopProblems), read in each
+//     language of its page: its top is not the board, then the brown rule, then the head; the board
+//     does not frame exactly one poster — its own when the catalog carries one, else the provisional
+//     poster its slug picks (brand/placeholders/<id>.webp), its alt text never empty, the sheet's
+//     `posterAlt` for its own, else the site's words of the reader's language — nor hold the slip
+//     exactly when the catalog holds measurements; the head does not hold the cartouche, the name (the
+//     page's only <h1>), the sentence, the licences, the install block and the filing tabs in that
+//     order, each exactly when its datum is, or says anything else; and (posterPictureProblems) a file
+//     the image of its own poster names is not the picture of brand/posters/<slug>.webp;
 //   - (zurp-o-matic 7ec8e70, scripts/lib/check-languages.mjs) a page holding a field in several
 //     languages (the tagline, the category, the three data) or a tab of its manual in two lacks a
 //     language the catalog writes it in, or fails one of the rules of a page as the reader of one of
@@ -100,9 +109,14 @@
 //     fewer has any of them (langPageProblems);
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
-//     label, and the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29), or moves anything under the pointer (:hover) (the footer's signature left both lists
+//     label, the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29) and its slip
+//     clipped onto the poster (ticket #65), or moves anything under the pointer (:hover) (the footer's signature left both lists
 //     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
+//   - (ticket #65, scripts/lib/check-style.mjs, topStyleProblems) on a product page, the CSS it is
+//     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`,
+//     `.file-tabs`) at every width, draw the rule as a brown line, or lay the poster's frame on the
+//     rusty brown around the poster;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -207,8 +221,8 @@ import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { manualImages, manualTabs } from '../src/lib/manual.mjs';
 import { installArtifactProblems, installDistProblems } from './lib/check-install.mjs';
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
-import { productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
-import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems } from './lib/check-style.mjs';
+import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
+import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
@@ -361,6 +375,7 @@ for (const p of catalog.products) {
   if (!existsSync(page)) continue;
   const html = readFileSync(page, 'utf8');
   errors.push(...productPageProblems(html, p, pageOptions));
+  errors.push(...pageTopProblems(html, p, pageOptions));
   errors.push(...manualPageProblems(html, p, pageOptions));
   errors.push(...repoLinkProblems(html, p, pageOptions));
 }
@@ -369,6 +384,23 @@ console.log(
   `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)} (test data on ${count((p) => p.measurements?.illustrative)}), ` +
     `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}, the blocks of a manual on ${count((p) => manualTabs(p))}; the repository link on each`,
 );
+
+// --- 6b. The poster on top of each product page: the product's own picture (ticket #65) ------------
+// Its own poster: every file its image names shows the picture of brand/posters/<slug>.webp, compared
+// at PICTURE_SIDE px a side; the provisional one of a product without its own is pageTopProblems's.
+const { default: sharp } = await import('sharp');
+const smallPixels = async (file) => new Uint8Array(await sharp(file).resize(PICTURE_SIDE, PICTURE_SIDE, { fit: 'fill' }).removeAlpha().toColourspace('srgb').raw().toBuffer());
+let farthest = 0;
+let compared = 0;
+for (const p of catalog.products) {
+  const page = join(distDir, p.slug, 'index.html');
+  if (!existsSync(page)) continue;
+  const { problems, distances } = await posterPictureProblems(readFileSync(page, 'utf8'), p, distDir, smallPixels);
+  errors.push(...problems);
+  compared += distances.length;
+  farthest = Math.max(farthest, ...distances);
+}
+console.log(`Posters on top of the product pages: ${compared} file(s) of their own posters compared with brand/posters/<slug>.webp, the farthest at ${farthest.toFixed(4)} (at most ${SAME_PICTURE}); the provisional poster its slug picks on ${posterless.length} page(s)`);
 
 // --- 7. The styles: straight but for the chosen exceptions, still under the pointer, ↗ for a new tab --
 const sheets = files.filter((f) => f.rel.startsWith('_astro/') && f.rel.endsWith('.css'));
@@ -381,10 +413,11 @@ for (const f of pages) {
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
   if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
-console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s)`);
+console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster's frame on the rusty brown`);
 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
@@ -426,7 +459,6 @@ for (const f of files.filter((x) => /\.(html|css|js|json|xml|txt|webmanifest|svg
   if (/\bfiled\s+with\b/i.test(readFileSync(f.abs, 'utf8'))) errors.push(`dist/${f.rel} says « filed with », the footer's line before the stamp of zurp-o-matic`);
 }
 // The textures the shell's CSS names: each served, at its source's size, its transparency kept.
-const { default: sharp } = await import('sharp');
 const served = new Set(SHELL_TEXTURES.map(({ id }) => `/${texturePath(id)}`));
 for (const url of [...Object.values(SHELL_TEXTURE_URLS), ...Object.values(BLOCK_TEXTURES), ...Object.values(SLIP_PIECES)]) if (!served.has(url)) errors.push(`the CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
 /** The raw pixels of an image file: { data, width, height, channels }. */

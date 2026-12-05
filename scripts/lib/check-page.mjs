@@ -68,6 +68,27 @@
 //     content/site.yml `product.repoLink` then `product.newTabArrow`, no role, the last link of the
 //     row of the filing tabs.
 //
+// THE TOP OF THE PAGE (pageTopProblems, ticket #65: the layout « D · Mix » the human validated on
+// 2026-12-05), read in each language of the page:
+//   - THE ORDER: exactly one board [data-page-board], one rule [data-page-rule] and one head
+//     [data-page-head], in that order, none inside another;
+//   - THE POSTER: in the board, in its frame [data-poster-mount], exactly one image [data-poster] —
+//     `own` when the catalog carries the product's poster (`posterPath`), else `placeholder`, the
+//     provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor), served at
+//     its stable URL `brand/placeholders/<id>.webp`, the `src` of the image, no `srcset`; its alt
+//     text, never empty, the sheet's `posterAlt` in the reader's language for its own poster, else
+//     the site's words of that language (content/site.yml `product.poster`: src/lib/sheet-page.mjs,
+//     pagePoster) — never the `posterAlt` of a poster the product lacks. That an own poster's image
+//     is the product's picture is scripts/check-dist.mjs's, which decodes it (posterPictureProblems);
+//   - THE SLIP: the measurement slip [data-slip], exactly when the catalog holds measurements (the
+//     rules above), in the board, beside the poster, before the rule — nowhere else;
+//   - THE HEAD: in this order, the cartouche [data-cartouche], the name [data-product-name] — the
+//     page's only <h1>, saying the product's name —, the sentence [data-tagline] exactly when the
+//     sheet writes a tagline (saying it, in the reader's language), the licences [data-licences]
+//     exactly when the product has one, the install block [data-install-command] exactly when the
+//     sheet has a command, and the row of the filing tabs [data-file-tabs]; and nothing else said in
+//     the head — no label nor frame of a « chapô » around the sentence.
+
 // WHAT THE PAGE DOES NOT BUILD is not checked here: the page comes out of the site's code, so a part
 // only appears on it when a ticket writes it, and that ticket is judged. The install of a release (an
 // ESP Web Tools button, a #install block, a web bench) is not built on the product page today; the
@@ -75,7 +96,9 @@
 // The day a ticket builds it, the guard of the engine's install tool checks the page that shows it
 // (zurp-o-matic/install/check-dist.mjs, installBlockProblems).
 
-import { SHORT_COMMIT, productPage } from '../../src/lib/sheet-page.mjs';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { SHORT_COMMIT, pagePoster, productPage } from '../../src/lib/sheet-page.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf } from '../../src/lib/languages.mjs';
 import { SHEET_DATA } from '../../src/lib/sheet-data.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
@@ -396,4 +419,165 @@ function repoLinkProblemsIn(html, product, { texts: t }) {
   const lastLink = row.length === 1 ? [...row[0].inner.matchAll(/<a\b([^>]*)>/gi)].at(-1) : null;
   if (!lastLink || !('data-repo-link' in attributesOf(lastLink[1]))) problems.push(`${where}: the repository link is not the last link of the row of the filing tabs`);
   return problems;
+}
+
+// --- The top of the page (ticket #65) ------------------------------------------------------------
+
+/** The parts of the head, in their order on the page: each its attribute. */
+export const HEAD_PARTS = Object.freeze(['data-cartouche', 'data-product-name', 'data-tagline', 'data-licences', 'data-install-command', 'data-file-tabs']);
+
+/** The element `el` of `html` (elementsWith) whole: its opening tag, its inner HTML, its closing tag. */
+const outerOf = (html, el) => {
+  const open = html.indexOf('>', el.at) + 1;
+  const close = html.slice(open + el.inner.length).match(new RegExp(`^</${el.tag}\\s*>`, 'i'));
+  return html.slice(el.at, open + el.inner.length + (close ? close[0].length : 0));
+};
+
+/**
+ * The problems of the top of the page of `product` (THE TOP OF THE PAGE, above), read in each
+ * language of the page.
+ * @param {string} html the page, dist/<slug>/index.html
+ * @param {any} product a product of the built catalog
+ * @param {any} options as productPageProblems's: a function of a language of the site (pageOptionsIn),
+ *   whose options carry the provisional posters' texts (`placeholders`)
+ * @returns {string[]}
+ */
+export function pageTopProblems(html, product, options) {
+  return problemsInEachLanguage(html, (page, lang) => topProblems(page, inLanguage(product, lang ?? SITE_LANG, [...PAGE_FIELDS, 'posterAlt']), optionsFor(options, lang)));
+}
+
+/** The problems of the top of `html`, the page read in one language, against `product` in that language. */
+function topProblems(html, product, options) {
+  const where = `dist/${product.slug}/index.html`;
+  const want = productPage(product, options);
+  const problems = [];
+  const [boards, rules, heads] = ['data-page-board', 'data-page-rule', 'data-page-head'].map((name) => elementsWith(html, name));
+  if (boards.length !== 1 || rules.length !== 1 || heads.length !== 1) {
+    return [`${where}: ${boards.length} board(s) [data-page-board], ${rules.length} rule(s) [data-page-rule] and ${heads.length} head(s) [data-page-head], expected one of each (the poster and the slip, the brown rule, the head of the file)`];
+  }
+  const [board, rule, head] = [boards[0], rules[0], heads[0]];
+  const [boardEnd, ruleEnd] = [board, rule].map((el) => el.at + outerOf(html, el).length);
+  if (!(boardEnd <= rule.at && ruleEnd <= head.at)) problems.push(`${where}: the top is not the board, then the rule, then the head (each after the end of the one before)`);
+
+  // The poster, in its frame, in the board.
+  const poster = pagePoster(product, options);
+  const mounts = elementsWith(board.inner, 'data-poster-mount');
+  const images = elementsWith(html, 'data-poster');
+  const inBoard = elementsWith(mounts[0]?.inner ?? '', 'data-poster');
+  if (mounts.length !== 1 || images.length !== 1 || inBoard.length !== 1) {
+    problems.push(`${where}: ${images.length} poster(s) [data-poster] on the page, ${inBoard.length} in the frame [data-poster-mount] of the board (${mounts.length} frame(s)), expected exactly one, framed in the board`);
+  } else {
+    const [img] = inBoard;
+    const kind = poster.own ? 'own' : 'placeholder';
+    if (img.tag !== 'img') problems.push(`${where}: the poster [data-poster] is a <${img.tag}>, expected an <img>`);
+    if (img.attrs['data-poster'] !== kind) {
+      problems.push(`${where}: the poster is ${JSON.stringify(img.attrs['data-poster'])}, expected ${JSON.stringify(kind)} (${poster.own ? 'the catalog carries the product\'s poster' : `the product has no poster: the provisional poster its slug picks, ${poster.id}`})`);
+    }
+    if (!poster.own && (img.attrs.src !== poster.src || 'srcset' in img.attrs)) {
+      problems.push(`${where}: the poster shows ${JSON.stringify(img.attrs.src ?? null)}${'srcset' in img.attrs ? ' with a srcset' : ''}, expected the provisional poster its slug picks, ${poster.src}, alone`);
+    }
+    const alt = img.attrs.alt ?? '';
+    if (!alt.trim()) problems.push(`${where}: the poster has no alt text`);
+    else if (alt !== textOf(String(poster.alt))) problems.push(`${where}: the poster's alt text is ${show(alt)}, expected ${show(poster.alt)} (${poster.written ? 'the sheet\'s posterAlt' : 'the site\'s words, content/site.yml product.poster'})`);
+  }
+
+  // The slip, exactly with measurements: in the board, nowhere else.
+  const slips = elementsWith(board.inner, 'data-slip').length;
+  const everywhere = elementsWith(html, 'data-slip').length;
+  const m = product.measurements ? 1 : 0;
+  if (slips !== m || everywhere !== m) problems.push(`${where}: ${slips} slip(s) [data-slip] in the board (${everywhere} on the page), expected ${m} (${m ? 'the catalog holds measurements: the slip beside the poster, before the rule' : 'the catalog holds no measurement: the poster alone'})`);
+
+  // The head: its parts in their order, each exactly when its datum is; nothing else said.
+  const present = {
+    'data-cartouche': true,
+    'data-product-name': true,
+    'data-tagline': Boolean(want.tagline),
+    'data-licences': want.licences.length > 0,
+    'data-install-command': Boolean(product.installCommand),
+    'data-file-tabs': true,
+  };
+  let rest = head.inner;
+  let last = -1;
+  for (const name of HEAD_PARTS) {
+    const found = elementsWith(head.inner, name);
+    const expected = present[name] ? 1 : 0;
+    if (found.length !== expected) {
+      problems.push(`${where}: ${found.length} [${name}] in the head, expected ${expected}`);
+      continue;
+    }
+    if (!expected) continue;
+    if (found[0].at < last) problems.push(`${where}: [${name}] is not in its place in the head (${HEAD_PARTS.filter((n) => present[n]).join(', ')})`);
+    last = found[0].at;
+    rest = rest.replace(outerOf(head.inner, found[0]), ' ');
+  }
+  const said = textOf(rest.replace(/<[^>]*>/g, ' '));
+  if (said) problems.push(`${where}: the head says ${show(said)} beside its parts: nothing else (no label nor frame of a « chapô »)`);
+  const name = elementsWith(head.inner, 'data-product-name');
+  const h1 = [...html.matchAll(/<h1\b([^>]*)>/gi)];
+  if (h1.length !== 1 || !('data-product-name' in attributesOf(h1[0][1])) || name.length !== 1 || name[0].tag !== 'h1' || text(name[0]) !== textOf(product.name)) {
+    problems.push(`${where}: ${h1.length} <h1> on the page, expected one, the name [data-product-name] in the head, saying ${show(product.name)}`);
+  }
+  const tagline = elementsWith(head.inner, 'data-tagline');
+  if (want.tagline && tagline.length === 1 && text(tagline[0]) !== textOf(String(want.tagline))) problems.push(`${where}: the sentence says ${show(text(tagline[0]))}, the sheet's tagline is ${show(want.tagline)}`);
+  return problems;
+}
+
+/** The URLs of the image of the poster on `html`: its `src`, then each candidate of its `srcset`. */
+export function posterUrlsOf(html) {
+  const [img] = elementsWith(html, 'data-poster');
+  if (!img) return [];
+  const candidates = (img.attrs.srcset ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]).filter(Boolean);
+  return [...(img.attrs.src ? [img.attrs.src] : []), ...candidates];
+}
+
+/** The side, in pixels, of the square two pictures are compared at, and the most they may differ to be one picture. */
+export const PICTURE_SIDE = 16;
+export const SAME_PICTURE = 0.02;
+
+/**
+ * How far apart two pictures are: the mean of the absolute differences of their channels, 0 (the
+ * same pixels) to 1, each picture its raw RGB pixels at PICTURE_SIDE × PICTURE_SIDE. Encodings,
+ * sizes and qualities of one picture stay well under SAME_PICTURE; two posters do not.
+ * @param {Uint8Array} a
+ * @param {Uint8Array} b
+ */
+export function pictureDistance(a, b) {
+  if (a.length !== b.length || a.length === 0) return 1;
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length / 255;
+}
+
+/**
+ * The problems of the picture of the product's own poster on its page: every file the poster's image
+ * names (its `src` and each candidate of its `srcset`) is a file of `distDir` showing the same picture
+ * as the product's poster at its stable URL, brand/posters/<slug>.webp (src/lib/brand-images.ts) — not
+ * another poster. A product without its own poster: none (pageTopProblems holds its provisional one).
+ * @param {string} html the page
+ * @param {any} product a product of the built catalog
+ * @param {string} distDir
+ * @param {(file: string) => Promise<Uint8Array>} pixels the raw RGB pixels of an image file at PICTURE_SIDE × PICTURE_SIDE (sharp, in scripts/check-dist.mjs)
+ * @returns {Promise<{ problems: string[], distances: number[] }>}
+ */
+export async function posterPictureProblems(html, product, distDir, pixels) {
+  if (product.posterPath === null || product.posterPath === undefined) return { problems: [], distances: [] };
+  const where = `dist/${product.slug}/index.html`;
+  const stable = join(distDir, 'brand', 'posters', `${product.slug}.webp`);
+  if (!existsSync(stable)) return { problems: [`${where}: no dist/brand/posters/${product.slug}.webp to compare the poster with`], distances: [] };
+  const own = await pixels(stable);
+  const urls = posterUrlsOf(html);
+  if (!urls.length) return { problems: [`${where}: the poster's image names no file`], distances: [] };
+  const problems = [];
+  const distances = [];
+  for (const url of urls) {
+    const file = join(distDir, decodeURIComponent(new URL(url, 'https://x.invalid').pathname).replace(/^\/+/, ''));
+    if (!existsSync(file)) {
+      problems.push(`${where}: the poster's image ${url} is not a file of dist/`);
+      continue;
+    }
+    const d = pictureDistance(own, await pixels(file));
+    distances.push(d);
+    if (d > SAME_PICTURE) problems.push(`${where}: the poster's image ${url} is not the product's poster (${d.toFixed(3)} from brand/posters/${product.slug}.webp, at most ${SAME_PICTURE})`);
+  }
+  return { problems, distances };
 }

@@ -146,6 +146,7 @@ export const SHOWN_TEXTS = Object.freeze({
     'languages.names.*',
     'home.catalogTitle',
     'home.placeholderAlt',
+    'product.poster.*',
     'product.cartouche.*',
     'product.install.*',
     'product.tabs.*',

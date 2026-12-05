@@ -23,7 +23,9 @@ import { catalogContent, licenseContent, siteContent } from '../src/lib/content.
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { formatFactor, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { manualHtml } from '../src/lib/manual.mjs';
-import { elementsWith, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
+import { PICTURE_SIDE, SAME_PICTURE, elementsWith, pageTopProblems, pictureDistance, posterPictureProblems, posterUrlsOf, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
+import { pagePoster } from '../src/lib/sheet-page.mjs';
+import { PLACEHOLDER_IDS, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { manualPageProblems } from '../scripts/lib/check-manual.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { cssRules, inlineStyles } from '../scripts/lib/check-style.mjs';
@@ -422,7 +424,7 @@ function styleOf(file, selector) {
 }
 const px = (v) => parseFloat(v);
 
-test('10. the top of the page (ticket #14, then #29): a filing tab never breaks inside, the row wraps between tabs; a long field of the slip takes its own line', () => {
+test('10. the top of the page (ticket #14, then #29, then #65): a filing tab never breaks inside, the row wraps between tabs; the head centred, the slip beside the poster; a long field of the slip takes its own line', () => {
   const PAGE = join(ROOT, 'src', 'pages', '[slug]', 'index.astro');
   const SLIP = join(ROOT, 'src', 'components', 'v2', 'MeasurementSlip.astro');
   // The tabs of the mock-up « Bureau chaleureux » (ticket #29) are edged, rounded Archivo capitals:
@@ -434,9 +436,11 @@ test('10. the top of the page (ticket #14, then #29): a filing tab never breaks 
   assert.deepEqual([tabs.display, tabs['flex-wrap']], ['flex', 'wrap'], 'the row wraps between tabs');
   const w = productPage(GREMLIN, OPTIONS).tabs;
   assert.deepEqual([...w.anchors.map((a) => a.text), `${w.repo.text} ${w.repo.arrow}`], ['Measurements', 'Status', 'Conditions', 'Full file ↗']);
-  // The left column and the slip side by side from a column of 440 + 28 + 400 px; each shrinks alone below.
-  assert.equal(styleOf(PAGE, '.head').flex, '1 1 440px');
-  assert.equal(styleOf(PAGE, '.head')['min-width'], '0');
+  // The head of the file under the board, centred, every part on its own line (ticket #65); the
+  // slip on the board beside the poster, each column of the board shrinking alone below its width.
+  const head = styleOf(PAGE, '.head');
+  assert.deepEqual([head.display, head['flex-direction'], head['align-items'], head['text-align'], head['min-width']], ['flex', 'column', 'center', 'center', '0']);
+  assert.equal(styleOf(PAGE, '.board.with-slip')['grid-template-columns'], 'minmax(0, 620px) minmax(0, 360px)');
   assert.equal(styleOf(SLIP, '.slip-wrap').flex, '0 1 400px');
   assert.equal(styleOf(SLIP, '.slip-wrap')['min-width'], '0');
 
@@ -678,4 +682,128 @@ test('19. a status out of content/catalog.yml (the simulator\'s Golem, `retired`
   const html = pageHtml(GOLEM);
   assert.equal(problems(html, GOLEM), '');
   assert.match(problems(html.replace('data-cartouche-value="status">retired<', 'data-cartouche-value="status">WIP<'), GOLEM), /status/i, 'the guard wants the value as written');
+});
+
+// 20 ------------------------------------------------------------------------------------------------
+/** The products of the simulator without a poster of their own (Berserker, its file absent: ticket #120). */
+const POSTERLESS = Object.values(CATALOG).filter((p) => p.posterPath === null).map((p) => p.slug);
+const BERSERKER = CATALOG.berserker;
+const top = (html, product) => pageTopProblems(html, product, OPTIONS_IN).join('\n');
+
+test('20. the poster on top of the page (ticket #65): the product\'s own when the catalog carries one, its alt text the sheet\'s `posterAlt` — else the site\'s words, in English and in French —; without one, the provisional poster its slug picks, the one of its tile, its alt text the site\'s words, never the `posterAlt` of the poster it lacks', () => {
+  assert.deepEqual(POSTERLESS, ['berserker'], 'Berserker, the product without a poster of the simulator');
+  assert.ok(BERSERKER.posterAlt, 'Berserker writes a posterAlt for the poster it lacks');
+  const KRAKEN_POSTER = pagePoster(KRAKEN, OPTIONS_IN('en'));
+  assert.deepEqual(KRAKEN_POSTER, { own: true, id: null, src: null, alt: KRAKEN.posterAlt, written: true });
+  // Wyvern: its own poster, no posterAlt — the site's words, by language.
+  assert.equal(WYVERN.posterAlt ?? null, null);
+  assert.deepEqual(['en', 'fr'].map((lang) => pagePoster(WYVERN, OPTIONS_IN(lang)).alt), ['Poster of Wyvern', 'Affiche de Wyvern']);
+  // Berserker: the provisional poster its slug picks, the tile's, its title drawn on it.
+  const id = placeholderFor('berserker');
+  const [en, fr] = ['en', 'fr'].map((lang) => pagePoster(BERSERKER, OPTIONS_IN(lang)));
+  assert.deepEqual([en.own, en.id, en.src, en.written], [false, id, `/brand/placeholders/${id}.webp`, false]);
+  const title = OPTIONS_IN('en').placeholders.posters.find((p) => p.id === id).title;
+  assert.equal(en.alt, `Provisional poster, until Berserker has its own: ${title}`);
+  assert.equal(fr.alt, `Affiche provisoire, en attendant celle de Berserker : ${title}`);
+  assert.ok(!String(en.alt).includes(BERSERKER.posterAlt) && !String(fr.alt).includes(BERSERKER.posterAlt), 'never the posterAlt of the poster it lacks');
+});
+
+// 21 ------------------------------------------------------------------------------------------------
+test('21. the built top of every page (dist/, ticket #65): the board — the poster in its frame, the slip exactly with measurements —, then the brown rule, then the head — the cartouche, the name (the only h1), the sentence, the licences, the install block, the filing tabs, nothing else —; read in each language', { skip: !built && 'no dist/: run the build first' }, () => {
+  for (const p of Object.values(CATALOG)) assert.equal(top(raw(p.slug), p), '', p.slug);
+  // What the reader sees, by hand: Gremlin (its poster, its slip, its install), Kraken (its poster alone), Berserker (the provisional poster).
+  const gremlin = page('gremlin');
+  const [board] = elementsWith(gremlin, 'data-page-board');
+  assert.equal(elementsWith(board.inner, 'data-poster', 'own').length, 1);
+  assert.equal(elementsWith(board.inner, 'data-slip').length, 1, 'Gremlin: the slip on the board');
+  assert.ok(gremlin.indexOf('data-page-board') < gremlin.indexOf('data-page-rule') && gremlin.indexOf('data-page-rule') < gremlin.indexOf('data-page-head'));
+  const [head] = elementsWith(gremlin, 'data-page-head');
+  assert.deepEqual(
+    ['data-cartouche', 'data-product-name', 'data-tagline', 'data-licences', 'data-install-command', 'data-file-tabs'].map((n) => elementsWith(head.inner, n).length),
+    [1, 1, 1, productPage(GREMLIN, OPTIONS).licences.length > 0 ? 1 : 0, 1, 1],
+  );
+  const [kraken] = elementsWith(page('kraken'), 'data-page-board');
+  assert.equal(elementsWith(kraken.inner, 'data-slip').length, 0, 'Kraken: no measurements, the poster alone');
+  assert.equal(elementsWith(kraken.inner, 'data-poster')[0].attrs.alt, textOf(KRAKEN.posterAlt));
+  const berserker = elementsWith(page('berserker'), 'data-poster')[0];
+  assert.deepEqual([berserker.attrs['data-poster'], berserker.attrs.src], ['placeholder', `/brand/placeholders/${placeholderFor('berserker')}.webp`]);
+  // Its tile on the home page shows the same provisional poster.
+  assert.match(readFileSync(join(DIST, 'index.html'), 'utf8'), new RegExp(`<a class="tile"[^>]*href="/berserker/"[^>]*>[\\s\\S]*?src="/brand/placeholders/${placeholderFor('berserker')}\\.webp"`));
+  assert.equal(textOf(pageInLanguage(raw('berserker'), 'fr').match(/<img [^>]*data-poster[^>]*>/)[0].match(/alt="([^"]*)"/)[1]), textOf(pagePoster(BERSERKER, OPTIONS_IN('fr')).alt), 'its alt text in French for the French reader');
+});
+
+// 22 ------------------------------------------------------------------------------------------------
+test('22. the guard of the top (scripts/lib/check-page.mjs, pageTopProblems): each part missing, out of its place, doubled or saying otherwise fails — the poster, its kind, its file, its alt text in either language, the slip, the rule, the order of the head, a « chapô » label, a second h1', { skip: !built && 'no dist/: run the build first' }, () => {
+  const g = raw('gremlin');
+  const k = raw('kraken');
+  const b = raw('berserker');
+  const w = raw('wyvern');
+  const id = placeholderFor('berserker');
+  // The poster.
+  assert.match(top(g.replace(/<img [^>]*data-poster="own"[^>]*>/, ''), GREMLIN), /0 poster\(s\) \[data-poster\] on the page/);
+  assert.match(top(g.replace('data-poster="own"', 'data-poster="placeholder"'), GREMLIN), /the poster is "placeholder", expected "own"/);
+  assert.match(top(b.replace(`/brand/placeholders/${id}.webp`, '/brand/posters/berserker.webp'), BERSERKER), /the poster shows "\/brand\/posters\/berserker\.webp", expected the provisional poster its slug picks/);
+  const other = PLACEHOLDER_IDS.find((x) => x !== id);
+  assert.match(top(b.replace(`/brand/placeholders/${id}.webp`, `/brand/placeholders/${other}.webp`), BERSERKER), /expected the provisional poster its slug picks/);
+  assert.match(top(b.replace('data-poster="placeholder"', 'data-poster="own"'), BERSERKER), /the poster is "own", expected "placeholder"/);
+  const krakenImg = k.match(/<img [^>]*data-poster[^>]*>/)[0];
+  const withAlt = (alt) => k.replace(krakenImg, krakenImg.replace(/ alt="[^"]*"/, ` alt="${alt}"`));
+  assert.notEqual(withAlt('Kraken'), k);
+  assert.match(top(withAlt(''), KRAKEN), /the poster has no alt text/);
+  assert.match(top(withAlt('Kraken'), KRAKEN), /the poster's alt text is "Kraken", expected/);
+  const berserkerAlt = b.match(/<img [^>]*data-poster[^>]*>/)[0];
+  // Its alt text the posterAlt of the poster it lacks, in every language (its attribute by language taken out).
+  const lacking = berserkerAlt.replace(/ data-lang-attrs="[^"]*"/, '').replace(/ alt="[^"]*"/, ` alt="${esc(BERSERKER.posterAlt)}"`);
+  assert.notEqual(lacking, berserkerAlt);
+  assert.match(top(b.replace(berserkerAlt, lacking), BERSERKER), /the poster's alt text is "Berserker poster/, 'never the posterAlt of the poster it lacks');
+  assert.match(top(w.replaceAll('Affiche de Wyvern', 'Poster of Wyvern'), WYVERN), /the poster's alt text is "Poster of Wyvern", expected "Affiche de Wyvern" .*\(read in fr\)/, 'the French alt text, read in French');
+  assert.match(top(g.replace('data-poster-mount', 'data-poster-frame'), GREMLIN), /in the frame \[data-poster-mount\] of the board \(0 frame\(s\)\)/);
+  // The slip: in the board, exactly with measurements.
+  const slip = elementsWith(g, 'data-slip-pinned')[0];
+  const slipHtml = g.slice(slip.at, g.indexOf('>', slip.at) + 1 + slip.inner.length + '</div>'.length);
+  assert.ok(slipHtml.endsWith('</div>'));
+  const moved = g.replace(slipHtml, '').replace('<div class="page-rule"', `${slipHtml}<div class="page-rule"`);
+  assert.notEqual(moved, g);
+  assert.match(top(moved, GREMLIN), /0 slip\(s\) \[data-slip\] in the board \(1 on the page\), expected 1/);
+  assert.match(top(g.replace(slipHtml, ''), GREMLIN), /0 slip\(s\) \[data-slip\] in the board \(0 on the page\), expected 1/);
+  // The rule and the order.
+  assert.match(top(g.replace(/<div class="page-rule"[^>]*><\/div>/, ''), GREMLIN), /0 rule\(s\) \[data-page-rule\]/);
+  const rule = g.match(/<div class="page-rule"[^>]*><\/div>/)[0];
+  assert.match(top(g.replace(rule, '').replace('<div class="head"', `<div class="head"`).replace(/(<div class="head"[^>]*>)/, `$1${rule}`), GREMLIN), /the top is not the board, then the rule, then the head/);
+  // The head: the order of its parts, nothing else said, one h1.
+  const tagline = g.match(/<p class="tagline"[^>]*>[\s\S]*?<\/p>/)[0];
+  const name = g.match(/<h1 [^>]*>[\s\S]*?<\/h1>/)[0];
+  assert.match(top(g.replace(tagline, '').replace(name, `${tagline}${name}`), GREMLIN), /\[data-product-name\] is not in its place in the head|\[data-tagline\] is not in its place in the head/);
+  assert.match(top(g.replace(tagline, `<span class="chapo-tag">Chapô · example</span>${tagline}`), GREMLIN), /the head says "Chapô · example" beside its parts/);
+  assert.match(top(g.replace(tagline, ''), GREMLIN), /0 \[data-tagline\] in the head, expected 1/);
+  assert.match(top(g.replace(name, `${name}<h1>Bureau</h1>`), GREMLIN), /2 <h1> on the page, expected one|the head says "Bureau"/);
+  assert.match(top(g.replace('data-install-command', 'data-install'), GREMLIN), /0 \[data-install-command\] in the head, expected 1/);
+  assert.match(top(k.replace('<nav class="file-tabs"', '<p data-install-command>x</p><nav class="file-tabs"'), KRAKEN), /1 \[data-install-command\] in the head, expected 0/);
+});
+
+// 23 ------------------------------------------------------------------------------------------------
+const builtPosters = built && existsSync(join(DIST, 'brand', 'posters', 'kraken.webp'));
+test('23. the picture of the poster on top (scripts/lib/check-page.mjs, posterPictureProblems): every file the image of a product\'s own poster names shows the picture of its stable URL brand/posters/<slug>.webp; another product\'s poster in its place fails', { skip: !builtPosters && 'no dist/brand/posters/: run the build first' }, async () => {
+  const { default: sharp } = await import('sharp');
+  const pixels = async (file) => new Uint8Array(await sharp(file).resize(PICTURE_SIDE, PICTURE_SIDE, { fit: 'fill' }).removeAlpha().toColourspace('srgb').raw().toBuffer());
+  assert.equal(pictureDistance(new Uint8Array([0, 255, 10]), new Uint8Array([0, 255, 10])), 0);
+  assert.equal(pictureDistance(new Uint8Array([0, 0, 0]), new Uint8Array([255, 255, 255])), 1);
+  assert.equal(pictureDistance(new Uint8Array([0]), new Uint8Array([0, 0])), 1, 'two sizes: not one picture');
+  for (const p of Object.values(CATALOG)) {
+    const { problems, distances } = await posterPictureProblems(raw(p.slug), p, DIST, pixels);
+    assert.deepEqual(problems, [], p.slug);
+    assert.equal(distances.length, p.posterPath === null ? 0 : posterUrlsOf(raw(p.slug)).length, p.slug);
+    if (p.posterPath !== null) assert.ok(distances.length >= 2, `${p.slug}: its src and its srcset`);
+  }
+  // Kraken's page showing Gremlin's poster: every file of Gremlin's image put in place of Kraken's.
+  const krakenImg = raw('kraken').match(/<img [^>]*data-poster[^>]*>/)[0];
+  const gremlinImg = raw('gremlin').match(/<img [^>]*data-poster[^>]*>/)[0];
+  const swapped = raw('kraken').replace(krakenImg, gremlinImg);
+  const { problems, distances } = await posterPictureProblems(swapped, KRAKEN, DIST, pixels);
+  assert.ok(problems.length >= 2, problems.join('\n'));
+  assert.match(problems.join('\n'), /the poster's image \/_astro\/[^ ]+ is not the product's poster \([\d.]+ from brand\/posters\/kraken\.webp, at most 0\.02\)/);
+  assert.ok(Math.min(...distances) > SAME_PICTURE, `Gremlin's poster is ${Math.min(...distances).toFixed(3)} from Kraken's`);
+  // A file that is not in dist/.
+  const missing = await posterPictureProblems(raw('kraken').replace(krakenImg, krakenImg.replace(/ src="[^"]*"/, ' src="/_astro/none.webp"')), KRAKEN, DIST, pixels);
+  assert.match(missing.problems.join('\n'), /the poster's image \/_astro\/none\.webp is not a file of dist\//);
 });

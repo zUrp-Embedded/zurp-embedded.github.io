@@ -12,7 +12,10 @@
 //     the home page's poster (`.affiche`) and the tape at its corners (`.tape`), its label
 //     (`.cartel`); the « MEASURED » stamp of a product page (`.measured-stamp`, ticket #10: the
 //     template's stamp, tilted as the human validated it), and its « SPECIMEN » stamp on test data
-//     (`.specimen-stamp`, ticket #29: the same stamp, the same tilt). (The footer's signature, `.lowtech-panel`,
+//     (`.specimen-stamp`, ticket #29: the same stamp, the same tilt); the measurement slip clipped
+//     onto the poster on top of a product page (`.pinned-slip`, ticket #65: the slip is the page's
+//     joke, filed askew on the drawing — the tilt the human validated with the layout « D · Mix » on
+//     2026-12-05, 1.4° wide and 1.2° narrow). (The footer's signature, `.lowtech-panel`,
 //     left the list with the sticker when the footer became the « Bureau of Measures » shell, ticket #6.);
 //   - STILL UNDER THE POINTER: no `:hover` rule moves anything (transform, translate, rotate, scale).
 //     A state is not a hover: the selected tab stays raised;
@@ -25,6 +28,13 @@
 //     (no `overflow` / `overflow-x` auto or scroll); nothing inside it forbids the wrap (`nowrap`,
 //     `pre`). Wrapping is the browser's: the command's text, which scripts/lib/check-page.mjs
 //     compares to the sheet's, holds no character more.
+//   - THE TOP OF A PRODUCT PAGE (topStyleProblems, ticket #65): the head of the file is centred
+//     (`.head`: a column of flex, its items centred, its text centred; `.cartouche`, `.licences` and
+//     `.file-tabs` rows centred), the rule between the board and the head is a brown line
+//     (`.page-rule`: a top border of 1.5 px at least, solid, --brown), and the poster's frame lies on
+//     the rusty brown (`.mount`: the tile brun-rouille, a padding around the poster). A value read on
+//     the rules naming exactly the selector (scope aside): every value it is given, under any media
+//     query, is the expected one — no width un-centres the head.
 //   - THE « FILE STATUS » TABLE HOLDS IN ITS FRAME (fileTableProblems): its frame (`.table-wrap`, the
 //     table's parent) scrolls across by itself (`overflow-x: auto` or `scroll`), and the table's box
 //     holds in it, top to bottom: no rule that reaches the table gives it a negative vertical margin
@@ -40,7 +50,7 @@
 // styles name them by.
 
 /** The classes allowed to tilt, and those allowed to move under the pointer (none). */
-export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp'];
+export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip'];
 export const MOVING_ON_HOVER = [];
 
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
@@ -201,6 +211,62 @@ export function installCommandStyleProblems(css, where) {
   }
   const breaks = /^(anywhere|break-word)$/.test(block['overflow-wrap'] ?? block['word-wrap'] ?? '') || block['word-break'] === 'break-all';
   if (!breaks) problems.push(`${where}: \`${INSTALL_COMMAND}\` does not break a long word (overflow-wrap: anywhere or break-word, or word-break: break-all): a URL in the command would overflow`);
+  return problems;
+}
+
+// --- The top of a product page (ticket #65) -------------------------------------------------------
+
+/**
+ * What the top of a product page must be given, by selector (THE TOP OF A PRODUCT PAGE, above): each
+ * property its accepted values; `rule` and `mount` are read apart.
+ */
+export const TOP_CENTRED = Object.freeze({
+  '.head': { display: /^flex$/, 'flex-direction': /^column$/, 'align-items': /^center$/, 'text-align': /^center$/ },
+  '.cartouche': { 'justify-content': /^center$/ },
+  '.licences': { 'justify-content': /^center$/ },
+  '.file-tabs': { 'justify-content': /^center$/ },
+});
+export const TOP_RULE = '.page-rule';
+export const TOP_MOUNT = '.mount';
+const BROWN = /^(var\(--brown\)|#4a2e1b)$/i;
+const RUSTY_TILE = '/texture/brun-rouille.webp';
+
+/**
+ * The problems of the top of a product page in the CSS it is served with: the head centred, the
+ * brown rule, the poster's frame on the rusty brown.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function topStyleProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  // Every declaration of the rules naming exactly `selector`, in their order, with their at-rules.
+  const given = (selector) => rules.flatMap((r) => (r.selectors.map(unscoped).includes(selector) ? r.declarations.map((d) => ({ ...d, at: r.at })) : []));
+  const said = (d) => `${d.property}: ${d.value}${d.at.length ? ` (${d.at.join(' ')})` : ''}`;
+  for (const [selector, want] of Object.entries(TOP_CENTRED)) {
+    const declared = given(selector);
+    for (const [property, value] of Object.entries(want)) {
+      const set = declared.filter((d) => d.property === property);
+      if (!set.length) problems.push(`${where}: \`${selector}\` has no ${property}, expected ${value.source.replace(/[\^$]/g, '')} (the head of the file is centred)`);
+      for (const d of set) if (!value.test(d.value)) problems.push(`${where}: \`${selector}\` is given ${said(d)}, expected ${value.source.replace(/[\^$]/g, '')} (the head of the file is centred)`);
+    }
+  }
+  // The rule: a solid brown top border, 1.5 px at least.
+  const rule = given(TOP_RULE).filter((d) => /^border-(top|block-start)$/.test(d.property));
+  const line = (d) => {
+    const parts = splitTop(d.value, ' ');
+    const width = parts.map(lengthPx).find((n) => n !== null);
+    return width !== null && width !== undefined && width >= 1.5 && parts.includes('solid') && parts.some((t) => BROWN.test(t));
+  };
+  if (!rule.length) problems.push(`${where}: \`${TOP_RULE}\` draws no line (border-top), expected a brown rule between the board and the head`);
+  for (const d of rule) if (!line(d)) problems.push(`${where}: \`${TOP_RULE}\` is given ${said(d)}, expected a solid line of 1.5 px at least in --brown`);
+  // The frame: on the rusty tile, a padding around the poster.
+  const mount = given(TOP_MOUNT);
+  const ground = mount.filter((d) => d.property === 'background-image' || d.property === 'background').map((d) => d.value);
+  if (!ground.length || !ground.every((v) => v.includes(RUSTY_TILE))) problems.push(`${where}: the poster's frame (\`${TOP_MOUNT}\`) does not lie on the rusty brown (${RUSTY_TILE})`);
+  const padding = mount.filter((d) => /^padding$/.test(d.property)).map((d) => splitTop(d.value, ' ').map(lengthPx));
+  if (!padding.length || !padding.every((sides) => sides.every((n) => n !== null && n > 0))) problems.push(`${where}: the poster's frame (\`${TOP_MOUNT}\`) has no padding around the poster`);
   return problems;
 }
 

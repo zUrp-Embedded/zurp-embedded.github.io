@@ -109,6 +109,13 @@ product:
   # The cartouche on top of the page: three boxes, each a label over a value. STATUS shows the label
   # of the sheet's status (catalog.yml), REVISION the tag of the latest release or `noRelease`,
   # CLASS the sheet's category.
+  # The poster on top of the page (the product's own, else the provisional poster its slug picks,
+  # src/lib/placeholder-posters.mjs), its alt text when the sheet writes no `posterAlt`: `alt` for
+  # its own poster ({{product}} its name), `provisional` for the provisional one ({{product}}, and
+  # {{title}} the title drawn on it, content/placeholders.yml).
+  poster:
+    alt: 'Poster of {{product}}'
+    provisional: 'Provisional poster, until {{product}} has its own: {{title}}'
   cartouche:
     status: STATUS
     revision: REVISION
