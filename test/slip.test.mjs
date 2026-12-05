@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { MAX_OVERLAP, SLIP_PIECES, STRIP_HEIGHTS, backgroundOf, perforationProblems, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
+import { MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_PIECES, SLIP_SWEEP, SLIP_WIDTHS, STRIP_HEIGHTS, backgroundOf, lengthOf, perforationProblems, pinnedSlipCheck, pinnedSlipGeometry, slipBite, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
@@ -201,6 +201,90 @@ test('3b. the perforation\'s geometry (ticket #35): both joins covered, by at mo
   assert.match(perfo(without('container-type:size;')), /the perforated strip \(`\.holes`\) is not a size container/);
 });
 
+// 3c -----------------------------------------------------------------------------------------------
+// The slip clipped onto the poster (ticket #73): the CSS the page is written with — its layout's and
+// its own — laid out by scripts/lib/check-slip.mjs (pinnedSlipGeometry) and checked (pinnedSlipCheck).
+const TOP_CSS = `${styles('src/layouts/V2Layout.astro')}\n${styles('src/pages/[slug]/index.astro')}`;
+/** The top's CSS of the base of ticket #73 (9a03738): the slip pulled 46 px, stacked 30 px, over a frame of 14 px. */
+const SIDE_MARGIN = 'margin-left: -22px;';
+const STACKED_MARGIN = 'margin: -6px 0 0;';
+const BASE_SIDE = TOP_CSS.replace(SIDE_MARGIN, 'margin-left: -46px;');
+const BASE_STACKED = TOP_CSS.replace(STACKED_MARGIN, 'margin: -30px 0 0;');
+const BASE_TOP = BASE_SIDE.replace(STACKED_MARGIN, 'margin: -30px 0 0;');
+const pinned = (css, options) => pinnedSlipCheck(css, 'p', options).problems.join('\n');
+
+test('3c. the slip on the poster (ticket #73): at every width, side by side and stacked, the slip and its clip, tilted, stay out of the drawing\'s protected zone and cover the frame; the CSS of the base 9a03738 fails at 861 and 390 px', () => {
+  // The protected band is the provisional posters' inner border, 44 of 1200 px.
+  const drawing = readFileSync(join(ROOT, 'src', 'lib', 'placeholder-posters.mjs'), 'utf8');
+  const [inner, side] = [drawing.match(/^const IN = (\d+);/m)?.[1], drawing.match(/^export const PLACEHOLDER_SIZE = (\d+);/m)?.[1]];
+  assert.equal(PROTECTED_BAND, Number(inner) / Number(side), 'IN / PLACEHOLDER_SIZE');
+  assert.deepEqual(SLIP_WIDTHS, [320, 390, 600, 859, 861, 900, 960, 1011, 1280]);
+  assert.deepEqual([SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_SWEEP, SCROLLBARS], [490, [200, 900], [320, 1300], [0, 17]]);
+  // The lengths the CSS writes.
+  assert.equal(lengthOf('max(16px, env(safe-area-inset-right, 0px))'), 16);
+  assert.equal(lengthOf('min(400px,calc(100% - 16px))', { basis: 358 }), 342);
+  assert.equal(lengthOf('min(620px, 100%)', { basis: 829 }), 620);
+  assert.equal(lengthOf('-22px'), -22);
+  assert.equal(lengthOf('calc(100%-16px)', { basis: 100 }), null, 'a minus without spaces is no subtraction');
+  assert.equal(lengthOf('var(--x)'), null);
+
+  // The page as written: every width, every height, no problem.
+  const check = pinnedSlipCheck(TOP_CSS, 'p');
+  assert.equal(check.problems.join('\n'), '');
+  assert.deepEqual([...check.layouts].sort(), ['side', 'stacked']);
+  assert.ok(check.gap >= 3, `the slip stays ${check.gap.toFixed(2)} px from the protected zone`);
+  for (const width of SLIP_WIDTHS) {
+    const g = pinnedSlipGeometry(TOP_CSS, width);
+    const bite = slipBite(g);
+    assert.equal(g.layout, width <= 860 ? 'stacked' : 'side', `${width} px`);
+    assert.deepEqual(bite.entering, [], `${width} px`);
+    assert.ok(bite.onFrame > 0, `${width} px: the slip covers the frame`);
+    assert.equal(g.tilt, width <= 860 ? 1.2 : 1.4, `${width} px`);
+    assert.ok(g.clipTop < 0, `${width} px: the clip at the slip's top`);
+  }
+  // The poster's sizes the audit measured, and the layout's (the column 16 px in on each side).
+  assert.deepEqual([320, 390, 861, 1011, 1280].map((w) => pinnedSlipGeometry(TOP_CSS, w).poster), [260, 330, 441, 591, 592]);
+
+  // The base: the bite the linbench audit of 1e858a3 measured — at 861 px the slip 32 px into the
+  // image, about 38 with its tilt; stacked at 390 px, 16 px over the image's bottom, 19 to 20 with its tilt.
+  const side861 = pinnedSlipGeometry(BASE_TOP, 861);
+  assert.equal(Math.round(side861.image.x1 - Math.min(...side861.body.map((p) => p[0]))), 38);
+  const stacked390 = pinnedSlipGeometry(BASE_TOP, 390);
+  assert.equal(Math.round(stacked390.image.y1 - Math.min(...stacked390.body.map((p) => p[1]))), 20);
+  const base = pinned(BASE_TOP);
+  assert.match(base, /at 861 px, side by side, the poster 441 px, the slip 490 px high: the slip enters the poster's protected zone \(the drawing's text lies there\) over 20\.9 × [\d.]+ px, where it may cover a band of 16\.2 px/);
+  assert.match(base, /at 390 px, stacked, the poster 330 px, the slip 490 px high: the slip enters the poster's protected zone/);
+  assert.match(base, /at 390 px, stacked, .*: its clip enters the poster's protected zone/);
+  assert.match(base, /at 320 px, stacked/);
+  assert.match(base, /at 1280 px, side by side/);
+  // Each margin of the base fails its own layout only.
+  assert.match(pinned(BASE_SIDE), /at 861 px, side by side/);
+  assert.doesNotMatch(pinned(BASE_SIDE), /stacked/);
+  assert.match(pinned(BASE_STACKED), /at 390 px, stacked/);
+  assert.doesNotMatch(pinned(BASE_STACKED), /side by side/);
+
+  // The clip is the slip's: its body clear of the zone, its clip over the drawing's last row fails.
+  const clipOnly = pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: -16px 0 0;'));
+  assert.match(clipOnly, /at 390 px, stacked, .*: its clip enters the poster's protected zone/);
+  assert.doesNotMatch(clipOnly, /at 390 px, stacked, [^\n]*: the slip enters/);
+  // Clipped on: a slip that leaves the frame, a straight slip, a clip not at the top fail.
+  assert.match(pinned(TOP_CSS.replace(SIDE_MARGIN, 'margin-left: 10px;')), /at 861 px, side by side, .*: the slip covers none of the poster's frame/);
+  assert.match(pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: 4px 0 0;')), /at 390 px, stacked, .*: the slip covers none of the poster's frame/);
+  assert.match(pinned(TOP_CSS.replace('transform: rotate(1.4deg);', 'transform: none;')), /at 1280 px, side by side, .*: the slip is not tilted/);
+  assert.match(pinned(TOP_CSS.replace('top: -14px;', 'top: 0;')), /its clip is not at its top/);
+  // The sweep: a width between those named fails as well (the slip pulled 30 px from 870 to 890 px only).
+  const narrow = pinned(`${TOP_CSS}\n@media (min-width: 870px) and (max-width: 890px) { .pinned-slip { margin-left: -30px; } }`);
+  assert.match(narrow, /^p: at 870–890 px, at one height of the slip at least: the slip enters the poster's protected zone/m);
+  assert.doesNotMatch(narrow, /at (861|900) px/);
+  // What the geometry cannot read is a problem, never a guess.
+  assert.match(pinned(TOP_CSS.replace('width: min(400px, calc(100% - 16px));', '')), /cannot be laid out from the CSS: the slip's width or margins/);
+  assert.match(pinned(TOP_CSS.replace('transform: rotate(1.4deg);', 'transform: rotate(1.4deg) translateX(4px);')), /cannot be laid out from the CSS: the slip's transform/);
+  // The page's scope: another page's rule of the same class does not reach it.
+  const other = `${TOP_CSS}\n.pinned-slip[data-astro-cid-q]{margin-left:-46px}`;
+  assert.equal(pinned(other, { scope: 'data-astro-cid-p' }), '');
+  assert.match(pinned(other, { scope: 'data-astro-cid-q' }), /at 861 px, side by side, .*: the slip enters/);
+});
+
 // 4 ------------------------------------------------------------------------------------------------
 const SLIP_PAGE =
   '<main class="file"><div class="slip-wrap" data-astro-cid-s data-slip-wrap><aside class="slip" aria-label="MEASUREMENT SLIP" data-astro-cid-s data-slip>' +
@@ -362,11 +446,16 @@ test('8. the pieces dist/ serves: each a WebP at /texture/<id>.webp, the size of
     assert.equal(problemsInEachLanguage(html, (page) => slipPageProblems(page, slug)).join('\n'), '', slug);
     assert.equal(slipStyleProblems(css, slug).join('\n'), '', slug);
     assert.equal(perforationProblems(css, slug, PIECES).join('\n'), '', slug);
+    const scope = html.match(/<[a-z]+\b[^>]*\bdata-page-board\b[^>]*>/i)?.[0].match(/\bdata-astro-cid-[\w-]+/)?.[0];
+    assert.ok(scope, `${slug}: the board's scope`);
+    const top = pinnedSlipCheck(css, slug, { scope });
+    assert.equal(top.problems.join('\n'), '', slug);
+    assert.deepEqual([...top.layouts].sort(), ['side', 'stacked'], `${slug}: both layouts read in the built CSS`);
     assert.equal(ink(css), '', slug);
   }
 });
 
-test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
+test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the slip is pulled into the drawing\'s text, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -374,6 +463,7 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     const whole = run();
     assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
     assert.match(whole.stdout, /Measurement slip: its strip, its sheet and its pieces on 4 page\(s\)/);
+    assert.match(whole.stdout, /clipped onto the poster on 4 page\(s\), outside the drawing's protected zone/);
     assert.match(whole.stdout, /the « SPECIMEN » stamp on 1/);
     const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), join(copy, 'gremlin', 'index.html'), join(copy, 'mirage', 'index.html')];
     const holding = (re) => files.find((f) => re.test(readFileSync(f, 'utf8')));
@@ -399,6 +489,15 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     assert.equal(r.status, 1, r.stdout);
     assert.ok(r.stderr.includes('has no tier (@container): its number is left to `round`'), r.stderr);
     writeFileSync(tiered, ladder);
+    // The slip pulled 46 px over the frame again (the base of ticket #73): into the drawing's text.
+    const slipRule = holding(/\.pinned-slip\[[^\]]*\]\{[^}]*margin-left:-22px/);
+    assert.ok(slipRule, 'the slip\'s rule in the built CSS');
+    const pulled = readFileSync(slipRule, 'utf8');
+    writeFileSync(slipRule, pulled.replace(/(\.pinned-slip\[[^\]]*\]\{[^}]*?margin-left:)-22px/, '$1-46px'));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /at 861 px, side by side, the poster 441 px, the slip 490 px high: the slip enters the poster's protected zone/);
+    writeFileSync(slipRule, pulled);
     // Mirage without its SPECIMEN stamp.
     const mirage = join(copy, 'mirage', 'index.html');
     const html = readFileSync(mirage, 'utf8');

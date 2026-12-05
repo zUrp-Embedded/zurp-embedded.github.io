@@ -177,7 +177,12 @@
 //     edged --brown-light; or (ticket #35, perforationProblems, with the sizes of the pieces) a piece of
 //     the strip leaves a gap at its join with the run of perforations, or covers more than 4 px of it,
 //     or the perforations are not counted by container tiers, each the whole number nearest to the run,
-//     from 200 px of strip to 1500 px at least;
+//     from 200 px of strip to 1500 px at least; or (ticket #73, pinnedSlipCheck) the slip clipped onto
+//     the poster, laid out from the CSS at the widths of the ticket and at every width from 320 to
+//     1300 px (without and with a classic scrollbar), its height taken from 200 to 900 px, has a point
+//     of its body or its clip inside the poster's protected zone (the image less 44/1200 of its side
+//     on each edge, where the drawing's text lies), covers none of the frame, or is not tilted with
+//     its clip at its top;
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -226,7 +231,7 @@ import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabPro
 import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
-import { SLIP_PIECES, perforationProblems, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
+import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { reflowCheck } from './lib/check-reflow.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
@@ -519,6 +524,9 @@ const piece = async (url) => {
 };
 const stripPieces = { top: await piece(SLIP_PIECES.top), step: await piece(SLIP_PIECES.step), bottom: await piece(SLIP_PIECES.bottom) };
 let slipped = 0;
+let pinned = 0;
+let pinnedGap = Infinity;
+let pinnedFrame = Infinity;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   if (!/\bdata-slip\b/.test(html)) continue;
@@ -528,8 +536,19 @@ for (const f of pages) {
   errors.push(...problemsInEachLanguage(html, (page) => slipPageProblems(page, `dist/${f.rel}`)));
   errors.push(...slipStyleProblems(css, `dist/${f.rel}`));
   errors.push(...perforationProblems(css, `dist/${f.rel}`, stripPieces));
+  // The slip clipped onto the poster (ticket #73): laid out in the page's own scope.
+  const board = html.match(/<[a-z]+\b[^>]*\bdata-page-board\b[^>]*>/i)?.[0];
+  if (!board || !/\bdata-slip-pinned\b/.test(html)) {
+    errors.push(`dist/${f.rel}: a page with a slip has no slip clipped onto its poster (a [data-page-board] holding a [data-slip-pinned])`);
+    continue;
+  }
+  const pinnedCheck = pinnedSlipCheck(css, `dist/${f.rel}`, { scope: board.match(/\bdata-astro-cid-[\w-]+/)?.[0] ?? null });
+  errors.push(...pinnedCheck.problems);
+  pinned++;
+  pinnedGap = Math.min(pinnedGap, pinnedCheck.gap);
+  pinnedFrame = Math.min(pinnedFrame, pinnedCheck.onFrame);
 }
-console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers`);
+console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedFrame.toFixed(0)} px² of the frame at least`);
 
 // --- 8d. No text of a sheet widens a product page past 320 px (ticket #40) --------------------------
 let reflowTexts = 0;

@@ -300,8 +300,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* The board: the poster alone, centred, up to 620 px; with a slip, the poster and the slip side by
-     side, the slip pulled 46 px over the poster's right edge. Every column has a minimum of 0: no
-     text of the slip gives a column its width (scripts/lib/check-reflow.mjs). */
+     side, the slip pulled 22 px over the frame's right edge — over the frame and the drawing's border
+     band only, never its text (ticket #73, below). Every column has a minimum of 0: no text of the
+     slip gives a column its width (scripts/lib/check-reflow.mjs). */
   .board {
     position: relative;
     isolation: isolate;
@@ -372,11 +373,16 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* The slip, clipped onto the poster: tilted 1.4° (the human's validated tilt, scripts/lib/check-style.mjs
-     TILTED), over the poster's right edge, a brass clip at its top. */
+     TILTED), over the poster's right edge, a brass clip at its top. It covers the frame (14 px) and
+     the drawing's border band — 44/1200 of its side, where a provisional poster holds its zone
+     markers only — and never the drawing inside it, where its text lies (ticket #73): 22 px over the
+     frame leaves 8 px on the image, and the tilt adds at most 7 px at the poster's corners, under a
+     band of 16 px at the narrowest poster beside the slip (441 px). scripts/lib/check-slip.mjs,
+     pinnedSlipCheck, lays the geometry out at every width. */
   .pinned-slip {
     position: relative;
     z-index: 1;
-    margin-left: -46px;
+    margin-left: -22px;
     transform: rotate(1.4deg);
   }
 
@@ -393,9 +399,11 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-image: linear-gradient(var(--manila), var(--mustard));
   }
 
-  /* A narrow screen: everything stacks — the poster, the slip under it (overlapping it a little,
-     still tilted), then the rule and the head. The slip keeps 8 px of the column on each side: its
-     tilt never reaches past the page's margin. */
+  /* A narrow screen: everything stacks — the poster, the slip under it (pulled 6 px up over the
+     frame's bottom edge, still tilted, its clip over the frame and the drawing's border band, never
+     the title block's last row: ticket #73), then the rule and the head. The clip stands 14 px above
+     the slip: its top lies 6 px into the image, under a band of 9.5 px at 320 px. The slip keeps 8 px
+     of the column on each side: its tilt never reaches past the page's margin. */
   @media (max-width: 860px) {
     .board.with-slip {
       grid-template-columns: minmax(0, 1fr);
@@ -408,7 +416,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
     .pinned-slip {
       width: min(400px, calc(100% - 16px));
-      margin: -30px 0 0;
+      margin: -6px 0 0;
       transform: rotate(1.2deg);
     }
   }

@@ -5,8 +5,8 @@
 //
 // Pure checks, called by scripts/check-dist.mjs on every product page with a slip and tested by
 // test/slip.test.mjs. Each returns the list of its problems, empty when the build keeps the rules. No
-// import but scripts/lib/check-style.mjs, check-shell.mjs and check-charte.mjs (none with a
-// dependency): the tests run without the site's dependencies.
+// import but scripts/lib/check-style.mjs, check-charte.mjs, check-a11y.mjs and check-reflow.mjs (none
+// with a dependency): the tests run without the site's dependencies.
 //
 // THE PAGE (slipPageProblems): the slip ([data-slip]) holds its perforated strip ([data-slip-strip],
 // hidden from a screen reader: it says nothing) before its sheet ([data-slip-sheet]), which opens on
@@ -46,9 +46,29 @@
 //     run over one perforation (the perforation 26.99 px at 40 px, give or take half of one shared by
 //     n); a last tier back to `round` closes the ladder. The tiers hold every strip from at most
 //     STRIP_HEIGHTS[0] px high to at least STRIP_HEIGHTS[1].
+// THE SLIP ON THE POSTER (pinnedSlipCheck, ticket #73: the linbench audit of 1e858a3 saw the slip cut
+// the drawing's text — « …NOT FOR CONSTRUCTI » at 861 px, the title block's last row stacked at 320
+// and 390 px — the slip pulled a fixed 46 px, or 30 px, over a frame of 14 px). The slip clipped onto
+// the poster on top of a product page covers the frame and the border band of the drawing, never the
+// drawing inside it: no point of its body nor of its clip, tilted, lies in the protected zone — the
+// poster's image less PROTECTED_BAND of its side on each edge, the inner border of the provisional
+// posters, inside which lies all their text —; its body covers part of the frame (`.mount` less the
+// image; the ring its box-shadow draws outside is not the frame), it is tilted, its clip at its top.
+// The geometry is computed from the CSS served (pinnedSlipGeometry): the cascade of the rules that
+// reach the column (`.file`), the board (`.board`, a grid: its tracks sized as CSS Grid sizes them,
+// centred or not), the frame (`.mount`), the poster (`.poster`, square, as wide as the frame's
+// content), the slip (`.pinned-slip`: its width and margins in its cell, its row's alignment, its
+// rotate() about its centre) and its clip (`.clip`, absolute in the slip), at each width of the
+// window under its media queries. The one size the CSS does not give, the slip's height, is the
+// audit's (SLIP_HEIGHT) and every height of SLIP_HEIGHTS; a value it cannot read is a problem, never
+// a guess. What it does not see: the real height of the slip, the fonts, a poster of its own whose
+// drawing does not keep its border (the zone protects it all the same) — a browser's audit says
+// those.
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
+import { higher, selectorMatches, specificity } from './check-a11y.mjs';
+import { mediaMatches } from './check-reflow.mjs';
 
 /** The pieces of the slip, as the CSS names them (src/lib/shell-textures.mjs). */
 export const SLIP_PIECES = {
@@ -379,4 +399,534 @@ export function slipPageProblems(html, where) {
   if (strips.length === 1 && sheets.length === 1 && !(strips[0].at < sheets[0].at)) problems.push(`${where}: the perforated strip is not on the left of the sheet (before it)`);
   if (titles.length !== 1 || (sheets.length === 1 && !(sheets[0].at < titles[0].at))) problems.push(`${where}: the slip's title [data-slip-title] is not the first thing on its sheet (${titles.length} title(s))`);
   return problems;
+}
+
+// --- The slip clipped onto the poster (ticket #73) -------------------------------------------------
+
+/**
+ * The band of the poster's drawing the slip may cover, as a share of its side: the inner border of
+ * the provisional posters (src/lib/placeholder-posters.mjs: `IN = 44` on PLACEHOLDER_SIZE 1200),
+ * outside which they hold their zone markers only. Inside it lies every text of the drawing.
+ */
+export const PROTECTED_BAND = 44 / 1200;
+
+/** The widths of the window the criteria of ticket #73 name, in px. */
+export const SLIP_WIDTHS = [320, 390, 600, 859, 861, 900, 960, 1011, 1280];
+
+/** The widths swept besides, every pixel, and the classic scrollbars a window may lose to them. */
+export const SLIP_SWEEP = [320, 1300];
+export const SCROLLBARS = [0, 17];
+
+/**
+ * The slip's height, which the CSS does not declare (its content gives it): the linbench audit of
+ * 1e858a3 measured about 490 px at 861 px; it changes with the language and the slip's width. The
+ * geometry is held at that height and over the whole range below: every 10 px at the widths of
+ * SLIP_WIDTHS, every 50 px over the sweep.
+ */
+export const SLIP_HEIGHT = 490;
+export const SLIP_HEIGHTS = [200, 900];
+
+/** The rules of a state are not the page's layout. */
+const STATE = /:(hover|active|focus-visible|focus-within|focus|visited|target)(?![-\w])/;
+
+/** A length of a CSS value, in px: px, %, vw, em and rem (16 px), calc(), min(), max(), clamp(), env() at its fallback; null otherwise. */
+export function lengthOf(text, { basis = null, vw = null } = {}) {
+  const s = String(text).trim();
+  let i = 0;
+  const ws = () => {
+    while (i < s.length && /\s/.test(s[i])) i++;
+  };
+  const fail = () => {
+    throw new Error('unreadable');
+  };
+  // A value: { px } a length, { n } a number.
+  const factor = () => {
+    ws();
+    const num = s.slice(i).match(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(%|[a-z]+)?/i);
+    if (num) {
+      i += num[0].length;
+      const n = parseFloat(num[0]);
+      const unit = (num[1] ?? '').toLowerCase();
+      if (!unit) return { n };
+      if (unit === 'px') return { px: n };
+      if (unit === 'em' || unit === 'rem') return { px: n * 16 };
+      if (unit === '%') return basis === null ? fail() : { px: (basis * n) / 100 };
+      if (unit === 'vw') return vw === null ? fail() : { px: (vw * n) / 100 };
+      return fail();
+    }
+    const fn = s.slice(i).match(/^([a-z-]*)\(/i);
+    if (!fn) return fail();
+    i += fn[0].length;
+    const name = fn[1].toLowerCase();
+    if (name === 'env') {
+      const comma = s.indexOf(',', i);
+      const close = s.indexOf(')', i);
+      if (comma < 0 || comma > close) return fail();
+      i = comma + 1;
+    }
+    const args = [expression()];
+    ws();
+    while (s[i] === ',') {
+      i++;
+      args.push(expression());
+      ws();
+    }
+    if (s[i] !== ')') return fail();
+    i++;
+    const px = args.map((a) => (a.px !== undefined ? a.px : a.n === 0 ? 0 : fail()));
+    if (name === '' || name === 'calc' || name === 'env') return args.length === 1 ? args[0] : fail();
+    if (name === 'min') return { px: Math.min(...px) };
+    if (name === 'max') return { px: Math.max(...px) };
+    if (name === 'clamp') return args.length === 3 ? { px: Math.max(px[0], Math.min(px[1], px[2])) } : fail();
+    return fail();
+  };
+  const term = () => {
+    let a = factor();
+    for (ws(); s[i] === '*' || s[i] === '/'; ws()) {
+      const op = s[i++];
+      const b = factor();
+      if (op === '*') a = a.n !== undefined ? (b.n !== undefined ? { n: a.n * b.n } : { px: a.n * b.px }) : b.n !== undefined ? { px: a.px * b.n } : fail();
+      else a = b.n !== undefined && b.n !== 0 ? (a.n !== undefined ? { n: a.n / b.n } : { px: a.px / b.n }) : fail();
+    }
+    return a;
+  };
+  const expression = () => {
+    let a = term();
+    for (ws(); (s[i] === '+' || s[i] === '-') && /\s/.test(s[i + 1] ?? ''); ws()) {
+      const sign = s[i++] === '+' ? 1 : -1;
+      const b = term();
+      const pa = a.px ?? (a.n === 0 ? 0 : fail());
+      const pb = b.px ?? (b.n === 0 ? 0 : fail());
+      a = { px: pa + sign * pb };
+    }
+    return a;
+  };
+  try {
+    const v = expression();
+    ws();
+    if (i !== s.length) return null;
+    return v.px ?? (v.n === 0 ? 0 : null);
+  } catch {
+    return null;
+  }
+}
+
+/** An angle of `rotate()`, in degrees; null when unreadable. */
+function angleOf(text) {
+  const m = String(text).trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(deg|rad|turn|grad)?$/i);
+  if (!m || (!m[2] && parseFloat(m[1]) !== 0)) return null;
+  const n = parseFloat(m[1]);
+  return { deg: n, rad: (n * 180) / Math.PI, turn: n * 360, grad: n * 0.9 }[(m[2] ?? 'deg').toLowerCase()];
+}
+
+/** The longhands a declaration sets, among those the geometry reads: [property, value][]. */
+function longhands({ property, value }) {
+  const v = splitTop(value, ' ');
+  const box = (name, [t, r = t, b = t, l = r]) => [[`${name}-top`, t], [`${name}-right`, r], [`${name}-bottom`, b], [`${name}-left`, l]];
+  if (property === 'padding' || property === 'margin') return box(property, v);
+  if (property === 'padding-inline' || property === 'margin-inline') {
+    const base = property.split('-')[0];
+    return [[`${base}-left`, v[0]], [`${base}-right`, v[1] ?? v[0]]];
+  }
+  if (property === 'padding-block' || property === 'margin-block') {
+    const base = property.split('-')[0];
+    return [[`${base}-top`, v[0]], [`${base}-bottom`, v[1] ?? v[0]]];
+  }
+  const logical = property.match(/^(padding|margin|inset)-(inline|block)-(start|end)$/);
+  if (logical) return [[`${logical[1] === 'inset' ? '' : `${logical[1]}-`}${{ 'inline-start': 'left', 'inline-end': 'right', 'block-start': 'top', 'block-end': 'bottom' }[`${logical[2]}-${logical[3]}`]}`, value]];
+  if (property === 'inset') return box('', v).map(([p, x]) => [p.slice(1), x]);
+  if (property === 'gap') return [['row-gap', v[0]], ['column-gap', v[1] ?? v[0]]];
+  if (property === 'grid-gap') return [['row-gap', v[0]], ['column-gap', v[1] ?? v[0]]];
+  if (property === 'place-items') return [['align-items', v[0]], ['justify-items', v[1] ?? v[0]]];
+  if (property === 'place-self') return [['align-self', v[0]], ['justify-self', v[1] ?? v[0]]];
+  return [[property, value]];
+}
+
+/** What the geometry reads of each element, the others left. */
+const READ = new Set([
+  'box-sizing', 'display', 'position', 'width', 'max-width', 'height', 'aspect-ratio', 'object-fit', 'transform', 'transform-origin', 'rotate', 'translate', 'scale',
+  'grid-template-columns', 'grid-template', 'grid', 'grid-column', 'grid-row', 'grid-area', 'grid-auto-flow', 'justify-content', 'justify-items', 'justify-self', 'align-items', 'align-self', 'row-gap', 'column-gap',
+  'top', 'left', 'right', 'bottom', 'border-width', 'border', 'border-top', 'border-left', 'border-right', 'border-bottom',
+  ...['padding', 'margin'].flatMap((b) => ['top', 'right', 'bottom', 'left'].map((side) => `${b}-${side}`)),
+]);
+
+/**
+ * The elements of the top of a product page the geometry lays out, from <html> down, each { tag,
+ * classes, attrs }, `scope` (Astro's scope attribute of the page, `data-astro-cid-…`) on the page's own.
+ */
+function topPath(scope) {
+  const own = scope ? { [scope]: '' } : {};
+  const el = (tag, classes, attrs = {}) => ({ tag, classes, attrs: { ...own, ...attrs } });
+  const html = { tag: 'html', classes: [], attrs: {} };
+  const body = { tag: 'body', classes: [], attrs: {} };
+  const file = el('main', ['file']);
+  const top = el('section', ['top']);
+  const board = el('div', ['board', 'with-slip'], { 'data-page-board': '' });
+  return {
+    file: [html, body, file],
+    board: [html, body, file, top, board],
+    mount: [html, body, file, top, board, el('div', ['mount'], { 'data-poster-mount': '' })],
+    poster: [html, body, file, top, board, el('div', ['mount'], { 'data-poster-mount': '' }), el('img', ['poster'], { 'data-poster': '' })],
+    slip: [html, body, file, top, board, el('div', ['pinned-slip'], { 'data-slip-pinned': '' })],
+    clip: [html, body, file, top, board, el('div', ['pinned-slip'], { 'data-slip-pinned': '' }), el('span', ['clip'], { 'aria-hidden': 'true' })],
+  };
+}
+
+/** The values of the properties READ an element is given at a window `width` px wide: the cascade's winner of each. */
+function computedAt(rules, path, width) {
+  const out = {};
+  const rank = {};
+  rules.forEach((r) => {
+    if (!r.at.every((a) => !/^@media\b/i.test(a) || mediaMatches(a.replace(/^@media\s*/i, ''), width))) return;
+    const matching = r.selectors.filter((s) => !STATE.test(s) && selectorMatches(s, path, path.length - 1));
+    if (!matching.length) return;
+    const spec = matching.map(specificity).sort((a, b) => higher(b, a))[0];
+    for (const d of r.declarations) {
+      for (const [p, v] of longhands(d)) {
+        if (!READ.has(p)) continue;
+        if (rank[p] && higher(spec, rank[p]) < 0) continue;
+        out[p] = v;
+        rank[p] = spec;
+      }
+    }
+  });
+  return out;
+}
+
+/** The values the elements of the top are given at a window `width` px wide, by element. */
+function stylesAt(rules, scope, width) {
+  const path = topPath(scope);
+  return Object.fromEntries(Object.keys(path).map((name) => [name, computedAt(rules, path[name], width)]));
+}
+
+/** A memo of stylesAt: one cascade per set of media queries a width matches. */
+function stylesMemo(rules, scope) {
+  const media = [...new Set(rules.flatMap((r) => r.at.filter((a) => /^@media\b/i.test(a))))];
+  const memo = new Map();
+  return (width) => {
+    const key = media.map((a) => (mediaMatches(a.replace(/^@media\s*/i, ''), width) ? 1 : 0)).join('');
+    if (!memo.has(key)) memo.set(key, stylesAt(rules, scope, width));
+    return memo.get(key);
+  };
+}
+
+/** The tracks of a `grid-template-columns`: each { min, max } in px, or { min, fr }; null when unreadable. */
+function tracksOf(value, basis) {
+  if (!value || value === 'none') return null;
+  const tracks = [];
+  for (const t of splitTop(value, ' ')) {
+    const mm = t.match(/^minmax\((.*)\)$/i);
+    const [lo, hi] = mm ? splitTop(mm[1], ',') : [t, t];
+    const fr = hi?.match(/^(\d+\.?\d*|\.\d+)fr$/i);
+    const min = /^(\d+\.?\d*|\.\d+)fr$/i.test(lo) ? null : lengthOf(lo, { basis });
+    if (min === null) return null;
+    if (fr) tracks.push({ min, fr: parseFloat(fr[1]) });
+    else {
+      const max = lengthOf(hi, { basis });
+      if (max === null) return null;
+      tracks.push({ min, max: Math.max(min, max) });
+    }
+  }
+  return tracks;
+}
+
+/** The sizes of the tracks in `space` px (CSS Grid 1, § 12: free space shared equally up to each track's limit, then to the fr). */
+function sizeTracks(tracks, space) {
+  const sizes = tracks.map((t) => t.min);
+  if (tracks.some((t) => t.fr !== undefined)) {
+    if (tracks.some((t) => t.fr === undefined && t.max > t.min)) return null;
+    const free = Math.max(0, space - sizes.reduce((a, b) => a + b, 0));
+    const frs = tracks.reduce((a, t) => a + (t.fr ?? 0), 0);
+    return tracks.map((t, k) => (t.fr !== undefined ? Math.max(t.min, sizes[k] + (free * t.fr) / frs) : sizes[k]));
+  }
+  let free = space - sizes.reduce((a, b) => a + b, 0);
+  while (free > 1e-9) {
+    const open = tracks.map((t, k) => k).filter((k) => sizes[k] < tracks[k].max - 1e-9);
+    if (!open.length) break;
+    const share = Math.min(free / open.length, ...open.map((k) => tracks[k].max - sizes[k]));
+    for (const k of open) sizes[k] += share;
+    free -= share * open.length;
+  }
+  return sizes;
+}
+
+/** A convex polygon clipped to the rectangle { x0, y0, x1, y1 } (Sutherland–Hodgman). */
+function clipTo(points, r) {
+  const edges = [
+    [(p) => p[0] >= r.x0, (a, b) => [r.x0, a[1] + ((b[1] - a[1]) * (r.x0 - a[0])) / (b[0] - a[0])]],
+    [(p) => p[0] <= r.x1, (a, b) => [r.x1, a[1] + ((b[1] - a[1]) * (r.x1 - a[0])) / (b[0] - a[0])]],
+    [(p) => p[1] >= r.y0, (a, b) => [a[0] + ((b[0] - a[0]) * (r.y0 - a[1])) / (b[1] - a[1]), r.y0]],
+    [(p) => p[1] <= r.y1, (a, b) => [a[0] + ((b[0] - a[0]) * (r.y1 - a[1])) / (b[1] - a[1]), r.y1]],
+  ];
+  let out = points;
+  for (const [inside, cut] of edges) {
+    const input = out;
+    out = [];
+    input.forEach((p, k) => {
+      const q = input[(k + 1) % input.length];
+      if (inside(p)) {
+        out.push(p);
+        if (!inside(q)) out.push(cut(p, q));
+      } else if (inside(q)) out.push(cut(p, q));
+    });
+    if (!out.length) break;
+  }
+  return out;
+}
+
+/** The area of a polygon (shoelace). */
+const areaOf = (points) => Math.abs(points.reduce((a, p, k) => a + p[0] * points[(k + 1) % points.length][1] - points[(k + 1) % points.length][0] * p[1], 0)) / 2;
+
+/** The distance from a point to a segment. */
+function toSegment(p, a, b) {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+
+/** The gap between a convex polygon and a rectangle it does not enter. */
+function gapTo(points, r) {
+  const corners = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
+  const pairs = (ps, qs) => ps.flatMap((p) => qs.map((q, k) => toSegment(p, q, qs[(k + 1) % qs.length])));
+  return Math.min(...pairs(points, corners), ...pairs(corners, points));
+}
+
+const round1 = (n) => Math.round(n * 10) / 10;
+
+/**
+ * The top of a product page with a slip laid out at a window `width` px wide, from the CSS it is
+ * served with (THE SLIP ON THE POSTER, below): the poster's frame, its image and its protected zone
+ * (rectangles { x0, y0, x1, y1 }), the slip's body and its clip (polygons, tilted), the layout
+ * (`side` or `stacked`) — or `problem`, what of the CSS the geometry cannot read.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {number} width the window's width, in px (its media queries)
+ * @param {{ height?: number, scrollbar?: number, scope?: string | null, styled?: object | null }} [options]
+ *   the slip's height (SLIP_HEIGHT), the width a classic scrollbar takes from the layout (0), the
+ *   page's scope; `styled`, the cascade already computed at that width (pinnedSlipCheck's memo)
+ */
+export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar = 0, scope = null, styled = null } = {}) {
+  const { file, board, mount, poster, slip, clip } = styled ?? stylesAt(cssRules(css), scope, width);
+  const unread = (what) => ({ problem: what });
+  const len = (v, basis = null, dflt = null) => (v === undefined ? dflt : lengthOf(v, { basis, vw: width }));
+  const borderBox = (c) => c['box-sizing'] === 'border-box';
+  const side = (c, box, s) => len(c[`${box}-${s}`], null, 0);
+
+  // The column: <main class="file">, as wide as the window less its scrollbar, up to its max-width.
+  const viewport = width - scrollbar;
+  const fileWidth = Math.min(len(file.width ?? 'auto', viewport) ?? viewport, len(file['max-width'], viewport, Infinity) ?? Infinity);
+  const [fpl, fpr] = [len(file['padding-left'], viewport, 0), len(file['padding-right'], viewport, 0)];
+  if (fpl === null || fpr === null) return unread('the column\'s padding (`.file`)');
+  const column = borderBox(file) ? fileWidth - fpl - fpr : fileWidth;
+
+  // The board: a grid; its tracks, centred or not.
+  if (board.display !== 'grid') return unread(`the board's display (\`.board\` ${board.display ?? 'none given'}, expected grid)`);
+  const [bpl, bpr] = [len(board['padding-left'], column, 0), len(board['padding-right'], column, 0)];
+  if (bpl === null || bpr === null) return unread('the board\'s padding (`.board`)');
+  const space = column - bpl - bpr;
+  const tracks = tracksOf(board['grid-template-columns'], space);
+  if (!tracks || tracks.length > 2) return unread(`the board's columns (\`.board\` grid-template-columns: ${board['grid-template-columns'] ?? 'none'})`);
+  const colGap = len(board['column-gap'] ?? '0', space) ?? 0;
+  const rowGap = len(board['row-gap'] ?? '0', space) ?? 0;
+  const sizes = sizeTracks(tracks, space - colGap * (tracks.length - 1));
+  if (!sizes) return unread('the board\'s columns (a fixed track beside an fr)');
+  const used = sizes.reduce((a, b) => a + b, 0) + colGap * (sizes.length - 1);
+  const jc = board['justify-content'] ?? 'normal';
+  const offset = /^(center|safe center|unsafe center)$/.test(jc) ? (space - used) / 2 : /^(end|flex-end)$/.test(jc) ? space - used : /^(normal|start|flex-start|stretch|left)$/.test(jc) ? 0 : null;
+  if (offset === null) return unread(`the board's justify-content (${jc})`);
+  const cellX = (k) => bpl + offset + sizes.slice(0, k).reduce((a, b) => a + b, 0) + colGap * k;
+  const layout = tracks.length === 2 ? 'side' : 'stacked';
+  const slipCell = layout === 'side' ? 1 : 0;
+
+  // An item placed across its cell: its width and its x (justify-self, else justify-items).
+  const across = (c, cell, cellWidth, own) => {
+    const [ml, mr] = [len(c['margin-left'], cellWidth, 0), len(c['margin-right'], cellWidth, 0)];
+    if (ml === null || mr === null) return null;
+    const justify = c['justify-self'] && c['justify-self'] !== 'auto' ? c['justify-self'] : (board['justify-items'] ?? 'normal');
+    const declared = c.width === undefined || c.width === 'auto' ? null : len(c.width, cellWidth);
+    if (c.width !== undefined && c.width !== 'auto' && declared === null) return null;
+    const pad = len(c['padding-left'], cellWidth, 0) + len(c['padding-right'], cellWidth, 0);
+    let w = declared === null ? null : borderBox(c) ? declared : declared + pad;
+    if (w === null) {
+      if (!/^(normal|stretch)$/.test(justify)) return null; // a width shrunk to its content: not in the CSS
+      w = cellWidth - ml - mr;
+    }
+    const x = /^(center|safe center)$/.test(justify) ? cellX(cell) + (cellWidth - (w + ml + mr)) / 2 + ml : /^(end|right|flex-end)$/.test(justify) ? cellX(cell) + cellWidth - mr - w : cellX(cell) + ml;
+    return { x, w, ml, mr };
+  };
+
+  // The frame and the poster: the poster as wide as the frame's content, square (aspect-ratio 1 / 1).
+  const m = across(mount, 0, sizes[0], 'mount');
+  if (!m) return unread('the frame\'s width or margins (`.mount`)');
+  const [mpt, mpr, mpb, mpl] = ['top', 'right', 'bottom', 'left'].map((s) => len(mount[`padding-${s}`], m.w, 0));
+  if ([mpt, mpr, mpb, mpl].includes(null)) return unread('the frame\'s padding (`.mount`)');
+  const inner = borderBox(mount) ? m.w - mpl - mpr : m.w;
+  if (!/^1(\s*\/\s*1)?$/.test(poster['aspect-ratio'] ?? '')) return unread(`the poster's aspect-ratio (\`.poster\` ${poster['aspect-ratio'] ?? 'none'}, expected 1 / 1)`);
+  if (poster['object-fit'] !== 'contain') return unread(`the poster's object-fit (\`.poster\` ${poster['object-fit'] ?? 'none'}, expected contain: the poster whole)`);
+  const P = len(poster.width ?? 'auto', inner);
+  if (P === null || Math.abs(P - inner) > 1e-6) return unread(`the poster's width (\`.poster\` ${poster.width ?? 'auto'}, expected the frame's width)`);
+  const mountHeight = P + mpt + mpb;
+  const [mmt, mmb] = [len(mount['margin-top'], sizes[0], 0), len(mount['margin-bottom'], sizes[0], 0)];
+
+  // The slip: its width, its margins, its tilt about its centre.
+  const s = across(slip, slipCell, sizes[slipCell], 'slip');
+  if (!s) return unread('the slip\'s width or margins (`.pinned-slip`): a width the CSS does not give');
+  const [smt, smb] = [len(slip['margin-top'], sizes[slipCell], 0), len(slip['margin-bottom'], sizes[slipCell], 0)];
+  if (smt === null || smb === null || mmt === null || mmb === null) return unread('the vertical margins of the frame or the slip');
+  if (slip.translate || slip.scale) return unread('the slip\'s translate or scale');
+  const rotation = (slip.transform ?? 'none').match(/^rotate\(([^()]*)\)$/i);
+  if (slip.transform && slip.transform !== 'none' && !rotation) return unread(`the slip's transform (${slip.transform}, expected rotate(<angle>))`);
+  const tilt = (rotation ? angleOf(rotation[1]) : 0) + (slip.rotate ? angleOf(slip.rotate) ?? NaN : 0);
+  if (!Number.isFinite(tilt)) return unread('the slip\'s angle');
+  if (slip['transform-origin'] && !/^(center|center center|50% 50%|50% 50% 0(px)?)$/.test(slip['transform-origin'])) return unread(`the slip's transform-origin (${slip['transform-origin']})`);
+
+  // The rows: side by side, one row, each item aligned in it; stacked, the frame's row then the slip's.
+  const align = (c) => (c['align-self'] && c['align-self'] !== 'auto' ? c['align-self'] : (board['align-items'] ?? 'normal'));
+  const yIn = (c, rowTop, rowHeight, boxHeight, mt, mb) => {
+    const a = align(c);
+    if (/^(center|safe center)$/.test(a)) return rowTop + (rowHeight - (boxHeight + mt + mb)) / 2 + mt;
+    if (/^(start|flex-start|self-start|normal|stretch|baseline)$/.test(a)) return rowTop + mt;
+    if (/^(end|flex-end|self-end)$/.test(a)) return rowTop + rowHeight - mb - boxHeight;
+    return null;
+  };
+  let mountY;
+  let slipY;
+  if (layout === 'side') {
+    const row = Math.max(mountHeight + mmt + mmb, height + smt + smb);
+    mountY = yIn(mount, 0, row, mountHeight, mmt, mmb);
+    slipY = yIn(slip, 0, row, height, smt, smb);
+  } else {
+    const first = mountHeight + mmt + mmb;
+    mountY = yIn(mount, 0, first, mountHeight, mmt, mmb);
+    slipY = yIn(slip, first + rowGap, height + smt + smb, height, smt, smb);
+  }
+  if (mountY === null || slipY === null) return unread('the alignment of the frame or the slip in their row');
+
+  // The clip: absolute in the slip (its containing block), above its top edge.
+  if (clip.position !== 'absolute') return unread(`the clip's position (\`.clip\` ${clip.position ?? 'static'}, expected absolute)`);
+  if (!/^(relative|absolute|sticky)$/.test(slip.position ?? '')) return unread('the slip\'s position (`.pinned-slip`, expected relative: the clip\'s containing block)');
+  const cw = len(clip.width, s.w);
+  const ch = len(clip.height, height);
+  const cl = clip.left !== undefined ? len(clip.left, s.w) : clip.right !== undefined && cw !== null ? s.w - len(clip.right, s.w) - cw : null;
+  const ct = clip.top !== undefined ? len(clip.top, height) : clip.bottom !== undefined && ch !== null ? height - len(clip.bottom, height) - ch : null;
+  if ([cw, ch, cl, ct].some((v) => v === null || Number.isNaN(v))) return unread('the clip\'s place or size (`.clip`: top, left, width, height)');
+  const bw = (p) => {
+    const v = clip[`border-${p}`] ?? clip.border;
+    if (!v) return 0;
+    const n = splitTop(v, ' ').map((t) => lengthOf(t)).find((x) => x !== null);
+    return /\b(none|hidden)\b/.test(v) ? 0 : (n ?? 0);
+  };
+  const [clipW, clipH] = borderBox(clip) ? [cw, ch] : [cw + bw('left') + bw('right'), ch + bw('top') + bw('bottom')];
+
+  // The shapes, in the board's coordinates.
+  const frame = { x0: m.x, y0: mountY, x1: m.x + m.w, y1: mountY + mountHeight };
+  const image = { x0: m.x + mpl, y0: mountY + mpt, x1: m.x + mpl + P, y1: mountY + mpt + P };
+  const band = P * PROTECTED_BAND;
+  const zone = { x0: image.x0 + band, y0: image.y0 + band, x1: image.x1 - band, y1: image.y1 - band };
+  const centre = [s.x + s.w / 2, slipY + height / 2];
+  const rad = (tilt * Math.PI) / 180;
+  const turn = ([x, y]) => {
+    const [dx, dy] = [x - centre[0], y - centre[1]];
+    return [centre[0] + dx * Math.cos(rad) - dy * Math.sin(rad), centre[1] + dx * Math.sin(rad) + dy * Math.cos(rad)];
+  };
+  const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(turn);
+  const body = rect(s.x, slipY, s.w, height);
+  const clipShape = rect(s.x + cl, slipY + ct, clipW, clipH);
+  return { layout, width, scrollbar, height, tilt, poster: P, band, frame, image, zone, body, clip: clipShape, clipTop: ct, clipHeight: clipH };
+}
+
+/**
+ * How the slip lies on the poster in one geometry: how deep it enters the protected zone (0 when it
+ * does not), its gap to the zone, how much of the frame (outside the image) its body covers.
+ */
+export function slipBite(g) {
+  const parts = [['the slip', g.body], ['its clip', g.clip]];
+  const entering = parts
+    .map(([what, shape]) => {
+      const cut = clipTo(shape, g.zone);
+      if (areaOf(cut) <= 1e-6) return null;
+      const xs = cut.map((p) => p[0]);
+      const ys = cut.map((p) => p[1]);
+      return { what, across: Math.max(...xs) - Math.min(...xs), down: Math.max(...ys) - Math.min(...ys) };
+    })
+    .filter(Boolean);
+  const onFrame = areaOf(clipTo(g.body, g.frame)) - areaOf(clipTo(g.body, g.image));
+  const gap = entering.length ? 0 : Math.min(...parts.map(([, shape]) => gapTo(shape, g.zone)));
+  return { entering, onFrame, gap };
+}
+
+/**
+ * The problems of the slip clipped onto the poster, in the CSS a product page with a slip is served
+ * with (THE SLIP ON THE POSTER, ticket #73): at each width of SLIP_WIDTHS, and of the sweep
+ * (SLIP_SWEEP, without and with a classic scrollbar), at the slip's audited height and over
+ * SLIP_HEIGHTS:
+ *   - the slip — its body and its clip, tilted — has no point in the poster's protected zone (the
+ *     image less PROTECTED_BAND of its side on each edge): the drawing's text is never covered;
+ *   - its body covers part of the frame (`.mount` outside the image), by a positive area: it stays
+ *     clipped on; it is tilted (a non-zero angle), its clip at its top (above its top edge).
+ * The geometry is the CSS's (pinnedSlipGeometry): a value it cannot read is a problem, never a guess.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @param {{ scope?: string | null }} [options] the page's scope attribute (`data-astro-cid-…`)
+ * @returns {{ problems: string[], gap: number, onFrame: number, layouts: Set<string> }}
+ */
+export function pinnedSlipCheck(css, where, { scope = null } = {}) {
+  const styledAt = stylesMemo(cssRules(css), scope);
+  const problems = [];
+  const every = (step) => {
+    const out = [SLIP_HEIGHT];
+    for (let h = SLIP_HEIGHTS[0]; h <= SLIP_HEIGHTS[1]; h += step) if (h !== SLIP_HEIGHT) out.push(h);
+    return out;
+  };
+  const [namedHeights, sweptHeights] = [every(10), every(50)];
+  let gap = Infinity;
+  let onFrame = Infinity;
+  const layouts = new Set();
+  const failed = new Map(); // a kind of failure → the widths it shows at, from the sweep
+  const unreadable = new Set();
+  const look = (width, scrollbar, named) => {
+    for (const height of named ? namedHeights : sweptHeights) {
+      const g = pinnedSlipGeometry(null, width, { height, scrollbar, styled: styledAt(width) });
+      if (g.problem) {
+        unreadable.add(g.problem);
+        return;
+      }
+      layouts.add(g.layout);
+      const b = slipBite(g);
+      const at = `at ${width} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, ${g.layout === 'side' ? 'side by side' : 'stacked'}, the poster ${round1(g.poster)} px, the slip ${height} px high`;
+      const say = [];
+      const ENTERS = 'enters the poster\'s protected zone (the drawing\'s text lies there)';
+      for (const e of b.entering) say.push([e.what, `${e.what} ${ENTERS} over ${round1(e.across)} × ${round1(e.down)} px, where it may cover a band of ${round1(g.band)} px`, `${e.what} ${ENTERS}`]);
+      const UNCLIPPED = 'the slip covers none of the poster\'s frame (`.mount` outside the image): it is no longer clipped on';
+      if (!(b.onFrame > 1e-6)) say.push(['frame', UNCLIPPED, UNCLIPPED]);
+      if (!(Math.abs(g.tilt) > 0)) say.push(['tilt', 'the slip is not tilted', 'the slip is not tilted']);
+      if (!(g.clipTop < 0)) say.push(['clip', `its clip is not at its top (\`.clip\` top ${round1(g.clipTop)} px)`, 'its clip is not at its top']);
+      for (const [kind, text, generic] of say) {
+        if (named) problems.push(`${where}: ${at}: ${text}`);
+        else {
+          const key = `${kind}|${scrollbar}`;
+          if (!failed.has(key)) failed.set(key, { text: generic, scrollbar, widths: new Set() });
+          failed.get(key).widths.add(width);
+        }
+      }
+      if (named && !say.length) {
+        gap = Math.min(gap, b.gap);
+        onFrame = Math.min(onFrame, b.onFrame);
+      }
+      if (named && say.length) return;
+    }
+  };
+  for (const width of SLIP_WIDTHS) look(width, 0, true);
+  for (const scrollbar of SCROLLBARS) for (let width = SLIP_SWEEP[0]; width <= SLIP_SWEEP[1]; width++) look(width, scrollbar, false);
+  for (const what of unreadable) problems.push(`${where}: the slip on the poster cannot be laid out from the CSS: ${what}`);
+  for (const { text, scrollbar, widths } of failed.values()) {
+    const sorted = [...widths].sort((a, b) => a - b);
+    const ranges = [];
+    for (const w of sorted) {
+      const last = ranges[ranges.length - 1];
+      if (last && last[1] === w - 1) last[1] = w;
+      else ranges.push([w, w]);
+    }
+    problems.push(`${where}: at ${ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, at one height of the slip at least: ${text}`);
+  }
+  return { problems, gap, onFrame, layouts };
 }

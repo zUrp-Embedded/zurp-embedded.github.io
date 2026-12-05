@@ -124,8 +124,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   une, sinon l'affiche provisoire que son slug choisit (celle de sa tuile), son texte alternatif le
   `posterAlt` de la fiche, sinon les mots du site (`product.poster` de `content/site.yml`) — et, avec
   des mesures seulement, la fiche de mesure de la première mesure agrafée de biais (1,4°, 1,2° sur un
-  écran étroit, `.pinned-slip` de `TILTED`) sur le bord droit de l'affiche, qu'elle chevauche, une
-  pince laiton en haut ; sur un écran étroit (860 px), la fiche sous l'affiche ; puis un filet brun
+  écran étroit, `.pinned-slip` de `TILTED`) sur le bord droit de l'affiche, une pince laiton en
+  haut ; sur un écran étroit (860 px), la fiche sous l'affiche, sur son bord bas ; la fiche et sa
+  pince chevauchent le cadre et la bordure du dessin, jamais l'intérieur de celle-ci, où est son
+  texte (l'image moins 44/1200 de son côté sur chaque bord, la bordure intérieure des affiches
+  provisoires ; ticket #73 : `pinnedSlipCheck` de `scripts/lib/check-slip.mjs` en calcule la
+  géométrie depuis le CSS, à chaque largeur de 320 à 1300 px, la hauteur de la fiche posée de 200 à
+  900 px) ; puis un filet brun
   sur toute la colonne ; puis le bloc de titre, centré : le cartouche (statut, dernière release,
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
   (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), les licences (mono,
