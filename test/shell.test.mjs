@@ -14,7 +14,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { shellPageProblems, shellStyleProblems } from '../scripts/lib/check-shell.mjs';
+import { FULL_PLATE_MAX, STACKED_AT, shellPageProblems, shellStyleProblems } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { ENGINE_SLUG, SHORT, buildDate, buildStamp, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 import { readFileSync } from 'node:fs';
@@ -254,18 +254,19 @@ const CSS =
   '.shell-band-cream{background:var(--cream)}.shell-band-orange{background:var(--orange)}.shell-band-mustard{background:var(--mustard)}.shell-band-brown-light{background:var(--brown-light)}' +
   '.shell-band-h2{height:2px}.shell-band-h4{height:4px}.shell-band-h5{height:5px}.shell-band-h10{height:10px}' +
   '.shell-home{display:block;margin:0 auto;line-height:0}' +
-  '.shell-title{margin:0;color:var(--cream);font-family:var(--font-display);font-stretch:125%;font-weight:900;line-height:1;text-transform:uppercase}' +
+  '.shell-title{margin:0;color:var(--cream);font-family:var(--font-display);font-stretch:125%;font-weight:900;line-height:1;text-transform:uppercase;text-align:center}' +
   '.shell-motto{margin:0;color:var(--cream);font-family:var(--font-mono);text-transform:uppercase;border-left:2px solid var(--cream)}' +
   '.shell-full{display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}' +
-  '.shell-full-inner{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(280px,540px) 1fr auto;gap:28px}.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}' +
+  '.shell-full-inner{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1fr;align-items:center;justify-items:center;gap:14px}.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}' +
+  '.shell-full-title{margin:0;width:min(100%,420px);line-height:0}' +
   '.shell-full .shell-plate{filter:drop-shadow(0 2px 1px rgba(0,0,0,.55))}' +
+  '.shell-full .shell-motto{border-left:0;border-top:2px solid var(--cream);padding:8px 0 0;white-space:normal;text-align:center}.shell-full .shell-motto-line{display:inline}' +
   '.shell-full .shell-title{font-size:clamp(26px,3.5vw,52px);background-color:var(--cream);background-image:url(/texture/usure-lettres.webp);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 .8px var(--cream)) drop-shadow(2px 2px 0 var(--ink))}' +
   '.shell-compact{top:0;left:0;right:0;z-index:50}' +
   '.shell-compact .shell-home{flex:none;width:168px;margin:0}.shell-compact .shell-title{flex:1;font-size:clamp(16px,2.6vw,34px)}.shell-compact .shell-motto{font-size:12px}.shell-stick{position:sticky}' +
   '.shell-fade{position:fixed;opacity:var(--shell-p,0);transform:translateY(calc((var(--shell-p,0) - 1)*12px));visibility:hidden}' +
   '.shell-fade.is-shown{visibility:visible}' +
-  '@media (max-width:860px){.shell-full-inner{grid-template-columns:1fr;gap:14px}.shell-full .shell-motto{border-left:0;border-top:2px solid var(--cream)}}' +
-  '@media (width<=640px){.shell-compact .shell-home{width:120px}.shell-compact .shell-motto{display:none}}' +
+    '@media (width<=640px){.shell-compact .shell-home{width:120px}.shell-compact .shell-motto{display:none}}' +
   '@media (forced-colors:active){.shell-full .shell-title{background-image:none;-webkit-text-fill-color:currentColor}}' +
   '@media (prefers-reduced-motion:reduce){.shell-fade{transform:none}}' +
   '.shell-foot-bands[data-astro-cid-x7k2m],.shell-foot[data-astro-cid-x7k2m]{margin-left:max(12px,env(safe-area-inset-left,0px));margin-right:max(12px,env(safe-area-inset-right,0px))}' +
@@ -399,7 +400,7 @@ test('11. the textures of the matter, the shell\'s and the blocks\': byte for by
   }
 });
 
-test('12. the CSS of the shell\'s layout: 12 px of cream around the full header and the footer; the full header\'s three columns, stacked under 860 px; the title in Archivo 900 at 125 %; the motto behind its cream rule; the compact bar\'s plate 168 px (120 px under 640 px), its title 16 to 34 px over its smaller motto, hidden under 640 px', () => {
+test('12. the CSS of the shell\'s layout: 12 px of cream around the full header and the footer; the full header stacked and centred over and under 860 px, never in columns again; the title in Archivo 900 at 125 %; the compact bar\'s motto behind its cream rule; the compact bar\'s plate 168 px (120 px under 640 px), its title 16 to 34 px over its smaller motto, hidden under 640 px', () => {
   const without = (from, to = '') => {
     assert.equal(CSS.split(from).length, 2, `once in the fixture: ${from}`);
     return css('', CSS.replace(from, to));
@@ -413,23 +414,66 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
   assert.match(css('.shell-foot-bands[data-astro-cid-x7k2m]{margin-inline:0}'), /footer's bands \(`\.shell-foot-bands` margin-left\) is "0"[\s\S]*margin-right\) is "0"/);
   assert.match(css('.shell-foot[data-astro-cid-x7k2m]{margin:0 auto}'), /footer \(`\.shell-foot` margin-left\) is "auto"[\s\S]*margin-bottom\) is "0"/);
   assert.equal(css('.shell-foot[data-astro-cid-x7k2m]{margin:0 12px 12px}.shell-full{padding:12px}'), '');
-  // The three columns, the plate's first, up to 540 px; one under 860 px.
-  assert.match(without('display:grid;grid-template-columns:minmax(280px,540px) 1fr auto;', 'display:flex;'), /columns \(`\.shell-full-inner` display\) are "flex", expected a grid[\s\S]*grid-template-columns\) are null, expected three/);
-  assert.match(without('minmax(280px,540px) 1fr auto', 'minmax(280px,540px) 1fr'), /grid-template-columns\) are "minmax\(280px,540px\) 1fr", expected three, the plate's first, up to 540px/);
-  assert.match(without('minmax(280px,540px) 1fr auto', 'minmax(280px,720px) 1fr auto'), /grid-template-columns\) are "minmax\(280px,720px\) 1fr auto", expected three/);
-  assert.match(without('.shell-full-inner{grid-template-columns:1fr;gap:14px}', '.shell-full-inner{gap:14px}'), /under 860 px the full header's columns .* are null, expected one, stacked/);
-  assert.match(without('.shell-full-inner{grid-template-columns:1fr;', '.shell-full-inner{grid-template-columns:1fr 1fr;'), /under 860 px .* are "1fr 1fr"/);
-  assert.match(without('@media (max-width:860px)', '@media (max-width:900px)'), /under 860 px the full header's columns .* are null/);
+  // The full header, stacked and centred on a screen under 860 px and on one over it (the human's,
+  // 2026-12-05): the three columns of before, as they were, fail over 860 px — the guard of criterion 1.
+  assert.deepEqual(STACKED_AT, [375, 1280]);
+  assert.equal(FULL_PLATE_MAX, 420);
+  const THREE = 'minmax(280px,540px) 1fr auto';
+  const restored = css('@media (max-width:860px){.shell-full-inner{grid-template-columns:1fr}}', CSS.replace('grid-template-columns:1fr;align-items', `grid-template-columns:${THREE};align-items`));
+  assert.match(restored, /at 1280 px the full header's columns \(`\.shell-full-inner` grid-template-columns\) are "minmax\(280px,540px\) 1fr auto", expected one/);
+  assert.match(restored, /`\.shell-full-inner` sets the full header in columns again \(grid-template-columns: minmax\(280px,540px\) 1fr auto\)/);
+  assert.doesNotMatch(restored, /at 375 px the full header's columns/, 'under 860 px they were stacked');
+  // Columns over 860 px only, as a minifier may write the query: at 1280 px, not at 375 px.
+  for (const query of ['(min-width:861px)', '(width>860px)', '(width>=861px)', 'screen and (min-width:1000px)']) {
+    const got = css(`@media ${query}{.shell-full-inner{grid-template-columns:${THREE}}}`);
+    assert.match(got, /at 1280 px the full header's columns .* are "minmax\(280px,540px\) 1fr auto", expected one/, query);
+    assert.doesNotMatch(got, /at 375 px the full header's columns/, query);
+    assert.match(got, new RegExp(`\\.shell-full-inner\` \\(@media ${query.replace(/[()]/g, '\\$&')}\\) sets the full header in columns again`), query);
+  }
+  // Columns under 860 px only: at 375 px, not at 1280 px.
+  {
+    const got = css('@media (width<=860px){.shell-full-inner{grid-template-columns:repeat(3,1fr)}}');
+    assert.match(got, /at 375 px the full header's columns .* are "repeat\(3,1fr\)", expected one/);
+    assert.doesNotMatch(got, /at 1280 px the full header's columns/);
+  }
+  // Columns by any other way, under any at-rule: the grid shorthands, the areas, the flow, a display but grid.
+  assert.match(css('.shell-full-inner{grid-template:auto/1fr 1fr}'), /sets the full header in columns again \(grid-template: auto\/1fr 1fr\)/);
+  assert.match(css('.shell-full-inner{grid:auto-flow/1fr auto}'), /in columns again \(grid: auto-flow\/1fr auto\)/);
+  assert.match(css('.shell-full-inner{grid-template-areas:"plate title motto"}'), /in columns again \(grid-template-areas/);
+  assert.match(css('.shell-full-inner{grid-auto-flow:column}'), /in columns again \(grid-auto-flow: column\)/);
+  assert.match(css('@media (prefers-reduced-motion:reduce){.shell-full-inner{grid-template-columns:1fr auto}}'), /`\.shell-full-inner` \(@media \(prefers-reduced-motion:reduce\)\) sets the full header in columns again/);
+  assert.match(without('display:grid;grid-template-columns:1fr;', 'display:flex;'), /at 375 px the full header \(`\.shell-full-inner` display\) is "flex", expected a grid[\s\S]*at 1280 px the full header \(`\.shell-full-inner` display\) is "flex"[\s\S]*in columns again \(display: flex\)/);
+  assert.equal(css('.shell-full-inner{grid-template-columns:repeat(1,1fr)}@media (min-width:861px){.shell-full-inner{gap:20px;padding:20px}}'), '', 'one column, written another way; a wide screen spaced otherwise');
+  // Centred, the plate at most 420 px wide.
+  assert.match(without('justify-items:center;'), /at 375 px the full header's plate, title and motto \(`\.shell-full-inner` justify-items\) are null, expected centred[\s\S]*at 1280 px/);
+  assert.match(css('@media (min-width:861px){.shell-full-inner{justify-items:start}}'), /at 1280 px the full header's plate, title and motto .* are "start", expected centred/);
+  assert.equal(css('.shell-full-inner{place-items:center}'), '');
+  assert.match(without('width:min(100%,420px);'), /at 375 px the full header's plate \(`\.shell-full-title` width\) is null, expected min\(100%, 420px\)[\s\S]*at 1280 px/);
+  assert.match(css('@media (min-width:861px){.shell-full-title{width:540px}}'), /at 1280 px the full header's plate \(`\.shell-full-title` width\) is "540px"/);
+  assert.doesNotMatch(css('@media (min-width:861px){.shell-full-title{width:540px}}'), /at 375 px/);
+  // The title and the motto centred; the motto under its cream rule, none beside it.
+  assert.match(without(';text-align:center}.shell-full .shell-motto-line', '}.shell-full .shell-motto-line'), /at 375 px the full header's motto \(`\.shell-full \.shell-motto` text-align\) is null, expected centred/);
+  assert.match(css('@media (min-width:861px){.shell-full .shell-title{text-align:left}}'), /at 1280 px the full header's title \(`\.shell-full \.shell-title` text-align\) is "left"/);
+  assert.match(without('border-top:2px solid var(--cream);'), /at 375 px the full header's motto .* has the border-top null, expected a cream rule over it[\s\S]*at 1280 px/);
+  assert.match(css('.shell-full .shell-motto{border:0}'), /border-top "0", expected a cream rule over it/);
+  assert.match(css('@media (min-width:861px){.shell-full .shell-motto{border-left:2px solid var(--cream);border-top:0}}'), /at 1280 px the full header's motto .* has the border-top "0"[\s\S]*at 1280 px the full header's motto .* has the border-left "2px solid #efe6d0", expected none/);
+  assert.match(without('border-left:0;border-top', 'border-top'), /at 375 px the full header's motto .* has the border-left "2px solid #efe6d0", expected none: its rule is over it/);
+  // Nothing taken out of the column or out of its order: the plate, the title, the motto.
+  assert.match(css('.shell-full .shell-motto{order:-1}'), /`\.shell-full \.shell-motto` moves a part of the full header out of its column \(order: -1\)/);
+  assert.match(css('.shell-full-inner>*{grid-column:2}'), /`\.shell-full-inner>\*` moves a part/);
+  assert.match(css('@media (min-width:861px){.shell-full-title{justify-self:start}}'), /`\.shell-full-title` \(@media \(min-width:861px\)\) moves a part of the full header out of its column \(justify-self: start\)/);
+  assert.match(css('.shell-full .shell-plate{float:left}'), /moves a part .* \(float: left\)/);
+  assert.equal(css('.shell-compact .shell-title{order:2}.shell-full .shell-title{order:0}'), '', 'the compact bar keeps its row; an order of 0 is the order of the page');
   // The title: Archivo, 900, 125 % (or `expanded`, as a minifier writes it), on both headers.
   assert.match(without('font-weight:900;'), /the title \(`\.shell-full \.shell-title`, or `\.shell-title`\) has the font-weight null, expected 900[\s\S]*`\.shell-compact \.shell-title`, or `\.shell-title`\) has the font-weight null/);
   assert.match(css('.shell-compact .shell-title{font-weight:800}'), /title \(`\.shell-compact \.shell-title`, or `\.shell-title`\) has the font-weight "800", expected 900/);
   assert.match(without('font-stretch:125%;', 'font-stretch:112%;'), /has the font-stretch "112%", expected 125%/);
   assert.match(css('.shell-full .shell-title{font-family:var(--font-mono)}'), /title \(`\.shell-full \.shell-title`, or `\.shell-title`\) has the font-family "'ibm plex mono',monospace", expected Archivo/);
   assert.equal(css('', CSS.replace('font-stretch:125%;', 'font-stretch:expanded;')), '');
-  // The motto's cream rule, on its left.
-  assert.match(without('border-left:2px solid var(--cream)}'), /motto \(`\.shell-full \.shell-motto`, or `\.shell-motto`\) has the border-left null, expected a cream rule, 2px solid #efe6d0/);
-  assert.match(without('border-left:2px solid var(--cream)}', 'border-left:2px solid var(--mustard)}'), /border-left "2px solid #d29a2c", expected a cream rule/);
-  assert.match(css('.shell-full .shell-motto{border:0}'), /border-left "0", expected a cream rule/);
+  // The compact bar's motto, behind its cream rule, on its left.
+  assert.match(without('border-left:2px solid var(--cream)}'), /compact bar's motto \(`\.shell-compact \.shell-motto`, or `\.shell-motto`\) has the border-left null, expected a cream rule, 2px solid #efe6d0/);
+  assert.match(without('border-left:2px solid var(--cream)}', 'border-left:2px solid var(--mustard)}'), /compact bar's motto .* border-left "2px solid #d29a2c", expected a cream rule/);
+  assert.match(css('.shell-compact .shell-motto{border:0}'), /compact bar's motto .* border-left "0", expected a cream rule/);
   // The compact bar's plate: 168 px, 120 px under 640 px.
   assert.match(css('.shell-compact .shell-home{width:200px}'), /compact bar's plate \(`\.shell-compact \.shell-home` width\) is "200px", expected 168px/);
   assert.match(without('.shell-compact .shell-home{width:120px}'), /compact bar's plate \(`\.shell-compact \.shell-home` width\) under 640 px is null, expected 120px/);

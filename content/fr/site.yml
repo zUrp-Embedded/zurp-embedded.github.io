@@ -3,7 +3,7 @@
 # and the build fails on a text missing here or on one no page shows. What stays English in every
 # language (the name, the <title>, the meta description, the README kit's texts) is not written here:
 # src/lib/content.mjs (UNSHOWN_TEXTS) says each one and why. A list keeps the length of the English
-# one (the motto: one line per line of the full header); a tab of the manual is found by its `id`.
+# one (the motto: as many lines as the English); a tab of the manual is found by its `id`.
 #
 # French as it is written: every accent, the non-breaking space before « : », and the tone of the
 # site, never a word-for-word copy of the English. Names are not translated (zUrp Embedded,

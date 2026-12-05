@@ -65,10 +65,18 @@
 //   - set in the page: 12 px of cream around the full header (`.shell-full` padding: top, left,
 //     right) and beside and under the footer (`.shell-foot` margin: left, right, bottom;
 //     `.shell-foot-bands` margin: left, right) — `12px`, or `max(12px, env(safe-area-inset-…))`;
-//   - the full header's three columns (`.shell-full-inner`: a grid of three tracks, the plate's
-//     first, up to 540px), one track under 860 px (`@media (max-width:860px)`, or `(width<=860px)`);
+//   - the full header stacked and centred at every width (the human's, 2026-12-05: the narrow form
+//     everywhere), as a screen under 860 px and one over it draw it (STACKED_AT: the rules outside
+//     any at-rule, then those of the media queries on the width alone that the screen meets): one
+//     column (`.shell-full-inner`: a grid of one track, `justify-items: center`), the plate at most
+//     FULL_PLATE_MAX px wide (`.shell-full-title` width `min(100%, 420px)`), the title and the motto
+//     centred (`text-align: center`), the motto under its cream rule (`border-top: 2px solid` cream,
+//     no `border-left`); and, under any at-rule, no rule giving `.shell-full-inner` columns again
+//     (more than one track, a `grid`/`grid-template` of several, columns in `grid-template-areas`,
+//     a `grid-auto-flow` by column, a display but grid) nor taking a part of the full header out of
+//     its column or its order (`order`, `float`, a grid placement, `justify-self`);
 //   - the title in Archivo, at 900, at 125 % (`expanded`) — `.shell-full .shell-title` and
-//     `.shell-compact .shell-title`, or `.shell-title` they inherit from; the full header's motto
+//     `.shell-compact .shell-title`, or `.shell-title` they inherit from; the compact bar's motto
 //     behind its cream rule (`border-left: 2px solid` cream);
 //   - the compact bar: its plate 168 px wide (`.shell-compact .shell-home`), 120 px under 640 px;
 //     its title 16 to 34 px, larger than its motto; its motto shown, but under 640 px (display: none);
@@ -103,6 +111,10 @@ export const BAR_BANDS = [
 ];
 /** The bands over the footer, top to bottom: the full header's, reversed. */
 export const FOOTER_BANDS = [...HEADER_BANDS].reverse();
+/** The widest the full header's plate is shown, px: the narrow form's of 2026-12-04, the only form since (the human's, 2026-12-05). */
+export const FULL_PLATE_MAX = 420;
+/** The screens the full header is read on: one under the 860 px where it had three columns, one over it. Stacked on both. */
+export const STACKED_AT = [375, 1280];
 /** The textures of the shell, as the CSS names them (src/lib/shell-textures.mjs, src/pages/texture/[id].webp.ts). */
 export const SHELL_TEXTURES = {
   brown: '/texture/brun-rouille.webp',
@@ -479,6 +491,53 @@ const SIDES = ['top', 'right', 'bottom', 'left'];
 /** 12 px of the page's cream, white space dropped: `12px`, or 12 px kept clear of a notch. */
 const TWELVE = /^(12px|max\(12px,env\(safe-area-inset-(top|right|bottom|left)(,0(px)?)?\)\))$/;
 
+/**
+ * Whether a screen `width` px wide meets an at-rule's prelude: a media query on the width alone
+ * (`max-width`, `min-width`, `width <=`, `width >=`, `width <`, `width >`, in px, joined by `and`, a
+ * `screen` or `all` type allowed). Any other at-rule or feature (a preference, forced colours, print)
+ * is not every screen of that width: it is not met.
+ */
+function widthMeets(prelude, width) {
+  const m = prelude.trim().toLowerCase().match(/^@media\s+(.*)$/);
+  if (!m) return false;
+  const parts = m[1].split(/\s+and\s+/);
+  return parts.every((part, i) => {
+    const p = part.trim();
+    if (i === 0 && /^(only\s+)?(screen|all)$/.test(p)) return true;
+    const f = p.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px)\)$/);
+    if (!f) return false;
+    if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
+    const v = Number(f[4]);
+    return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
+  });
+}
+
+/** The number of columns a `grid-template-columns` value makes (`repeat(<n>, …)` counted out; any auto-repeat counted as more than one), 0 for none. */
+function tracksOf(value) {
+  if (!value || /^none$/i.test(value.trim())) return 0;
+  let n = 0;
+  for (const token of splitTop(value.trim(), ' ')) {
+    if (/^\[.*\]$/.test(token)) continue;
+    const repeat = token.replace(/\s+/g, '').match(/^repeat\(([^,]+),(.*)\)$/i);
+    if (!repeat) n += 1;
+    else if (/^\d+$/.test(repeat[1])) n += Number(repeat[1]) * Math.max(1, tracksOf(repeat[2].replace(/,/g, ' ')));
+    else n += 2;
+  }
+  return n;
+}
+
+/** A cream rule: 2 px, solid, the cream. */
+const creamRule = (value) => {
+  const parts = value ? splitTop(value, ' ') : [];
+  return parts.length === 3 && parts.includes('2px') && parts.includes('solid') && parts.includes(SHELL_COLOURS.cream);
+};
+
+/** No border: `0`, `none`, or 0 px wide whatever its style and colour. */
+const NO_BORDER = /^(0(px)?|none|hidden)(\s|$)|(^|\s)(none|hidden|0(px)?)(\s|$)/;
+
+/** What would take a part of the full header out of its column, or out of its order. */
+const PLACES = new Set(['order', 'float', 'grid-column', 'grid-column-start', 'grid-column-end', 'grid-row', 'grid-row-start', 'grid-row-end', 'grid-area', 'justify-self', 'place-self']);
+
 /** The width a media query's screens go up to, in px (`@media (max-width:640px)`, `@media (width<=640px)`), or null. */
 function upTo(prelude) {
   const m = prelude.replace(/\s+/g, '').match(/^@media\((?:max-width:(\d+)px|width<=(\d+)px)\)$/i);
@@ -522,6 +581,16 @@ export function shellStyleProblems(css, where) {
     let found = null;
     for (const r of rules) {
       if (r.at.length !== 1 || upTo(r.at[0]) !== px || !r.selectors.some((s) => bare(s) === selector)) continue;
+      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
+    }
+    return found;
+  };
+  // The same, as a screen `width` px wide draws it: the rules outside any at-rule, then those of the
+  // media queries on the width alone that this screen meets, in the order of the CSS.
+  const valueAt = (selector, properties, width) => {
+    let found = null;
+    for (const r of rules) {
+      if (!r.at.every((prelude) => widthMeets(prelude, width)) || !r.selectors.some((s) => bare(s) === selector)) continue;
       for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
     }
     return found;
@@ -594,15 +663,54 @@ export function shellStyleProblems(css, where) {
     }
   }
 
-  // The full header's three columns — the plate's (up to 540 px), the title's, the motto's —,
-  // stacked in one under 860 px.
-  const grid = valueOf('.shell-full-inner', ['display']);
-  if (grid !== 'grid') problems.push(`${where}: the full header's columns (\`.shell-full-inner\` display) are ${JSON.stringify(grid)}, expected a grid`);
-  const columns = valueOf('.shell-full-inner', ['grid-template-columns']);
-  const tracks = columns ? splitTop(columns, ' ') : [];
-  if (tracks.length !== 3 || !/(^|[(,\s])540px\)?$/.test(tracks[0])) problems.push(`${where}: the full header's columns (\`.shell-full-inner\` grid-template-columns) are ${JSON.stringify(columns)}, expected three, the plate's first, up to 540px`);
-  const stacked = valueUnder('.shell-full-inner', ['grid-template-columns'], 860);
-  if (!stacked || splitTop(stacked, ' ').length !== 1) problems.push(`${where}: under 860 px the full header's columns (\`.shell-full-inner\` grid-template-columns) are ${JSON.stringify(stacked)}, expected one, stacked`);
+  // The full header, stacked and centred at every width (the human's, 2026-12-05): read as a screen
+  // under 860 px and one over it draw it (STACKED_AT), the plate, the title and the motto are one
+  // column, centred, the plate at most FULL_PLATE_MAX px wide, the motto under its cream rule; and no
+  // rule, under any at-rule, gives it columns again or moves one of them out of the column.
+  for (const width of STACKED_AT) {
+    const at = `at ${width} px`;
+    const display = valueAt('.shell-full-inner', ['display'], width);
+    if (display !== 'grid') problems.push(`${where}: ${at} the full header (\`.shell-full-inner\` display) is ${JSON.stringify(display)}, expected a grid of one column, stacked`);
+    const columns = valueAt('.shell-full-inner', ['grid-template-columns'], width);
+    if (tracksOf(columns) !== 1) problems.push(`${where}: ${at} the full header's columns (\`.shell-full-inner\` grid-template-columns) are ${JSON.stringify(columns)}, expected one, the plate, the title and the motto stacked`);
+    const centred = valueAt('.shell-full-inner', ['justify-items', 'place-items'], width);
+    if (!centred || splitTop(centred, ' ').at(-1) !== 'center') problems.push(`${where}: ${at} the full header's plate, title and motto (\`.shell-full-inner\` justify-items) are ${JSON.stringify(centred)}, expected centred (center)`);
+    const plate = valueAt('.shell-full-title', ['width'], width);
+    if ((plate ?? '').replace(/\s+/g, '') !== `min(100%,${FULL_PLATE_MAX}px)`) problems.push(`${where}: ${at} the full header's plate (\`.shell-full-title\` width) is ${JSON.stringify(plate)}, expected min(100%, ${FULL_PLATE_MAX}px)`);
+    for (const [selector, what] of [
+      ['.shell-full .shell-title', 'title'],
+      ['.shell-full .shell-motto', 'motto'],
+    ]) {
+      const align = valueAt(selector, ['text-align'], width) ?? valueAt(`.${selector.split('.').pop()}`, ['text-align'], width);
+      if (align !== 'center') problems.push(`${where}: ${at} the full header's ${what} (\`${selector}\` text-align) is ${JSON.stringify(align)}, expected centred (center)`);
+    }
+    const top = valueAt('.shell-full .shell-motto', ['border', 'border-top'], width) ?? valueAt('.shell-motto', ['border', 'border-top'], width);
+    if (!creamRule(top)) problems.push(`${where}: ${at} the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-top ${JSON.stringify(top)}, expected a cream rule over it, 2px solid ${SHELL_COLOURS.cream}`);
+    const left = valueAt('.shell-full .shell-motto', ['border', 'border-left'], width) ?? valueAt('.shell-motto', ['border', 'border-left'], width);
+    if (!NO_BORDER.test(left ?? '0')) problems.push(`${where}: ${at} the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(left)}, expected none: its rule is over it, not beside it`);
+  }
+  for (const { selectors, declarations, at } of rules) {
+    const media = at.length ? ` (${at.join(' ')})` : '';
+    for (const s of selectors) {
+      const subject = subjectOf(s);
+      if (bare(s) === '.shell-full-inner') {
+        for (const d of declarations) {
+          const v = resolve(d.value, props);
+          const columns =
+            (d.property === 'grid-template-columns' && tracksOf(v) > 1) ||
+            ((d.property === 'grid-template' || d.property === 'grid') && v.includes('/') && tracksOf(v.slice(v.lastIndexOf('/') + 1).trim()) > 1) ||
+            (d.property === 'grid-template-areas' && /"[^"]*\S\s+\S[^"]*"/.test(v)) ||
+            (d.property === 'grid-auto-flow' && /column/.test(v)) ||
+            (d.property === 'display' && v !== 'grid');
+          if (columns) problems.push(`${where}: \`${s}\`${media} sets the full header in columns again (${d.property}: ${d.value}): the plate, the title and the motto stay stacked at every width`);
+        }
+      } else if (/\.shell-full(-inner|-title)?(?![-\w])/.test(bare(s)) && subject !== '.shell-full') {
+        for (const d of declarations) {
+          if (PLACES.has(d.property) && !/^(auto|initial|unset|none|0)$/.test(d.value.trim())) problems.push(`${where}: \`${s}\`${media} moves a part of the full header out of its column (${d.property}: ${d.value}): the plate, the title and the motto stay stacked, in this order, centred`);
+        }
+      }
+    }
+  }
 
   // The title, in Archivo black (900), extended (125 %); the full header's as the bar's.
   for (const [property, ok, want] of [
@@ -616,12 +724,11 @@ export function shellStyleProblems(css, where) {
     }
   }
 
-  // The motto, behind a cream rule: 2 px, solid, on its left.
+  // The compact bar's motto, behind a cream rule: 2 px, solid, on its left.
   {
-    const got = valueOf('.shell-full .shell-motto', ['border', 'border-left']) ?? valueOf('.shell-motto', ['border', 'border-left']);
-    const parts = got ? splitTop(got, ' ') : [];
-    if (!(parts.length === 3 && parts.includes('2px') && parts.includes('solid') && parts.includes(SHELL_COLOURS.cream))) {
-      problems.push(`${where}: the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(got)}, expected a cream rule, 2px solid ${SHELL_COLOURS.cream}`);
+    const got = valueOf('.shell-compact .shell-motto', ['border', 'border-left']) ?? valueOf('.shell-motto', ['border', 'border-left']);
+    if (!creamRule(got)) {
+      problems.push(`${where}: the compact bar's motto (\`.shell-compact .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(got)}, expected a cream rule, 2px solid ${SHELL_COLOURS.cream}`);
     }
   }
 

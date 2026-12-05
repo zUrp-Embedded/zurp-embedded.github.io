@@ -14,17 +14,16 @@
 // re-encoded by Astro from the plate, the source file named HOME_PLATE
 // (src/assets/brand/zurp-embedded-plaque.png): Astro names its variants
 // `/_astro/<source name>.<hash>.webp`, and WebP keeps the plate's transparency. Its `sizes` gives it,
-// on a wide screen (the last length of the list), a width between PLATE_WIDTH.min and .max px.
+// on a wide screen (the last length of the list), the width the full header shows it at there,
+// FULL_PLATE_MAX px (scripts/lib/check-shell.mjs, which checks the CSS that sets it): never a width
+// the plate is not shown at — within the charter's home page width, 760 px at most.
 
-import { textOf } from './check-shell.mjs';
+import { FULL_PLATE_MAX, textOf } from './check-shell.mjs';
 import { cssRules } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 
 /** The name of the plate's source file, without its extension (src/assets/brand/). */
 export const HOME_PLATE = 'zurp-embedded-plaque';
-
-/** The plate's width on a wide screen, px: the bounds of the brief (charte: the home page, 760 at most). */
-export const PLATE_WIDTH = { min: 440, max: 760 };
 
 function attributesOf(text) {
   const out = {};
@@ -89,8 +88,8 @@ export function homePlateProblems(html, where, { name, plate = HOME_PLATE }) {
   }
   const wide = defaultSize(img.sizes ?? '');
   const px = /^(\d+(?:\.\d+)?)px$/.exec(wide)?.[1];
-  if (px === undefined || Number(px) < PLATE_WIDTH.min || Number(px) > PLATE_WIDTH.max) {
-    problems.push(`${where}: the plate is shown ${JSON.stringify(wide)} wide on a wide screen (its sizes), expected ${PLATE_WIDTH.min} to ${PLATE_WIDTH.max} px`);
+  if (px === undefined || Number(px) !== FULL_PLATE_MAX) {
+    problems.push(`${where}: the plate is shown ${JSON.stringify(wide)} wide on a wide screen (its sizes), expected ${FULL_PLATE_MAX}px, the width the full header shows it at`);
   }
   return problems;
 }

@@ -12,11 +12,13 @@
 // under their content; the full header's title is cream ink worn by the pits' texture.
 //
 // TWO FORMS, the behaviour of zurp-astro:
-//   - THE FULL HEADER, home page only: set in the page with a 12 px cream margin, on the brown,
-//     three columns — the plate on the left (the page's one <h1>, a link to `/`), the title
-//     `shell.header.title` in the middle, the motto on the right on three lines behind a cream rule —,
-//     stacked and centred under 860 px; under it, a cream rule then the orange, mustard and light
-//     brown bands, 10 px each, parted by 2 px cream rules. It scrolls away with the page;
+//   - THE FULL HEADER, home page only: set in the page with a 12 px cream margin, on the brown, one
+//     column at every width (the human's, 2026-12-05: the narrow form everywhere, no three columns on
+//     a wide screen), centred: the plate (the page's one <h1>, a link to `/`), at most 420 px wide;
+//     under it the title `shell.header.title`; under it the motto, its lines on one row (wrapping on a
+//     narrow screen) under a cream rule. Its title and motto keep the sizes they have at 860 px on a
+//     wider screen, as the plate keeps its 420 px. Under it, a cream rule then the orange, mustard and
+//     light brown bands, 10 px each, parted by 2 px cream rules. It scrolls away with the page;
 //   - THE COMPACT BAR: on the brown, square, full width: the plate 168 px wide (120 px under 640 px),
 //     a link to `/`, the title in the middle, larger than the motto, the motto on one row on the right
 //     (hidden under 640 px); then a 4 px cream band and the three bands, 5 px each, touching. On a
@@ -60,9 +62,10 @@ const { homeLabel, title, motto } = inSiteLangs((lang) => {
   return { homeLabel: header.homeLabel, title: shell.header.title, motto: shell.header.motto };
 });
 
-// The plate's files: the full header shows it up to 540 px wide (at most 420 px once stacked, under
-// 860 px), the compact bar 168 px (120 px under 640 px); every width at double density as well.
-const full = { widths: [540, 1080, 1620], width: 1080, sizes: '(max-width: 860px) min(calc(100vw - 64px), 420px), 540px' };
+// The plate's files: the full header shows it up to 420 px wide (the width of its column, 100vw
+// less 76 px of cream margin and padding, under 496 px), the compact bar 168 px (120 px under
+// 640 px); every width at double and triple density as well.
+const full = { widths: [420, 840, 1260], width: 840, sizes: '(max-width: 496px) calc(100vw - 76px), 420px' };
 const compact = { widths: [168, 336, 504], width: 336, sizes: '(max-width: 640px) 120px, 168px' };
 // The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
 const Bar = home ? 'div' : 'header';
@@ -307,14 +310,16 @@ const Bar = home ? 'div' : 'header';
     padding: 12px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
   }
 
+  /* One column at every width, centred: the plate, the title, the motto (scripts/lib/check-shell.mjs). */
   .shell-full-inner {
     max-width: 1240px;
     margin: 0 auto;
-    padding: 8px 26px 8px 14px;
+    padding: 14px 26px 18px;
     display: grid;
-    grid-template-columns: minmax(280px, 540px) 1fr auto;
+    grid-template-columns: 1fr;
     align-items: center;
-    gap: 28px;
+    justify-items: center;
+    gap: 14px;
   }
 
   .shell-full-inner > * {
@@ -323,6 +328,7 @@ const Bar = home ? 'div' : 'header';
 
   .shell-full-title {
     margin: 0;
+    width: min(100%, 420px);
     line-height: 0;
   }
 
@@ -332,7 +338,9 @@ const Bar = home ? 'div' : 'header';
 
   /* Cream ink worn by the pits, with a slight spread of the ink and its print shadow. */
   .shell-full .shell-title {
-    font-size: clamp(26px, 3.5vw, 52px);
+    font-size: clamp(26px, 3.5vw, 30px);
+    white-space: normal;
+    text-wrap: balance;
     background-color: var(--cream);
     background-image: url(/texture/usure-lettres.webp);
     -webkit-background-clip: text;
@@ -341,16 +349,21 @@ const Bar = home ? 'div' : 'header';
     filter: drop-shadow(0 0 0.8px var(--cream)) drop-shadow(2px 2px 0 var(--ink));
   }
 
+  /* The motto under a cream rule, its lines on one row, wrapping on a narrow screen. */
   .shell-full .shell-motto {
-    padding: 4px 0 4px 26px;
-    font-size: clamp(13px, 1.35vw, 18px);
+    border-left: 0;
+    border-top: 2px solid var(--cream);
+    padding: 8px 0 0;
+    font-size: 13px;
     line-height: 1.65;
     letter-spacing: 0.16em;
     text-shadow: 1.5px 1.5px 0 var(--ink);
+    white-space: normal;
+    text-align: center;
   }
 
   .shell-full .shell-motto-line {
-    display: block;
+    display: inline;
   }
 
   /* The compact bar: square, full width; sticky on a product page, fixed and faded in on the home page. */
@@ -419,33 +432,6 @@ const Bar = home ? 'div' : 'header';
 
   .shell-fade[inert] {
     pointer-events: none;
-  }
-
-  /* Under 860 px the full header's three columns stack, centred; the motto on one row under a cream rule. */
-  @media (max-width: 860px) {
-    .shell-full-inner {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      padding: 14px 26px 18px;
-      gap: 14px;
-    }
-    .shell-full-title {
-      width: min(100%, 420px);
-    }
-    .shell-full .shell-title {
-      white-space: normal;
-      text-wrap: balance;
-    }
-    .shell-full .shell-motto {
-      border-left: 0;
-      border-top: 2px solid var(--cream);
-      padding: 8px 0 0;
-      white-space: normal;
-      text-align: center;
-    }
-    .shell-full .shell-motto-line {
-      display: inline;
-    }
   }
 
   @media (max-width: 640px) {

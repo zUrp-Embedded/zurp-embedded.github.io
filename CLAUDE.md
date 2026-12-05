@@ -222,8 +222,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
   d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur la tuile brun
   rouille, au survol aussi (`footerContrastProblems` de `scripts/lib/check-a11y.mjs`). L'en-tête a
-  deux formes : sur l'accueil, l'en-tête plein (trois colonnes, empilées sous 860 px : la plaque, son `h1` ; le titre en lettres crème usées ; la devise
-  sur trois lignes derrière un filet crème), puis un filet crème et les bandes orange, moutarde,
+  deux formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de
+  l'humain du 2026-12-05 : la plaque, son `h1`, 420 px de large au plus ; dessous, le titre en lettres
+  crème usées ; dessous, la devise sur une ligne sous un filet crème — jamais les trois colonnes
+  d'avant, `scripts/lib/check-shell.mjs` le vérifie à 375 et à 1280 px), puis un filet crème et les bandes orange, moutarde,
   brun clair de 10 px séparées par des filets crème de 2 px ; il est suivi d'une barre réduite fixe,
   invisible et inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ;
   sur une page produit, la barre réduite seule, collée en haut. La barre réduite est carrée, pleine

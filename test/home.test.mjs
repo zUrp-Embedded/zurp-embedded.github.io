@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 import { HOME_PLATE, homePlateProblems } from '../scripts/lib/check-home.mjs';
+import { FULL_PLATE_MAX } from '../scripts/lib/check-shell.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { badgeStatus, catalogContent, fill, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
 import { shelvesOf } from '../src/lib/shelves.mjs';
@@ -43,7 +44,7 @@ const NAME = 'zUrp Embedded';
 const BERSERKER_DRAWING = 'square-wheel-bicycle';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
-const IMG = `<img src="${v(920)}" srcset="${v(460)} 460w, ${v(920)} 920w, ${v(1380)} 1380w" alt="zUrp Embedded" sizes="(max-width: 640px) min(86vw, 320px), 460px" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="920" height="307" decoding="async">`;
+const IMG = `<img src="${v(840)}" srcset="${v(420)} 420w, ${v(840)} 840w, ${v(1260)} 1260w" alt="zUrp Embedded" sizes="(max-width: 496px) calc(100vw - 76px), 420px" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="840" height="280" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
   `<!DOCTYPE html><html lang="en"><body><header class="shell-bar shell-full" data-shell="header"><div class="shell-full-inner">${before}${h1}<p class="shell-motto" data-shell="motto">Motto</p></div></header>` +
@@ -54,7 +55,7 @@ test('1. the home page as the site builds it: no problem', () => {
   assert.equal(problems(page()), '');
 });
 
-test('2. a hidden title, a title without the plate, another image, another alt text, a plate not a link to /, a title under <main>, a plate too small or too large: each fails', () => {
+test('2. a hidden title, a title without the plate, another image, another alt text, a plate not a link to /, a title under <main>, a plate announced at another width than the full header\'s 420 px: each fails', () => {
   assert.match(problems(page({ h1: `<h1 class="z2-sr-only">${NAME}</h1>` })), /hidden \(class z2-sr-only\)[\s\S]*0 image/);
   assert.match(problems(page({ h1: H1.replace('class="shell-full-title"', 'class="shell-full-title z2-sr-only"') })), /hidden \(class z2-sr-only\)/);
   assert.match(problems(page({ h1: H1.replace('<h1 ', '<h1 hidden ') })), /hidden attribute/);
@@ -70,12 +71,14 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   assert.match(problems(page({ h1: H1.replace('href="/"', 'href="/gremlin/"') })), /plate links to "\/gremlin\/", expected "\/"/);
   assert.match(problems(page({ h1: `<h1 class="shell-full-title">${IMG}</h1>` })), /plate is not a link/);
   assert.match(problems(page({ h1: H1.replaceAll(`${HOME_PLATE}.`, 'zurp-embedded-badge.') })), /not a WebP re-encoded from zurp-embedded-plaque/);
-  assert.match(problems(page({ h1: H1.replace(`${v(460)} 460w`, '/_astro/zurp-embedded-plaque.Ab1x.png 460w') })), /zurp-embedded-plaque\.Ab1x\.png" is not a WebP/);
-  assert.match(problems(page({ h1: H1.replace(`src="${v(920)}"`, 'src="/_astro/other.Ab1x.webp"') })), /"\/_astro\/other\.Ab1x\.webp" is not a WebP/);
-  assert.match(problems(page({ h1: H1.replace(', 460px"', ', 168px"') })), /shown "168px" wide on a wide screen .* expected 440 to 760 px/);
-  assert.match(problems(page({ h1: H1.replace(', 460px"', ', 1080px"') })), /shown "1080px" wide/);
-  assert.match(problems(page({ h1: H1.replace(' sizes="(max-width: 640px) min(86vw, 320px), 460px"', '') })), /shown "" wide/);
-  assert.equal(problems(page({ h1: H1.replace(', 460px"', ', 760px"') })), '', '760 px is the charter\'s home page width');
+  assert.match(problems(page({ h1: H1.replace(`${v(420)} 420w`, '/_astro/zurp-embedded-plaque.Ab1x.png 420w') })), /zurp-embedded-plaque\.Ab1x\.png" is not a WebP/);
+  assert.match(problems(page({ h1: H1.replace(`src="${v(840)}"`, 'src="/_astro/other.Ab1x.webp"') })), /"\/_astro\/other\.Ab1x\.webp" is not a WebP/);
+  assert.match(problems(page({ h1: H1.replace(', 420px"', ', 168px"') })), /shown "168px" wide on a wide screen .* expected 420px, the width the full header shows it at/);
+  assert.match(problems(page({ h1: H1.replace(', 420px"', ', 1080px"') })), /shown "1080px" wide/);
+  assert.match(problems(page({ h1: H1.replace(' sizes="(max-width: 496px) calc(100vw - 76px), 420px"', '') })), /shown "" wide/);
+  // The widths of the three columns' plate, and the charter's widest: the stacked plate is never shown at them.
+  for (const width of [440, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 420px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
+  assert.equal(FULL_PLATE_MAX, 420, 'the narrow form\'s plate, the only form since 2026-12-05');
   const moved = page({ h1: '' }).replace('<main class="z2-container">', `<main class="z2-container">${H1}`);
   assert.match(problems(moved), /comes after <main>/);
 });

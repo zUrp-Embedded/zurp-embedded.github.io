@@ -54,9 +54,10 @@ header:
 
 # The shell of every page, the « Bureau of Measures » template (ticket #6).
 shell:
-  # The header on top, on the brown: the zUrp Embedded plate on the left (a link to the home page; it
-  # says the name), the `title` in the middle, the `motto` on the right, behind a cream rule — one line
-  # of the list per line of the home page's full header, the lines on one row in the compact bar.
+  # The header on top, on the brown: the zUrp Embedded plate (a link to the home page; it says the
+  # name), the `title`, the `motto` — on the home page's full header stacked and centred, the motto's
+  # lines on one row under a cream rule; in the compact bar side by side, the motto's lines on one row
+  # on the right, behind a cream rule.
   # Written as they read; the header sets them in capitals.
   header:
     title: Bureau of Measures
