@@ -323,7 +323,7 @@ test('10. a section and a status out of content/catalog.yml (zurp-o-matic 19ef48
   assert.equal(new Set(shelves.map((s) => s.anchor)).size, shelves.length);
 });
 
-test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `retired`), out of the vocabulary (dist/): Sphinx\'s shelf on the home page, last, built as a known one, titled `observatories`; its page filed under `observatories`; Golem\'s STATUS box and badge say `retired`, the badge grey; nothing says « undefined » or « null »', { skip: !built && 'no dist/: run the build first' }, () => {
+test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `retired`), out of the vocabulary (dist/): Sphinx\'s shelf on the home page, last, built as a known one, titled `observatories`; Golem\'s STATUS box and badge say `retired`, the badge grey; nothing says « undefined » or « null »', { skip: !built && 'no dist/: run the build first' }, () => {
   // As an English reader reads it: a known shelf's title is in a group of the languages of the site, Sphinx's (a value) is not.
   const home = pageInLanguage(readFileSync(join(DIST, 'index.html'), 'utf8'), 'en');
   const shelfIds = [...home.matchAll(/<section class="shelf"[^>]*aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
@@ -347,9 +347,8 @@ test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `r
   const sphinx = readFileSync(join(DIST, 'sphinx', 'index.html'), 'utf8');
   const golem = readFileSync(join(DIST, 'golem', 'index.html'), 'utf8');
   for (const lang of SITE_LANGS) {
-    const site = siteContent(ROOT, lang);
-    const filed = pageInLanguage(sphinx, lang).match(/<p[^>]*data-shell="filed"[^>]*>([^<]*)<\/p>/)?.[1];
-    assert.equal(filed, fill(site.shell.footer.filed, { product: 'Sphinx', section: 'observatories' }), `filed under its section, as written (${lang})`);
+    // No filing line in the footer any more (ticket #75): its section is said by its shelf, as written.
+    assert.doesNotMatch(pageInLanguage(sphinx, lang), /data-shell="filed"/, `no filing line (${lang})`);
     assert.match(pageInLanguage(golem, lang), /data-cartouche-value="status"[^>]*>retired<\/dd>/, `Golem's status, by its value (${lang})`);
   }
   for (const html of [sphinx, golem]) assert.doesNotMatch(html, />\s*(undefined|null)\s*<|="(undefined|null)"/);

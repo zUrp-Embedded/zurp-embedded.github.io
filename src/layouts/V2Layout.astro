@@ -21,21 +21,25 @@
 // (from the engine's first theme, harmless and stable — the scripts and tests that read the pages
 // know them, e.g. `.z2-band`).
 //
-// The shell of every page is the « Bureau chaleureux » mock-up's (the human's, 2026-11-30): its header
-// (the zUrp Embedded plate, the title and the motto on the rusty brown, then the bands: the full
-// header, framed and rounded in the page, on the home page, the square compact bar sticky on top
-// elsewhere, src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, and its footer
-// (the bands reversed, then the framed brown footer, src/components/v2/Footer.astro) after it — the
-// only rounded corners of the shell. scripts/check-dist.mjs checks both on every page
+// The shell of every page is the « Bureau chaleureux » mock-up's (the human's, 2026-11-30), laid out
+// as the human validated it on 2026-12-06 (ticket #75): its header (on the rusty brown the zUrp
+// Embedded plate, then the bureau — its title and its motto —, then the bands: the full header,
+// framed and rounded in the page, with the site's motto under the plate and the bureau in a service
+// plate, on the home page; the square compact bar sticky on top elsewhere,
+// src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, then the button of the
+// languages (src/components/v2/LangChoice.astro, fixed at the top right of the window by the shell),
+// and its footer (the bands reversed, then the framed brown footer, src/components/v2/Footer.astro)
+// after it — the only rounded corners of the shell. scripts/check-dist.mjs checks them on every page
 // (scripts/lib/check-shell.mjs).
 //
 // Languages (src/lib/languages.mjs): `<html lang>` is the site's default language, English; every page
-// holds two languages or more (`langs`, given by the page, which places the button:
-// src/components/v2/LangChoice.astro) — the site's own texts are in English and in French —, and its
+// holds two languages or more (`langs`, given by the page; the layout draws their button) — the
+// site's own texts are in English and in French —, and its
 // head holds after its <title> the engine's mechanism and the look of the languages
 // (src/components/v2/LangHead.astro). The <title>, the meta description and the og:* tags stay
 // English: read without JavaScript, they cannot change with the reader.
 import Footer from '../components/v2/Footer.astro';
+import LangChoice from '../components/v2/LangChoice.astro';
 import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
 import { SITE_CARD_PATH } from '../lib/brand-images';
@@ -51,8 +55,6 @@ interface Props {
    * its stable URL (src/lib/brand-images.ts, SITE_CARD_PATH), always in dist/.
    */
   ogImage?: string;
-  /** The product of a product page: its name and its section, the footer's line « filed under »; omitted on the home page. */
-  product?: { name: string; section: string };
   /** Home page: the full header, the plate as the page's title (src/components/v2/SiteHeader.astro). */
   home?: boolean;
   /** The languages the page holds (src/lib/languages.mjs); fewer than two: none of the mechanism. */
@@ -64,7 +66,6 @@ const {
   title,
   description = site.tagline,
   ogImage = `/${SITE_CARD_PATH}`,
-  product,
   home = false,
   langs = [],
 } = Astro.props;
@@ -113,8 +114,9 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
   </head>
   <body>
     <SiteHeader home={home} />
+    <LangChoice langs={langs} />
     <slot />
-    <Footer product={product} />
+    <Footer />
   </body>
 </html>
 

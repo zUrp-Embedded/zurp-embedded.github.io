@@ -137,7 +137,6 @@ export const SHOWN_TEXTS = Object.freeze({
     'header.subtitle',
     'shell.header.title',
     'shell.header.motto',
-    'shell.footer.filed',
     'shell.footer.owner',
     'shell.footer.orgLink',
     'shell.footer.stamp.by',

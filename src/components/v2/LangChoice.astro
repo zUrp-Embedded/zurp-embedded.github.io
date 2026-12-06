@@ -4,15 +4,18 @@
 // set by the mechanism — attributesOf —; `names` the name of each) — the
 // engine's mechanism (zurp-o-matic/lang/page.mjs, in the head: src/components/v2/LangHead.astro)
 // wires each `data-lang-choice`, marks the one shown (`aria-pressed`) and keeps the choice from page
-// to page. Native <button>s: a tab stop each, Enter or Space chooses; the focus ring is the global
-// one of `button:focus-visible` (src/layouts/V2Layout.astro). Without JavaScript the buttons do
-// nothing, and the page shows English — the pressed one.
+// to page. Native <button>s: a tab stop each, Enter or Space chooses; the focus ring is the brown
+// grounds' cream ring (LangHead.astro). Without JavaScript the buttons do nothing, and the page shows
+// English — the pressed one.
 //
 // On every page: every page holds the site's texts in each of its languages (src/lib/languages.mjs,
-// SITE_LANGS); nothing on a page that would hold fewer than two. Placed by the page at the top of its
-// <main>: the shell's header and footer are the first and the last of <body>
-// (scripts/lib/check-shell.mjs). No <style> here, for the reason Lang.astro says: its look is in
-// the head of a page that holds two languages (LangHead.astro).
+// SITE_LANGS); nothing on a page that would hold fewer than two. Drawn by the layout
+// (src/layouts/V2Layout.astro) right after the shell's header — after the home page's compact bar —,
+// before the page's <main>: outside the header, which says nothing but its own texts and whose
+// content fades, and outside the bar, inert at the top of the home page (scripts/lib/check-shell.mjs).
+// The shell places it, fixed at the top right of the window (src/components/v2/SiteHeader.astro,
+// ticket #75). No <style> here, for the reason Lang.astro says: its look is in the head of a page
+// that holds two languages (LangHead.astro).
 import { siteContent } from '../../lib/content.mjs';
 import { SITE_LANG, attributesOf, inSiteLangs, langChoices } from '../../lib/languages.mjs';
 

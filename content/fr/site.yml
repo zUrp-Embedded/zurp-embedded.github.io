@@ -21,7 +21,6 @@ shell:
       - Tamponné.
       - Classé.
   footer:
-    filed: '{{product}} · classé sous {{section}}'
     owner: Une filiale de zUrp Industries
     orgLink: GitHub · @zUrp-Embedded
     stamp:

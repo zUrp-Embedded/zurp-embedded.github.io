@@ -10,33 +10,40 @@
 // without the site's dependencies.
 //
 // THE PAGE (shellPageProblems) — found by the `data-shell` attributes, never by a class but the
-// ground's, the frame's and the bands':
+// ground's, the frame's and the bands'; in the layout the human validated on 2026-12-06 (ticket #75):
 //   - THE HEADER: exactly one <header data-shell="header">, the first element of <body>. In it, in
 //     this order, on its brown ground (one `shell-ground` element): the plate — one link to `/`
 //     (data-shell="home") holding one image, its alt text the site's name (content/site.yml `name`) —,
-//     the title (data-shell="title", `shell.header.title`), the motto (data-shell="motto", its lines
-//     `shell.header.motto`, one data-shell="motto-line" each); then, after the ground, the bands
-//     (data-shell="bands"), last. The header says nothing but its title and its motto: no « ZE »
-//     badge, no other text (the plate says the name).
+//     then the bureau (data-shell="office"): the title (data-shell="title", `shell.header.title`),
+//     then the motto (data-shell="motto", its lines `shell.header.motto`, one data-shell="motto-line"
+//     each); then, after the ground, the bands (data-shell="bands"), last. The header says nothing but
+//     these: no « ZE » badge, no other text (the plate says the name).
 //       · on the HOME PAGE it is the full header: its ground framed (`shell-framed`: rounded, the worn
-//         frame), the plate's link inside the page's <h1>, its bands HEADER_BANDS; right after the
-//         header comes the compact bar, one element data-shell="bar" with the `shell-fade` class,
-//         `inert` as the page is written (invisible until the page scrolls), holding the same plate
-//         link — named `header.homeLabel` —, title, motto and bands, and saying nothing else;
+//         frame), the plate's link inside the page's <h1>, then RIGHT UNDER THE PLATE the motto of the
+//         site (data-shell="devise", `header.subtitle`: right after the <h1>, nothing between them,
+//         before the bureau), then the bureau — the service plate, its double cream rule a matter of
+//         the styles —; its bands HEADER_BANDS; right after the header comes the compact bar, one
+//         element data-shell="bar" with the `shell-fade` class, `inert` as the page is written
+//         (invisible until the page scrolls), holding the same plate link — named `header.homeLabel`
+//         —, bureau and bands, and saying nothing else (no motto of the site);
 //       · on a PRODUCT PAGE it is the compact bar itself (the `shell-stick` class): its plate link is
-//         named `header.homeLabel`, it holds no <h1>, and there is no other bar;
+//         named `header.homeLabel`, it holds no <h1> and no motto of the site, and there is no other bar;
 //       · the compact bar, on either page: its ground square (never `shell-framed`), its bands BAR_BANDS;
+//   - THE BUTTON OF THE LANGUAGES: exactly one <nav data-langs>, after the header — after the home
+//     page's bar — and before <main>: never in the header (which says its own texts only, and whose
+//     content fades) nor in the bar (inert at the top of the home page); the styles fix it;
 //   - nowhere on the page the retired shell: the « ZE » badge (`shell-badge`, data-shell="badge") or
 //     its title « ZURP EMBEDDED · BUREAU OF MEASURES », in any case;
 //   - THE FOOTER: the bands again (data-shell="foot-bands"), FOOTER_BANDS, right before exactly one
 //     <footer data-shell="footer">, the last element of <body> (scripts aside), itself the framed brown
 //     ground (`shell-ground`, `shell-framed`), in two sides (ticket #35):
-//       · on the left, who we are (data-shell="identity"), in this order: on a product page only, the
-//         filing line (data-shell="filed", `shell.footer.filed` with the product's name and the title
-//         of its section); the site's name (data-shell="name", `name`); its motto (data-shell="devise",
-//         `header.subtitle`); the owner (data-shell="owner", `shell.footer.owner`); the link to the
-//         organisation (data-shell="org": an <a> to `org.url`, in the same tab, saying
-//         `shell.footer.orgLink`) — and nothing else;
+//       · on the left, who we are (data-shell="identity"), the same on every page, in this order: the
+//         site's name (data-shell="name", `name`); the owner (data-shell="owner",
+//         `shell.footer.owner`); the link to the organisation (data-shell="org": an <a> to `org.url`,
+//         in the same tab, saying `shell.footer.orgLink`) — and nothing else: no filing line of a
+//         product page (data-shell="filed", « … filed under … ») and no motto of the site
+//         (data-shell="devise", or the text of `header.subtitle`), both dropped by the human on
+//         2026-12-06;
 //       · on the right, after it, the stamp (data-shell="stamp"): `shell.footer.stamp.by`
 //         (data-shell="stamp-by"), `.engine` (data-shell="stamp-engine"), and its line
 //         (data-shell="stamp-line", `.line` with the build's date and rev: one of the lines the guard
@@ -69,17 +76,22 @@
 //     everywhere), as a screen under 860 px and one over it draw it (STACKED_AT: the rules outside
 //     any at-rule, then those of the media queries on the width alone that the screen meets): one
 //     column (`.shell-full-inner`: a grid of one track, `justify-items: center`), the plate at most
-//     FULL_PLATE_MAX px wide (`.shell-full-title` width `min(100%, 420px)`), the title and the motto
-//     centred (`text-align: center`), the motto under its cream rule (`border-top: 2px solid` cream,
-//     no `border-left`); and, under any at-rule, no rule giving `.shell-full-inner` columns again
+//     FULL_PLATE_MAX px wide (`.shell-full-title` width `min(100%, 420px)`), the motto of the site
+//     (`.shell-devise`), the title and the motto centred (`text-align: center`), the motto with no
+//     `border-left`; the service plate (`.shell-full .shell-office`) a double cream rule (`4px
+//     double` cream), its title over its motto, one column (a grid of one track, a flex column or a
+//     block); and, under any at-rule, no rule giving `.shell-full-inner` columns again
 //     (more than one track, a `grid`/`grid-template` of several, columns in `grid-template-areas`,
 //     a `grid-auto-flow` by column, a display but grid) nor taking a part of the full header out of
 //     its column or its order (`order`, `float`, a grid placement, `justify-self`);
 //   - the title in Archivo, at 900, at 125 % (`expanded`) — `.shell-full .shell-title` and
-//     `.shell-compact .shell-title`, or `.shell-title` they inherit from; the compact bar's motto
-//     behind its cream rule (`border-left: 2px solid` cream);
-//   - the compact bar: its plate 168 px wide (`.shell-compact .shell-home`), 120 px under 640 px;
-//     its title 16 to 34 px, larger than its motto; its motto shown, but under 640 px (display: none);
+//     `.shell-compact .shell-title`, or `.shell-title` they inherit from;
+//   - the compact bar from WIDE_FROM (640) px up, 640 px itself included, as a screen of 640 and one of
+//     1280 px draw it: its bureau (`.shell-compact .shell-office`) one column, its verbs shown under
+//     the title, parted from it by a cream rule over them (`border-top: 2px solid` cream, no
+//     `border-left`: never on the title's right again); its plate 168 px wide
+//     (`.shell-compact .shell-home`), 120 px under 640 px (at 639 and 320 px); its title 16 to 34 px,
+//     larger than its verbs; under 640 px the verbs may show or not;
 //   - the product page's bar sticky (`.shell-stick`), the home page's fixed (`.shell-fade`);
 //   - no rule changing the opacity, a filter or the blending of an element carrying a ground of the
 //     shell — the full header (`.shell-full`), the brown ground (`.shell-ground` and `.shell-framed`,
@@ -87,7 +99,12 @@
 //     `header` or `footer`: only the full header's plate, title and motto fade, and the compact bar as
 //     a whole, so the cream of the page never shows through the brown nor between the bands;
 //   - no rounded corner in the shell (a rule naming a `shell-…` class, or of a bare element the shell
-//     is made of) but on the frame (a rule whose subject is `.shell-framed`): the compact bar is square.
+//     is made of) but on the frame (a rule whose subject is `.shell-framed`): the compact bar is square;
+//   - THE BUTTON OF THE LANGUAGES (langButtonProblems, ticket #75): fixed on every screen, over the
+//     bar; from 640 px up its right edge 48 px from the window's, from the bar's 1240 px column's on a
+//     wider screen; and, computed from the CSS at every width from 320 to 1600 px, at the top of the
+//     home page off the full header's worn frame and plate, once the bar is there within its brown and
+//     off its plate, title and verbs, a product page's anchors landing under the bar.
 
 import { cssRules, splitTop } from './check-style.mjs';
 
@@ -185,9 +202,10 @@ export const RETIRED_TITLE = 'ZURP EMBEDDED · BUREAU OF MEASURES';
 
 /**
  * The problems of one block of the header (the header itself, or the home page's bar): on its brown
- * ground, its plate link, its title, its motto, in this order; then its bands, last; no other text.
+ * ground, its plate link; on the full header (`devise`) the motto of the site right under it; then the
+ * bureau (data-shell="office"), its title then its motto; then its bands, last; no other text.
  */
-function blockProblems(html, open, what, want, { inH1, named, framed, bands: wantBands }) {
+function blockProblems(html, open, what, want, { inH1, named, framed, devise: withDevise, bands: wantBands }) {
   const problems = [];
   const { html: blockHtml } = inner(html, open);
   const inBlock = tags(blockHtml);
@@ -195,18 +213,21 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
   const links = of('home');
   const titles = of('title');
   const mottos = of('motto');
+  const devises = of('devise');
+  const offices = of('office');
   const bands = of('bands');
   const link = links.length === 1 && links[0].tag === 'a' ? links[0] : null;
   if (!link) problems.push(`${what}: ${links.length} plate link(s) <a data-shell="home">, expected 1`);
-  else {
+  let h1 = null;
+  if (link) {
     if (link.attrs.href !== '/') problems.push(`${what}: the plate links to ${JSON.stringify(link.attrs.href ?? null)}, expected "/"`);
     const imgs = tags(inner(blockHtml, link).html).filter((t) => t.tag === 'img');
     if (imgs.length !== 1) problems.push(`${what}: the plate link holds ${imgs.length} image(s), expected 1, the plate`);
     else if (imgs[0].attrs.alt !== want.name) problems.push(`${what}: the plate's alt text is ${JSON.stringify(imgs[0].attrs.alt ?? null)}, expected the site's name ${JSON.stringify(want.name)}`);
     if (named && link.attrs['aria-label'] !== want.homeLabel) problems.push(`${what}: the plate link is named ${JSON.stringify(link.attrs['aria-label'] ?? null)}, expected ${JSON.stringify(want.homeLabel)}`);
     const h1s = inBlock.filter((t) => t.tag === 'h1');
-    const inside = h1s.find((h) => h.at < link.at && link.at < h.end + inner(blockHtml, h).html.length);
-    if (inH1 && !inside) problems.push(`${what}: the plate link is not inside an <h1>, expected the page's title`);
+    h1 = h1s.find((h) => h.at < link.at && link.at < inner(blockHtml, h).close) ?? null;
+    if (inH1 && !h1) problems.push(`${what}: the plate link is not inside an <h1>, expected the page's title`);
     if (!inH1 && h1s.length) problems.push(`${what}: ${h1s.length} <h1> in it, expected none`);
   }
   const title = titles.length === 1 ? textOf(inner(blockHtml, titles[0]).html) : null;
@@ -221,6 +242,30 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
     const lines = tags(mottoHtml).filter((t) => t.attrs['data-shell'] === 'motto-line').map((t) => textOf(inner(mottoHtml, t).html));
     if (JSON.stringify(lines) !== JSON.stringify(want.motto)) problems.push(`${what}: the motto's lines [data-shell="motto-line"] are ${JSON.stringify(lines)}, expected ${JSON.stringify(want.motto)}`);
   }
+  // The motto of the site (`header.subtitle`): on the full header, right under the plate — after the
+  // plate's <h1> and its link, before the bureau, nothing between them —; on the bar, none.
+  let devise = null;
+  if (withDevise) {
+    if (devises.length !== 1) problems.push(`${what}: ${devises.length} motto(s) of the site [data-shell="devise"], expected 1, right under the plate (${JSON.stringify(want.devise)})`);
+    else {
+      devise = devises[0];
+      const said = textOf(inner(blockHtml, devise).html);
+      if (said !== want.devise) problems.push(`${what}: the motto of the site says ${JSON.stringify(said)}, expected ${JSON.stringify(want.devise)}`);
+      const plateEnd = h1 ? inner(blockHtml, h1).close : link ? inner(blockHtml, link).close : null;
+      const office = offices[0];
+      const right = plateEnd !== null && devise.at > plateEnd && blockHtml.slice(plateEnd, devise.at).trim() === '' && (!office || devise.at < office.at);
+      if (!right) problems.push(`${what}: the motto of the site [data-shell="devise"] is not right under the plate, before the bureau`);
+    }
+  } else if (devises.length) problems.push(`${what}: ${devises.length} motto(s) of the site [data-shell="devise"] in it, expected none: it is the full header's`);
+  // The bureau: one element, holding the title then the motto.
+  if (offices.length !== 1) problems.push(`${what}: ${offices.length} bureau(s) [data-shell="office"], expected 1, holding the title and the motto`);
+  else {
+    const [office] = offices;
+    const close = inner(blockHtml, office).close;
+    const within = (t) => t && office.at < t.at && t.at < close;
+    if (!within(titles[0]) || !within(mottos[0])) problems.push(`${what}: the bureau [data-shell="office"] does not hold its title and its motto`);
+    if (link && office.at < link.at) problems.push(`${what}: the bureau comes before the plate`);
+  }
   if (bands.length !== 1) problems.push(`${what}: ${bands.length} band block(s) [data-shell="bands"], expected 1`);
   else {
     problems.push(...bandProblems(inner(blockHtml, bands[0]).html, `${what}: its bands`, wantBands));
@@ -229,21 +274,22 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
   if (link && titles.length === 1 && mottos.length === 1 && bands.length === 1 && !(link.at < titles[0].at && titles[0].at < mottos[0].at && mottos[0].at < bands[0].at)) {
     problems.push(`${what}: not the plate, the title, the motto, then the bands, in this order`);
   }
-  // The brown ground: one element, holding the plate, the title and the motto; the bands after it.
+  // The brown ground: one element, holding the plate, the motto of the site, the bureau; the bands after it.
   const grounds = inBlock.filter((t) => classesOf(t).includes('shell-ground'));
   if (grounds.length !== 1) problems.push(`${what}: ${grounds.length} brown ground(s) (class shell-ground), expected 1`);
   else {
     const [ground] = grounds;
     const close = inner(blockHtml, ground).close;
     const within = (t) => t && ground.at < t.at && t.at < close;
-    if (![link, titles[0], mottos[0]].every(within)) problems.push(`${what}: its plate, title and motto are not all on its brown ground (class shell-ground)`);
+    if (![link, titles[0], mottos[0]].every(within) || (devise && !within(devise))) problems.push(`${what}: its plate, title and motto are not all on its brown ground (class shell-ground)`);
     if (bands[0] && within(bands[0])) problems.push(`${what}: its bands are on its brown ground, expected under it`);
     const isFramed = classesOf(ground).includes('shell-framed');
     if (framed && !isFramed) problems.push(`${what}: its brown ground is not framed (class shell-framed: rounded, the worn frame)`);
     if (!framed && isFramed) problems.push(`${what}: its brown ground is framed (class shell-framed), expected square`);
   }
   const text = textOf(blockHtml);
-  if (title !== null && motto !== null && text !== `${title} ${motto}`) problems.push(`${what}: it says ${JSON.stringify(text)}, expected nothing but its title and its motto`);
+  const wantText = [withDevise ? want.devise : null, title, motto].filter((x) => x !== null).join(' ');
+  if (title !== null && motto !== null && text !== wantText) problems.push(`${what}: it says ${JSON.stringify(text)}, expected nothing but ${withDevise ? 'the motto of the site, ' : ''}its title and its motto`);
   return problems;
 }
 
@@ -251,13 +297,13 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
  * The problems of the shell of one page.
  * @param {string} html the page
  * @param {string} where the page, for the messages
- * @param {{ home: boolean, name: string, title: string, motto: string[], homeLabel: string, filed: string | null, devise: string, owner: string, orgLink: string, orgUrl: string, stamp: { by: string, engine: string, lines: string[], href: string | null } }} want
+ * @param {{ home: boolean, name: string, title: string, motto: string[], homeLabel: string, devise: string, owner: string, orgLink: string, orgUrl: string, stamp: { by: string, engine: string, lines: string[], href: string | null } }} want
  *   the page's kind (the home page, or a product page) and the texts of content/site.yml (`name`,
  *   `shell.header.title`, the lines of `shell.header.motto`, `header.homeLabel`, `header.subtitle`
- *   as `devise`, `shell.footer`, `org.url`): `filed` the product page's filing line as the reader
- *   reads it (« <Name> · filed under <Section> »), null on the home page; `stamp.lines` the lines the
- *   stamp may say (the build's date — today's or yesterday's, a build just before midnight — and its
- *   rev), `stamp.href` the engine's page it links to, or null when it is not a link
+ *   as `devise` — the full header's, and the footer's no more —, `shell.footer`, `org.url`):
+ *   `stamp.lines` the lines the stamp may say (the build's date — today's or yesterday's, a build
+ *   just before midnight — and its rev), `stamp.href` the engine's page it links to, or null when it
+ *   is not a link
  * @returns {string[]}
  */
 export function shellPageProblems(html, where, want) {
@@ -284,6 +330,7 @@ export function shellPageProblems(html, where, want) {
         inH1: want.home,
         named: !want.home,
         framed: want.home,
+        devise: want.home,
         bands: want.home ? HEADER_BANDS : BAR_BANDS,
       }),
     );
@@ -294,12 +341,25 @@ export function shellPageProblems(html, where, want) {
         if (html.slice(inner(html, head).close, bar.at).trim() !== '') problems.push(`${where}: the compact bar is not right after the full header`);
         if (!classed(bar, 'shell-fade')) problems.push(`${where}: the compact bar has not the shell-fade class (fixed, faded in as the page scrolls)`);
         if (!('inert' in bar.attrs)) problems.push(`${where}: the compact bar is not inert at the top of the page`);
-        problems.push(...blockProblems(html, bar, `${where}: the compact bar`, want, { inH1: false, named: true, framed: false, bands: BAR_BANDS }));
+        problems.push(...blockProblems(html, bar, `${where}: the compact bar`, want, { inH1: false, named: true, framed: false, devise: false, bands: BAR_BANDS }));
       }
     } else {
       if (!classed(head, 'shell-stick')) problems.push(`${where}: the header has not the shell-stick class (the compact bar, sticky on top)`);
       if (bars.length) problems.push(`${where}: ${bars.length} compact bar(s) [data-shell="bar"] besides the header, expected none on a product page`);
     }
+  }
+
+  // --- The button of the languages: one, after the header (and the home page's bar), before <main> ---
+  const navs = all.filter((t) => 'data-langs' in t.attrs);
+  if (navs.length !== 1 || navs[0].tag !== 'nav') problems.push(`${where}: ${navs.length} button(s) of the languages <nav data-langs>, expected 1, placed by the shell`);
+  else {
+    const [nav] = navs;
+    const close = (t) => (t ? inner(html, t).close : -1);
+    const last = want.home && bars.length === 1 ? bars[0] : headers[0];
+    const main = all.find((t) => t.tag === 'main');
+    if (headers[0] && nav.at < close(headers[0])) problems.push(`${where}: the button of the languages is in the shell's header or before it, expected after it: the header says its own texts only, and the full header's fade out`);
+    else if (last && nav.at < close(last)) problems.push(`${where}: the button of the languages is in the compact bar, expected after it: the bar is inert at the top of the home page`);
+    if (main && nav.at > main.at) problems.push(`${where}: the button of the languages is in the page's <main> or after it, expected before it, placed by the shell at the top of the window`);
   }
 
   // --- The retired shell ---
@@ -355,18 +415,18 @@ function footerProblems(footHtml, where, want) {
     if (t && textIn(t) !== expected) problems.push(`${where}: the footer's ${what} says ${JSON.stringify(textIn(t))}, expected ${JSON.stringify(expected)}`);
   };
 
-  // The left side: who we are, in order.
+  // The left side: who we are, in order — no filing line and no motto of the site (ticket #75).
   const identity = one('identity', 'left side(s) (who we are)');
   const filed = of('filed');
-  if (want.filed === null && filed.length) problems.push(`${where}: the footer has a filing line [data-shell="filed"] (${JSON.stringify(textIn(filed[0]))}), expected none on the home page`);
-  if (want.filed !== null && filed.length !== 1) problems.push(`${where}: ${filed.length} filing line(s) [data-shell="filed"] in the footer, expected 1 on a product page (${JSON.stringify(want.filed)})`);
-  if (want.filed !== null && filed.length === 1) says(filed[0], 'filing line', want.filed);
+  if (filed.length) problems.push(`${where}: the footer has a filing line [data-shell="filed"] (${JSON.stringify(textIn(filed[0]))}), expected none: the human dropped « <Product> · filed under <Section> » on 2026-12-06`);
+  const devise = of('devise');
+  if (devise.length) problems.push(`${where}: the footer has the motto of the site [data-shell="devise"] (${JSON.stringify(textIn(devise[0]))}), expected none: it is under the plate of the home page's full header`);
+  if (want.devise && squash(textOf(footHtml)).includes(squash(want.devise))) problems.push(`${where}: the footer says the motto of the site ${JSON.stringify(want.devise)}, expected it nowhere in the footer`);
+  if (/·\s*filed\s+under\b/i.test(textOf(footHtml))) problems.push(`${where}: the footer says « … filed under … », the filing line the human dropped on 2026-12-06`);
   const name = one('name', "site's name(s)");
-  const devise = one('devise', 'motto(s)');
   const owner = one('owner', 'owner(s)');
   const org = one('org', 'link(s) to the organisation');
   says(name, "site's name", want.name);
-  says(devise, 'motto', want.devise);
   says(owner, 'owner', want.owner);
   if (org) {
     if (org.tag !== 'a') problems.push(`${where}: the footer's link to the organisation is a <${org.tag}>, expected a link <a>`);
@@ -374,16 +434,16 @@ function footerProblems(footHtml, where, want) {
     says(org, 'link', want.orgLink);
     if ('target' in org.attrs) problems.push(`${where}: the footer's link opens elsewhere (target=${JSON.stringify(org.attrs.target)}), expected the same tab`);
   }
-  const lines = want.filed === null ? [name, devise, owner, org] : [filed.length === 1 ? filed[0] : null, name, devise, owner, org];
+  const lines = [name, owner, org];
   const placed = lines.filter(Boolean);
   if (identity) {
     const close = inner(footHtml, identity).close;
-    if (!placed.every((t) => identity.at < t.at && t.at < close)) problems.push(`${where}: the footer's left side [data-shell="identity"] does not hold its filing line, name, motto, owner and link`);
-    const wantText = [want.filed, want.name, want.devise, want.owner, want.orgLink].filter((x) => x !== null).join(' ');
+    if (!placed.every((t) => identity.at < t.at && t.at < close)) problems.push(`${where}: the footer's left side [data-shell="identity"] does not hold its name, owner and link`);
+    const wantText = [want.name, want.owner, want.orgLink].join(' ');
     if (squash(textIn(identity)) !== squash(wantText)) problems.push(`${where}: the footer's left side says ${JSON.stringify(textIn(identity))}, expected ${JSON.stringify(wantText)} and nothing else`);
   }
   if (placed.length === lines.length && placed.some((t, i) => i && placed[i - 1].at > t.at)) {
-    problems.push(`${where}: the footer's left side is not ${want.filed === null ? '' : 'the filing line, '}the name, the motto, the owner, then the link, in this order`);
+    problems.push(`${where}: the footer's left side is not the name, the owner, then the link, in this order`);
   }
 
   // The right side: the stamp.
@@ -532,17 +592,31 @@ const creamRule = (value) => {
   return parts.length === 3 && parts.includes('2px') && parts.includes('solid') && parts.includes(SHELL_COLOURS.cream);
 };
 
+/** A double cream rule: 4 px, double, the cream (the footer's stamp's). */
+const doubleRule = (value) => {
+  const parts = value ? splitTop(value, ' ') : [];
+  return parts.length === 3 && parts.includes('4px') && parts.includes('double') && parts.includes(SHELL_COLOURS.cream);
+};
+
+/**
+ * The problems of a bureau (`.shell-office`): the title over the verbs, one column — a grid of one
+ * track, not flowing by column, or a flex column —, as a screen `width` px wide draws it.
+ */
+function officeProblems(valueAt, selector, width, what) {
+  const read = (properties) => valueAt(selector, properties, width) ?? valueAt('.shell-office', properties, width);
+  const display = read(['display']);
+  const columns = read(['grid-template-columns']);
+  const flow = read(['grid-auto-flow']);
+  const direction = read(['flex-direction', 'flex-flow']);
+  const ok = display === 'grid' ? tracksOf(columns) <= 1 && !/column/.test(flow ?? '') : /^(inline-)?flex$/.test(display ?? '') ? /^column\b/.test(direction ?? '') : display === 'block';
+  return ok ? [] : [`${what} (\`${selector}\`, or \`.shell-office\`) is display ${JSON.stringify(display)}${display === 'grid' ? ` with the columns ${JSON.stringify(columns)}${flow ? `, flowing ${JSON.stringify(flow)}` : ''}` : display && /flex/.test(display) ? ` in the direction ${JSON.stringify(direction)}` : ''}, expected one column: the verbs under the title, not on its right`];
+}
+
 /** No border: `0`, `none`, or 0 px wide whatever its style and colour. */
 const NO_BORDER = /^(0(px)?|none|hidden)(\s|$)|(^|\s)(none|hidden|0(px)?)(\s|$)/;
 
 /** What would take a part of the full header out of its column, or out of its order. */
 const PLACES = new Set(['order', 'float', 'grid-column', 'grid-column-start', 'grid-column-end', 'grid-row', 'grid-row-start', 'grid-row-end', 'grid-area', 'justify-self', 'place-self']);
-
-/** The width a media query's screens go up to, in px (`@media (max-width:640px)`, `@media (width<=640px)`), or null. */
-function upTo(prelude) {
-  const m = prelude.replace(/\s+/g, '').match(/^@media\((?:max-width:(\d+)px|width<=(\d+)px)\)$/i);
-  return m ? Number(m[1] ?? m[2]) : null;
-}
 
 /** The smallest and the largest a font size may be, in px (`12px`, `clamp(16px,2.6vw,34px)`), or null. */
 function pxBounds(value) {
@@ -571,16 +645,6 @@ export function shellStyleProblems(css, where) {
     let found = null;
     for (const r of rules) {
       if (r.at.length || !r.selectors.some((s) => bare(s) === selector)) continue;
-      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
-    }
-    return found;
-  };
-  // The same, read in the rules of one media query only, the screens up to `px` wide
-  // (`(max-width:<px>px)`, or `(width<=<px>px)` as the minifier may write it).
-  const valueUnder = (selector, properties, px) => {
-    let found = null;
-    for (const r of rules) {
-      if (r.at.length !== 1 || upTo(r.at[0]) !== px || !r.selectors.some((s) => bare(s) === selector)) continue;
       for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
     }
     return found;
@@ -684,10 +748,14 @@ export function shellStyleProblems(css, where) {
       const align = valueAt(selector, ['text-align'], width) ?? valueAt(`.${selector.split('.').pop()}`, ['text-align'], width);
       if (align !== 'center') problems.push(`${where}: ${at} the full header's ${what} (\`${selector}\` text-align) is ${JSON.stringify(align)}, expected centred (center)`);
     }
-    const top = valueAt('.shell-full .shell-motto', ['border', 'border-top'], width) ?? valueAt('.shell-motto', ['border', 'border-top'], width);
-    if (!creamRule(top)) problems.push(`${where}: ${at} the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-top ${JSON.stringify(top)}, expected a cream rule over it, 2px solid ${SHELL_COLOURS.cream}`);
     const left = valueAt('.shell-full .shell-motto', ['border', 'border-left'], width) ?? valueAt('.shell-motto', ['border', 'border-left'], width);
-    if (!NO_BORDER.test(left ?? '0')) problems.push(`${where}: ${at} the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(left)}, expected none: its rule is over it, not beside it`);
+    if (!NO_BORDER.test(left ?? '0')) problems.push(`${where}: ${at} the full header's motto (\`.shell-full .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(left)}, expected none: the verbs are under the title, not beside it`);
+    // The motto of the site, centred under the plate; the service plate, a double cream rule around the bureau, one column.
+    const devise = valueAt('.shell-devise', ['text-align'], width);
+    if (devise !== 'center') problems.push(`${where}: ${at} the motto of the site (\`.shell-devise\` text-align) is ${JSON.stringify(devise)}, expected centred (center) under the plate`);
+    const sign = valueAt('.shell-full .shell-office', ['border'], width);
+    if (!doubleRule(sign)) problems.push(`${where}: ${at} the service plate (\`.shell-full .shell-office\` border) is ${JSON.stringify(sign)}, expected a double cream rule, 4px double ${SHELL_COLOURS.cream}`);
+    problems.push(...officeProblems(valueAt, '.shell-full .shell-office', width, `${where}: ${at} the full header's bureau`));
   }
   for (const { selectors, declarations, at } of rules) {
     const media = at.length ? ` (${at.join(' ')})` : '';
@@ -724,21 +792,28 @@ export function shellStyleProblems(css, where) {
     }
   }
 
-  // The compact bar's motto, behind a cream rule: 2 px, solid, on its left.
-  {
-    const got = valueOf('.shell-compact .shell-motto', ['border', 'border-left']) ?? valueOf('.shell-motto', ['border', 'border-left']);
-    if (!creamRule(got)) {
-      problems.push(`${where}: the compact bar's motto (\`.shell-compact .shell-motto\`, or \`.shell-motto\`) has the border-left ${JSON.stringify(got)}, expected a cream rule, 2px solid ${SHELL_COLOURS.cream}`);
-    }
+  // The compact bar from WIDE_FROM px up (640 px itself a wide screen): its bureau one column, the
+  // verbs shown under the title, parted from it by a cream rule (2 px, solid, over them, none beside
+  // them); its plate 168 px wide, 120 px under 640 px; its title 16 to 34 px, larger than its verbs.
+  // Under 640 px the verbs may show or not.
+  for (const width of [WIDE_FROM, 1280]) {
+    const at = `at ${width} px`;
+    const top = valueAt('.shell-compact .shell-motto', ['border', 'border-top'], width) ?? valueAt('.shell-motto', ['border', 'border-top'], width);
+    if (!creamRule(top)) problems.push(`${where}: ${at} the compact bar's verbs (\`.shell-compact .shell-motto\`, or \`.shell-motto\`) have the border-top ${JSON.stringify(top)}, expected a cream rule between the title and them, 2px solid ${SHELL_COLOURS.cream}`);
+    const left = valueAt('.shell-compact .shell-motto', ['border', 'border-left'], width) ?? valueAt('.shell-motto', ['border', 'border-left'], width);
+    if (!NO_BORDER.test(left ?? '0')) problems.push(`${where}: ${at} the compact bar's verbs (\`.shell-compact .shell-motto\`, or \`.shell-motto\`) have the border-left ${JSON.stringify(left)}, expected none: they are under the title, not on its right`);
+    const shown = valueAt('.shell-compact .shell-motto', ['display'], width) ?? valueAt('.shell-motto', ['display'], width);
+    if (shown === 'none') problems.push(`${where}: ${at} the compact bar's verbs (\`.shell-compact .shell-motto\` display) are hidden, expected shown from ${WIDE_FROM} px`);
+    problems.push(...officeProblems(valueAt, '.shell-compact .shell-office', width, `${where}: ${at} the compact bar's bureau`));
   }
-
-  // The compact bar: its plate 168 px wide, 120 px under 640 px; its title larger than its motto,
-  // 16 to 34 px; its motto shown, but under 640 px.
-  for (const [got, want, when] of [
-    [valueOf('.shell-compact .shell-home', ['width']), '168px', ''],
-    [valueUnder('.shell-compact .shell-home', ['width'], 640), '120px', ' under 640 px'],
+  for (const [width, want] of [
+    [WIDE_FROM, '168px'],
+    [1280, '168px'],
+    [WIDE_FROM - 1, '120px'],
+    [320, '120px'],
   ]) {
-    if (got !== want) problems.push(`${where}: the compact bar's plate (\`.shell-compact .shell-home\` width)${when} is ${JSON.stringify(got)}, expected ${want}`);
+    const got = valueAt('.shell-compact .shell-home', ['width'], width);
+    if (got !== want) problems.push(`${where}: at ${width} px the compact bar's plate (\`.shell-compact .shell-home\` width) is ${JSON.stringify(got)}, expected ${want}`);
   }
   const titleSize = valueOf('.shell-compact .shell-title', ['font-size']);
   const mottoSize = valueOf('.shell-compact .shell-motto', ['font-size']);
@@ -746,10 +821,6 @@ export function shellStyleProblems(css, where) {
   const [, mottoMax] = pxBounds(mottoSize) ?? [];
   if (titleMin !== 16 || titleMax !== 34) problems.push(`${where}: the compact bar's title (\`.shell-compact .shell-title\` font-size) is ${JSON.stringify(titleSize)}, expected 16 to 34 px`);
   if (mottoMax === undefined || !(titleMin > mottoMax)) problems.push(`${where}: the compact bar's motto (\`.shell-compact .shell-motto\` font-size ${JSON.stringify(mottoSize)}) is not smaller than its title (${JSON.stringify(titleSize)})`);
-  const shown = valueOf('.shell-compact .shell-motto', ['display']) ?? valueOf('.shell-motto', ['display']);
-  if (shown === 'none') problems.push(`${where}: the compact bar's motto (\`.shell-compact .shell-motto\`) is hidden on every screen, expected shown over 640 px`);
-  const hidden = valueUnder('.shell-compact .shell-motto', ['display'], 640);
-  if (hidden !== 'none') problems.push(`${where}: under 640 px the compact bar's motto (\`.shell-compact .shell-motto\` display) is ${JSON.stringify(hidden)}, expected none (hidden)`);
 
   // The compact bar: sticky on a product page, fixed on the home page.
   for (const [selector, position] of [
@@ -813,5 +884,337 @@ export function shellStyleProblems(css, where) {
       }
     }
   }
+
+  // The button of the languages: fixed, 48 px off the edge, covering nothing of the shell.
+  problems.push(...langButtonProblems(css, where));
   return problems;
+}
+
+// --- The button of the languages, and what it must never cover (ticket #75) -----------------------
+
+/** From this width up, the compact bar shows its verbs and the button keeps BUTTON_EDGE px off the edge (640 px itself included). */
+export const WIDE_FROM = 640;
+/** The button's right edge from the window's right edge, px — from the bar's column's edge on a wider screen (the human's, 2026-12-06). */
+export const BUTTON_EDGE = 48;
+/** The width of the compact bar's column (`.shell-compact-inner` max-width), px. */
+export const BAR_COLUMN = 1240;
+/** The full header's frame: the page's cream around it, then the worn frame drawn on its edge, px. */
+export const FRAME = { cream: 12, band: 22 };
+/** The plate's width over its height: src/assets/brand/zurp-embedded-plaque.png is 2172 × 724. */
+export const PLATE_RATIO = 3;
+/** The screens the geometry is computed on: every width from 320 to 1600 px; the criterion names 320, 390, 640, 860 and 1280. */
+export const BUTTON_WIDTHS = Array.from({ length: 1600 - 320 + 1 }, (_, i) => 320 + i);
+/** The selectors that place the button once the compact bar is there: always on a product page, shown on the home page. */
+export const BUTTON_ON_BAR = ['html:has(.shell-stick) .lang-choices', 'html:has(.shell-fade.is-shown) .lang-choices'];
+/** The smallest the compact bar's title is, px (its font-size, 16 to 34 px, line-height 1): one line of it. */
+const TITLE_LINE = 16;
+
+/**
+ * The value of a CSS length for a screen `width` px wide, in px: `<n>px`, `0`, a percentage of
+ * `basis`, `calc()`, `max()`, `min()`, `clamp()`, `env(<name>, <fallback>)` (the fallback, else 0: no
+ * notch), their sums, differences, products and quotients. Null when it cannot be read.
+ */
+export function lengthAt(value, width, basis = width) {
+  if (value === null || value === undefined) return null;
+  const src = String(value).trim().toLowerCase();
+  let i = 0;
+  const ws = () => {
+    while (/\s/.test(src[i] ?? '')) i++;
+  };
+  const fail = () => {
+    throw new Error(`unreadable length ${JSON.stringify(value)}`);
+  };
+  const args = () => {
+    const out = [];
+    ws();
+    if (src[i] !== '(') fail();
+    i++;
+    for (;;) {
+      out.push(sum());
+      ws();
+      if (src[i] === ',') {
+        i++;
+        continue;
+      }
+      if (src[i] === ')') {
+        i++;
+        return out;
+      }
+      fail();
+    }
+  };
+  const atom = () => {
+    ws();
+    if (src[i] === '(') {
+      i++;
+      const v = sum();
+      ws();
+      if (src[i] !== ')') fail();
+      i++;
+      return v;
+    }
+    const fn = src.slice(i).match(/^(calc|max|min|clamp|env)(?=\()/);
+    if (fn) {
+      i += fn[1].length;
+      if (fn[1] === 'env') {
+        const close = src.indexOf(')', i);
+        const inside = src.slice(i + 1, close);
+        i = close + 1;
+        const comma = inside.indexOf(',');
+        return comma < 0 ? 0 : lengthAt(inside.slice(comma + 1), width, basis);
+      }
+      const a = args();
+      if (fn[1] === 'calc') return a[0];
+      if (fn[1] === 'max') return Math.max(...a);
+      if (fn[1] === 'min') return Math.min(...a);
+      return Math.min(Math.max(a[1], a[0]), a[2]);
+    }
+    const num = src.slice(i).match(/^([-+]?(?:\d+\.?\d*|\.\d+))(px|%|vw)?/);
+    if (!num) fail();
+    i += num[0].length;
+    const n = parseFloat(num[1]);
+    if (num[2] === '%') return (n / 100) * basis;
+    if (num[2] === 'vw') return (n / 100) * width;
+    if (!num[2] && n !== 0) return { unitless: n };
+    return n;
+  };
+  const term = () => {
+    let v = atom();
+    for (;;) {
+      ws();
+      const op = src[i];
+      if (op !== '*' && op !== '/') return v;
+      i++;
+      const w = atom();
+      const a = typeof v === 'object' ? v.unitless : v;
+      const b = typeof w === 'object' ? w.unitless : w;
+      v = op === '*' ? a * b : a / b;
+    }
+  };
+  const sum = () => {
+    let v = term();
+    for (;;) {
+      ws();
+      const op = src[i];
+      if (op !== '+' && op !== '-') return v;
+      i++;
+      v = op === '+' ? v + term() : v - term();
+    }
+  };
+  try {
+    const v = sum();
+    ws();
+    return i === src.length && typeof v === 'number' && Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether two boxes { left, right, top, bottom } overlap (touching is not overlapping). */
+const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** A box, for the messages. */
+const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b.top.toFixed(1)}–${+b.bottom.toFixed(1)}`;
+
+/**
+ * The problems of the button of the languages, computed from the CSS a page is served with
+ * (THE BUTTON, in shellStyleProblems's comment):
+ *   - it is fixed (`.lang-choices` position: fixed) on every screen, over the compact bar (its
+ *     z-index above `.shell-compact`'s);
+ *   - from WIDE_FROM px up, its right edge is BUTTON_EDGE px from the window's — from the edge of the
+ *     bar's BAR_COLUMN px column (`.shell-compact-inner` max-width) when the window is wider; on every
+ *     screen, inside the window (no scroll across);
+ *   - computed at every width of BUTTON_WIDTHS, from the CSS's values — the full header's 12 px of
+ *     cream and its 22 px worn frame, its plate (min(100%, 420 px), PLATE_RATIO, centred) under its
+ *     paddings; the compact bar's paddings, min-height, gap, plate, and its bureau beside the plate or,
+ *     when it wraps, on a row of its own —, AT THE TOP OF THE HOME PAGE (`.lang-choices` top) it
+ *     covers neither the frame's band nor the plate, and ONCE THE BAR IS THERE (BUTTON_ON_BAR) it lies
+ *     within the bar's brown and covers neither its plate nor its bureau (the title and the verbs);
+ *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
+ *     least the bar's height (its brown, at least, and its 19 px of bands).
+ * The text's own width is not computed: the bureau is held in the room the bar leaves it, its title
+ * wrapping (the styles let it), so the bureau's box is that room.
+ * @param {string} css every stylesheet of the page, concatenated
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function langButtonProblems(css, where) {
+  const problems = [];
+  const said = new Set();
+  const say = (text) => {
+    if (!said.has(text)) problems.push(text);
+    said.add(text);
+  };
+  // A failure at some widths: said once, at the first width it holds, with every width it holds at.
+  const failing = new Map();
+  const fail = (kind, width, text) => {
+    if (!failing.has(kind)) failing.set(kind, { text, widths: [] });
+    failing.get(kind).widths.push(width);
+  };
+  const all = cssRules(css);
+  const props = customProperties(all);
+  // Only the rules naming what is measured: read at every width, the rest of the CSS would be read for nothing.
+  const read = new Set(['.lang-choices', '.lang-choice', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', 'html:has(.shell-stick)', ...BUTTON_ON_BAR]);
+  const rules = all.filter((r) => r.selectors.some((s) => read.has(bare(s)))).map((r) => ({ ...r, bare: new Set(r.selectors.map(bare)) }));
+  // The rules a screen meets, by width: the same set for a run of widths, its values read once.
+  const preludes = [...new Set(rules.flatMap((r) => r.at))];
+  const signatures = new Map();
+  const signatureOf = (width) => {
+    if (!signatures.has(width)) signatures.set(width, preludes.map((p) => (widthMeets(p, width) ? 1 : 0)).join(''));
+    return signatures.get(width);
+  };
+  const metAt = (r, width) => r.at.every((prelude) => signatureOf(width)[preludes.indexOf(prelude)] === '1');
+  const valueAt = (selector, properties, width) => {
+    let found = null;
+    for (const r of rules) {
+      if (!r.bare.has(selector) || !metAt(r, width)) continue;
+      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
+    }
+    return found;
+  };
+  const sidesAt = (selector, property, width) => {
+    const out = {};
+    for (const r of rules) {
+      if (!r.bare.has(selector) || !metAt(r, width)) continue;
+      for (const d of r.declarations) {
+        const v = splitTop(resolve(d.value, props), ' ');
+        if (d.property === property) [out.top, out.right, out.bottom, out.left] = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+        else if (SIDES.some((side) => d.property === `${property}-${side}`)) out[d.property.slice(property.length + 1)] = v[0];
+      }
+    }
+    return out;
+  };
+  // What the computation reads, once per set of rules a width meets.
+  const bySignature = new Map();
+  const valuesAt = (width) => {
+    const signature = signatureOf(width);
+    if (!bySignature.has(signature)) {
+      bySignature.set(signature, {
+        right: valueAt('.lang-choices', ['right'], width),
+        width: valueAt('.lang-choices', ['width'], width),
+        height: valueAt('.lang-choice', ['height'], width),
+        top: valueAt('.lang-choices', ['top'], width),
+        onBar: BUTTON_ON_BAR.map((sel) => valueAt(sel, ['top'], width)),
+        fullPad: sidesAt('.shell-full-inner', 'padding', width),
+        barPad: sidesAt('.shell-compact-inner', 'padding', width),
+        plate: valueAt('.shell-compact .shell-home', ['width'], width),
+        minHeight: valueAt('.shell-compact-inner', ['min-height'], width),
+        gap: valueAt('.shell-compact-inner', ['gap'], width),
+        office: valueAt('.shell-compact .shell-office', ['flex', 'flex-basis'], width),
+        wrap: valueAt('.shell-compact-inner', ['flex-wrap'], width),
+        anchor: valueAt('html:has(.shell-stick)', ['scroll-padding-top', 'scroll-padding-block-start'], width),
+      });
+    }
+    return bySignature.get(signature);
+  };
+  // A length, read once: by value when it does not depend on the width.
+  const lengths = new Map();
+  const lengthOf = (value, width, basis = width) => {
+    if (/%|vw/.test(value ?? '')) return lengthAt(value, width, basis);
+    if (!lengths.has(value)) lengths.set(value, lengthAt(value, width, basis));
+    return lengths.get(value);
+  };
+  const px = (value, width, what, basis) => {
+    const v = lengthOf(value, width, basis);
+    if (v === null) fail(`read ${what}`, width, `${where}: at ${width} px ${what} is ${JSON.stringify(value ?? null)}, which cannot be read as a length: the button's place cannot be computed`);
+    return v;
+  };
+
+  // Fixed, over the bar.
+  for (const width of [320, WIDE_FROM - 1, WIDE_FROM, 1280]) {
+    const position = valueAt('.lang-choices', ['position'], width);
+    if (position !== 'fixed') say(`${where}: at ${width} px the button of the languages (\`.lang-choices\` position) is ${JSON.stringify(position)}, expected fixed: always at the top of the window, never in the flow of the page`);
+  }
+  const z = Number(valueAt('.lang-choices', ['z-index'], 1280));
+  const barZ = Number(valueAt('.shell-compact', ['z-index'], 1280));
+  if (!(z > barZ)) say(`${where}: the button of the languages (\`.lang-choices\` z-index ${JSON.stringify(valueAt('.lang-choices', ['z-index'], 1280))}) is not over the compact bar (\`.shell-compact\` z-index ${JSON.stringify(valueAt('.shell-compact', ['z-index'], 1280))})`);
+  const column = valueAt('.shell-compact-inner', ['max-width'], 1280);
+  if (column !== `${BAR_COLUMN}px`) say(`${where}: the compact bar's column (\`.shell-compact-inner\` max-width) is ${JSON.stringify(column)}, expected ${BAR_COLUMN}px`);
+  const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
+  if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
+
+  for (const width of BUTTON_WIDTHS) {
+    const at = `at ${width} px`;
+    const edge = Math.max(0, (width - BAR_COLUMN) / 2);
+    // The button.
+    const v = valuesAt(width);
+    const right = px(v.right, width, `the button's right (\`.lang-choices\`)`);
+    const navWidth = px(v.width, width, `the button's width (\`.lang-choices\`)`);
+    const navHeight = px(v.height, width, `the height of a choice (\`.lang-choice\`)`);
+    const restTop = px(v.top, width, `the button's top (\`.lang-choices\`)`, 0);
+    const { onBar } = v;
+    if (onBar[0] !== onBar[1]) fail('onbar', width, `${where}: ${at} the button's top once the bar is there differs on a product page (${JSON.stringify(onBar[0])}) and on the home page (${JSON.stringify(onBar[1])})`);
+    const barTop = onBar[0] === null ? restTop : px(onBar[0], width, `the button's top on the bar (\`${BUTTON_ON_BAR[0]}\`)`, 0);
+    if ([right, navWidth, navHeight, restTop, barTop].some((v) => v === null)) continue;
+    if (width >= WIDE_FROM && Math.abs(right - (BUTTON_EDGE + edge)) > 0.01) {
+      fail('edge', width, `${where}: ${at} the button's right edge is ${+right.toFixed(2)} px from the window's, expected ${BUTTON_EDGE + edge} px (${BUTTON_EDGE} px from the ${width > BAR_COLUMN ? `edge of the bar's ${BAR_COLUMN} px column` : "window's edge"})`);
+    }
+    const nav = (top) => ({ left: width - right - navWidth, right: width - right, top, bottom: top + navHeight });
+    const rest = nav(restTop);
+    const shown = nav(barTop);
+    if (rest.left < 0 || rest.right > width) fail('out', width, `${where}: ${at} the button of the languages (${boxText(rest)}) goes out of the window: the page would scroll across`);
+
+    // At the top of the home page: the full header's frame and plate.
+    const { fullPad } = v;
+    const padTop = px(fullPad.top, width, `the full header's padding-top (\`.shell-full-inner\`)`);
+    const padSide = [fullPad.left, fullPad.right].map((v) => px(v, width, `the full header's side padding (\`.shell-full-inner\`)`));
+    if (padTop !== null && !padSide.includes(null)) {
+      const inside = Math.min(width - 2 * FRAME.cream, BAR_COLUMN) - padSide[0] - padSide[1];
+      const plateWidth = Math.min(inside, FULL_PLATE_MAX);
+      const plate = { left: width / 2 - plateWidth / 2, right: width / 2 + plateWidth / 2, top: FRAME.cream + padTop, bottom: FRAME.cream + padTop + plateWidth / PLATE_RATIO };
+      const band = FRAME.cream + FRAME.band;
+      const bands = [
+        { left: FRAME.cream, right: width - FRAME.cream, top: FRAME.cream, bottom: band },
+        { left: FRAME.cream, right: band, top: FRAME.cream, bottom: Infinity },
+        { left: width - band, right: width - FRAME.cream, top: FRAME.cream, bottom: Infinity },
+      ];
+      if (bands.some((b) => overlap(rest, b))) fail('frame', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
+      if (overlap(rest, plate)) fail('plate', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) covers the full header's plate (${boxText(plate)})`);
+    }
+
+    // Once the bar is there: within its brown, off its plate and its bureau.
+    const { barPad } = v;
+    const [bt, br, bb, bl] = ['top', 'right', 'bottom', 'left'].map((side) => px(barPad[side], width, `the compact bar's padding-${side} (\`.shell-compact-inner\`)`));
+    const plateWidth = px(v.plate, width, `the compact bar's plate (\`.shell-compact .shell-home\` width)`);
+    const minHeight = lengthOf(v.minHeight ?? '0', width) ?? 0;
+    const gaps = splitTop(v.gap ?? '0', ' ').map((g) => lengthOf(g, width) ?? 0);
+    const [rowGap, columnGap] = [gaps[0], gaps[1] ?? gaps[0]];
+    if ([bt, br, bb, bl, plateWidth].some((v) => v === null)) continue;
+    const plateHeight = plateWidth / PLATE_RATIO;
+    const office = v.office ?? '';
+    const rows = v.wrap === 'wrap' && /(^|\s)100%(\s|$)/.test(office);
+    const left = edge + bl;
+    const end = width - edge - br;
+    let brown;
+    let bureau;
+    let barPlate;
+    if (rows) {
+      brown = Math.max(minHeight, bt + plateHeight + rowGap + TITLE_LINE + bb);
+      barPlate = { left, right: left + plateWidth, top: bt, bottom: bt + plateHeight };
+      bureau = { left, right: end, top: bt + plateHeight + rowGap, bottom: brown - bb };
+    } else {
+      brown = Math.max(minHeight, bt + Math.max(plateHeight, TITLE_LINE) + bb);
+      barPlate = { left, right: left + plateWidth, top: bt, bottom: brown - bb };
+      bureau = { left: left + plateWidth + columnGap, right: end, top: bt, bottom: brown - bb };
+    }
+    if (shown.top < 0 || shown.bottom > brown) fail('brown', width, `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not within the bar's brown (0–${+brown.toFixed(1)} px at least)`);
+    if (overlap(shown, barPlate)) fail('barplate', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's plate (${boxText(barPlate)})`);
+    if (overlap(shown, bureau)) fail('bureau', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's title or verbs (${boxText(bureau)}): the bar keeps no room for it`);
+    if (bureau.right - bureau.left < TITLE_LINE * 4) fail('room', width, `${where}: ${at} the compact bar leaves its bureau ${+(bureau.right - bureau.left).toFixed(1)} px, too little for its title`);
+    const padding = lengthOf(v.anchor, width, 0);
+    const barHeight = brown + BAR_BANDS.reduce((n, [, h]) => n + h, 0);
+    if (padding === null || padding < barHeight) fail('anchor', width, `${where}: ${at} a product page's sections would land behind the bar: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${padding} px`}, the bar ${+barHeight.toFixed(1)} px high at least`);
+  }
+  for (const { text, widths } of failing.values()) problems.push(widths.length > 1 ? `${text} — and so at ${spans(widths)} px` : text);
+  return problems;
+}
+
+/** Widths, as their runs: `320–703, 1000`. */
+function spans(widths) {
+  const out = [];
+  for (const w of widths) {
+    const last = out[out.length - 1];
+    if (last && w === last[1] + 1) last[1] = w;
+    else out.push([w, w]);
+  }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
 }

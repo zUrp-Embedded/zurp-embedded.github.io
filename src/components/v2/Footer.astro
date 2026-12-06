@@ -4,12 +4,11 @@
 // the page with a 12 px cream margin: the bands of the header in the reverse order — light brown,
 // mustard, orange, 10 px each, parted by 2 px cream rules, then a cream rule —, then the footer itself,
 // rounded, on the framed brown ground, in two sides (the human's mock-up of the footer, ticket #35):
-//   - ON THE LEFT, who we are, one line each: on a product page first « <Name> · filed under
-//     <Section> » (the title of its section in content/catalog.yml; a section out of it, its value
-//     as the sheet writes it); then the site's name, its motto
-//     (`header.subtitle`), the owner, and « GitHub · @zUrp-Embedded », the link to the GitHub
-//     organisation (same tab, as the footer's org link has always been: a new tab would need ↗,
-//     scripts/lib/check-style.mjs);
+//   - ON THE LEFT, who we are, one line each, the same on every page: the site's name, the owner,
+//     and « GitHub · @zUrp-Embedded », the link to the GitHub organisation (same tab, as the
+//     footer's org link has always been: a new tab would need ↗, scripts/lib/check-style.mjs). No
+//     filing line of a product page and no motto of the site: the human dropped both on 2026-12-06
+//     (ticket #75) — the motto `header.subtitle` is under the plate of the home page's full header;
 //   - ON THE RIGHT, the stamp of zurp-o-matic, the engine that stamps and files the catalog:
 //     « STAMPED & FILED BY / ZURP-O-MATIC », then the day of the build and the commit built
 //     (src/lib/build-stamp.mjs: no rev when the build cannot read its commit, never a made-up one). It
@@ -19,8 +18,8 @@
 // Under 640 px the two sides wrap, the stamp under the left side; nothing in them is wider than a
 // 320 px screen. No credit and no joke: the footer says these lines and nothing else.
 //
-// The texts are content/site.yml's: `name`, `header.subtitle`, `shell.footer` (`filed`, `owner`,
-// `orgLink`, `stamp`), the link's address `org.url` — each but the names and the address in every
+// The texts are content/site.yml's: `name`, `shell.footer` (`owner`, `orgLink`, `stamp`), the
+// link's address `org.url` — each but the names and the address in every
 // language of the site (content/fr/site.yml, src/lib/languages.mjs inSiteLangs), in a group of the
 // engine's mechanism (src/components/v2/Lang.astro): the reader sees one. The ground, the frame and
 // the bands share their style with the header (src/components/v2/SiteHeader.astro, global). Every
@@ -31,33 +30,21 @@
 // it by its `data-shell` attributes.
 import { getCatalog } from '../../data/catalog';
 import { ENGINE_SLUG, buildStamp } from '../../lib/build-stamp.mjs';
-import { catalogContent, fill, sectionTitle, siteContent } from '../../lib/content.mjs';
+import { fill, siteContent } from '../../lib/content.mjs';
 import { inSiteLangs } from '../../lib/languages.mjs';
 import Lang from './Lang.astro';
-
-interface Props {
-  /** The product of a product page, for the line « <Name> · filed under <Section> »; none on the home page. */
-  product?: { name: string; section: string };
-}
-
-const { product } = Astro.props;
 
 const { name, org, shell } = siteContent();
 const { date, rev } = buildStamp();
 const texts = inSiteLangs((lang) => {
-  const { header, shell } = siteContent(undefined, lang);
-  const { footer } = shell;
+  const { footer } = siteContent(undefined, lang).shell;
   return {
-    // A section out of content/catalog.yml (the engine publishes it as the sheet writes it): its value, as written.
-    filed: product ? fill(footer.filed, { product: product.name, section: sectionTitle(catalogContent(undefined, lang).sections, product.section) }) : null,
-    devise: header.subtitle,
     owner: footer.owner,
     orgLink: footer.orgLink,
     by: footer.stamp.by,
     line: fill(footer.stamp.line, { date, rev }),
   };
 });
-const { filed } = texts;
 const engineHref = (await getCatalog()).some((p) => p.slug === ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : undefined;
 const Stamp = engineHref ? 'a' : 'div';
 ---
@@ -73,9 +60,7 @@ const Stamp = engineHref ? 'a' : 'div';
 <footer class="shell-ground shell-framed shell-foot" data-shell="footer">
   <div class="shell-inner">
     <div class="shell-foot-id" data-shell="identity">
-      {filed && <p class="shell-foot-filed" data-shell="filed"><Lang value={filed} /></p>}
       <p class="shell-foot-name" data-shell="name">{name}</p>
-      <p data-shell="devise"><Lang value={texts.devise} /></p>
       <p data-shell="owner"><Lang value={texts.owner} /></p>
       <p><a href={org.url} data-shell="org"><Lang value={texts.orgLink} /></a></p>
     </div>
@@ -106,7 +91,7 @@ const Stamp = engineHref ? 'a' : 'div';
     align-items: center;
   }
 
-  /* The left side: one line each, the name in Archivo, the filing line of a product page over it. */
+  /* The left side: one line each, the name in Archivo. */
   .shell-foot-id {
     display: grid;
     gap: 3px;
@@ -115,11 +100,6 @@ const Stamp = engineHref ? 'a' : 'div';
 
   .shell-foot-id p {
     overflow-wrap: anywhere;
-  }
-
-  .shell-foot-filed {
-    margin-bottom: 4px;
-    font-weight: 600;
   }
 
   .shell-foot-name {

@@ -65,7 +65,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   celle du bouton, sinon celle du navigateur, sinon l'anglais (`SITE_LANG`, la langue par défaut que
   le site donne au mécanisme), sinon la première écrite ; sans JavaScript, l'anglais, sinon la
   première. Le site ne choisit pas ce qui s'affiche ; il tient l'apparence : le bouton
-  (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`), le style des
+  (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`, dessiné par le
+  layout après l'en-tête, hors du `<main>`, et fixé par la coque en haut à droite de la fenêtre,
+  ticket #75 : voir la coque ci-dessous), le style des
   groupes et du bouton (`src/components/v2/LangHead.astro`, en ligne dans le `<head>`, avec le
   `<style>` et le `<script>` du moteur, après le `<title>`), les groupes (`Lang.astro`,
   `LangBox.astro`). **Les textes du site** sont dans les deux langues du site (`SITE_LANGS` : `en`,
@@ -230,13 +232,15 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   moins 70 % de celui de la source : `scripts/lib/check-texture.mjs`). Le contour de focus de la
   plaque sur le brun est crème (au moins 3:1 sur le pixel le plus clair de la tuile brun rouille
   servie, `scripts/lib/check-a11y.mjs`). La coque — l'en-tête brun et sa plaque zUrp
-  Embedded, son titre « Bureau of Measures », sa devise, ses bandes, le pied de page — est
-  `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes la clé `shell` de
-  `content/site.yml` ; `scripts/check-dist.mjs` la contrôle sur chaque page
-  (`scripts/lib/check-shell.mjs`). Le pied de page a deux côtés (maquette de l'humain) : à gauche
-  l'identité — sur une page produit d'abord « <Nom> · filed under <Section> » (le titre de sa section,
-  `content/catalog.yml` ; une section hors de lui, sa valeur telle qu'écrite), puis le nom du site, sa devise `header.subtitle`, « A zUrp Industries
-  subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation dans le même onglet — ; à
+  Embedded, son bureau (le titre « Bureau of Measures » et sa devise), ses bandes, le bouton des
+  langues, le pied de page — est `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes
+  la clé `shell` de `content/site.yml` (et `header.subtitle`, l'accroche) ; elle suit la disposition
+  validée par l'humain le 2026-12-06 (ticket #75, `design/entete-harmonisee/` de l'atelier) ;
+  `scripts/check-dist.mjs` la contrôle sur chaque page (`scripts/lib/check-shell.mjs`). Le pied de
+  page a deux côtés (maquette de l'humain) : à gauche l'identité, la même sur chaque page — le nom du
+  site, « A zUrp Industries subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation
+  dans le même onglet ; ni ligne de classement « … filed under … » ni accroche, retirées par l'humain
+  le 2026-12-06 (`check-shell` échoue si l'une revient) — ; à
   droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) et `rev` du commit
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
   `src/lib/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
@@ -244,15 +248,29 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur la tuile brun
   rouille, au survol aussi (`footerContrastProblems` de `scripts/lib/check-a11y.mjs`). L'en-tête a
   deux formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de
-  l'humain du 2026-12-05 : la plaque, son `h1`, 420 px de large au plus ; dessous, le titre en lettres
-  crème usées ; dessous, la devise sur une ligne sous un filet crème — jamais les trois colonnes
-  d'avant, `scripts/lib/check-shell.mjs` le vérifie à 375 et à 1280 px), puis un filet crème et les bandes orange, moutarde,
-  brun clair de 10 px séparées par des filets crème de 2 px ; il est suivi d'une barre réduite fixe,
-  invisible et inerte en haut de page, qui apparaît en fondu au scroll (`src/lib/shell-fade.mjs`) ;
-  sur une page produit, la barre réduite seule, collée en haut. La barre réduite est carrée, pleine
-  largeur : la plaque, le titre, la devise (masquée sous 640 px), puis 4 px de crème et les trois
-  bandes collées de 5 px. Pendant le fondu, seuls la plaque, le titre et la devise de l'en-tête plein
-  s'effacent : son fond brun ne change jamais d'opacité (le crème ne doit pas transparaître).
+  l'humain du 2026-12-05 : la plaque, son `h1`, 420 px de large au plus ; juste dessous, l'accroche
+  `header.subtitle` en capitales espacées ; dessous, la plaque de service, encadrée d'un double filet
+  crème (celui du tampon du pied) : le titre en lettres crème usées, puis la devise sur une ligne —
+  jamais les trois colonnes d'avant, `scripts/lib/check-shell.mjs` le vérifie à 375 et à 1280 px ;
+  sous 760 px, la plaque descend sous le bouton des langues), puis un filet crème et les bandes
+  orange, moutarde, brun clair de 10 px séparées par des filets crème de 2 px ; il est suivi d'une
+  barre réduite fixe, invisible et inerte en haut de page, qui apparaît en fondu au scroll
+  (`src/lib/shell-fade.mjs`) ; sur une page produit, la barre réduite seule, collée en haut. La barre
+  réduite est carrée, pleine largeur, 76 px de brun au moins : la plaque, puis le bureau — le titre
+  et, sous lui, séparée par un filet crème, la devise, visible à partir de 640 px (640 compris) ;
+  sous 640 px, la devise masquée et le titre sur une seconde rangée, sous la plaque —, sa droite
+  laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
+  d'une page produit arrive sous elle (`scroll-padding-top`). Pendant le fondu, seuls la plaque,
+  l'accroche et la plaque de service de l'en-tête plein s'effacent : son fond brun ne change jamais
+  d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixé en haut de la
+  fenêtre, au-dessus de la barre, son bord droit à 48 px de celui de la fenêtre (de celui de la
+  colonne de 1240 px de la barre sur un écran plus large) ; en haut de l'accueil il est posé sur
+  l'en-tête plein, à 40 px du haut, sous les 12 px de crème et les 22 px du cadre usé ; une fois la
+  barre là (toujours sur une page produit), centré dans son brun ; chaque choix crème sur la tuile
+  brun rouille bordé de crème, celui affiché crème aux lettres brunes, son contour de focus crème
+  (`BROWN_FOCUS`, `langChoiceContrastProblems` de `scripts/lib/check-a11y.mjs`). `langButtonProblems`
+  de `scripts/lib/check-shell.mjs` calcule depuis le CSS, à chaque largeur de 320 à 1600 px, qu'il ne
+  couvre ni le cadre ni la plaque de l'en-tête plein, ni la plaque, le titre ou la devise de la barre.
 - Sous la coque, l'accueil est celui de la maquette : l'accroche (`content/home/pitch.md`, Archivo
   800, en vermillon, choix de l'humain), puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
@@ -300,12 +318,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
-  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, textures
+  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
-  à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
+  et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit

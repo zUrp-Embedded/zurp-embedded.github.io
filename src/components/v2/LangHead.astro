@@ -12,7 +12,12 @@
 //     its versions have no box of their own (`display: contents`), the layout is the page's, as
 //     written once; the button of the languages (src/components/v2/LangChoice.astro), in the
 //     charte's palette and fonts only (scripts/lib/check-charte.mjs), square — no rounded corner out
-//     of the template's list —, its focus ring the global one of `button:focus-visible`.
+//     of the template's list —: it lies on the shell's brown (its place is the shell's,
+//     src/components/v2/SiteHeader.astro), so each choice is cream on the rusty tile edged with cream,
+//     the one shown cream with brown letters (the human's mock-up of 2026-12-06), opaque — on the
+//     cream of a page scrolled without JavaScript it stays readable —; 28 px high, the 94 px of the
+//     button shared by its choices; its focus ring the brown grounds' cream ring, alone
+//     (scripts/lib/check-a11y.mjs, BROWN_FOCUS; the text at 4.5:1, langChoiceContrastProblems).
 // scripts/check-dist.mjs checks the mechanism's head, and the languages of the site, on every page
 // (scripts/lib/check-languages.mjs, langPageProblems), and that the page without JavaScript shows no
 // French (noScriptProblems).
@@ -34,28 +39,37 @@ const LOOK = `.${LANG_GROUP_CLASS},
 
 .lang-choices {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 6px;
 }
 
 .lang-choice {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
   cursor: pointer;
-  padding: 4px 10px;
-  border: 1.5px solid var(--brown);
+  border: 1.5px solid var(--cream);
   border-radius: 0;
-  background-color: var(--paper);
-  color: var(--ink);
+  background: var(--brown) url(/texture/brun-rouille.webp);
+  color: var(--cream);
   font-family: var(--font-mono);
   font-weight: 600;
   font-size: 13px;
-  line-height: 1.2;
+  line-height: 1;
   letter-spacing: 0.08em;
+  text-shadow: 1px 1px 0 var(--ink);
 }
 
 .lang-choice[aria-pressed='true'] {
-  background-color: var(--brown);
-  color: var(--cream);
+  background: var(--cream);
+  color: var(--brown);
+  text-shadow: none;
+}
+
+.lang-choice:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 `;
 ---

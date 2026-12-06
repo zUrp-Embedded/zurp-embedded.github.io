@@ -46,8 +46,8 @@ org:
   url: https://github.com/zUrp-Embedded
 
 # `homeLabel`: the accessible name of the compact bar's plate, a link to the home page (`shell`
-# below). `subtitle`: the motto of the site, under its name on the left of every page's footer
-# (`shell.footer`), and drawn on the signature image of the product READMEs' footer
+# below). `subtitle`: the motto of the site, right under the plate in the home page's full header
+# (`shell` below), and drawn on the signature image of the product READMEs' footer
 # (/brand/signature.png).
 header:
   homeLabel: zUrp Embedded — home
@@ -56,9 +56,10 @@ header:
 # The shell of every page, the « Bureau of Measures » template (ticket #6).
 shell:
   # The header on top, on the brown: the zUrp Embedded plate (a link to the home page; it says the
-  # name), the `title`, the `motto` — on the home page's full header stacked and centred, the motto's
-  # lines on one row under a cream rule; in the compact bar side by side, the motto's lines on one row
-  # on the right, behind a cream rule.
+  # name), then the bureau, the `title` over the `motto` — on the home page's full header stacked and
+  # centred, the site's motto `header.subtitle` under the plate, then the bureau in a service plate,
+  # a double cream rule, the motto's lines on one row; in the compact bar the bureau beside the
+  # plate, the motto's lines on one row under the title, parted from it by a cream rule.
   # Written as they read; the header sets them in capitals.
   header:
     title: Bureau of Measures
@@ -66,16 +67,14 @@ shell:
       - Measured.
       - Stamped.
       - Filed.
-  # The brown footer, in two sides. On the left, who we are, one line each: on a product page first
-  # `filed` (`{{product}}` the product's name, `{{section}}` the title of its section, catalog.yml);
-  # then the site's `name`, its motto `header.subtitle`, `owner`, and `orgLink`, the link to the
-  # GitHub organisation (`org.url`). On the right, the stamp of the engine that files the catalog:
+  # The brown footer, in two sides. On the left, who we are, one line each, the same on every page:
+  # the site's `name`, `owner`, and `orgLink`, the link to the GitHub organisation (`org.url`). On
+  # the right, the stamp of the engine that files the catalog:
   # `stamp.by`, `stamp.engine`, then `stamp.line` — `{{date}}` the day of the build (UTC,
   # YYYY-MM-DD), `{{rev}}` the commit built, short; the part between `{{#rev}}` and `{{/rev}}` shows
   # only when the build knows its commit. The footer sets the stamp in capitals; the stamp links to
   # the engine's page when the catalog has one.
   footer:
-    filed: '{{product}} · filed under {{section}}'
     owner: A zUrp Industries subsidiary
     orgLink: GitHub · @zUrp-Embedded
     stamp:

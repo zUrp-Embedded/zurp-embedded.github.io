@@ -134,20 +134,27 @@
 //     on a product page with measurements, the stamp names the commit otherwise than by its first 7
 //     characters, or the slip's COMMIT field loses the whole commit (scripts/lib/check-page.mjs);
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
-//     shell of the « Bureau chaleureux » mock-up: its header — on the brown ground, the zUrp Embedded
-//     plate linking to `/` (alt text the site's name), the title and the motto's lines of
-//     content/site.yml `shell.header`, then its bands, and nothing else said: the framed full header
-//     on the home page, the plate in its <h1>, followed by the inert compact bar that fades in; the
-//     square, sticky compact bar on a product page —; at its foot the bands reversed, then the framed
-//     brown footer in two sides (ticket #35): on its left « <Product> · filed under <Section> » (a
-//     product page only), the site's name, its motto (`header.subtitle`), the owner and the link to the
-//     GitHub organisation; on its right the stamp of zurp-o-matic, the build's date and rev
+//     shell of the « Bureau chaleureux » mock-up, laid out as the human validated it on 2026-12-06
+//     (ticket #75): its header — on the brown ground, the zUrp Embedded plate linking to `/` (alt
+//     text the site's name), then the bureau, the title over the motto's lines of content/site.yml
+//     `shell.header`, then its bands, and nothing else said: the framed full header on the home page,
+//     the plate in its <h1>, right under it the site's motto (`header.subtitle`), the bureau in a
+//     service plate, followed by the inert compact bar that fades in; the square, sticky compact bar
+//     on a product page —; the button of the languages after it, before <main>; at its foot the
+//     bands reversed, then the framed brown footer in two sides (ticket #35): on its left the site's
+//     name, the owner and the link to the GitHub organisation — no filing line, no motto —; on its
+//     right the stamp of zurp-o-matic, the build's date and rev
 //     (src/lib/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
 //     catalog has that product; nothing else said; or a page (or any text file of dist/) says « filed
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
-//     header's title, colour and size the bands, stick or fix the compact bar; or it fades or filters
-//     a ground of the shell, or rounds a corner of the shell but the frame's;
+//     header's title, colour and size the bands, stick or fix the compact bar, draw the service plate
+//     in its double cream rule and the bar's verbs under its title from 640 px; or it fades or filters
+//     a ground of the shell, or rounds a corner of the shell but the frame's; or the button of the
+//     languages is not fixed, not 48 px from the window's right edge (from the bar's 1240 px column's
+//     on a wider screen) from 640 px, or — computed from the CSS at every width from 320 to 1600 px —
+//     covers the full header's worn frame or plate at the top of the home page, or lies out of the
+//     bar's brown or on its plate, title or verbs once the bar is there;
 //   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks', the pieces of the
 //     measurement slip of ticket #29) is not served at texture/<id>.webp, at the size of its source in
 //     src/assets/matiere/ — the band at its declared crop, the one exception (ticket #35) —, with an
@@ -209,7 +216,8 @@
 //     ground's ring is not a solid ring of 2 px at least 3:1 on the lightest pixel of the rusty tile
 //     as dist/ serves it (ticket #28); a text of the footer, its stamp included, is under 4.5:1 on the
 //     brown (the rusty tile's lightest pixel and the brown token), at rest, under the pointer, focused
-//     or pressed, the cascade applied (ticket #35); on a product page,
+//     or pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
+//     languages, the one shown and the others (ticket #75); on a product page,
 //     a rule clips a filing tab (or cuts their row); the « MEASURED » or « SPECIMEN » stamp's text, its
 //     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the
 //     « File status » table has no name of its own; the text of a pill of the file status is under
@@ -238,8 +246,8 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
-import { LICENSE_KINDS, catalogContent, fill, sectionTitle, siteContent } from '../src/lib/content.mjs';
+import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { LICENSE_KINDS, fill, siteContent } from '../src/lib/content.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
@@ -435,16 +443,14 @@ const dates = [buildDate(), buildDate(new Date(Date.now() - 864e5))];
 const stampLines = dates.map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
 const engineHref = slugs.includes(ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : null;
 /** What the shell of a page says to a reader of `lang`, a language of the site (content/ and content/fr/). */
-const shellWant = (lang, product, home) => {
+const shellWant = (lang, home) => {
   const s = siteContent(repoRoot, lang);
-  const { sections } = catalogContent(repoRoot, lang);
   return {
     home,
     name: s.name,
     title: s.shell.header.title,
     motto: s.shell.header.motto,
     homeLabel: s.header.homeLabel,
-    filed: product ? fill(s.shell.footer.filed, { product: product.name, section: sectionTitle(sections, product.section) }) : null,
     devise: s.header.subtitle,
     owner: s.shell.footer.owner,
     orgLink: s.shell.footer.orgLink,
@@ -454,9 +460,8 @@ const shellWant = (lang, product, home) => {
 };
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
-  const product = productOf.get(f.rel);
   // The shell as each reader reads it, in the site's words of their language.
-  errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), product, f.rel === HOME_PAGE))));
+  errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), f.rel === HOME_PAGE))));
   errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
 }
 // « Filed with », the footer's line before the stamp of zurp-o-matic (ticket #35): in no file of dist/.
@@ -595,6 +600,7 @@ for (const f of pages) {
   errors.push(...focusRingProblems(css, `dist/${f.rel}`));
   if (brownGround) errors.push(...brownRingProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (brownGround) errors.push(...footerContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
+  if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));

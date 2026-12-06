@@ -29,7 +29,7 @@
 // The texts live in content/ (src/lib/content.mjs): this page only places them, each in every language
 // of the site (content/fr/: the pitch content/fr/home/pitch.md, the titles, the alt texts —
 // src/lib/languages.mjs, inSiteLangs), in a group of the engine's mechanism
-// (src/components/v2/Lang.astro): the reader sees one, the button above the pitch. The catalog comes
+// (src/components/v2/Lang.astro): the reader sees one, chosen with the button at the top of the window. The catalog comes
 // from src/data/catalog.ts (the product repositories). No manifesto: the engine's was astro copy, the
 // old site's is about LCARS. scripts/check-dist.mjs checks the pitch's colour and the spread of the
 // ink (scripts/lib/check-home.mjs), and the block (scripts/lib/check-block.mjs).
@@ -37,7 +37,6 @@
 // The social card is the layout's default: the whole plate on the page's cream (/brand/site-card.jpg).
 import V2Layout from '../layouts/V2Layout.astro';
 import Lang from '../components/v2/Lang.astro';
-import LangChoice from '../components/v2/LangChoice.astro';
 import Block from '../components/v2/Block.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
 import { TILE_FIELDS, inSiteLangs, pageLangs, withSiteLangs } from '../lib/languages.mjs';
@@ -81,14 +80,14 @@ const shelves = shelvesOf(sections, catalog)
       })),
   }));
 // The languages of the page: the site's (its texts), then those a member writes a tagline or an alt
-// text in (src/lib/languages.mjs), every language in its tile (PosterTile) — the button above the
-// pitch, the mechanism in the head.
+// text in (src/lib/languages.mjs), every language in its tile (PosterTile) — the button drawn by the
+// layout, fixed at the top of the window, the mechanism in the head.
 const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.flatMap((t) => TILE_FIELDS.map((f) => t[f])))));
 ---
 
 <V2Layout title={site.name} home langs={langs}>
   <main class="home">
-    <LangChoice langs={langs} /><p class="pitch" data-home="pitch"><Lang value={texts.pitch} html /></p>
+    <p class="pitch" data-home="pitch"><Lang value={texts.pitch} html /></p>
     <Block id="catalog-title" title={texts.catalogTitle}>
       <div class="shelves">
         {

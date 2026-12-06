@@ -38,6 +38,9 @@
 //     paper of the card where it is transparent, the paper too without any background), the rusty
 //     tile at its LIGHTEST pixel as dist/ serves it. A colour or a texture that cannot be read is
 //     said, never passed;
+//   - THE BUTTON'S TEXTS (A11Y-01, text; ticket #75): the text of each choice of the button of the
+//     languages ([data-langs]: the choice shown and the others) is read as the footer's texts are
+//     (below): at least 4.5:1 on its ground in every state, the rusty tile read at its lightest pixel;
 //   - THE FOOTER'S TEXTS (A11Y-01, text; ticket #35): every text of the footer ([data-shell="footer"]:
 //     its two sides, the stamp of zurp-o-matic included) is at least 4.5:1 on its ground, in every
 //     state a reader can put it in — at rest, under the pointer (:hover), focused (:focus,
@@ -67,6 +70,7 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
 export const BROWN_FOCUS = [
   { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), 5.15:1 on the lightest pixel of the rusty tile' },
   { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), 5.15:1 on the lightest pixel of the rusty tile' },
+  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), on the shell\'s brown, 5.15:1 on the lightest pixel of the rusty tile' },
 ];
 
 /** The contrast a focus indicator needs on its ground (WCAG 2.2, 1.4.11 and 2.4.13), and its width. */
@@ -711,6 +715,24 @@ export const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
  * @returns {string[]}
  */
 export function footerContrastProblems(html, css, rust, where) {
+  return shellTextProblems(html, css, rust, where, { root: (el) => el.attrs['data-shell'] === 'footer', what: 'the footer', named: 'the footer [data-shell="footer"]' });
+}
+
+/**
+ * The problems of the contrast of the button of the languages (THE BUTTON'S TEXTS, above): its
+ * choices, the one shown and the others, read as the footer's texts are.
+ * @param {string} html the page
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function langChoiceContrastProblems(html, css, rust, where) {
+  return shellTextProblems(html, css, rust, where, { root: (el) => 'data-langs' in el.attrs, what: 'the language button', named: 'the button of the languages [data-langs]' });
+}
+
+/** The contrast of the texts under the element `root` accepts, on the brown of the shell (THE FOOTER'S TEXTS). */
+function shellTextProblems(html, css, rust, where, { root, what, named }) {
   const problems = [];
   const said = new Set();
   const say = (text) => {
@@ -720,8 +742,8 @@ export function footerContrastProblems(html, css, rust, where) {
   const rules = cssRules(css).flatMap((r, order) =>
     r.selectors.map((selector) => ({ selector, declarations: r.declarations, order, spec: specificity(selector), states: [...selector.matchAll(USER_STATES)].map((m) => m[1]) })),
   );
-  const texts = textElements(html, (el) => el.attrs['data-shell'] === 'footer');
-  if (!texts.length) return [`${where}: the footer [data-shell="footer"] holds no text: its contrast cannot be checked`];
+  const texts = textElements(html, root);
+  if (!texts.length) return [`${where}: ${named} holds no text: its contrast cannot be checked`];
   const brown = parseColour(PALETTE.brown);
   for (const state of STATES) {
     // The value the cascade gives `property` (one of `properties`) on the element at `i`, or null.
@@ -751,7 +773,7 @@ export function footerContrastProblems(html, css, rust, where) {
       }
       colour = colourValue === null ? parseColour(PALETTE.ink) : colourOf(colourValue);
       if (!colour) {
-        say(`${where}: the footer's text « ${text} » (${name}) has the colour ${colourValue}, which cannot be read: its contrast cannot be checked`);
+        say(`${where}: ${what}'s text « ${text} » (${name}) has the colour ${colourValue}, which cannot be read: its contrast cannot be checked`);
         continue;
       }
       // The opacity, down the path.
@@ -760,7 +782,7 @@ export function footerContrastProblems(html, css, rust, where) {
         const w = winner(path, i, ['opacity']);
         if (!w) continue;
         const o = opacityOf(w.value);
-        if (o === null) say(`${where}: the footer's text « ${text} » (${name}) lies under the opacity ${w.value}, which cannot be read: its contrast cannot be checked`);
+        if (o === null) say(`${where}: ${what}'s text « ${text} » (${name}) lies under the opacity ${w.value}, which cannot be read: its contrast cannot be checked`);
         else alpha *= o;
       }
       // The ground: the nearest background, the rusty tile at its lightest pixel and at the brown token.
@@ -776,19 +798,19 @@ export function footerContrastProblems(html, css, rust, where) {
           break;
         }
         if (/url\(/i.test(w.value)) {
-          say(`${where}: the footer's text « ${text} » (${name}) lies on ${w.value}, which cannot be read: its contrast cannot be checked`);
+          say(`${where}: ${what}'s text « ${text} » (${name}) lies on ${w.value}, which cannot be read: its contrast cannot be checked`);
           grounds = [];
           break;
         }
         const c = colourOf(w.value);
         if (!c) {
-          say(`${where}: the footer's text « ${text} » (${name}) lies on the ground ${w.value}, which cannot be read: its contrast cannot be checked`);
+          say(`${where}: ${what}'s text « ${text} » (${name}) lies on the ground ${w.value}, which cannot be read: its contrast cannot be checked`);
           grounds = [];
           break;
         }
         if (c.a === 0) continue;
         if (c.a < 1) {
-          say(`${where}: the footer's text « ${text} » (${name}) lies on the translucent ground ${w.value}: its contrast cannot be checked`);
+          say(`${where}: ${what}'s text « ${text} » (${name}) lies on the translucent ground ${w.value}: its contrast cannot be checked`);
           grounds = [];
           break;
         }
@@ -798,7 +820,7 @@ export function footerContrastProblems(html, css, rust, where) {
       for (const g of grounds) {
         const seen = over(colour, colour.a * alpha, g.colour);
         const ratio = contrast(seen, g.colour);
-        if (ratio < STAMP_CONTRAST - 1e-9) say(`${where}: the footer's text « ${text} » (${name}) is ${hex(seen)} on ${g.name}, ${ratio.toFixed(2)}:1 ${state.name} — under ${STAMP_CONTRAST}:1 (its colour ${colourValue ?? 'ink'}${alpha < 1 ? ` at opacity ${+alpha.toFixed(3)}` : ''})`);
+        if (ratio < STAMP_CONTRAST - 1e-9) say(`${where}: ${what}'s text « ${text} » (${name}) is ${hex(seen)} on ${g.name}, ${ratio.toFixed(2)}:1 ${state.name} — under ${STAMP_CONTRAST}:1 (its colour ${colourValue ?? 'ink'}${alpha < 1 ? ` at opacity ${+alpha.toFixed(3)}` : ''})`);
       }
     }
   }

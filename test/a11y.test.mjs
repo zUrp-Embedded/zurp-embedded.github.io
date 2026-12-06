@@ -14,14 +14,16 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The <style> blocks of a source file of src/, as written. */
 const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/components/v2/Footer.astro', 'src/components/v2/PosterTile.astro', 'src/components/v2/Block.astro', 'src/pages/index.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
-const SITE_CSS = SOURCES.map(styles).join('\n');
+/** The look of the button of the languages, written inline in the <head> of every page (src/components/v2/LangHead.astro, LOOK). */
+const LANG_LOOK = readFileSync(resolve(ROOT, 'src/components/v2/LangHead.astro'), 'utf8').match(/const LOOK = `([\s\S]*?)`;/)[1];
+const SITE_CSS = SOURCES.map(styles).join('\n') + LANG_LOOK;
 const token = (name) => parseColour(PALETTE[name]);
 
 // The focus rules as the build writes them.
@@ -63,7 +65,7 @@ test('2. the ring that loses its ink edge fails: no shadow, a shadow in another 
 });
 
 test('3. no other focus rule redraws the ring; the brown grounds keep theirs, without the ink edge', () => {
-  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'cream'], ['.shell-foot a:focus-visible', 'cream']]);
+  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'cream'], ['.shell-foot a:focus-visible', 'cream'], ['.lang-choice:focus-visible', 'cream']]);
   assert.match(focus(RING + BROWN + '.tile[data-astro-cid-t]:focus-visible{outline:none}'), /`\.tile:focus-visible` redraws the focus ring \(outline: none\)/);
   assert.match(focus(RING + BROWN + '.file-tab[data-astro-cid-x]:focus{box-shadow:0 0 0 2px var(--orange)}'), /`\.file-tab:focus` redraws the focus ring/);
   // The brown grounds: their colour, no shadow.
@@ -262,8 +264,8 @@ test('10. the pills of the file status (ticket #29): the text of each of the fou
 // reach it: the layout's links, the shell's ground, the footer's own.
 const FOOT_HTML = (stamp = 'a') =>
   '<!DOCTYPE html><html lang="en"><body><main>Page</main><footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-f><div class="shell-inner" data-astro-cid-f>' +
-  '<div class="shell-foot-id" data-shell="identity" data-astro-cid-f><p class="shell-foot-filed" data-shell="filed" data-astro-cid-f>Basilisk · filed under Libraries</p><p class="shell-foot-name" data-shell="name" data-astro-cid-f>zUrp Embedded</p>' +
-  '<p data-shell="devise" data-astro-cid-f>Talent optional. Quitting isn’t.</p><p data-shell="owner" data-astro-cid-f>A zUrp Industries subsidiary</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
+  '<div class="shell-foot-id" data-shell="identity" data-astro-cid-f><p class="shell-foot-name" data-shell="name" data-astro-cid-f>zUrp Embedded</p>' +
+  '<p data-shell="owner" data-astro-cid-f>A zUrp Industries subsidiary</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
   `<${stamp} class="shell-stamp"${stamp === 'a' ? ' href="/zurp-o-matic/"' : ''} data-shell="stamp" data-astro-cid-f><span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-f>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-f>zurp-o-matic</span>` +
   `<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-f>2026-12-01 · rev 4218de0</span></${stamp}></div></footer></body></html>`;
 const FOOT_CSS =
@@ -299,7 +301,7 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.doesNotMatch(mustard, /at rest/, 'at rest the text stays cream');
   // A text of the left side: faded, or in a colour too dark; a rule of another scope does not reach it.
   assert.match(foot(`${FOOT_CSS}.shell-foot-id[data-astro-cid-f]{opacity:.6}`), /« zUrp Embedded » \(\.shell-foot-name\) is #\w{6} on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1 \(its colour var\(--cream\) at opacity 0\.6\)/);
-  assert.match(foot(`${FOOT_CSS}[data-shell=devise][data-astro-cid-f]{color:var(--brown-light)}`), /« Talent optional\. Quitting isn’t\. » \(<p>\[data-shell="devise"\]\) is #7a4a26 on the rusty tile's lightest pixel/);
+  assert.match(foot(`${FOOT_CSS}[data-shell=owner][data-astro-cid-f]{color:var(--brown-light)}`), /« A zUrp Industries subsidiary » \(<p>\[data-shell="owner"\]\) is #7a4a26 on the rusty tile's lightest pixel/);
   assert.match(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]{color:var(--ink-soft)}`), /« 2026-12-01 · rev 4218de0 » \(\.shell-stamp-line\) is #6b5236 on the brown #4a2e1b/);
   assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-x]{color:var(--ink-soft)}`), '', 'another component\'s rule');
   assert.equal(foot(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]:hover{color:var(--cream)}`), '');
@@ -307,4 +309,28 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.match(foot(`${FOOT_CSS}.shell-stamp-by[data-astro-cid-f]{color:rgb(calc(1*200),0,0)}`), /« Stamped & filed by » .* has the colour rgb\(calc\(1\*200\),0,0\), which cannot be read/);
   assert.match(foot(`${FOOT_CSS}.shell-stamp[data-astro-cid-f]{background-image:url(/texture/papier-carte.webp)}`), /lies on url\(\/texture\/papier-carte\.webp\), which cannot be read/);
   assert.match(footerContrastProblems('<html><body><footer data-shell="footer"></footer></body></html>', FOOT_CSS, RUST_LIGHT, 'p').join('\n'), /the footer \[data-shell="footer"\] holds no text/);
+});
+
+// The button of the languages as the layout draws it (src/components/v2/LangChoice.astro), English shown.
+const NAV_HTML =
+  '<!DOCTYPE html><html lang="en"><body><header data-shell="header"></header><nav class="lang-choices" aria-label="Language" data-langs>' +
+  '<button type="button" class="lang-choice" lang="en" data-lang-choice="en" aria-pressed="true">EN</button>' +
+  '<button type="button" class="lang-choice" lang="fr" data-lang-choice="fr" aria-pressed="false">FR</button></nav><main>Page</main></body></html>';
+const choices = (css, html = NAV_HTML) => langChoiceContrastProblems(html, css, RUST_LIGHT, 'p').join('\n');
+
+test('12. the button of the languages on the shell\'s brown (ticket #75): each choice\'s text at 4.5:1 — the one shown cream with brown letters, the others cream on the rusty tile, read at its lightest pixel — in every state; its focus ring the brown grounds\' cream ring, alone', () => {
+  assert.equal(choices(SITE_CSS), '', 'the styles of src/ as written');
+  assert.equal(focus(SITE_CSS), '');
+  assert.equal(rings(SITE_CSS), '');
+  // The ring of before ticket #75, the global orange one, made for the cream of the page: on the brown,
+  // 1.91:1, under 3:1.
+  assert.match(rings(SITE_CSS + '.lang-choice:focus-visible{outline:2px solid var(--orange)}'), /`\.lang-choice:focus-visible`'s ring \(var\(--orange\)\) is 1\.91:1 on the lightest pixel of the rusty tile #7e563b, expected at least 3:1/);
+  assert.match(focus(SITE_CSS + '.lang-choice:focus-visible{box-shadow:0 0 0 4px var(--ink)}'), /`\.lang-choice:focus-visible` draws a shadow \(0 0 0 4px var\(--ink\)\) on the brown/);
+  // A choice's text too faint on the brown, or the shown one in mustard on its cream.
+  assert.match(choices(SITE_CSS + '.lang-choice{color:var(--brown-light)}'), /the language button's text « FR » \(\.lang-choice\) is #7a4a26 on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1/);
+  assert.match(choices(SITE_CSS + ".lang-choice[aria-pressed='true']{color:var(--mustard)}"), /the language button's text « EN » \(\.lang-choice\) is #d29a2c on #efe6d0, 2\.01:1 at rest/);
+  assert.match(choices(SITE_CSS + '.lang-choice:hover{color:var(--ink)}'), /« FR » .* under the pointer/);
+  // A ground it cannot read: said, never passed; no button, no text to read.
+  assert.match(choices(SITE_CSS + '.lang-choice{background:transparent}'), /the language button's text « FR » \(\.lang-choice\) lies on url\(\/texture\/papier-creme\.webp\), which cannot be read/);
+  assert.match(choices(SITE_CSS, '<html><body><nav data-langs></nav></body></html>'), /the button of the languages \[data-langs\] holds no text/);
 });

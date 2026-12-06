@@ -113,8 +113,9 @@
 // in a group of the mechanism (Lang, attributesOf), the parts the three data make in a version per
 // language of the site and of the datum. The meta description and the <title>, which cannot change
 // with the reader, are English (else the first language the tagline writes). Every page holds two
-// languages at least: the button above it (src/components/v2/LangChoice.astro) and the mechanism in
-// its head (src/layouts/V2Layout.astro).
+// languages at least: their button (src/components/v2/LangChoice.astro, drawn by the layout, fixed
+// at the top right of the window over the sticky bar) and the mechanism in its head
+// (src/layouts/V2Layout.astro).
 //
 // scripts/check-dist.mjs checks every product page against the built catalog
 // (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.
@@ -131,7 +132,6 @@ import { SITE_LANG, attributesOf, fixedOf, inSiteLangs, pageLangs, pageLangsOf, 
 // of every page.
 import Lang from '../../components/v2/Lang.astro';
 import LangBox from '../../components/v2/LangBox.astro';
-import LangChoice from '../../components/v2/LangChoice.astro';
 import MeasurementSlip from '../../components/v2/MeasurementSlip.astro';
 import MeasurementsSection from '../../components/v2/MeasurementsSection.astro';
 import FileStatusSection from '../../components/v2/FileStatusSection.astro';
@@ -179,7 +179,7 @@ const slips = measures.versions;
 const poster = pagePoster(product, optionsIn(SITE_LANG));
 const posterAlt = poster.written ? product.posterAlt : inSiteLangs((lang) => pagePoster(product, optionsIn(lang)).alt);
 // The languages the page holds — the site's, then those of the sheet, of its manual and of the alt
-// text of its poster: the button above it, the mechanism in its head.
+// text of its poster: their button at the top of the window, the mechanism in its head.
 const langs = withSiteLangs([...new Set([...pageLangsOf(product, manualTabs(product) ?? []), ...pageLangs([poster.written ? product.posterAlt : null])])]);
 
 // The social card: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
@@ -194,11 +194,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   title={fill(texts.title, { product: product.name })}
   description={fixedOf(product.tagline)}
   ogImage={ogImage}
-  product={{ name: product.name, section: product.section }}
   langs={langs}
 >
   <main class="file">
-    <LangChoice langs={langs} /><section class="top">
+    <section class="top">
       <div class:list={['board', { 'with-slip': page.slip }]} data-page-board>
         <div class="mount" data-poster-mount>
           {product.poster ? (
