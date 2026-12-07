@@ -145,7 +145,7 @@
 //     bands reversed, then the framed brown footer in two sides (ticket #35): on its left the site's
 //     name, the owner and the link to the GitHub organisation — no filing line, no motto —; on its
 //     right the stamp of zurp-o-matic, the build's date and rev
-//     (src/lib/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
+//     (zurp-o-matic/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
 //     catalog has that product; nothing else said; or a page (or any text file of dist/) says « filed
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
@@ -264,7 +264,7 @@ import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
 import { PLACEHOLDER_IDS, placeholderFor, placeholderPath } from '../src/lib/placeholder-posters.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
-import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
+import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
 
 const MAX_IMAGE_BYTES = 600 * 1024; // 614 400
 
@@ -446,9 +446,9 @@ console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) 
 const site = siteContent(repoRoot);
 const productOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p]));
 // The footer's stamp: the build's day (today's, or yesterday's for a build just before midnight, UTC)
-// and the commit built, read as the build read it (src/lib/build-stamp.mjs); a link to the engine's
+// and the commit built, read as the build read it (zurp-o-matic/build-stamp.mjs); a link to the engine's
 // page exactly when the catalog has one.
-const rev = shortRev(builtCommit({ cwd: repoRoot }));
+const rev = shortRev(builtCommit({ root: repoRoot }));
 const dates = [buildDate(), buildDate(new Date(Date.now() - 864e5))];
 const stampLines = dates.map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
 const engineHref = slugs.includes(ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : null;

@@ -39,7 +39,7 @@ import { blockPageProblems } from '../scripts/lib/check-block.mjs';
 import { SITE_LANG, SITE_LANGS, fixedOf, inLanguage, inSiteLangs, pageLangsOf, siteLangOf, versionsOf, withSiteLangs } from '../src/lib/languages.mjs';
 import { sheetDataOf, withInterpretation } from '../src/lib/interpretation.mjs';
 import { groupsKept, langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
-import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
+import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -507,7 +507,7 @@ function readerProblems(seen, lang, product) {
   const where = product ? product.slug : 'index.html';
   const site = siteContent(ROOT, lang);
   const { sections } = catalogContent(ROOT, lang);
-  const rev = shortRev(builtCommit({ cwd: ROOT }));
+  const rev = shortRev(builtCommit({ root: ROOT }));
   const problems = shellPageProblems(seen, where, {
     home: !product,
     name: site.name,

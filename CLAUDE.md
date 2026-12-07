@@ -22,8 +22,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   README (`readme-kit.mjs`), la vérification de ses URL du site contre `dist/` (`kit-urls.mjs`), la
   porte de publication (`publish-gate.mjs` : seul un snapshot lu sur GitHub se publie) et l'outil
   d'installation (`install/` : le manifeste ESP Web Tools, le banc, les liens `.hex` / `.img.xz`, ce
-  que servent les routes `firmware` et `bench`, le garde de `dist/`). Hors de cet outil, il ne
-  connaît aucun format, et il ne rend aucune page. C'est une copie : il se met à jour en remplaçant son dossier par
+  que servent les routes `firmware` et `bench`, le garde de `dist/`) et le tampon de build
+  (`build-stamp.mjs` : le jour et le commit construit, des données que le pied de page met en
+  page). Hors de cet outil, il ne connaît aucun format, et il ne rend aucune page. C'est une copie : il se met à jour en remplaçant son dossier par
   celui de zurp-o-matic, jamais en le modifiant ici. Le site l'importe par chemin relatif. Il porte
   aussi `zurp-o-matic/setup/`, la mise en place du moteur dans une organisation GitHub, d'une org
   vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
@@ -255,7 +256,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   le 2026-12-06 (`check-shell` échoue si l'une revient) — ; à
   droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) et `rev` du commit
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
-  `src/lib/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
+  `zurp-o-matic/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
   quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
   d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur le brun de la
   coque tel que rendu, au plus clair, au survol aussi (`footerContrastProblems` de
@@ -452,5 +453,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

@@ -19,7 +19,6 @@ import { createHash } from 'node:crypto';
 import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
-import { ENGINE_SLUG, SHORT, buildDate, buildStamp, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -278,30 +277,6 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   // « Filed with », the footer's line before the stamp, nowhere on the page.
   assert.match(problems(page({ main: MAIN.replace('Pitch', 'Filed with zUrp Embedded') })), /the page says « filed with », the footer's line before the stamp of zurp-o-matic/);
   assert.match(productProblems(productPage({ main: '<main class="z2-container"><h1>Basilisk</h1><p>Basilisk · FILED   WITH zUrp</p></main>' })), /the page says « filed with »/);
-});
-
-test('5b. the stamp\'s date and rev (src/lib/build-stamp.mjs): GITHUB_SHA on GitHub Actions, else the repository\'s commit, else no rev — never a made-up one; the day in UTC; the engine\'s slug', () => {
-  const sha = '4218de0a1b2c3d4e5f60718293a4b5c6d7e8f901';
-  const head = 'abcdef0123456789abcdef0123456789abcdef01';
-  const git = (value) => () => value;
-  assert.equal(builtCommit({ env: { GITHUB_SHA: sha }, git: git(`${head}\n`) }), sha, 'GITHUB_SHA first');
-  assert.equal(builtCommit({ env: { GITHUB_SHA: sha.toUpperCase() } }), sha, 'read in lower case');
-  assert.equal(builtCommit({ env: {}, git: git(`${head}\n`) }), head, 'else the repository\'s commit');
-  assert.equal(builtCommit({ env: { GITHUB_SHA: 'main' }, git: git(head) }), head, 'a GITHUB_SHA that is not a commit is not read');
-  assert.equal(builtCommit({ env: {}, git: git(null) }), null, 'no git: no rev');
-  assert.equal(builtCommit({ env: {}, git: git('fatal: not a git repository') }), null, 'not a repository: no rev');
-  assert.equal(builtCommit({ env: { GITHUB_SHA: '' }, git: git('abc123') }), null, 'a short id is not read');
-  assert.equal(builtCommit({ env: {}, git: git('a'.repeat(64)) }), 'a'.repeat(64), 'a SHA-256 repository');
-  // The real git, outside any repository: no rev.
-  assert.equal(builtCommit({ env: {}, cwd: '/' }), null);
-  assert.equal(SHORT, 7);
-  assert.equal(shortRev(sha), '4218de0');
-  assert.equal(shortRev(null), null);
-  assert.equal(buildDate(new Date('2026-11-30T23:59:59.999Z')), '2026-11-30');
-  assert.equal(buildDate(new Date('2026-12-01T00:30:00+02:00')), '2026-11-30', 'the day in UTC');
-  assert.match(buildStamp().date, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(buildStamp(), buildStamp(), 'read once, the same on every page');
-  assert.equal(ENGINE_SLUG, 'zurp-o-matic');
 });
 
 // The CSS of a page, as Astro minifies it: the layout's palette and page ground, the header's global

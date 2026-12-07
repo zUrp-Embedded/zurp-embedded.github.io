@@ -11,7 +11,7 @@
 //     (ticket #75) — the motto `header.subtitle` is under the plate of the home page's full header;
 //   - ON THE RIGHT, the stamp of zurp-o-matic, the engine that stamps and files the catalog:
 //     « STAMPED & FILED BY / ZURP-O-MATIC », then the day of the build and the commit built
-//     (src/lib/build-stamp.mjs: no rev when the build cannot read its commit, never a made-up one). It
+//     (the engine's zurp-o-matic/build-stamp.mjs: no rev when the build cannot read its commit, never a made-up one). It
 //     links to the engine's own page when the catalog has one (slug `zurp-o-matic`), and is not a link
 //     otherwise — the simulator's catalog has none: a link there would be dead. A double cream rule
 //     around it, square: the shell's only rounded corners are its frame's.
@@ -30,7 +30,7 @@
 // scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs): it finds
 // it by its `data-shell` attributes.
 import { getCatalog } from '../../data/catalog';
-import { ENGINE_SLUG, buildStamp } from '../../lib/build-stamp.mjs';
+import { ENGINE_SLUG, buildStamp } from '../../../zurp-o-matic/build-stamp.mjs';
 import { fill, siteContent } from '../../lib/content.mjs';
 import { inSiteLangs } from '../../lib/languages.mjs';
 import Lang from './Lang.astro';
