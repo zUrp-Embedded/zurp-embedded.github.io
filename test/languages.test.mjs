@@ -489,7 +489,8 @@ function browse(html, { languages = [], storage = {}, script = true } = {}) {
     lang: () => (api ? api.lang() : null),
     root: () => ({ ...root }),
     view,
-    click: (lang) => handlers.click({ target: buttons.find((b) => b.attrs['data-lang-choice'] === lang) }),
+    click: (lang, nth = 0) => handlers.click({ target: buttons.filter((b) => b.attrs['data-lang-choice'] === lang)[nth] }),
+    pressed: () => buttons.map((b) => [b.attrs['data-lang-choice'], b.attrs['aria-pressed']]),
   };
 }
 
@@ -597,6 +598,27 @@ test('12. no French without JavaScript (scripts/lib/check-languages.mjs, noScrip
   fails(kraken.replace('aria-label="Language"', 'aria-label="Langue"'), /a <nav>'s aria-label is "Langue" without JavaScript, expected its English "Language"/);
   // The guard runs in check-dist on every page.
   assert.match(readFileSync(join(ROOT, 'scripts', 'check-dist.mjs'), 'utf8'), /errors\.push\(\.\.\.noScriptProblems\(html, `dist\/\$\{f\.rel\}`\)\)/);
+});
+
+// 12b ----------------------------------------------------------------------------------------------
+test('12b. the button of the languages is part of the header (ticket #79): the home page holds one in its full header and one in its bar, a product page one in its bar, each offering every language of the page; a choice from either is the page\'s, every button pressed alike; the guard of the mechanism counts the choices of each button', { skip: built }, () => {
+  const home = homePage();
+  const navs = [...home.matchAll(/<nav class="lang-choices"[^>]*>([\s\S]*?)<\/nav>/g)].map((m) => [...m[1].matchAll(/data-lang-choice="([^"]+)"/g)].map((c) => c[1]));
+  assert.deepEqual(navs, [['en', 'fr'], ['en', 'fr']], 'the full header\'s and the bar\'s');
+  assert.equal([...page('kraken').matchAll(/<nav class="lang-choices"/g)].length, 1, "a product page's bar");
+  // Chosen from the full header's button, or from the bar's: every button says so.
+  for (const nth of [0, 1]) {
+    const visit = browse(home, { languages: ['en'] });
+    assert.deepEqual(visit.pressed(), [['en', 'true'], ['fr', 'false'], ['en', 'true'], ['fr', 'false']]);
+    visit.click('fr', nth);
+    assert.equal(visit.lang(), 'fr', `chosen from the ${nth ? "bar's" : "full header's"} button`);
+    assert.deepEqual(visit.pressed(), [['en', 'false'], ['fr', 'true'], ['en', 'false'], ['fr', 'true']]);
+  }
+  // The guard: a button that misses a language of the page fails, even with the other whole.
+  assert.deepEqual(langPageProblems(home, 'p'), []);
+  const second = home.lastIndexOf('<nav class="lang-choices"');
+  const lame = home.slice(0, second) + home.slice(second).replace(/<button\b[^>]*data-lang-choice="fr"[^>]*>[\s\S]*?<\/button>/, '');
+  assert.match(langPageProblems(lame, 'p').join('\n'), /the choices of language are \["en"\], the page holds \["en","fr"\]/);
 });
 
 // 13 -----------------------------------------------------------------------------------------------

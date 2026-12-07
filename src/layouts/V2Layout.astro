@@ -26,20 +26,18 @@
 // Embedded plate, then the bureau — its title and its motto —, then the bands: the full header,
 // framed and rounded in the page, with the site's motto under the plate and the bureau in a service
 // plate, on the home page; the square compact bar sticky on top elsewhere,
-// src/components/v2/SiteHeader.astro) drawn HERE before the page's slot, then the button of the
-// languages (src/components/v2/LangChoice.astro, fixed at the top right of the window by the shell),
-// and its footer (the bands reversed, then the framed brown footer, src/components/v2/Footer.astro)
+// src/components/v2/SiteHeader.astro, each form holding the button of the languages,
+// src/components/v2/LangChoice.astro, ticket #79) drawn HERE before the page's slot, and its footer (the bands reversed, then the framed brown footer, src/components/v2/Footer.astro)
 // after it — the only rounded corners of the shell. scripts/check-dist.mjs checks them on every page
 // (scripts/lib/check-shell.mjs).
 //
 // Languages (src/lib/languages.mjs): `<html lang>` is the site's default language, English; every page
-// holds two languages or more (`langs`, given by the page; the layout draws their button) — the
+// holds two languages or more (`langs`, given by the page; the header draws their button) — the
 // site's own texts are in English and in French —, and its
 // head holds after its <title> the engine's mechanism and the look of the languages
 // (src/components/v2/LangHead.astro). The <title>, the meta description and the og:* tags stay
 // English: read without JavaScript, they cannot change with the reader.
 import Footer from '../components/v2/Footer.astro';
-import LangChoice from '../components/v2/LangChoice.astro';
 import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
 import { SITE_CARD_PATH } from '../lib/brand-images';
@@ -113,8 +111,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     <LangHead langs={langs} />
   </head>
   <body>
-    <SiteHeader home={home} />
-    <LangChoice langs={langs} />
+    <SiteHeader home={home} langs={langs} />
     <slot />
     <Footer />
   </body>

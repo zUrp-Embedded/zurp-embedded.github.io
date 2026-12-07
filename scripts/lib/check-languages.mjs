@@ -14,7 +14,8 @@
 // holds them all, and the mechanism with them (langPageProblems): in its head, after its <title>, the
 // engine's <style> and its inline <script> — no `src`, no request: every language is in the page —,
 // given the languages of the page and English as the default; the button, a native <button> per
-// language in a named <nav>; each group, a version per language it names, English (else its first)
+// language in a named <nav> — one in each form of the shell's header (ticket #79), each offering every
+// language of the page; each group, a version per language it names, English (else its first)
 // the one shown without JavaScript. A page that misses a language of the site fails.
 //
 // NO FRENCH WITHOUT JAVASCRIPT (noScriptProblems, ticket #62): without JavaScript a reader sees each
@@ -234,18 +235,22 @@ export function langPageProblems(html, where) {
     }
   }
 
-  // The button: a native <button> per language of the page, in a <nav> named for screen readers.
-  const said = choices.map((c) => c.attrs[LANG_ATTRIBUTES.choice]);
-  if (JSON.stringify([...said].sort()) !== JSON.stringify([...langs].sort())) problems.push(`${where}: the choices of language are ${JSON.stringify(said)}, the page holds ${JSON.stringify(langs)}`);
+  // The button: a native <button> per language of the page, in a <nav> named for screen readers — one
+  // per form of the shell's header (ticket #79: the home page's full header and its bar, a product
+  // page's bar; scripts/lib/check-shell.mjs counts them), each offering every language of the page.
+  const navs = outermost(html, 'data-langs');
+  for (const nav of navs.length ? navs : [{ open: 0, end: html.length }]) {
+    const said = choices.filter((c) => c.at >= nav.open && c.end <= nav.end).map((c) => c.attrs[LANG_ATTRIBUTES.choice]);
+    if (JSON.stringify([...said].sort()) !== JSON.stringify([...langs].sort())) problems.push(`${where}: the choices of language are ${JSON.stringify(said)}, the page holds ${JSON.stringify(langs)}`);
+  }
   for (const c of choices) {
     const name = c.attrs[LANG_ATTRIBUTES.choice];
     if (c.tag !== 'button' || (c.attrs.type ?? '').toLowerCase() !== 'button') problems.push(`${where}: the choice of ${name} is a <${c.tag}>${c.tag === 'button' ? ` of type ${JSON.stringify(c.attrs.type ?? null)}` : ''}, expected a <button type="button"> (a tab stop, Enter and Space)`);
     if (!textIn(html.slice(c.open, c.close)) && !(c.attrs['aria-label'] ?? '').trim()) problems.push(`${where}: the choice of ${name} has no name (no text, no aria-label)`);
     if (!['true', 'false'].includes(c.attrs['aria-pressed'])) problems.push(`${where}: the choice of ${name} has no aria-pressed`);
   }
-  const navs = outermost(html, 'data-langs');
-  if (navs.length !== 1 || navs[0].tag !== 'nav' || !(navs[0].attrs['aria-label'] ?? '').trim() || choices.some((c) => c.at < navs[0].open || c.end > navs[0].end)) {
-    problems.push(`${where}: the choices of language are not in one <nav data-langs> named by its aria-label`);
+  if (!navs.length || navs.some((nav) => nav.tag !== 'nav' || !(nav.attrs['aria-label'] ?? '').trim()) || choices.some((c) => !navs.some((nav) => c.at >= nav.open && c.end <= nav.end))) {
+    problems.push(`${where}: the choices of language are not in <nav data-langs> named by its aria-label`);
   }
 
   // Each group: a version per language it names, as its children; the one shown without JavaScript English, else its first.

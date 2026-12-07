@@ -113,9 +113,8 @@
 // in a group of the mechanism (Lang, attributesOf), the parts the three data make in a version per
 // language of the site and of the datum. The meta description and the <title>, which cannot change
 // with the reader, are English (else the first language the tagline writes). Every page holds two
-// languages at least: their button (src/components/v2/LangChoice.astro, drawn by the layout, fixed
-// at the top right of the window over the sticky bar) and the mechanism in its head
-// (src/layouts/V2Layout.astro).
+// languages at least: their button (src/components/v2/LangChoice.astro, in the sticky bar,
+// src/components/v2/SiteHeader.astro) and the mechanism in its head (src/layouts/V2Layout.astro).
 //
 // scripts/check-dist.mjs checks every product page against the built catalog
 // (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.

@@ -140,7 +140,8 @@
 //     `shell.header`, then its bands, and nothing else said: the framed full header on the home page,
 //     the plate in its <h1>, right under it the site's motto (`header.subtitle`), the bureau in a
 //     service plate, followed by the inert compact bar that fades in; the square, sticky compact bar
-//     on a product page —; the button of the languages after it, before <main>; at its foot the
+//     on a product page —; the button of the languages in each form of the header, after its brown
+//     ground, before its bands, and nowhere else (ticket #79); at its foot the
 //     bands reversed, then the framed brown footer in two sides (ticket #35): on its left the site's
 //     name, the owner and the link to the GitHub organisation — no filing line, no motto —; on its
 //     right the stamp of zurp-o-matic, the build's date and rev
@@ -155,10 +156,12 @@
 //     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
 //     filters a ground of the shell but by those layers, each at its value, or rounds a corner of the
 //     shell but the frame's; or the button of the
-//     languages is not fixed, not 48 px from the window's right edge (from the bar's 1240 px column's
-//     on a wider screen) from 640 px, or — computed from the CSS at every width from 320 to 1600 px —
-//     covers the full header's worn frame or plate at the top of the home page, or lies out of the
-//     bar's brown or on its plate, title or verbs once the bar is there;
+//     languages is placed against the window (position fixed or sticky, under any selector) and not
+//     against its form of the header, or shows without JavaScript (ticket #79), or is not 48 px from
+//     the window's right edge (from the bar's 1240 px column's on a wider screen) from 640 px, or —
+//     computed from the CSS at every width from 320 to 1600 px — the full header's covers its worn
+//     frame, its plate or what lies under it, or the bar's lies out of the bar's brown or on its
+//     plate, title or verbs;
 //   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks', the pieces of the
 //     measurement slip of ticket #29) is not served at texture/<id>.webp, at the size of its source in
 //     src/assets/matiere/ — the band at its declared crop, the one exception (ticket #35) —, with an
@@ -222,7 +225,8 @@
 //     and lightest (tickets #28, #76) —; a text of the footer, its stamp included, is under 4.5:1 on
 //     the brown (that rendered brown and the brown token), at rest, under the pointer, focused or
 //     pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
-//     languages, the one shown and the others, on its own tile's lightest pixel (ticket #75); the
+//     languages, the one shown and the others, in each form of the header, on its own tile's lightest
+//     pixel (tickets #75, #79); the
 //     grain of the shell cannot be read (ticket #76); on a product page,
 //     a rule clips a filing tab (or cuts their row); the « MEASURED » or « SPECIMEN » stamp's text, its
 //     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the

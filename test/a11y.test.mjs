@@ -312,14 +312,18 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.match(footerContrastProblems('<html><body><footer data-shell="footer"></footer></body></html>', FOOT_CSS, RUST_LIGHT, 'p').join('\n'), /the footer \[data-shell="footer"\] holds no text/);
 });
 
-// The button of the languages as the layout draws it (src/components/v2/LangChoice.astro), English shown.
-const NAV_HTML =
-  '<!DOCTYPE html><html lang="en"><body><header data-shell="header"></header><nav class="lang-choices" aria-label="Language" data-langs>' +
+// The button of the languages as the shell's header draws it in each of its forms (src/components/v2/LangChoice.astro,
+// ticket #79): on the home page in the full header and in the bar that fades in, English shown.
+const NAV =
+  '<nav class="lang-choices" aria-label="Language" data-langs>' +
   '<button type="button" class="lang-choice" lang="en" data-lang-choice="en" aria-pressed="true">EN</button>' +
-  '<button type="button" class="lang-choice" lang="fr" data-lang-choice="fr" aria-pressed="false">FR</button></nav><main>Page</main></body></html>';
+  '<button type="button" class="lang-choice" lang="fr" data-lang-choice="fr" aria-pressed="false">FR</button></nav>';
+const NAV_HTML =
+  `<!DOCTYPE html><html lang="en"><body><header class="shell-full" data-shell="header"><div class="shell-ground shell-framed"></div>${NAV}</header>` +
+  `<div class="shell-compact shell-fade" data-shell="bar" inert><div class="shell-ground"></div>${NAV}</div><main>Page</main></body></html>`;
 const choices = (css, html = NAV_HTML) => langChoiceContrastProblems(html, css, RUST_LIGHT, 'p').join('\n');
 
-test('12. the button of the languages on the shell\'s brown (ticket #75): each choice\'s text at 4.5:1 — the one shown cream with brown letters, the others cream on the rusty tile, read at its lightest pixel — in every state; its focus ring the brown grounds\' cream ring, alone', () => {
+test('12. the button of the languages on the shell\'s brown (tickets #75, #79), in each form of the header: each choice\'s text at 4.5:1 — the one shown cream with brown letters, the others cream on the rusty tile, read at its lightest pixel — in every state; its focus ring the brown grounds\' cream ring, alone', () => {
   assert.equal(choices(SITE_CSS), '', 'the styles of src/ as written');
   assert.equal(focus(SITE_CSS), '');
   assert.equal(rings(SITE_CSS), '');
@@ -331,6 +335,11 @@ test('12. the button of the languages on the shell\'s brown (ticket #75): each c
   assert.match(choices(SITE_CSS + '.lang-choice{color:var(--brown-light)}'), /the language button's text « FR » \(\.lang-choice\) is #7a4a26 on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1/);
   assert.match(choices(SITE_CSS + ".lang-choice[aria-pressed='true']{color:var(--mustard)}"), /the language button's text « EN » \(\.lang-choice\) is #d29a2c on #efe6d0, 2\.01:1 at rest/);
   assert.match(choices(SITE_CSS + '.lang-choice:hover{color:var(--ink)}'), /« FR » .* under the pointer/);
+  // The bar's fade (`.shell-fade` opacity var(--shell-p, 0)) fades the bar whole, its brown with its
+  // button: not the button's contrast (ticket #79). An opacity from the button down still counts.
+  assert.match(SITE_CSS, /\.shell-fade \{[^}]*opacity: var\(--shell-p, 0\)/, 'the bar that holds a button fades');
+  assert.match(choices(SITE_CSS + '.lang-choices{opacity:.5}'), /the language button's text « FR » \(\.lang-choice\) is #\w+ on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 at rest — under 4\.5:1 \(its colour var\(--cream\) at opacity 0\.5\)/);
+  assert.match(choices(SITE_CSS + '.lang-choice{opacity:.5}'), /« EN » .* at opacity 0\.5/);
   // A ground it cannot read: said, never passed; no button, no text to read.
   assert.match(choices(SITE_CSS + '.lang-choice{background:transparent}'), /the language button's text « FR » \(\.lang-choice\) lies on url\(\/texture\/papier-creme\.webp\), which cannot be read/);
   assert.match(choices(SITE_CSS, '<html><body><nav data-langs></nav></body></html>'), /the button of the languages \[data-langs\] holds no text/);

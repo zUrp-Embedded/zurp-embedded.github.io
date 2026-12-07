@@ -29,9 +29,11 @@
 //       · on a PRODUCT PAGE it is the compact bar itself (the `shell-stick` class): its plate link is
 //         named `header.homeLabel`, it holds no <h1> and no motto of the site, and there is no other bar;
 //       · the compact bar, on either page: its ground square (never `shell-framed`), its bands BAR_BANDS;
-//   - THE BUTTON OF THE LANGUAGES: exactly one <nav data-langs>, after the header — after the home
-//     page's bar — and before <main>: never in the header (which says its own texts only, and whose
-//     content fades) nor in the bar (inert at the top of the home page); the styles fix it;
+//   - THE BUTTON OF THE LANGUAGES, part of the header (ticket #79, the human's of 2026-12-07): exactly
+//     one <nav data-langs> in each form of the header — the full header and the home page's bar, a
+//     product page's bar —, after its brown ground and before its bands, and none anywhere else (not
+//     between the header and <main>, where #75 drew it fixed to the window); its words are its own,
+//     outside « the header says nothing but these »; the styles place it;
 //   - nowhere on the page the retired shell: the « ZE » badge (`shell-badge`, data-shell="badge") or
 //     its title « ZURP EMBEDDED · BUREAU OF MEASURES », in any case;
 //   - THE FOOTER: the bands again (data-shell="foot-bands"), FOOTER_BANDS, right before exactly one
@@ -117,11 +119,14 @@
 //     still fails;
 //   - no rounded corner in the shell (a rule naming a `shell-…` class, or of a bare element the shell
 //     is made of) but on the frame (a rule whose subject is `.shell-framed`): the compact bar is square;
-//   - THE BUTTON OF THE LANGUAGES (langButtonProblems, ticket #75): fixed on every screen, over the
-//     bar; from 640 px up its right edge 48 px from the window's, from the bar's 1240 px column's on a
-//     wider screen; and, computed from the CSS at every width from 320 to 1600 px, at the top of the
-//     home page off the full header's worn frame and plate, once the bar is there within its brown and
-//     off its plate, title and verbs, a product page's anchors landing under the bar.
+//   - THE BUTTON OF THE LANGUAGES (langButtonProblems, tickets #75 and #79): placed against its form of
+//     the header (absolute, the full header positioned), never against the window (no position fixed
+//     or sticky for it, under any selector or media query), hidden without JavaScript; from 640 px up,
+//     in either form, its right edge 48 px from the window's, from the bar's 1240 px column's on a wider
+//     screen; and, computed from the CSS at every width from 320 to 1600 px, the full header's off its
+//     worn frame, its plate and what lies under the plate — at any scroll, since it scrolls with the
+//     header —, the bar's within its brown and off its plate, title and verbs, a product page's
+//     anchors landing under the bar.
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
@@ -255,6 +260,7 @@ function blockProblems(html, open, what, want, { inH1, named, framed, devise: wi
   const devises = of('devise');
   const offices = of('office');
   const bands = of('bands');
+  const navs = inBlock.filter((t) => 'data-langs' in t.attrs);
   const link = links.length === 1 && links[0].tag === 'a' ? links[0] : null;
   if (!link) problems.push(`${what}: ${links.length} plate link(s) <a data-shell="home">, expected 1`);
   let h1 = null;
@@ -322,11 +328,16 @@ function blockProblems(html, open, what, want, { inH1, named, framed, devise: wi
     const within = (t) => t && ground.at < t.at && t.at < close;
     if (![link, titles[0], mottos[0]].every(within) || (devise && !within(devise))) problems.push(`${what}: its plate, title and motto are not all on its brown ground (class shell-ground)`);
     if (bands[0] && within(bands[0])) problems.push(`${what}: its bands are on its brown ground, expected under it`);
+    // The button of the languages (ticket #79): after the ground, before the bands — placed by the styles on the brown.
+    if (navs.length === 1 && !(navs[0].at >= close && (!bands[0] || navs[0].at < bands[0].at))) problems.push(`${what}: the button of the languages is not after its brown ground and before its bands`);
     const isFramed = classesOf(ground).includes('shell-framed');
     if (framed && !isFramed) problems.push(`${what}: its brown ground is not framed (class shell-framed: rounded, the worn frame)`);
     if (!framed && isFramed) problems.push(`${what}: its brown ground is framed (class shell-framed), expected square`);
   }
-  const text = textOf(blockHtml);
+  // The button of the languages: one <nav data-langs> in each form of the header (ticket #79); its
+  // words are its own, the rest of the block says nothing but its texts.
+  if (navs.length !== 1 || navs[0].tag !== 'nav') problems.push(`${what}: ${navs.length} button(s) of the languages <nav data-langs> in it, expected 1, after its brown ground and before its bands: the button is part of the header, never fixed to the window over the page`);
+  const text = textOf(navs.reduceRight((h, nav) => h.slice(0, nav.at) + h.slice(inner(h, nav).close), blockHtml));
   const wantText = [withDevise ? want.devise : null, title, motto].filter((x) => x !== null).join(' ');
   if (title !== null && motto !== null && text !== wantText) problems.push(`${what}: it says ${JSON.stringify(text)}, expected nothing but ${withDevise ? 'the motto of the site, ' : ''}its title and its motto`);
   return problems;
@@ -388,18 +399,10 @@ export function shellPageProblems(html, where, want) {
     }
   }
 
-  // --- The button of the languages: one, after the header (and the home page's bar), before <main> ---
-  const navs = all.filter((t) => 'data-langs' in t.attrs);
-  if (navs.length !== 1 || navs[0].tag !== 'nav') problems.push(`${where}: ${navs.length} button(s) of the languages <nav data-langs>, expected 1, placed by the shell`);
-  else {
-    const [nav] = navs;
-    const close = (t) => (t ? inner(html, t).close : -1);
-    const last = want.home && bars.length === 1 ? bars[0] : headers[0];
-    const main = all.find((t) => t.tag === 'main');
-    if (headers[0] && nav.at < close(headers[0])) problems.push(`${where}: the button of the languages is in the shell's header or before it, expected after it: the header says its own texts only, and the full header's fade out`);
-    else if (last && nav.at < close(last)) problems.push(`${where}: the button of the languages is in the compact bar, expected after it: the bar is inert at the top of the home page`);
-    if (main && nav.at > main.at) problems.push(`${where}: the button of the languages is in the page's <main> or after it, expected before it, placed by the shell at the top of the window`);
-  }
+  // --- The button of the languages: in the header and in the home page's bar (blockProblems), nowhere else ---
+  const shellBlocks = [headers.length === 1 ? headers[0] : null, want.home && bars.length === 1 ? bars[0] : null].filter(Boolean).map((t) => [t.at, inner(html, t).close]);
+  const loose = all.filter((t) => 'data-langs' in t.attrs && !shellBlocks.some(([from, to]) => from < t.at && t.at < to));
+  if (loose.length) problems.push(`${where}: ${loose.length} button(s) of the languages <nav data-langs> outside the shell's header${want.home ? ' and its compact bar' : ''}: the button is part of the header (ticket #79), never fixed to the window over the page`);
 
   // --- The retired shell ---
   if (marked('badge').length || all.some((t) => classed(t, 'shell-badge'))) problems.push(`${where}: the retired « ZE » badge of the shell is on the page`);
@@ -1104,8 +1107,12 @@ export const FRAME = { cream: 12, band: 22 };
 export const PLATE_RATIO = 3;
 /** The screens the geometry is computed on: every width from 320 to 1600 px; the criterion names 320, 390, 640, 860 and 1280. */
 export const BUTTON_WIDTHS = Array.from({ length: 1600 - 320 + 1 }, (_, i) => 320 + i);
-/** The selectors that place the button once the compact bar is there: always on a product page, shown on the home page. */
-export const BUTTON_ON_BAR = ['html:has(.shell-stick) .lang-choices', 'html:has(.shell-fade.is-shown) .lang-choices'];
+/** The selectors that place the button in each form of the header (ticket #79): the full header's, and the compact bar's — on a product page, and on the home page once shown. */
+export const BUTTON_IN = { full: '.shell-full .lang-choices', bar: '.shell-compact .lang-choices' };
+/** The rule that hides the button without JavaScript: the root not marked by the engine's script (zurp-o-matic/lang/page.mjs, LANG_ATTRIBUTES.root). */
+export const BUTTON_NO_SCRIPT = 'html:not([data-lang-shown]) .lang-choices';
+/** The positions that would place the button against the window, not against its form of the header. */
+const WINDOW_PLACED = new Set(['fixed', 'sticky']);
 /** The smallest the compact bar's title is, px (its font-size, 16 to 34 px, line-height 1): one line of it. */
 const TITLE_LINE = 16;
 
@@ -1218,17 +1225,24 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
 /**
  * The problems of the button of the languages, computed from the CSS a page is served with
  * (THE BUTTON, in shellStyleProblems's comment):
- *   - it is fixed (`.lang-choices` position: fixed) on every screen, over the compact bar (its
- *     z-index above `.shell-compact`'s);
- *   - from WIDE_FROM px up, its right edge is BUTTON_EDGE px from the window's — from the edge of the
- *     bar's BAR_COLUMN px column (`.shell-compact-inner` max-width) when the window is wider; on every
+ *   - it is part of the header (ticket #79): placed against its form of the header — `.lang-choices`
+ *     position: absolute on every screen, the full header (`.shell-full`) positioned, the bar fixed or
+ *     sticky (shellStyleProblems) —, never against the window: no rule, whatever its selector or its
+ *     media query, gives `.lang-choices` a position fixed or sticky; its z-index positive, over the
+ *     brown ground it follows; without JavaScript, not displayed (BUTTON_NO_SCRIPT, outside any at-rule:
+ *     the mechanism's root not marked);
+ *   - from WIDE_FROM px up, in either form, its right edge is BUTTON_EDGE px from the window's — from
+ *     the edge of the bar's BAR_COLUMN px column (`.shell-compact-inner` max-width) when the window is
+ *     wider —: both forms are as wide as the window, so `right` reads the same in each; on every
  *     screen, inside the window (no scroll across);
  *   - computed at every width of BUTTON_WIDTHS, from the CSS's values — the full header's 12 px of
  *     cream and its 22 px worn frame, its plate (min(100%, 420 px), PLATE_RATIO, centred) under its
- *     paddings; the compact bar's paddings, min-height, gap, plate, and its bureau beside the plate or,
- *     when it wraps, on a row of its own —, AT THE TOP OF THE HOME PAGE (`.lang-choices` top) it
- *     covers neither the frame's band nor the plate, and ONCE THE BAR IS THERE (BUTTON_ON_BAR) it lies
- *     within the bar's brown and covers neither its plate nor its bureau (the title and the verbs);
+ *     paddings, the motto of the site and the service plate under the plate, after its gap; the
+ *     compact bar's paddings, min-height, gap, plate, and its bureau beside the plate or, when it
+ *     wraps, on a row of its own —, the FULL HEADER'S button (BUTTON_IN.full top) covers neither the
+ *     frame's band, nor the plate, nor what lies under the plate — the same at any scroll: it scrolls
+ *     with the header —, and the BAR'S (BUTTON_IN.bar) lies within the bar's brown and covers neither
+ *     its plate nor its bureau (the title and the verbs);
  *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
  *     least the bar's height (its brown, at least, and its 19 px of bands).
  * The text's own width is not computed: the bureau is held in the room the bar leaves it, its title
@@ -1253,7 +1267,7 @@ export function langButtonProblems(css, where) {
   const all = cssRules(css);
   const props = customProperties(all);
   // Only the rules naming what is measured: read at every width, the rest of the CSS would be read for nothing.
-  const read = new Set(['.lang-choices', '.lang-choice', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', 'html:has(.shell-stick)', ...BUTTON_ON_BAR]);
+  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', 'html:has(.shell-stick)', BUTTON_IN.full, BUTTON_IN.bar]);
   const rules = all.filter((r) => r.selectors.some((s) => read.has(bare(s)))).map((r) => ({ ...r, bare: new Set(r.selectors.map(bare)) }));
   // The rules a screen meets, by width: the same set for a run of widths, its values read once.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
@@ -1288,13 +1302,14 @@ export function langButtonProblems(css, where) {
   const valuesAt = (width) => {
     const signature = signatureOf(width);
     if (!bySignature.has(signature)) {
+      // Each form's button: its own rule (more specific) where it sets the property, else the button's.
+      const inForm = (form, property) => valueAt(BUTTON_IN[form], [property], width) ?? valueAt('.lang-choices', [property], width);
       bySignature.set(signature, {
-        right: valueAt('.lang-choices', ['right'], width),
-        width: valueAt('.lang-choices', ['width'], width),
+        full: { right: inForm('full', 'right'), width: inForm('full', 'width'), top: inForm('full', 'top') },
+        bar: { right: inForm('bar', 'right'), width: inForm('bar', 'width'), top: inForm('bar', 'top') },
         height: valueAt('.lang-choice', ['height'], width),
-        top: valueAt('.lang-choices', ['top'], width),
-        onBar: BUTTON_ON_BAR.map((sel) => valueAt(sel, ['top'], width)),
         fullPad: sidesAt('.shell-full-inner', 'padding', width),
+        fullGap: valueAt('.shell-full-inner', ['gap', 'row-gap'], width),
         barPad: sidesAt('.shell-compact-inner', 'padding', width),
         plate: valueAt('.shell-compact .shell-home', ['width'], width),
         minHeight: valueAt('.shell-compact-inner', ['min-height'], width),
@@ -1319,14 +1334,29 @@ export function langButtonProblems(css, where) {
     return v;
   };
 
-  // Fixed, over the bar.
+  // Placed against its form of the header, never against the window.
+  for (const r of all) {
+    for (const sel of r.selectors) {
+      if (subjectOf(sel) !== '.lang-choices') continue;
+      for (const d of r.declarations) {
+        if (d.property === 'position' && WINDOW_PLACED.has(d.value.trim().toLowerCase())) {
+          say(`${where}: \`${bare(sel)}\`${r.at.length ? ` (${r.at.join(' ')})` : ''} gives the button of the languages the position ${d.value}: placed against the window, over the page — the button is part of the header (ticket #79), placed against its form`);
+        }
+      }
+    }
+  }
   for (const width of [320, WIDE_FROM - 1, WIDE_FROM, 1280]) {
-    const position = valueAt('.lang-choices', ['position'], width);
-    if (position !== 'fixed') say(`${where}: at ${width} px the button of the languages (\`.lang-choices\` position) is ${JSON.stringify(position)}, expected fixed: always at the top of the window, never in the flow of the page`);
+    for (const form of ['full', 'bar']) {
+      const position = valueAt(BUTTON_IN[form], ['position'], width) ?? valueAt('.lang-choices', ['position'], width);
+      if (position !== 'absolute') say(`${where}: at ${width} px the button of the ${form === 'full' ? 'full header' : 'compact bar'} (\`${BUTTON_IN[form]}\` position) is ${JSON.stringify(position)}, expected absolute: placed against its form of the header, never in the flow of the page nor against the window`);
+    }
+    const full = valueAt('.shell-full', ['position'], width);
+    if (!['relative', 'absolute', 'sticky'].includes(full)) say(`${where}: at ${width} px the full header (\`.shell-full\` position) is ${JSON.stringify(full)}: not positioned, its button would be placed against the page, not against it`);
   }
   const z = Number(valueAt('.lang-choices', ['z-index'], 1280));
-  const barZ = Number(valueAt('.shell-compact', ['z-index'], 1280));
-  if (!(z > barZ)) say(`${where}: the button of the languages (\`.lang-choices\` z-index ${JSON.stringify(valueAt('.lang-choices', ['z-index'], 1280))}) is not over the compact bar (\`.shell-compact\` z-index ${JSON.stringify(valueAt('.shell-compact', ['z-index'], 1280))})`);
+  if (!(z > 0)) say(`${where}: the button of the languages (\`.lang-choices\` z-index ${JSON.stringify(valueAt('.lang-choices', ['z-index'], 1280))}) is not over the brown ground it follows: expected a positive z-index`);
+  const hidden = all.some((r) => !r.at.length && r.selectors.some((sel) => bare(sel) === BUTTON_NO_SCRIPT) && r.declarations.some((d) => d.property === 'display' && d.value.trim().toLowerCase() === 'none'));
+  if (!hidden) say(`${where}: no rule \`${BUTTON_NO_SCRIPT} { display: none }\`: without JavaScript the button of the languages, which does nothing then, would show`);
   const column = valueAt('.shell-compact-inner', ['max-width'], 1280);
   if (column !== `${BAR_COLUMN}px`) say(`${where}: the compact bar's column (\`.shell-compact-inner\` max-width) is ${JSON.stringify(column)}, expected ${BAR_COLUMN}px`);
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
@@ -1335,29 +1365,31 @@ export function langButtonProblems(css, where) {
   for (const width of BUTTON_WIDTHS) {
     const at = `at ${width} px`;
     const edge = Math.max(0, (width - BAR_COLUMN) / 2);
-    // The button.
+    // The button, in each form.
     const v = valuesAt(width);
-    const right = px(v.right, width, `the button's right (\`.lang-choices\`)`);
-    const navWidth = px(v.width, width, `the button's width (\`.lang-choices\`)`);
     const navHeight = px(v.height, width, `the height of a choice (\`.lang-choice\`)`);
-    const restTop = px(v.top, width, `the button's top (\`.lang-choices\`)`, 0);
-    const { onBar } = v;
-    if (onBar[0] !== onBar[1]) fail('onbar', width, `${where}: ${at} the button's top once the bar is there differs on a product page (${JSON.stringify(onBar[0])}) and on the home page (${JSON.stringify(onBar[1])})`);
-    const barTop = onBar[0] === null ? restTop : px(onBar[0], width, `the button's top on the bar (\`${BUTTON_ON_BAR[0]}\`)`, 0);
-    if ([right, navWidth, navHeight, restTop, barTop].some((v) => v === null)) continue;
-    if (width >= WIDE_FROM && Math.abs(right - (BUTTON_EDGE + edge)) > 0.01) {
-      fail('edge', width, `${where}: ${at} the button's right edge is ${+right.toFixed(2)} px from the window's, expected ${BUTTON_EDGE + edge} px (${BUTTON_EDGE} px from the ${width > BAR_COLUMN ? `edge of the bar's ${BAR_COLUMN} px column` : "window's edge"})`);
+    const boxes = {};
+    for (const form of ['full', 'bar']) {
+      const right = px(v[form].right, width, `the button's right (\`${BUTTON_IN[form]}\`)`);
+      const navWidth = px(v[form].width, width, `the button's width (\`${BUTTON_IN[form]}\`)`);
+      const top = px(v[form].top, width, `the button's top (\`${BUTTON_IN[form]}\`)`, 0);
+      if ([right, navWidth, navHeight, top].some((x) => x === null)) continue;
+      const name = form === 'full' ? "the full header's button of the languages" : "the compact bar's button of the languages";
+      if (width >= WIDE_FROM && Math.abs(right - (BUTTON_EDGE + edge)) > 0.01) {
+        fail(`edge-${form}`, width, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${BUTTON_EDGE + edge} px (${BUTTON_EDGE} px from the ${width > BAR_COLUMN ? `edge of the bar's ${BAR_COLUMN} px column` : "window's edge"})`);
+      }
+      boxes[form] = { left: width - right - navWidth, right: width - right, top, bottom: top + navHeight };
+      if (boxes[form].left < 0 || boxes[form].right > width) fail(`out-${form}`, width, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
     }
-    const nav = (top) => ({ left: width - right - navWidth, right: width - right, top, bottom: top + navHeight });
-    const rest = nav(restTop);
-    const shown = nav(barTop);
-    if (rest.left < 0 || rest.right > width) fail('out', width, `${where}: ${at} the button of the languages (${boxText(rest)}) goes out of the window: the page would scroll across`);
+    const rest = boxes.full;
+    const shown = boxes.bar;
 
     // At the top of the home page: the full header's frame and plate.
     const { fullPad } = v;
     const padTop = px(fullPad.top, width, `the full header's padding-top (\`.shell-full-inner\`)`);
     const padSide = [fullPad.left, fullPad.right].map((v) => px(v, width, `the full header's side padding (\`.shell-full-inner\`)`));
-    if (padTop !== null && !padSide.includes(null)) {
+    const fullGap = lengthOf(splitTop(v.fullGap ?? '0', ' ')[0], width) ?? 0;
+    if (rest && padTop !== null && !padSide.includes(null)) {
       const inside = Math.min(width - 2 * FRAME.cream, BAR_COLUMN) - padSide[0] - padSide[1];
       const plateWidth = Math.min(inside, FULL_PLATE_MAX);
       const plate = { left: width / 2 - plateWidth / 2, right: width / 2 + plateWidth / 2, top: FRAME.cream + padTop, bottom: FRAME.cream + padTop + plateWidth / PLATE_RATIO };
@@ -1369,6 +1401,9 @@ export function langButtonProblems(css, where) {
       ];
       if (bands.some((b) => overlap(rest, b))) fail('frame', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
       if (overlap(rest, plate)) fail('plate', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) covers the full header's plate (${boxText(plate)})`);
+      // Under the plate, in its one column: the motto of the site, then the service plate.
+      const under = plate.bottom + fullGap;
+      if (rest.bottom > under) fail('under', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its motto and its service plate lie (from y ${+under.toFixed(1)})`);
     }
 
     // Once the bar is there: within its brown, off its plate and its bureau.
@@ -1378,7 +1413,7 @@ export function langButtonProblems(css, where) {
     const minHeight = lengthOf(v.minHeight ?? '0', width) ?? 0;
     const gaps = splitTop(v.gap ?? '0', ' ').map((g) => lengthOf(g, width) ?? 0);
     const [rowGap, columnGap] = [gaps[0], gaps[1] ?? gaps[0]];
-    if ([bt, br, bb, bl, plateWidth].some((v) => v === null)) continue;
+    if (!shown || [bt, br, bb, bl, plateWidth].some((v) => v === null)) continue;
     const plateHeight = plateWidth / PLATE_RATIO;
     const office = v.office ?? '';
     const rows = v.wrap === 'wrap' && /(^|\s)100%(\s|$)/.test(office);

@@ -65,9 +65,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   celle du bouton, sinon celle du navigateur, sinon l'anglais (`SITE_LANG`, la langue par défaut que
   le site donne au mécanisme), sinon la première écrite ; sans JavaScript, l'anglais, sinon la
   première. Le site ne choisit pas ce qui s'affiche ; il tient l'apparence : le bouton
-  (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`, dessiné par le
-  layout après l'en-tête, hors du `<main>`, et fixé par la coque en haut à droite de la fenêtre,
-  ticket #75 : voir la coque ci-dessous), le style des
+  (`src/components/v2/LangChoice.astro`, textes `languages` de `content/site.yml`, partie de
+  l'en-tête, dessiné par la coque dans chacune de ses formes et placé contre elle, jamais contre la
+  fenêtre, ticket #79 : voir la coque ci-dessous), le style des
   groupes et du bouton (`src/components/v2/LangHead.astro`, en ligne dans le `<head>`, avec le
   `<style>` et le `<script>` du moteur, après le `<title>`), les groupes (`Lang.astro`,
   `LangBox.astro`). **Les textes du site** sont dans les deux langues du site (`SITE_LANGS` : `en`,
@@ -275,15 +275,26 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
   d'une page produit arrive sous elle (`scroll-padding-top`). Pendant le fondu, seuls la plaque,
   l'accroche et la plaque de service de l'en-tête plein s'effacent : son fond brun ne change jamais
-  d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixé en haut de la
-  fenêtre, au-dessus de la barre, son bord droit à 48 px de celui de la fenêtre (de celui de la
-  colonne de 1240 px de la barre sur un écran plus large) ; en haut de l'accueil il est posé sur
-  l'en-tête plein, à 40 px du haut, sous les 12 px de crème et les 22 px du cadre usé ; une fois la
-  barre là (toujours sur une page produit), centré dans son brun ; chaque choix crème sur la tuile
-  brun rouille bordé de crème, celui affiché crème aux lettres brunes, son contour de focus crème
-  (`BROWN_FOCUS`, `langChoiceContrastProblems` de `scripts/lib/check-a11y.mjs`). `langButtonProblems`
-  de `scripts/lib/check-shell.mjs` calcule depuis le CSS, à chaque largeur de 320 à 1600 px, qu'il ne
-  couvre ni le cadre ni la plaque de l'en-tête plein, ni la plaque, le titre ou la devise de la barre.
+  d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixe **dans l'en-tête**,
+  jamais à la fenêtre au-dessus de la page (décision de l'humain du 2026-12-07, ticket #79) : chaque
+  forme dessine le sien, un `<nav data-langs>` après son fond brun et avant ses bandes — l'en-tête
+  plein et la barre sur l'accueil, la barre sur une page produit —, que le mécanisme du moteur tient
+  pareils (il marque chaque choix de la page) ; chacun est placé en `position: absolute` contre sa
+  forme, aussi large que la fenêtre, son bord droit à 48 px de celui de la fenêtre (de celui de la
+  colonne de 1240 px de la barre sur un écran plus large), dans l'une comme dans l'autre. Celui de
+  l'en-tête plein est posé sur son brun, à 40 px du haut, sous les 12 px de crème et les 22 px du
+  cadre usé, et défile avec lui ; celui de la barre est centré dans son brun, caché et inerte avec
+  elle en haut de l'accueil ; entre les deux, pendant le fondu, il peut n'y en avoir aucun en vue.
+  Sans JavaScript, aucun bouton ne s'affiche (il ne ferait rien : `html:not([data-lang-shown])`,
+  `src/components/v2/LangHead.astro`). Chaque choix crème sur la tuile brun rouille bordé de crème,
+  celui affiché crème aux lettres brunes, son contour de focus crème (`BROWN_FOCUS`,
+  `langChoiceContrastProblems` de `scripts/lib/check-a11y.mjs`). `shellPageProblems` de
+  `scripts/lib/check-shell.mjs` exige un bouton dans chaque forme et aucun ailleurs ;
+  `langButtonProblems` y lit dans le CSS qu'aucune règle ne le place contre la fenêtre (`fixed`,
+  `sticky`) et qu'il est caché sans JavaScript, et calcule, à chaque largeur de 320 à 1600 px, que
+  celui de l'en-tête plein ne couvre ni le cadre, ni la plaque, ni ce qui est sous elle (l'accroche,
+  la plaque de service), et que celui de la barre reste dans son brun, hors de sa plaque, de son
+  titre et de sa devise.
 - Sous la coque, l'accueil est celui de la maquette : l'accroche (`content/home/pitch.md`, Archivo
   800, en vermillon, choix de l'humain), puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de

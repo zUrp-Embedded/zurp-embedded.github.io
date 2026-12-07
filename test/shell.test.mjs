@@ -2,7 +2,7 @@
 // Embedded plate, then the bureau, the title over the motto, on the brown ground, then the bands; the
 // full header, framed, the site's motto right under its plate and the bureau in a service plate, and
 // its fading bar on the home page, the square sticky bar on a product page (ticket #75) —, the button
-// of the languages, fixed and placed off the shell's texts, and the footer of the « Bureau
+// of the languages, part of each form of the header and placed off the shell's texts (ticket #79), and the footer of the « Bureau
 // chaleureux » mock-up on every page, without a filing line or the site's motto; their grounds, textures and colours, the grounds
 // that never fade, the frame the only rounded corners; the window of the bar's fade
 // (src/lib/shell-fade.mjs); the textures of the shell, byte for byte the workshop's. Run with
@@ -16,8 +16,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { BAR_COLUMN, BUTTON_EDGE, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
+import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { ENGINE_SLUG, SHORT, buildDate, buildStamp, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -50,6 +51,10 @@ const BAR_BANDS =
   '<div class="shell-bands" aria-hidden="true" data-shell="bands"> <div class="shell-band-cream shell-band-h4"></div> ' +
   '<div class="shell-band-orange shell-band-h5"></div> <div class="shell-band-mustard shell-band-h5"></div> ' +
   '<div class="shell-band-brown-light shell-band-h5"></div> </div>';
+// The button of the languages, as the shell's header draws it in each of its forms, after its brown ground, before its bands (ticket #79).
+const NAV =
+  '<nav class="lang-choices" aria-label="Language" data-langs><button type="button" class="lang-choice" lang="en" data-lang-choice="en" aria-pressed="true">EN</button>' +
+  '<button type="button" class="lang-choice" lang="fr" data-lang-choice="fr" aria-pressed="false">FR</button></nav>';
 const TITLE = '<p class="shell-title" data-shell="title">Bureau of Measures</p>';
 const line = (text) => `<span class="shell-motto-line" data-shell="motto-line">${text}</span>`;
 const MOTTO = `<p class="shell-motto" data-shell="motto"> ${line('Measured.')} ${line('Stamped.')} ${line('Filed.')} </p>`;
@@ -60,12 +65,12 @@ const office = (inside = `${TITLE} ${MOTTO}`) => `${OFFICE_OPEN} ${inside} </div
 const PLATE_H1 =
   '<h1 class="shell-full-title"> ' +
   `<a class="shell-home" href="/" aria-current="page" data-shell="home">${img(1080).replace('class="shell-plate"', 'class="shell-plate" data-home-plate')}</a> </h1>`;
-const full = (inside = `${PLATE_H1} ${DEVISE} ${office()}`) =>
-  `<header class="shell-full" data-shell="header"> <div class="shell-ground shell-framed"> <div class="shell-full-inner"> ${inside} </div> </div> ${BANDS} </header>`;
+const full = (inside = `${PLATE_H1} ${DEVISE} ${office()}`, nav = NAV) =>
+  `<header class="shell-full" data-shell="header"> <div class="shell-ground shell-framed"> <div class="shell-full-inner"> ${inside} </div> </div> ${nav} ${BANDS} </header>`;
 const FULL = full();
-const compact = (tag, cls, more = '', inside = office()) =>
+const compact = (tag, cls, more = '', inside = office(), nav = NAV) =>
   `<${tag} class="shell-compact ${cls}" data-shell="${tag === 'header' ? 'header' : 'bar'}"${more}> <div class="shell-ground"> <div class="shell-compact-inner"> ` +
-  `<a class="shell-home" href="/" aria-label="zUrp Embedded — home" data-shell="home">${img(336)}</a> ${inside} </div> </div> ${BAR_BANDS} </${tag}>`;
+  `<a class="shell-home" href="/" aria-label="zUrp Embedded — home" data-shell="home">${img(336)}</a> ${inside} </div> </div> ${nav} ${BAR_BANDS} </${tag}>`;
 const BAR = compact('div', 'shell-fade', ' inert');
 const STICK = compact('header', 'shell-stick');
 const fb = (cls) => `<div class="${cls}" data-astro-cid-x7k2m></div>`;
@@ -95,13 +100,9 @@ const footer = ({ filed = '', devise = '', stamp = STAMP_LINK } = {}) =>
   `${stamp} </div> </footer>`;
 const MAIN = '<div class="hero"><p class="pitch">Pitch</p></div><main class="z2-container"><div class="x"><span>Catalog</span></div></main>';
 const PRODUCT_MAIN = '<main class="z2-container"><h1>Basilisk</h1></main>';
-// The button of the languages, as the layout draws it right after the shell's header (and the home page's bar).
-const NAV =
-  '<nav class="lang-choices" aria-label="Language" data-langs><button type="button" class="lang-choice" lang="en" data-lang-choice="en" aria-pressed="true">EN</button>' +
-  '<button type="button" class="lang-choice" lang="fr" data-lang-choice="fr" aria-pressed="false">FR</button></nav>';
-const page = ({ header = FULL, bar = BAR, nav = NAV, main = MAIN, footBands = FOOT_BANDS, foot = footer() } = {}) =>
+const page = ({ header = FULL, bar = BAR, nav = '', main = MAIN, footBands = FOOT_BANDS, foot = footer() } = {}) =>
   `<!DOCTYPE html><html lang="en"><head><title>zUrp Embedded</title></head><body> ${header} ${bar} <script type="module">1</script> ${nav} ${main} ${footBands} ${foot} <script type="module">1</script> </body></html>`;
-const productPage = ({ header = STICK, bar = '', nav = NAV, main = PRODUCT_MAIN, foot = footer() } = {}) => page({ header, bar, nav, main, foot });
+const productPage = ({ header = STICK, bar = '', nav = '', main = PRODUCT_MAIN, foot = footer() } = {}) => page({ header, bar, nav, main, foot });
 const problems = (html, want = WANT) => shellPageProblems(html, 'p', want).join('\n');
 const productProblems = (html) => problems(html, PRODUCT);
 
@@ -192,18 +193,28 @@ test('3c. the layout of 2026-12-06 (ticket #75): on the full header the site\'s 
   }
 });
 
-test('3d. the button of the languages (ticket #75): one <nav data-langs>, after the shell\'s header — after the home page\'s bar —, before <main>; never in the header, the bar or the page\'s <main>', () => {
+test('3d. the button of the languages, part of the header (ticket #79): one <nav data-langs> in each form of the header — the full header and the home page\'s bar, a product page\'s bar —, after its brown ground, before its bands; none anywhere else', () => {
   assert.equal(problems(page()), '');
   assert.equal(productProblems(productPage()), '');
-  assert.match(problems(page({ nav: '' })), /0 button\(s\) of the languages <nav data-langs>, expected 1/);
-  assert.match(problems(page({ nav: `${NAV}${NAV}` })), /2 button\(s\) of the languages/);
-  // In the full header: it would fade with it, and the header says its own texts only.
-  assert.match(problems(page({ nav: '', header: full(`${PLATE_H1} ${DEVISE} ${office()} ${NAV}`) })), /full header: it says ".*EN ?FR", expected nothing but the motto of the site, its title and its motto[\s\S]*the button of the languages is in the shell's header or before it/);
-  // In the bar: inert at the top of the home page.
-  assert.match(problems(page({ nav: '', bar: compact('div', 'shell-fade', ' inert', `${office()} ${NAV}`) })), /the button of the languages is in the compact bar, expected after it: the bar is inert at the top of the home page/);
-  // In the flow of the page, at the top of its <main>: the placement before ticket #75.
-  assert.match(problems(page({ nav: '', main: MAIN.replace('<main class="z2-container">', `<main class="z2-container">${NAV}`) })), /the button of the languages is in the page's <main> or after it, expected before it/);
-  assert.match(productProblems(productPage({ nav: '', main: PRODUCT_MAIN.replace('<h1>', `${NAV}<h1>`) })), /the button of the languages is in the page's <main> or after it/);
+  // The placement of ticket #75, a mutation: one <nav> after the header (and the home page's bar), before <main>, fixed to the window by the styles.
+  const v75 = problems(page({ header: full(undefined, ''), bar: compact('div', 'shell-fade', ' inert', office(), ''), nav: NAV }));
+  assert.match(v75, /full header: 0 button\(s\) of the languages <nav data-langs> in it, expected 1, after its brown ground and before its bands/);
+  assert.match(v75, /compact bar: 0 button\(s\) of the languages <nav data-langs> in it, expected 1/);
+  assert.match(v75, /1 button\(s\) of the languages <nav data-langs> outside the shell's header and its compact bar: the button is part of the header \(ticket #79\), never fixed to the window over the page/);
+  assert.match(productProblems(productPage({ header: compact('header', 'shell-stick', '', office(), ''), nav: NAV })), /header: 0 button\(s\)[\s\S]*1 button\(s\) of the languages <nav data-langs> outside the shell's header:/);
+  // Missing from one form, or twice in it.
+  assert.match(problems(page({ header: full(undefined, '') })), /full header: 0 button\(s\) of the languages/);
+  assert.match(problems(page({ bar: compact('div', 'shell-fade', ' inert', office(), '') })), /compact bar: 0 button\(s\) of the languages/);
+  assert.match(problems(page({ header: full(undefined, `${NAV}${NAV}`) })), /full header: 2 button\(s\) of the languages/);
+  assert.match(problems(page({ header: full(undefined, NAV.replace(/<(\/?)nav\b/g, '<$1div')) })), /full header: 1 button\(s\) of the languages <nav data-langs> in it, expected 1/, 'a <div>, not a <nav>');
+  // In its form, but not after its ground and before its bands: on the plate's column, or under the bands.
+  assert.match(problems(page({ header: full(`${PLATE_H1} ${DEVISE} ${office()} ${NAV}`, '') })), /full header: the button of the languages is not after its brown ground and before its bands/);
+  assert.match(productProblems(productPage({ header: STICK.replace(` ${NAV} ${BAR_BANDS}`, ` ${BAR_BANDS} ${NAV}`) })), /header: its bands are not its last element[\s\S]*header: the button of the languages is not after its brown ground and before its bands/);
+  // Its words are its own: the header says nothing but its texts and the button's.
+  assert.match(problems(page({ header: full(undefined, `${NAV}<span>Choose</span>`) })), /full header: it says "Talent optional\. Quitting isn’t\. Bureau of Measures Measured\. Stamped\. Filed\. Choose", expected nothing but/);
+  // Anywhere else: in the page's <main>, the placement before ticket #75.
+  assert.match(problems(page({ main: MAIN.replace('<main class="z2-container">', `<main class="z2-container">${NAV}`) })), /1 button\(s\) of the languages <nav data-langs> outside the shell's header and its compact bar/);
+  assert.match(productProblems(productPage({ main: PRODUCT_MAIN.replace('<h1>', `${NAV}<h1>`) })), /1 button\(s\) of the languages <nav data-langs> outside the shell's header:/);
 });
 
 test('4. the bands: under the full header a cream rule then orange, mustard, light brown, 10 px, parted by 2 px cream rules; under the bar 4 px of cream then the three, 5 px, touching; reversed right over the footer', () => {
@@ -315,7 +326,7 @@ const CSS =
   '.shell-title{margin:0;color:var(--cream);font-family:var(--font-display);font-stretch:125%;font-weight:900;line-height:1;text-transform:uppercase;text-align:center}' +
   '.shell-motto{margin:0;color:var(--cream);font-family:var(--font-mono);text-transform:uppercase;text-align:center}' +
   '.shell-office{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:0}' +
-  '.shell-full{display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}' +
+  '.shell-full{position:relative;display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}' +
   '.shell-full-inner{max-width:1240px;margin:0 auto;padding:14px 26px 20px;display:grid;grid-template-columns:1fr;align-items:center;justify-items:center;gap:14px}.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}' +
   '.shell-full-title{margin:0;width:min(100%,420px);line-height:0}' +
   '.shell-full .shell-plate{filter:drop-shadow(0 2px 1px rgba(0,0,0,.55))}' +
@@ -330,16 +341,16 @@ const CSS =
   'html:has(.shell-stick){scroll-padding-top:120px}' +
   '.shell-fade{position:fixed;opacity:var(--shell-p,0);transform:translateY(calc((var(--shell-p,0) - 1)*12px));visibility:hidden}' +
   '.shell-fade.is-shown{visibility:visible}' +
-  '.lang-choices{position:fixed;top:40px;right:max(48px,50% - 572px);z-index:60;width:94px}' +
-  'html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:24px}' +
+  '.lang-choices{position:absolute;right:max(48px,50% - 572px);z-index:1;width:94px}' +
+  '.shell-full .lang-choices{top:40px}.shell-compact .lang-choices{top:24px}' +
   '@media (width<=759.98px){.shell-full-inner{padding-top:64px}}' +
-  '@media (width<640px){.shell-full .shell-office{padding:10px 14px 8px}.shell-compact-inner{min-height:0;padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap;align-content:flex-start}.shell-compact .shell-home{width:120px}.shell-compact .shell-office{flex:1 0 100%}.shell-compact .shell-motto{display:none}html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:14px}}' +
+  '@media (width<640px){.shell-full .shell-office{padding:10px 14px 8px}.shell-compact-inner{min-height:0;padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap;align-content:flex-start}.shell-compact .shell-home{width:120px}.shell-compact .shell-office{flex:1 0 100%}.shell-compact .shell-motto{display:none}.shell-compact .lang-choices{top:14px}}' +
   '@media (forced-colors:active){.shell-full .shell-title{background-image:none;-webkit-text-fill-color:currentColor}}' +
   '@media (prefers-reduced-motion:reduce){.shell-fade{transform:none}}' +
   '.shell-foot-bands[data-astro-cid-x7k2m],.shell-foot[data-astro-cid-x7k2m]{margin-left:max(12px,env(safe-area-inset-left,0px));margin-right:max(12px,env(safe-area-inset-right,0px))}' +
   '.shell-foot[data-astro-cid-x7k2m]{margin-bottom:12px}' +
   '.shell-foot[data-astro-cid-x7k2m] a[data-astro-cid-x7k2m]{color:var(--cream)}' +
-  '.lang-choices{display:flex;gap:6px}.lang-choice{flex:1 1 0;min-width:0;height:28px;padding:0;border:1.5px solid var(--cream);border-radius:0;background:var(--brown) url(/texture/brun-rouille.webp);color:var(--cream)}' +
+  '.lang-choices{display:flex;gap:6px}html:not([data-lang-shown]) .lang-choices{display:none}.lang-choice{flex:1 1 0;min-width:0;height:28px;padding:0;border:1.5px solid var(--cream);border-radius:0;background:var(--brown) url(/texture/brun-rouille.webp);color:var(--cream)}' +
   '.tile[data-astro-cid-t]{border:1.5px solid var(--brown)}';
 const css = (more = '', base = CSS) => shellStyleProblems(base + more, 'p').join('\n');
 
@@ -474,7 +485,7 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
     return css('', CSS.replace(from, to));
   };
   // The margins: the full header's padding, the footer's margins, written `12px` or kept off a notch.
-  assert.match(without('.shell-full{display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}', '.shell-full{display:block}'), /full header \(`\.shell-full` padding-top\) is null, expected 12 px[\s\S]*padding-left[\s\S]*padding-right/);
+  assert.match(without('.shell-full{position:relative;display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}', '.shell-full{position:relative;display:block}'), /full header \(`\.shell-full` padding-top\) is null, expected 12 px[\s\S]*padding-left[\s\S]*padding-right/);
   assert.match(without('padding:12px max(12px,env(safe-area-inset-right,0px)) 0', 'padding:12px 0 0'), /full header \(`\.shell-full` padding-right\) is "0", expected 12 px/);
   assert.match(css('.shell-full{padding-top:4px}'), /full header \(`\.shell-full` padding-top\) is "4px"/);
   assert.match(without('.shell-foot[data-astro-cid-x7k2m]{margin-bottom:12px}'), /the footer \(`\.shell-foot` margin-bottom\) is null, expected 12 px/);
@@ -597,8 +608,10 @@ test('13. nothing between the bands, and the brown ground never anything but the
   assert.equal(css('.shell-ground{background-size:auto}'), '');
 });
 
-test('14. the button of the languages, computed from the CSS (ticket #75): fixed over the bar; from 640 px its right edge 48 px from the window\'s, from the bar\'s 1240 px column\'s on a wider screen; at every width from 320 to 1600 px, off the full header\'s worn frame and plate at the top of the home page, within the bar\'s brown and off its plate, title and verbs once the bar is there; the anchors under the bar', () => {
+test('14. the button of the languages, computed from the CSS (tickets #75, #79): placed against its form of the header, never against the window, hidden without JavaScript; from 640 px its right edge 48 px from the window\'s, from the bar\'s 1240 px column\'s on a wider screen, in either form; at every width from 320 to 1600 px, the full header\'s off its worn frame, its plate and what lies under it, the bar\'s within its brown and off its plate, title and verbs; the anchors under the bar', () => {
   assert.deepEqual([WIDE_FROM, BUTTON_EDGE, BAR_COLUMN, FRAME, PLATE_RATIO], [640, 48, 1240, { cream: 12, band: 22 }, 3]);
+  assert.deepEqual(BUTTON_IN, { full: '.shell-full .lang-choices', bar: '.shell-compact .lang-choices' });
+  assert.equal(BUTTON_NO_SCRIPT, `html:not([${LANG_ATTRIBUTES.root}]) .lang-choices`, "the root the engine's script marks");
   for (const width of [320, 390, 640, 860, 1280]) assert.ok(BUTTON_WIDTHS.includes(width), `${width} px is computed`);
   assert.equal(langButtonProblems(CSS, 'p').join('\n'), '');
   const button = (more, base = CSS) => langButtonProblems(base + more, 'p').join('\n');
@@ -610,37 +623,51 @@ test('14. the button of the languages, computed from the CSS (ticket #75): fixed
   assert.equal(lengthAt('clamp(16px,2.6vw,34px)', 1000), 26.000000000000004);
   assert.equal(lengthAt('calc((100% - 20px) / 2)', 420), 200);
   assert.equal(lengthAt('2em', 320), null);
-  // In the flow of the page — the placement before ticket #75 —, or under the bar: fails.
-  assert.match(button('.lang-choices{position:static}'), /at 320 px the button of the languages \(`\.lang-choices` position\) is "static", expected fixed: always at the top of the window, never in the flow of the page/);
-  assert.match(button('', CSS.replace('.lang-choices{position:fixed;top:40px;right:max(48px,50% - 572px);z-index:60;width:94px}', '.lang-choices{width:94px}')), /position\) is null, expected fixed/);
-  assert.match(button('@media (width<640px){.lang-choices{position:relative}}'), /at 639 px the button of the languages \(`\.lang-choices` position\) is "relative"/);
-  assert.match(button('.lang-choices{z-index:40}'), /\(`\.lang-choices` z-index "40"\) is not over the compact bar \(`\.shell-compact` z-index "50"\)/);
-  // 48 px from the window's right edge from 640 px, from the column's beyond 1240 px.
-  assert.match(button('.lang-choices{right:16px}'), /at 640 px the button's right edge is 16 px from the window's, expected 48 px \(48 px from the window's edge\) — and so at 640–1600 px/);
-  assert.match(button('.lang-choices{right:48px}'), /at 1241 px the button's right edge is 48 px from the window's, expected 48\.5 px \(48 px from the edge of the bar's 1240 px column\) — and so at 1241–1600 px/);
-  assert.match(button('@media (width<=640px){.lang-choices{right:24px}}'), /at 640 px the button's right edge is 24 px/, '640 px itself is a wide screen');
+  // THE MUTATION: the placement of ticket #75 — fixed to the window, over the page, whatever the scroll.
+  const v75 = CSS.replace('.lang-choices{position:absolute;right:max(48px,50% - 572px);z-index:1;width:94px}', '.lang-choices{position:fixed;top:40px;right:max(48px,50% - 572px);z-index:60;width:94px}')
+    .replace('.shell-full .lang-choices{top:40px}.shell-compact .lang-choices{top:24px}', 'html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:24px}')
+    .replace('.shell-compact .lang-choices{top:14px}', 'html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:14px}');
+  assert.notEqual(v75, CSS);
+  assert.match(button('', v75), /`\.lang-choices` gives the button of the languages the position fixed: placed against the window, over the page — the button is part of the header \(ticket #79\)/);
+  assert.match(button('', v75), /at 320 px the button of the full header \(`\.shell-full \.lang-choices` position\) is "fixed", expected absolute/);
+  // Against the window under any selector or media query; in the flow of the page; the full header not its containing block.
+  assert.match(button('html:has(.shell-fade.is-shown) .lang-choices{position:fixed}'), /`html:has\(\.shell-fade\.is-shown\) \.lang-choices` gives the button of the languages the position fixed/);
+  assert.match(button('@media (width<640px){.shell-full .lang-choices{position:sticky}}'), /`\.shell-full \.lang-choices` \(@media \(width<640px\)\) gives the button of the languages the position sticky[\s\S]*at 320 px the button of the full header \(`\.shell-full \.lang-choices` position\) is "sticky"/);
+  assert.match(button('.lang-choices{position:static}'), /at 320 px the button of the full header \(`\.shell-full \.lang-choices` position\) is "static", expected absolute: placed against its form of the header, never in the flow of the page nor against the window[\s\S]*the button of the compact bar/);
+  assert.match(button('', CSS.replace('.lang-choices{position:absolute;', '.lang-choices{')), /position\) is null, expected absolute/);
+  assert.match(button('', CSS.replace('.shell-full{position:relative;', '.shell-full{')), /at 320 px the full header \(`\.shell-full` position\) is null: not positioned, its button would be placed against the page/);
+  assert.match(button('.lang-choices{z-index:auto}'), /\(`\.lang-choices` z-index "auto"\) is not over the brown ground it follows/);
+  // Hidden without JavaScript, on every screen: outside any at-rule.
+  assert.match(button('', CSS.replace('html:not([data-lang-shown]) .lang-choices{display:none}', '')), /no rule `html:not\(\[data-lang-shown\]\) \.lang-choices \{ display: none \}`: without JavaScript the button of the languages, which does nothing then, would show/);
+  assert.match(button('', CSS.replace('html:not([data-lang-shown]) .lang-choices{display:none}', '@media (width<640px){html:not([data-lang-shown]) .lang-choices{display:none}}')), /no rule `html:not/);
+  // 48 px from the window's right edge from 640 px, from the column's beyond 1240 px — in either form.
+  assert.match(button('.lang-choices{right:16px}'), /at 640 px the full header's button of the languages: its right edge is 16 px from the window's, expected 48 px \(48 px from the window's edge\) — and so at 640–1600 px[\s\S]*at 640 px the compact bar's button/);
+  assert.match(button('.lang-choices{right:48px}'), /at 1241 px the full header's button of the languages: its right edge is 48 px from the window's, expected 48\.5 px \(48 px from the edge of the bar's 1240 px column\) — and so at 1241–1600 px/);
+  assert.match(button('.shell-compact .lang-choices{right:60px}'), /at 640 px the compact bar's button of the languages: its right edge is 60 px/, 'the same in the bar');
+  assert.doesNotMatch(button('.shell-compact .lang-choices{right:60px}'), /full header's button of the languages: its right edge/, 'the full header keeps its own');
+  assert.match(button('@media (width<=640px){.lang-choices{right:24px}}'), /at 640 px the full header's button of the languages: its right edge is 24 px/, '640 px itself is a wide screen');
   assert.doesNotMatch(button('@media (width<640px){.lang-choices{right:40px}}'), /right edge/, 'under 640 px its place is free');
   assert.match(button('.lang-choices{right:-20px}'), /goes out of the window: the page would scroll across/);
-  // At the top of the home page: off the worn frame — its 12 px of cream then its 22 px band —, off the plate.
-  assert.match(button('.lang-choices{top:20px}'), /at 320 px, at the top of the home page, the button of the languages \(x 178–272, y 20–48\) lies on the full header's worn frame \(its 22 px band, 12 px from the window's edge\) — and so at 320–1600 px/);
+  // The full header's: off the worn frame — its 12 px of cream then its 22 px band —, off the plate and what lies under it.
+  assert.match(button('.shell-full .lang-choices{top:20px}'), /at 320 px, at the top of the home page, the button of the languages \(x 178–272, y 20–48\) lies on the full header's worn frame \(its 22 px band, 12 px from the window's edge\) — and so at 320–1600 px/);
   assert.match(button('@media (width<640px){.lang-choices{right:20px}}'), /at 320 px, at the top of the home page, the button of the languages \(x 206–300, y 40–68\) lies on the full header's worn frame/);
-  assert.equal(button('.lang-choices{top:34px}'), '', 'right under the band');
+  assert.equal(button('.shell-full .lang-choices{top:34px}'), '', 'right under the band');
   assert.match(button('', CSS.replace('@media (width<=759.98px){.shell-full-inner{padding-top:64px}}', '')), /at 320 px, at the top of the home page, the button of the languages \(x 178–272, y 40–68\) covers the full header's plate \(x 38–282, y 26–107\.3\) — and so at 320–703 px/);
   assert.match(button('@media (width<=759.98px){.shell-full-inner{padding-top:40px}}'), /covers the full header's plate \(x 38–282, y 52–133\.3\)/);
-  // Once the bar is there: within its brown, off its plate and its bureau.
-  assert.match(button('html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:60px}'), /at 320 px, the compact bar there, the button of the languages \(y 60–88\) is not within the bar's brown \(0–78 px at least\) — and so at 320–1600 px/);
-  assert.match(button('@media (min-width:640px){html:has(.shell-stick) .lang-choices{top:30px}}'), /at 640 px the button's top once the bar is there differs on a product page \("30px"\) and on the home page \("24px"\)/);
+  assert.match(button('.shell-full .lang-choices{top:180px}'), /at 320 px, at the top of the home page, the button of the languages \(x 178–272, y 180–208\) reaches under the full header's plate, where its motto and its service plate lie \(from y 171\.3\) — and so at 320–429, 760–1600 px/, 'beside the plate from 760 px, but down by the motto of the site');
+  // The bar's: within its brown, off its plate and its bureau.
+  assert.match(button('.shell-compact .lang-choices{top:60px}'), /at 320 px, the compact bar there, the button of the languages \(y 60–88\) is not within the bar's brown \(0–78 px at least\) — and so at 320–1600 px/);
   assert.match(button('.shell-compact-inner{padding-right:16px}'), /at 640 px, the compact bar there, the button of the languages \(x 498–592, y 24–52\) covers the bar's title or verbs \(x 200–624, y 8–68\): the bar keeps no room for it — and so at 640–1600 px/);
   assert.match(button('.shell-compact-inner{padding-right:120px}'), /covers the bar's title or verbs/, 'less room than the button and its 48 px');
   assert.match(button('@media (width<640px){.shell-compact .shell-office{flex:1 1 0}.shell-compact-inner{flex-wrap:nowrap}}'), /at 320 px, the compact bar there, the button of the languages \(x 178–272, y 14–42\) covers the bar's title or verbs/, 'one row under 640 px: the title beside the button');
-  assert.match(button('@media (width<640px){html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:40px}}'), /at 320 px, the compact bar there, the button of the languages \(x 178–272, y 40–68\) covers the bar's title or verbs \(x 16–304, y 54–70\)/);
+  assert.match(button('@media (width<640px){.shell-compact .lang-choices{top:40px}}'), /at 320 px, the compact bar there, the button of the languages \(x 178–272, y 40–68\) covers the bar's title or verbs \(x 16–304, y 54–70\)/);
   assert.match(button('@media (width<640px){.lang-choices{right:150px}}'), /at 320 px, the compact bar there, the button of the languages \(x 76–170, y 14–42\) covers the bar's plate/);
   // A product page's anchors land under the bar.
   assert.match(button('html:has(.shell-stick){scroll-padding-top:90px}'), /at 320 px a product page's sections would land behind the bar: `html:has\(\.shell-stick\)` scroll-padding-top is 90 px, the bar 97 px high at least — and so at 320–1600 px/);
   assert.match(button('', CSS.replace('html:has(.shell-stick){scroll-padding-top:120px}', '')), /scroll-padding-top is not set/);
   assert.match(button('@media (min-width:640px){html:has(.shell-stick){scroll-padding-top:94px}}'), /at 640 px a product page's sections would land behind the bar: .* is 94 px, the bar 95 px high at least — and so at 640–1600 px/, 'from 640 px the bar is 76 px of brown and 19 px of bands');
   // shellStyleProblems runs it on every page.
-  assert.match(css('.lang-choices{position:absolute}'), /\(`\.lang-choices` position\) is "absolute", expected fixed/);
+  assert.match(css('.lang-choices{position:fixed}'), /`\.lang-choices` gives the button of the languages the position fixed/);
 });
 
 test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #76): the tile at its size under the veil, the grain of the setting in overlay, the frame less saturated and darker, fully opaque — each read in the CSS, each mutation fails', () => {

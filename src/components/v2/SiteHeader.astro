@@ -44,12 +44,17 @@
 // (scripts/lib/check-shell.mjs fails the build otherwise). Under prefers-reduced-motion the bar
 // switches at the same point, with no fade and no slide.
 //
-// THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro, drawn by the layout right after
-// this header) is not in it: the shell places it (the rules `.lang-choices` below), fixed at the top
-// of the window, its right edge 48 px from the window's (from the bar's 1240 px column on a wider
-// screen) — on the full header at the top of the home page, 40 px down, clear of its worn frame; in
-// the bar's brown once the bar is there. Neither form puts anything under it: the full header's plate
-// comes down under it under 760 px, the bar keeps 158 px on its right.
+// THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro) is part of the header, as the
+// human wanted it on 2026-12-07 (ticket #79): fixed IN the header, never over the page. Each form
+// draws its own, after its brown ground and before its bands — the full header one, the compact bar
+// one —, and the engine's mechanism keeps them alike (it marks every `data-lang-choice` of the page
+// and hears a click on any of them). Each is placed by the rules `.lang-choices` below, against its
+// form (positioned, as wide as the window): its right edge 48 px from the window's (from the bar's
+// 1240 px column on a wider screen), in either form, so it does not jump from one to the other. The
+// full header's lies on its brown 40 px down, clear of its worn frame, and scrolls away with it; the
+// bar's sits in its brown, hidden and inert with the bar at the top of the home page. Neither form puts
+// anything under it: the full header's plate comes down under it under 760 px, the bar keeps 158 px on
+// its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the motto of the site
 // `header.subtitle`, the title `shell.header.title`, the motto's lines `shell.header.motto`, the
@@ -59,7 +64,7 @@
 // (attributesOf).
 //
 // Landmarks: one <header> (banner) per page — the full header on the home page, the bar elsewhere.
-// The home page's fixed bar is a <div>.
+// The home page's fixed bar is a <div>. The button of the languages is a <nav> in each form.
 //
 // scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs) and the home
 // page's title (scripts/lib/check-home.mjs): they find it by its `data-shell` attributes and the
@@ -67,15 +72,18 @@
 import { Image } from 'astro:assets';
 import plate from '../../assets/brand/zurp-embedded-plaque.png';
 import Lang from './Lang.astro';
+import LangChoice from './LangChoice.astro';
 import { siteContent } from '../../lib/content.mjs';
 import { attributesOf, inSiteLangs } from '../../lib/languages.mjs';
 
 interface Props {
   /** The home page: the full header, with the plate as the page's <h1>, and the fading bar. */
   home?: boolean;
+  /** The languages the page holds (src/lib/languages.mjs): the button of each form offers them. */
+  langs?: string[];
 }
 
-const { home = false } = Astro.props;
+const { home = false, langs = [] } = Astro.props;
 const { name } = siteContent();
 const { homeLabel, devise, title, motto } = inSiteLangs((lang) => {
   const { header, shell } = siteContent(undefined, lang);
@@ -110,6 +118,7 @@ const Bar = home ? 'div' : 'header';
           </div>
         </div>
       </div>
+      <LangChoice langs={langs} />
       <div class="shell-bands" aria-hidden="true" data-shell="bands">
         <div class="shell-band-cream shell-band-h10"></div>
         <div class="shell-band-orange shell-band-h10"></div>
@@ -135,6 +144,7 @@ const Bar = home ? 'div' : 'header';
       </div>
     </div>
   </div>
+  <LangChoice langs={langs} />
   <div class="shell-bands" aria-hidden="true" data-shell="bands">
     <div class="shell-band-cream shell-band-h4"></div>
     <div class="shell-band-orange shell-band-h5"></div>
@@ -363,9 +373,11 @@ const Bar = home ? 'div' : 'header';
    * screen kept), its framed brown ground, then its bands. Its brown ground (`.shell-ground`) stays
    * opaque: only what is inside `.shell-full-inner` — the plate, the motto of the site, the service
    * plate — fades as the bar comes in. `.shell-full` is the element whose height the bar's fade reads
-   * (src/lib/shell-fade.mjs): its top is the top of the page, its bottom the bands'.
+   * (src/lib/shell-fade.mjs): its top is the top of the page, its bottom the bands'. Positioned: the
+   * button of the languages is placed against it (below).
    */
   .shell-full {
+    position: relative;
     display: block;
     padding: 12px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
   }
@@ -527,25 +539,28 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro, its look in LangHead.astro), placed
-   * by the shell: fixed at the top of the window whatever the scroll, over the bar (z-index 60 > 50),
-   * 94 px wide (its choices share it), its right edge 48 px from the window's — from the edge of the
-   * bar's 1240 px column on a wider screen: 50% - 620 px + 48 px. At the top of the home page it lies
-   * on the full header, 40 px down: under the 12 px of cream and the 22 px of the worn frame. Once the
-   * compact bar is there — always on a product page, shown on the home page — it is centred in the
-   * bar's brown: 24 px down in its 76 px. scripts/lib/check-shell.mjs computes, from this CSS, that it
-   * never covers the plate, the bureau nor the frame (langButtonProblems).
+   * THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro, its look in LangHead.astro), one in
+   * each form of the header, placed against it — never against the window (ticket #79): the full
+   * header (positioned, above) and the bar (fixed or sticky) are both as wide as the
+   * window, so one rule puts its right edge 48 px from the window's — from the edge of the bar's
+   * 1240 px column on a wider screen: 50% - 620 px + 48 px —, 94 px wide (its choices share it), over
+   * the brown ground it follows. On the full header it lies 40 px down, under the 12 px of cream and
+   * the 22 px of the worn frame, and scrolls with it; in the bar it is centred in the brown: 24 px down
+   * in its 76 px. scripts/lib/check-shell.mjs computes, from this CSS, that it never covers the
+   * plate, the motto, the bureau nor the frame (langButtonProblems).
    */
   .lang-choices {
-    position: fixed;
-    top: 40px;
+    position: absolute;
     right: max(48px, calc(50% - 572px));
-    z-index: 60;
+    z-index: 1;
     width: 94px;
   }
 
-  html:has(.shell-stick) .lang-choices,
-  html:has(.shell-fade.is-shown) .lang-choices {
+  .shell-full .lang-choices {
+    top: 40px;
+  }
+
+  .shell-compact .lang-choices {
     top: 24px;
   }
 
@@ -583,8 +598,7 @@ const Bar = home ? 'div' : 'header';
     .shell-compact .shell-motto {
       display: none;
     }
-    html:has(.shell-stick) .lang-choices,
-    html:has(.shell-fade.is-shown) .lang-choices {
+    .shell-compact .lang-choices {
       top: 14px;
     }
   }

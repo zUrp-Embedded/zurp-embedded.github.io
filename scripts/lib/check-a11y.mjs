@@ -55,9 +55,12 @@
 //     paper of the card where it is transparent, the paper too without any background), the rusty
 //     tile at its LIGHTEST pixel as dist/ serves it. A colour or a texture that cannot be read is
 //     said, never passed;
-//   - THE BUTTON'S TEXTS (A11Y-01, text; ticket #75): the text of each choice of the button of the
-//     languages ([data-langs]: the choice shown and the others) is read as the footer's texts are
-//     (below): at least 4.5:1 on its ground in every state, the rusty tile read at its lightest pixel;
+//   - THE BUTTON'S TEXTS (A11Y-01, text; tickets #75, #79): the text of each choice of each button of
+//     the languages ([data-langs], one in each form of the shell's header: the choice shown and the
+//     others) is read as the footer's texts are (below): at least 4.5:1 on its ground in every state,
+//     the rusty tile read at its lightest pixel; its opacity read from its <nav> down — an opacity
+//     above it fades the whole form of the header it lies in, its brown with it (the home page's bar
+//     fading in);
 //   - THE FOOTER'S TEXTS (A11Y-01, text; ticket #35): every text of the footer ([data-shell="footer"]:
 //     its two sides, the stamp of zurp-o-matic included) is at least 4.5:1 on its ground, in every
 //     state a reader can put it in — at rest, under the pointer (:hover), focused (:focus,
@@ -804,11 +807,11 @@ export function footerContrastProblems(html, css, rust, where) {
  * @returns {string[]}
  */
 export function langChoiceContrastProblems(html, css, rust, where) {
-  return shellTextProblems(html, css, rust, where, { root: (el) => 'data-langs' in el.attrs, what: 'the language button', named: 'the button of the languages [data-langs]' });
+  return shellTextProblems(html, css, rust, where, { root: (el) => 'data-langs' in el.attrs, what: 'the language button', named: 'the button of the languages [data-langs]', fadesFromRoot: true });
 }
 
 /** The contrast of the texts under the element `root` accepts, on the brown of the shell (THE FOOTER'S TEXTS). */
-function shellTextProblems(html, css, rust, where, { root, what, named }) {
+function shellTextProblems(html, css, rust, where, { root, what, named, fadesFromRoot = false }) {
   const problems = [];
   const said = new Set();
   const say = (text) => {
@@ -852,9 +855,11 @@ function shellTextProblems(html, css, rust, where, { root, what, named }) {
         say(`${where}: ${what}'s text « ${text} » (${name}) has the colour ${colourValue}, which cannot be read: its contrast cannot be checked`);
         continue;
       }
-      // The opacity, down the path.
+      // The opacity, down the path — for the button, from its <nav> down (`fadesFromRoot`): above it is
+      // the form of the header it lies in, whose opacity fades the whole form, its brown and its button
+      // together (the home page's bar fading in, its own guard scripts/lib/check-shell.mjs's).
       let alpha = 1;
-      for (let i = 0; i <= leaf; i++) {
+      for (let i = fadesFromRoot ? Math.max(0, path.findIndex(root)) : 0; i <= leaf; i++) {
         const w = winner(path, i, ['opacity']);
         if (!w) continue;
         const o = opacityOf(w.value);

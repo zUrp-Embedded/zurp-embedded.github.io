@@ -14,10 +14,12 @@
 //     charte's palette and fonts only (scripts/lib/check-charte.mjs), square — no rounded corner out
 //     of the template's list —: it lies on the shell's brown (its place is the shell's,
 //     src/components/v2/SiteHeader.astro), so each choice is cream on the rusty tile edged with cream,
-//     the one shown cream with brown letters (the human's mock-up of 2026-12-06), opaque — on the
-//     cream of a page scrolled without JavaScript it stays readable —; 28 px high, the 94 px of the
-//     button shared by its choices; its focus ring the brown grounds' cream ring, alone
-//     (scripts/lib/check-a11y.mjs, BROWN_FOCUS; the text at 4.5:1, langChoiceContrastProblems).
+//     the one shown cream with brown letters (the human's mock-up of 2026-12-06), opaque; 28 px high,
+//     the 94 px of the button shared by its choices; its focus ring the brown grounds' cream ring,
+//     alone (scripts/lib/check-a11y.mjs, BROWN_FOCUS; the text at 4.5:1, langChoiceContrastProblems);
+//     WITHOUT JAVASCRIPT no button shows (ticket #79): it would do nothing — the root is not marked
+//     (`data-lang-shown`, the engine's LANG_ATTRIBUTES.root), and the button is not displayed
+//     (scripts/lib/check-shell.mjs, BUTTON_NO_SCRIPT, langButtonProblems).
 // scripts/check-dist.mjs checks the mechanism's head, and the languages of the site, on every page
 // (scripts/lib/check-languages.mjs, langPageProblems), and that the page without JavaScript shows no
 // French (noScriptProblems).
@@ -40,6 +42,10 @@ const LOOK = `.${LANG_GROUP_CLASS},
 .lang-choices {
   display: flex;
   gap: 6px;
+}
+
+html:not([data-lang-shown]) .lang-choices {
+  display: none;
 }
 
 .lang-choice {
