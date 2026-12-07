@@ -88,6 +88,15 @@ export const PALETTE_EXCEPTIONS = [
     where: 'src/components/v2/FileStatusSection.astro: the hatching of an entry out of scope (`.state-out-of-scope`), `color-mix(in srgb, var(--brown) 16%, transparent)`',
     reason: 'à arbitrer — a functional hatching (charte § 3 keeps them), in --brown made translucent: not one of the 12 opaque values; replacing it by a token would fill the stripes and change the rendering',
   },
+  {
+    name: 'veil of the brown',
+    rgb: [62, 38, 21],
+    alpha: 0.2,
+    properties: ['background', 'background-image'],
+    selectors: ['.shell-ground'],
+    where: 'src/components/v2/SiteHeader.astro: the veil over the rusty tile of the shell (`.shell-ground`), `linear-gradient(rgba(62, 38, 21, 0.2), rgba(62, 38, 21, 0.2))`',
+    reason: "the human's setting of the shell's matter, 2026-12-06 (ticket #76): a veil of the rusty tile's own mean colour, which softens its blotches without changing its colour — none of the 12 is that colour",
+  },
 ];
 
 /** The three families of the charte (§ 4): their variable, their stack, their weights. */

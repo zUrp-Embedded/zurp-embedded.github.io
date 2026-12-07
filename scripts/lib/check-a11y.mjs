@@ -14,9 +14,26 @@
 //     focus state that draws a ring (outline, box-shadow) is one of the brown grounds' (BROWN_FOCUS),
 //     which keep their own colour and draw no ink edge;
 //   - THE FOCUS RING ON THE BROWN (A11Y-01, ticket #28): the ring of each brown ground's rule is a
-//     solid outline of at least 2 px, at least 3:1 on the LIGHTEST pixel of the rusty tile as dist/
-//     serves it, not on the brown token (the tile is lighter than it in places): the mustard was
-//     2.56:1 there; the cream is 5.15:1;
+//     solid outline of at least 2 px, at least 3:1 on the brown it lies on at its lightest, not on the
+//     brown token (the tile is lighter than it in places): since ticket #76 THE SHELL'S BROWN as
+//     rendered (below), where the rings of the shell lie — the plate's, the footer's links', and the
+//     button of the languages', whose offset puts it on the bar's brown —; the mustard was 2.56:1 on
+//     the tile alone, the cream is about 4.6:1 on the rendered brown;
+//   - THE SHELL'S BROWN (ticket #76, shellGroundLightest): the shell's brown surfaces are the rusty
+//     tile under a veil and a grain (scripts/lib/check-shell.mjs, SHELL_MATTER). Their texts and rings
+//     are measured on that brown AS RENDERED, at the lightest the grain can make it — never on the
+//     tile alone: each pixel of the tile as dist/ serves it, under the veil (its colour at its alpha,
+//     composited in sRGB as a browser does), then under the grain in `overlay` (the W3C formula) at
+//     its opacity times the HIGHEST ALPHA its colour matrix can write (offset plus its positive
+//     coefficients, clamped: 1 for the setting's `1.6 A − 0.3`; the noise of the setting reaches it,
+//     test/a11y.test.mjs computes it by the reference algorithm of feTurbulence) and in the LIGHTEST
+//     GREY it can write (its offsets read in linearRGB, the default of an SVG filter, converted to
+//     sRGB: 0.5 is 188/255 — the lighter of the two readings, so a renderer that skips the conversion
+//     only draws it darker); the lightest result by luminance is the ground measured. The worst
+//     case, by construction: every pixel of the tile with the most opaque, lightest grain, whatever
+//     the two tiles' alignment. THE LIMIT: the texts and rings that lie on a brown of their own —
+//     the pills of the file status, the choices of the button of the languages, each on its own
+//     tile without veil nor grain — are still measured on the tile alone, at its lightest pixel;
 //   - THE FILING TABS (A11Y-02, focus visible): no rule clips a tab of a product page (`.file-tab`)
 //     or their row (`.file-tabs`) — a clip-path or a mask on the tab, an overflow cutting the row —
 //     since it would cut the tab's ring. (The tabs are no longer trapezoids clipped on their ::before:
@@ -51,7 +68,8 @@
 //     the element and its ancestors (tag, classes, attributes) and whose user states are the state's;
 //     under any media query. The colour inherits from the nearest ancestor that sets one; the opacity
 //     multiplies down the path; the ground is the nearest background, the rusty tile read at its
-//     LIGHTEST pixel as dist/ serves it and at the brown token, the worse of the two. A colour, an
+//     LIGHTEST — the footer on THE SHELL'S BROWN as rendered, the button on its own tile at its lightest
+//     pixel as dist/ serves it — and at the brown token, the worse of the two. A colour, an
 //     opacity or a ground that cannot be read is said, never passed.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
@@ -59,6 +77,7 @@
 import { cssRules, splitTop } from './check-style.mjs';
 import { PALETTE, colourMix, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
+import { SHELL_MATTER } from './check-shell.mjs';
 
 /** The light grounds' focus rule, by its selectors. */
 export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
@@ -68,9 +87,9 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
  * without the ink edge; brownRingProblems measures it on the lightest pixel of the rusty tile.
  */
 export const BROWN_FOCUS = [
-  { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), 5.15:1 on the lightest pixel of the rusty tile' },
-  { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), 5.15:1 on the lightest pixel of the rusty tile' },
-  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), on the shell\'s brown, 5.15:1 on the lightest pixel of the rusty tile' },
+  { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), on the shell\'s brown' },
+  { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), on the shell\'s brown' },
+  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it' },
 ];
 
 /** The contrast a focus indicator needs on its ground (WCAG 2.2, 1.4.11 and 2.4.13), and its width. */
@@ -235,17 +254,18 @@ export function focusRingProblems(css, where) {
 /**
  * The problems of the brown grounds' rings against the brown they lie on (THE FOCUS RING ON THE
  * BROWN, above): each rule of BROWN_FOCUS the CSS holds draws a solid outline at least RING_WIDTH px
- * wide whose colour is at least RING_CONTRAST:1 on `ground` — the lightest pixel of the rusty tile
- * as dist/ serves it (scripts/check-dist.mjs decodes it).
+ * wide whose colour is at least RING_CONTRAST:1 on `ground` — THE SHELL'S BROWN as rendered at its
+ * lightest (shellGroundLightest, on the tile scripts/check-dist.mjs decodes).
  * @param {string} css the site's stylesheets and the page's own styles
- * @param {{ r: number, g: number, b: number }} ground the lightest pixel of the brown
+ * @param {{ r: number, g: number, b: number, name?: string }} ground the lightest of the brown, and
+ *   its name for the messages (by default « the lightest pixel of the rusty tile »)
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
 export function brownRingProblems(css, ground, where) {
   const problems = [];
   const rules = cssRules(css).filter((r) => r.at.length === 0);
-  const groundHex = hex(ground);
+  const groundName = `${ground.name ?? 'the lightest pixel of the rusty tile'} ${hex(ground)}`;
   for (const b of BROWN_FOCUS) {
     const on = rules.filter((r) => r.selectors.map(unscoped).includes(b.selector));
     if (!on.length) continue; // a page without that ground
@@ -259,7 +279,7 @@ export function brownRingProblems(css, ground, where) {
     }
     const ratio = contrast(colour, ground);
     if (ratio < RING_CONTRAST) {
-      problems.push(`${where}: \`${b.selector}\`'s ring (${o.color}) is ${ratio.toFixed(2)}:1 on the lightest pixel of the rusty tile ${groundHex}, expected at least ${RING_CONTRAST}:1 (${b.where})`);
+      problems.push(`${where}: \`${b.selector}\`'s ring (${o.color}) is ${ratio.toFixed(2)}:1 on ${groundName}, expected at least ${RING_CONTRAST}:1 (${b.where})`);
     }
     if (o.style !== 'solid' || !(o.width >= RING_WIDTH)) {
       problems.push(`${where}: \`${b.selector}\`'s ring is ${JSON.stringify(`${o.width ?? '?'}px ${o.style ?? '?'}`)}, expected a solid ring of at least ${RING_WIDTH} px`);
@@ -369,6 +389,59 @@ const luminance = ({ r, g, b }) => {
 export function contrast(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/** A channel of linear light (0–1) in sRGB (0–1). */
+const srgbOf = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+
+/**
+ * The bounds of what a grain's SVG can write (THE SHELL'S BROWN, above), read from its colour matrix
+ * (feColorMatrix, type matrix, its 20 values): its lightest grey per channel, in sRGB (0–1) — each
+ * channel's offset plus its positive coefficients (the noise is 0 to 1), clamped, read in linearRGB
+ * unless the SVG asks for sRGB, the lighter reading —, and its highest alpha; null when it cannot
+ * be read.
+ * @param {string} svg
+ * @returns {{ grey: number[], alpha: number } | null}
+ */
+export function grainBounds(svg) {
+  const matrix = svg.match(/<feColorMatrix\b([^>]*)>/i)?.[1] ?? null;
+  if (matrix === null) return null;
+  const type = matrix.match(/\btype=(['"])([^'"]*)\1/)?.[2] ?? 'matrix';
+  const values = (matrix.match(/\bvalues=(['"])([^'"]*)\1/)?.[2] ?? '').trim().split(/[\s,]+/).map(Number);
+  if (type !== 'matrix' || values.length !== 20 || values.some((v) => !Number.isFinite(v))) return null;
+  const highest = (row) => Math.min(1, Math.max(0, values[row * 5 + 4] + [0, 1, 2, 3].reduce((sum, i) => sum + Math.max(0, values[row * 5 + i]), 0)));
+  const asSrgb = /color-interpolation-filters=(['"])srgb\1/i.test(svg);
+  return { grey: [0, 1, 2].map((row) => (asSrgb ? highest(row) : srgbOf(highest(row)))), alpha: highest(3) };
+}
+
+/** The blending of `overlay` (W3C Compositing, separable): the backdrop `cb`, the source `cs`, 0–1. */
+const overlay = (cb, cs) => (cb <= 0.5 ? 2 * cb * cs : 1 - 2 * (1 - cb) * (1 - cs));
+
+/**
+ * The lightest of THE SHELL'S BROWN as rendered (above): every pixel of the rusty tile under the veil
+ * then under the grain at its most opaque and lightest, the lightest result by luminance.
+ * @param {{ data: Uint8Array, width: number, height: number, channels: number }} tile the rusty tile, decoded
+ * @param {typeof SHELL_MATTER} [matter] the veil and the grain (SHELL_MATTER of scripts/lib/check-shell.mjs)
+ * @returns {{ r: number, g: number, b: number, grain: number } | null} the colour (0–255) and the
+ *   alpha the grain is laid with (its opacity times its highest alpha); null when the grain cannot be read
+ */
+export function shellGroundLightest({ data, width, height, channels }, matter = SHELL_MATTER) {
+  const bounds = grainBounds(matter.grain.svg);
+  if (!bounds) return null;
+  const grain = matter.grain.opacity * bounds.alpha;
+  const veil = matter.veil.rgb.map((c) => c / 255);
+  const v = matter.veil.alpha;
+  let best = null;
+  let most = -1;
+  for (let p = 0; p < width * height * channels; p += channels) {
+    const [r, g, b] = [0, 1, 2].map((k) => {
+      const cb = (data[p + k] / 255) * (1 - v) + veil[k] * v;
+      return 255 * ((1 - grain) * cb + grain * overlay(cb, bounds.grey[k]));
+    });
+    const l = luminance({ r, g, b });
+    if (l > most) [best, most] = [{ r, g, b, grain }, l];
+  }
+  return best;
 }
 
 /** `top` with the alpha `alpha` over the opaque `ground`. */
@@ -710,7 +783,9 @@ export const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
  * The problems of the contrast of the footer's texts (THE FOOTER'S TEXTS, above).
  * @param {string} html the page
  * @param {string} css the site's stylesheets and the page's own styles
- * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
+ * @param {{ r: number, g: number, b: number, name?: string }} rust the lightest of the brown under the
+ *   footer — THE SHELL'S BROWN as rendered (shellGroundLightest) —, and its name for the messages (by
+ *   default « the rusty tile's lightest pixel »)
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -723,7 +798,8 @@ export function footerContrastProblems(html, css, rust, where) {
  * choices, the one shown and the others, read as the footer's texts are.
  * @param {string} html the page
  * @param {string} css the site's stylesheets and the page's own styles
- * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
+ * @param {{ r: number, g: number, b: number, name?: string }} rust the lightest pixel of the rusty tile
+ *   as dist/ serves it: each choice lies on its own tile, without the shell's veil and grain
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -792,7 +868,7 @@ function shellTextProblems(html, css, rust, where, { root, what, named }) {
         if (!w || WIDE.test(w.value)) continue;
         if (w.value.includes(RUST_TILE)) {
           grounds = [
-            { name: `the rusty tile's lightest pixel ${hex(rust)}`, colour: rust },
+            { name: `${rust.name ?? "the rusty tile's lightest pixel"} ${hex(rust)}`, colour: rust },
             { name: `the brown ${PALETTE.brown}`, colour: brown },
           ];
           break;

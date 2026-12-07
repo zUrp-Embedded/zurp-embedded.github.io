@@ -16,7 +16,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { BAR_COLUMN, BUTTON_EDGE, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, PLATE_RATIO, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BUTTON_EDGE, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { ENGINE_SLUG, SHORT, buildDate, buildStamp, builtCommit, shortRev } from '../src/lib/build-stamp.mjs';
 import { readFileSync } from 'node:fs';
@@ -297,12 +297,17 @@ test('5b. the stamp\'s date and rev (src/lib/build-stamp.mjs): GITHUB_SHA on Git
 // rules (those of src/components/v2/SiteHeader.astro that the check reads), the footer's scoped ones;
 // a media query written either way the minifier may write it. Every value the check reads is broken
 // by a case of tests 6, 7, 8 or 12.
+// The grain of the shell's brown as the build writes it (src/components/v2/SiteHeader.astro): the
+// setting's SVG, percent-encoded in a data: URL.
+const GRAIN_URL =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 const CSS =
   ":root{--cream:#efe6d0;--ink:#2b1a0e;--brown:#4a2e1b;--brown-light:#7a4a26;--orange:#e8641b;--mustard:#d29a2c;--font-display:'Archivo','IBM Plex Sans',sans-serif;--font-mono:'IBM Plex Mono',monospace}" +
   'html{font-family:var(--font-body);background-color:var(--cream);background-image:url(/texture/papier-creme.webp);color:var(--ink)}' +
-  '.shell-ground{position:relative;isolation:isolate;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp);color:var(--cream)}' +
-  '.shell-framed{border-radius:18px}' +
-  '.shell-framed:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:22px solid transparent;border-image-source:url(/texture/cadre-use.webp);border-image-slice:55;border-image-repeat:stretch}' +
+  '.shell-ground{position:relative;isolation:isolate;background-color:var(--brown);background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp);color:var(--cream)}' +
+  `.shell-ground:before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:${GRAIN_URL};opacity:.45;mix-blend-mode:overlay}` +
+  '.shell-framed{border-radius:18px}.shell-framed:before{border-radius:inherit}' +
+  '.shell-framed:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:22px solid transparent;border-image-source:url(/texture/cadre-use.webp);border-image-slice:55;border-image-repeat:stretch;filter:saturate(.7)brightness(.9)}' +
   '.shell-bands{display:flex;flex-direction:column}' +
   '.shell-band-cream{background:var(--cream)}.shell-band-orange{background:var(--orange)}.shell-band-mustard{background:var(--mustard)}.shell-band-brown-light{background:var(--brown-light)}' +
   '.shell-band-h2{height:2px}.shell-band-h4{height:4px}.shell-band-h5{height:5px}.shell-band-h10{height:10px}' +
@@ -344,7 +349,7 @@ test('6. the CSS of the shell: the page on the paper over the cream; the brown g
   assert.match(css('', CSS.replace('background-image:url(/texture/papier-creme.webp);', '')), /the page's ground \(`html` background-image\) is null, expected the texture \/texture\/papier-creme\.webp/);
   assert.match(css('', CSS.replace('html{font-family:var(--font-body);background-color:var(--cream)', 'html{font-family:var(--font-body);background-color:var(--paper)')), /the page's ground \(`html`\) is null, expected cream #efe6d0/);
   // The brown ground: the token under the tile.
-  assert.match(css('', CSS.replace('background-image:url(/texture/brun-rouille.webp);', '')), /brown ground of the shell \(`\.shell-ground` background-image\) is null, expected the texture \/texture\/brun-rouille\.webp/);
+  assert.match(css('', CSS.replace('background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp);', '')), /brown ground of the shell \(`\.shell-ground` background-image\) is null, expected the texture \/texture\/brun-rouille\.webp/);
   assert.match(css('.shell-ground{background-color:#15171c}'), /brown ground of the shell \(`\.shell-ground`\) is "#15171c", expected brown #4a2e1b/);
   assert.match(css('', CSS.replace('background-color:var(--brown);', '')), /brown ground of the shell \(`\.shell-ground`\) is null, expected brown/);
   // The frame: rounded, the worn border-image on its ::after (written `:after` or `::after`).
@@ -577,8 +582,19 @@ test('13. nothing between the bands, and the brown ground never anything but the
   assert.match(css('.shell-framed{background-color:var(--orange)}'), /`\.shell-framed` changes the brown ground \(background-color: var\(--orange\)\)/);
   assert.match(css('.shell-foot[data-astro-cid-x7k2m]{background-image:none}'), /`\.shell-foot\[data-astro-cid-x7k2m\]` changes the brown ground \(background-image: none\)/);
   assert.match(css('.shell-ground{background:var(--brown)}'), /`\.shell-ground` changes the brown ground \(background: var\(--brown\)\)/);
-  // The brown under the tile, written again; the frame's pseudo-element is not the ground.
-  assert.equal(css('.shell-compact .shell-ground{background:var(--brown) url(/texture/brun-rouille.webp)}.shell-framed{background-color:var(--brown)}'), '');
+  // The brown under the tile under the veil, written again; the frame's pseudo-element is not the ground.
+  assert.equal(css('.shell-compact .shell-ground{background:linear-gradient(rgba(62,38,21,.2),rgba(62,38,21,.2)),var(--brown) url(/texture/brun-rouille.webp)}.shell-framed{background-color:var(--brown)}'), '');
+  // The tile written again without the veil (the matter of before ticket #76), or the veil at another
+  // alpha, another colour, or not plain: the brown is not the human's setting.
+  assert.match(css('.shell-compact .shell-ground{background:var(--brown) url(/texture/brun-rouille.webp)}'), /`\.shell-compact \.shell-ground` changes the brown ground \(background: var\(--brown\) url\(\/texture\/brun-rouille\.webp\)\), expected the brown #4a2e1b under the tile \/texture\/brun-rouille\.webp, under the veil rgba\(62, 38, 21, 0\.2\)/);
+  assert.match(css('@media (width<640px){.shell-foot[data-astro-cid-x7k2m]{background-image:linear-gradient(#3e26154d,#3e26154d),url(/texture/brun-rouille.webp)}}'), /`\.shell-foot\[data-astro-cid-x7k2m\]` \(@media \(width<640px\)\) changes the brown ground/);
+  assert.match(css('.shell-ground{background-image:linear-gradient(#4a2e1b33,#4a2e1b33),url(/texture/brun-rouille.webp)}'), /`\.shell-ground` changes the brown ground/);
+  assert.match(css('.shell-ground{background-image:linear-gradient(#3e261533,transparent),url(/texture/brun-rouille.webp)}'), /`\.shell-ground` changes the brown ground/);
+  // The tile at its own size: no size, under any media query, nor in the shorthand.
+  assert.match(css('.shell-ground{background-size:313px}'), /`\.shell-ground` sizes the brown ground's tile \(background-size: 313px\), expected the tile at its own size/);
+  assert.match(css('@media (width<640px){.shell-framed{background-size:50%}}'), /`\.shell-framed` \(@media \(width<640px\)\) sizes the brown ground's tile/);
+  assert.match(css('.shell-ground{background:linear-gradient(#3e261533,#3e261533),var(--brown) url(/texture/brun-rouille.webp) 0 0/313px}'), /`\.shell-ground` changes the brown ground/);
+  assert.equal(css('.shell-ground{background-size:auto}'), '');
 });
 
 test('14. the button of the languages, computed from the CSS (ticket #75): fixed over the bar; from 640 px its right edge 48 px from the window\'s, from the bar\'s 1240 px column\'s on a wider screen; at every width from 320 to 1600 px, off the full header\'s worn frame and plate at the top of the home page, within the bar\'s brown and off its plate, title and verbs once the bar is there; the anchors under the bar', () => {
@@ -625,4 +641,60 @@ test('14. the button of the languages, computed from the CSS (ticket #75): fixed
   assert.match(button('@media (min-width:640px){html:has(.shell-stick){scroll-padding-top:94px}}'), /at 640 px a product page's sections would land behind the bar: .* is 94 px, the bar 95 px high at least — and so at 640–1600 px/, 'from 640 px the bar is 76 px of brown and 19 px of bands');
   // shellStyleProblems runs it on every page.
   assert.match(css('.lang-choices{position:absolute}'), /\(`\.lang-choices` position\) is "absolute", expected fixed/);
+});
+
+test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #76): the tile at its size under the veil, the grain of the setting in overlay, the frame less saturated and darker, fully opaque — each read in the CSS, each mutation fails', () => {
+  assert.equal(css(), '');
+  // The setting itself.
+  assert.deepEqual(SHELL_MATTER.veil, { rgb: [62, 38, 21], alpha: 0.2 });
+  assert.equal(SHELL_MATTER.grain.set, 0.6, "the human's grain");
+  assert.equal(SHELL_MATTER.grain.opacity, 0.45, 'the grain delivered: the highest 5 % step that keeps the cream of the footer at 4.5:1 (test/a11y.test.mjs)');
+  assert.equal(SHELL_MATTER.grain.blend, 'overlay');
+  assert.deepEqual(SHELL_MATTER.frame.filter, [['saturate', 0.7], ['brightness', 0.9]]);
+  assert.equal(
+    GRAIN_SVG,
+    "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
+  );
+  // The sources as written (src/components/v2/SiteHeader.astro): the same matter.
+  const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src/components/v2/SiteHeader.astro'), 'utf8');
+  const sourceCss = [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+  assert.deepEqual(shellStyleProblems(CSS.slice(0, CSS.indexOf('html{')) + sourceCss, 'src').filter((p) => /grain|veil|frame|brown/.test(p)), []);
+  // The grain's image: the setting's SVG, however the URL is written; any other noise fails.
+  assert.equal(svgOfUrl(GRAIN_URL), GRAIN_SVG);
+  assert.equal(svgOfUrl(`url('data:image/svg+xml;base64,${Buffer.from(GRAIN_SVG).toString('base64')}')`), GRAIN_SVG);
+  assert.equal(css(`.shell-ground:before{background-image:url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(GRAIN_SVG)}")}`), '');
+  assert.match(css(`.shell-ground:before{background-image:${GRAIN_URL.replace("baseFrequency='.9'", "baseFrequency='.7'")}}`), /the grain \(`\.shell-ground::before` background-image\) is the SVG ".*baseFrequency='\.7'.*", expected the data: URL of the setting's SVG/);
+  assert.match(css(`.shell-ground:before{background-image:${GRAIN_URL.replace('1.6 -.3', '1 0')}}`), /the grain .* expected the data: URL of the setting's SVG/);
+  assert.match(css('.shell-ground:before{background-image:url(/texture/grain.webp)}'), /the grain \(`\.shell-ground::before` background-image\) is "url\(\/texture\/grain\.webp\)"/);
+  assert.match(css('.shell-ground:before{background-size:80px}'), /the grain \(`\.shell-ground::before` background-size\) is "80px", expected the SVG tile at its own size/);
+  // The grain's opacity, its blending, its place: over the veil, on the whole ground, under the content.
+  assert.match(css('.shell-ground:before{opacity:.6}'), /`\.shell-ground:before` changes a ground of the shell \(opacity: \.6\): on this layer only the grain's opacity 0\.45 is admitted/);
+  assert.match(css('.shell-ground:before{opacity:.6}'), /the grain \(`\.shell-ground::before` opacity\) is "\.6", expected 0\.45/);
+  assert.match(css('.shell-ground:before{mix-blend-mode:soft-light}'), /the grain \(`\.shell-ground::before` mix-blend-mode\) is "soft-light", expected overlay/);
+  assert.match(css('', CSS.replace(';mix-blend-mode:overlay}', '}')), /the grain \(`\.shell-ground::before` mix-blend-mode\) is null, expected overlay/);
+  assert.match(css('', CSS.replace(';opacity:.45;', ';')), /the grain \(`\.shell-ground::before` opacity\) is null, expected 0\.45/);
+  assert.match(css('.shell-ground:before{z-index:1}'), /the grain \(`\.shell-ground::before` z-index\) is "1", expected negative/);
+  assert.match(css('.shell-ground:before{inset:0 0 50%}'), /the grain \(`\.shell-ground::before` inset\) is "0 0 50%", expected 0 on every side/);
+  assert.match(css('.shell-ground:before{position:static}'), /the grain \(`\.shell-ground::before` position\) is "static", expected absolute/);
+  assert.match(css('', CSS.replace(/\.shell-ground:before\{[^}]*\}/, '')), /the grain \(`\.shell-ground::before`\) has the content null/);
+  assert.match(css('', CSS.replace('.shell-framed:before{border-radius:inherit}', '')), /the grain of a framed ground \(`\.shell-framed::before` border-radius\) is null, expected inherit/);
+  // The frame: its filter, in its order, fully opaque, over the grain, under the content.
+  assert.equal(css('.shell-framed:after{filter:saturate(70%) brightness(90%)}'), '');
+  assert.match(css('', CSS.replace(';filter:saturate(.7)brightness(.9)}', '}')), /the worn frame \(`\.shell-framed::after` filter\) is null, expected saturate\(0\.7\) brightness\(0\.9\)/);
+  assert.match(css('.shell-framed:after{filter:brightness(.9) saturate(.7)}'), /`\.shell-framed:after` changes a ground of the shell \(filter: brightness\(\.9\) saturate\(\.7\)\): on this layer only the frame's filter saturate\(0\.7\) brightness\(0\.9\) is admitted/);
+  assert.match(css('.shell-framed:after{filter:saturate(.7) brightness(.9) blur(1px)}'), /the worn frame .* expected saturate\(0\.7\) brightness\(0\.9\)/);
+  assert.match(css('.shell-framed:after{opacity:.85}'), /`\.shell-framed:after` changes a ground of the shell \(opacity: \.85\)/);
+  assert.match(css('.shell-framed:after{opacity:.85}'), /the worn frame \(`\.shell-framed::after` opacity\) is "\.85", expected fully opaque/);
+  assert.match(css('.shell-framed:after{z-index:-3}'), /the worn frame \(`\.shell-framed::after` z-index\) is "-3", expected negative and above the grain's \(-2\)/);
+  // Opaque: the setting's layers are admitted on their own layers only, at their values only — on the
+  // element carrying the brown itself, or on another layer, the fade fails as before.
+  assert.match(css('.shell-ground{opacity:.9}'), /`\.shell-ground` changes a ground of the shell \(opacity: \.9\): only the full header's plate, title and motto may fade/);
+  assert.match(css('.shell-ground{opacity:.45}'), /`\.shell-ground` changes a ground of the shell \(opacity: \.45\)/);
+  assert.match(css('.shell-ground{mix-blend-mode:overlay}'), /`\.shell-ground` changes a ground of the shell \(mix-blend-mode: overlay\)/);
+  assert.match(css('.shell-framed{filter:saturate(.7) brightness(.9)}'), /`\.shell-framed` changes a ground of the shell \(filter: saturate\(\.7\) brightness\(\.9\)\)/);
+  assert.match(css('.shell-ground:after{opacity:.45}'), /`\.shell-ground:after` changes a ground of the shell/);
+  assert.match(css('.shell-ground:before{filter:saturate(.7) brightness(.9)}'), /`\.shell-ground:before` changes a ground of the shell \(filter/);
+  assert.match(css('.shell-framed:after{mix-blend-mode:overlay}'), /`\.shell-framed:after` changes a ground of the shell \(mix-blend-mode: overlay\)/);
+  assert.match(css('@media (width<640px){.shell-ground:before{opacity:.3}}'), /`\.shell-ground:before` changes a ground of the shell \(opacity: \.3\)/);
+  assert.equal(css('@media (width<640px){.shell-full .shell-ground:before{opacity:.45;mix-blend-mode:overlay}}'), '', 'the same layer at its value');
 });

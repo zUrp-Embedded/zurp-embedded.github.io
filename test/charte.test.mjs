@@ -96,11 +96,17 @@ test('3. no parallel palette: every literal colour is one of the 12 (opaque) or 
   assert.match(colours('.a{filter:drop-shadow(0 1px 1px #f009)}'), /the colour #f009 \(rgba\(255,0,0,0\.6\)\)/);
   // The hatching of an entry out of scope: --brown made translucent by color-mix(), the one place.
   assert.equal(colours('.state-out-of-scope[data-astro-cid-f]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--brown) 16%,transparent) 0 3px,transparent 3px 7px)}'), '');
-  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.name), ['black shadow', 'ink shadow', 'brown hatching']);
+  // The veil of the shell's brown (ticket #76): its mean colour at 0.2, on the brown ground only, as
+  // the source writes it and as the minifier may; at another alpha, or elsewhere, it fails.
+  assert.equal(colours('.shell-ground{background-image:linear-gradient(rgba(62,38,21,.2),rgba(62,38,21,.2)),url(/texture/brun-rouille.webp)}.shell-ground{background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp)}'), '');
+  assert.match(colours('.shell-ground{background-image:linear-gradient(#3e26154d,#3e26154d),url(/texture/brun-rouille.webp)}'), /the colour #3e26154d/);
+  assert.match(colours('.lang-choice{background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp)}'), /`\.lang-choice` has the colour #3e261533/);
+  assert.match(colours('.shell-ground{color:#3e261533}'), /the colour #3e261533 .* in color/);
+  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.name), ['black shadow', 'ink shadow', 'brown hatching', 'veil of the brown']);
   for (const e of PALETTE_EXCEPTIONS) assert.ok(e.reason && e.where, `${e.name}: its reason and where it is used`);
   assert.deepEqual(PALETTE_EXCEPTIONS.slice(0, 2).map((e) => e.properties), [['box-shadow', 'text-shadow', 'filter'], ['box-shadow', 'text-shadow', 'filter']], 'the shadows: a shadow, nothing else');
   assert.match(PALETTE_EXCEPTIONS[2].reason, /^à arbitrer/);
-  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.selectors), [['.shell-full .shell-plate', '.shell-compact .shell-plate'], ['.shell-compact'], ['.state-out-of-scope']]);
+  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.selectors), [['.shell-full .shell-plate', '.shell-compact .shell-plate'], ['.shell-compact'], ['.state-out-of-scope'], ['.shell-ground']]);
   // Each exception holds at its place only: the same colour, in the same property, elsewhere fails —
   // a card's shadow is not the plate's (charte § 3: no card shadows).
   for (const css of [

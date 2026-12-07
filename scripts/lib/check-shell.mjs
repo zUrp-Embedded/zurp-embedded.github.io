@@ -6,8 +6,8 @@
 // Pure checks, called by scripts/check-dist.mjs on every page of the site (index.html and
 // <slug>/index.html; the benches, *_bench.html, are the product repositories' pages, not the
 // site's) and tested by test/shell.test.mjs. Each returns the list of its problems, empty when the
-// page keeps its shell. No import but scripts/lib/check-style.mjs (itself without one): the tests run
-// without the site's dependencies.
+// page keeps its shell. No import but scripts/lib/check-style.mjs and scripts/lib/check-charte.mjs's
+// colour reader (neither imports anything else): the tests run without the site's dependencies.
 //
 // THE PAGE (shellPageProblems) — found by the `data-shell` attributes, never by a class but the
 // ground's, the frame's and the bands'; in the layout the human validated on 2026-12-06 (ticket #75):
@@ -61,7 +61,19 @@
 //   - the brown ground (`.shell-ground`): the brown, under the rusty tile (SHELL_TEXTURES.brown) —
 //     a token, so opaque; and no rule — whatever its selector, under any media query — giving the
 //     element carrying it (`.shell-ground`, `.shell-framed`, `.shell-foot`) another background colour
-//     or an image without the tile;
+//     or an image but the veil over the tile;
+//   - THE MATTER (matterProblems, ticket #76: SHELL_MATTER, the human's setting of 2026-12-06), on
+//     the elements carrying the brown, the framed ones' frame included: the tile at its own size (no
+//     `background-size` but `auto` on the carrier, under any media query, nor a size in its
+//     shorthand); its background exactly two layers, the veil — a gradient whose every stop is
+//     SHELL_MATTER.veil's colour at its alpha, a plain layer — over the tile; on its ::before the
+//     grain: a generated box laid on the whole ground (`position: absolute`, `inset: 0`) under the
+//     content (a negative z-index), its image the data: URL of GRAIN_SVG exactly (decoded), at its
+//     own size, at the grain's opacity, in `overlay`; on a framed one the grain's corners rounded
+//     with the frame (`.shell-framed::before` border-radius: inherit), so it never lies on the cream;
+//     on the frame's ::after the filter of SHELL_MATTER.frame (saturate(0.7) brightness(0.9), in this
+//     order), fully opaque, over the grain (a z-index above the grain's) and under the content
+//     (negative);
 //   - the frame (`.shell-framed`): rounded corners, and on its ::after the worn frame
 //     (SHELL_TEXTURES.frame) as a border-image;
 //   - the full header's title (`.shell-full .shell-title`): the pits' texture (SHELL_TEXTURES.wear)
@@ -97,7 +109,12 @@
 //     shell — the full header (`.shell-full`), the brown ground (`.shell-ground` and `.shell-framed`,
 //     their pseudo-elements included), the bands (`.shell-bands`, `.shell-band-…`), the footer (`.shell-foot`), a bare
 //     `header` or `footer`: only the full header's plate, title and motto fade, and the compact bar as
-//     a whole, so the cream of the page never shows through the brown nor between the bands;
+//     a whole, so the cream of the page never shows through the brown nor between the bands. The
+//     three layers of THE MATTER are the only exceptions (GROUND_LAYERS), each on its own layer and
+//     at its value alone: the grain's opacity and its `overlay` on `.shell-ground::before`, the
+//     frame's filter on `.shell-framed::after` — they lie over the opaque tile, never instead of it.
+//     Anything else, the same layer at another value, or any of them on the carrying element itself,
+//     still fails;
 //   - no rounded corner in the shell (a rule naming a `shell-…` class, or of a bare element the shell
 //     is made of) but on the frame (a rule whose subject is `.shell-framed`): the compact bar is square;
 //   - THE BUTTON OF THE LANGUAGES (langButtonProblems, ticket #75): fixed on every screen, over the
@@ -107,6 +124,7 @@
 //     off its plate, title and verbs, a product page's anchors landing under the bar.
 
 import { cssRules, splitTop } from './check-style.mjs';
+import { parseColour } from './check-charte.mjs';
 
 /** The colours of the shell (the charte's tokens). */
 export const SHELL_COLOURS = { brown: '#4a2e1b', 'brown-light': '#7a4a26', orange: '#e8641b', mustard: '#d29a2c', cream: '#efe6d0' };
@@ -138,6 +156,27 @@ export const SHELL_TEXTURES = {
   paper: '/texture/papier-creme.webp',
   frame: '/texture/cadre-use.webp',
   wear: '/texture/usure-lettres.webp',
+};
+
+/** The grain of the shell's brown: the SVG source of the setting of 2026-12-06 (ticket #76), as the human tuned it. */
+export const GRAIN_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
+
+/**
+ * The matter of the shell's brown surfaces, the human's setting of 2026-12-06 (ticket #76, THE MATTER
+ * below): the rusty tile at its own size; over it a plain veil of its mean colour; over the veil the
+ * grain, in `overlay`; the worn frame less saturated and darker, fully opaque.
+ * THE GRAIN'S OPACITY is 0.45, not the setting's 0.6 (`grain.set`): at 0.6 the lightest the grain can
+ * make the brown leaves the cream text of the footer under 4.5:1 (about 4.17:1 on the tile dist/
+ * serves); 0.45 is the highest step of the setting's 5 % scale that keeps 4.5:1 (about 4.56:1) —
+ * scripts/lib/check-a11y.mjs, THE SHELL'S BROWN, measures it at every build, and scripts/check-dist.mjs
+ * prints both.
+ */
+export const SHELL_MATTER = {
+  tile: { url: SHELL_TEXTURES.brown },
+  veil: { rgb: [62, 38, 21], alpha: 0.2 },
+  grain: { svg: GRAIN_SVG, opacity: 0.45, set: 0.6, blend: 'overlay' },
+  frame: { filter: [['saturate', 0.7], ['brightness', 0.9]] },
 };
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -516,6 +555,89 @@ const subjectOf = (selector) => bare(selector).split(/\s*[\s>+~]\s*/).filter(Boo
 /** What would let the page show through a ground of the shell. */
 const GROUND_FADES = new Set(['opacity', 'filter', 'backdrop-filter', 'mix-blend-mode']);
 
+/** The number a CSS value writes (`.45`, `0.45`, `45%`), or null. */
+const numberOf = (value) => {
+  const m = String(value ?? '').trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(%?)$/);
+  return m ? Number(m[1]) / (m[2] ? 100 : 1) : null;
+};
+const near = (got, want) => got !== null && Math.abs(got - want) < 1e-6;
+
+/** The filter functions of a value, in order — [[name, amount]] —, or null when it is not a list of them. */
+function filterList(value) {
+  const out = [];
+  let rest = String(value ?? '').trim().toLowerCase();
+  for (let m; rest && (m = rest.match(/^([a-z-]+)\(\s*([^()]*?)\s*\)\s*/)); rest = rest.slice(m[0].length)) out.push([m[1], numberOf(m[2])]);
+  return out.length && rest === '' && out.every(([, a]) => a !== null) ? out : null;
+}
+
+/** Whether a filter value is SHELL_MATTER's frame's: its functions, in order, at their amounts. */
+const isFrameFilter = (value) => {
+  const got = filterList(value);
+  const want = SHELL_MATTER.frame.filter;
+  return !!got && got.length === want.length && got.every(([f, a], i) => f === want[i][0] && near(a, want[i][1]));
+};
+
+/** The frame's filter as the CSS writes it. */
+const FRAME_FILTER = SHELL_MATTER.frame.filter.map(([f, a]) => `${f}(${a})`).join(' ');
+
+/**
+ * The layers of THE MATTER, the only fades admitted on a ground of the shell: each on its own layer
+ * — the subject of the selector exactly that pseudo-element —, at its value alone.
+ */
+const GROUND_LAYERS = [
+  { subject: '.shell-ground::before', property: 'opacity', ok: (v) => near(numberOf(v), SHELL_MATTER.grain.opacity), want: `the grain's opacity ${SHELL_MATTER.grain.opacity}` },
+  { subject: '.shell-ground::before', property: 'mix-blend-mode', ok: (v) => v.trim().toLowerCase() === SHELL_MATTER.grain.blend, want: `the grain's blending ${SHELL_MATTER.grain.blend}` },
+  { subject: '.shell-framed::after', property: 'filter', ok: isFrameFilter, want: `the frame's filter ${FRAME_FILTER}` },
+];
+
+/** The text of a CSS url(): its quotes and escapes undone; null when the value is not one url(). */
+function urlOf(value) {
+  const m = String(value ?? '').trim().match(/^url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^\s"')]*))\s*\)$/i);
+  if (!m) return null;
+  return m[3] ?? (m[1] ?? m[2]).replace(/\\(.)/g, '$1');
+}
+
+/** The SVG a data: URL holds (percent-encoded or base64), or null. */
+export function svgOfUrl(value) {
+  const url = urlOf(value);
+  const d = url?.match(/^data:image\/svg\+xml((?:;[\w-]+=[\w-]+)*)(;base64)?,([\s\S]*)$/i);
+  if (!d) return null;
+  try {
+    return d[2] ? Buffer.from(d[3], 'base64').toString('utf8') : decodeURIComponent(d[3]);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a background layer is the veil: a gradient whose every stop is SHELL_MATTER.veil's colour at its alpha — a plain layer. */
+function isVeil(layer) {
+  const m = layer.trim().match(/^linear-gradient\(([\s\S]*)\)$/i);
+  if (!m) return false;
+  const args = splitTop(m[1], ',');
+  if (args.length && /^(to\s|[-+]?[\d.]+(deg|turn|g?rad)$)/i.test(args[0])) args.shift();
+  const [r, g, b] = SHELL_MATTER.veil.rgb;
+  return (
+    args.length >= 2 &&
+    args.every((stop) => {
+      const c = parseColour(splitTop(stop, ' ')[0] ?? '');
+      return !!c && Math.abs(c.r - r) < 0.5 && Math.abs(c.g - g) < 0.5 && Math.abs(c.b - b) < 0.5 && Math.abs(c.a - SHELL_MATTER.veil.alpha) < 0.005;
+    })
+  );
+}
+
+/**
+ * Whether a background (`background-image`, or the `background` shorthand) is the shell's brown:
+ * exactly two layers, the veil over the tile, the tile with no size of its own (`/ …` in the shorthand).
+ */
+function veiledTile(value) {
+  const layers = splitTop(value, ',');
+  const size = layers[1]?.replace(/url\([^)]*\)/gi, ' ').split('/')[1];
+  return layers.length === 2 && isVeil(layers[0]) && layers[1].includes(SHELL_MATTER.tile.url) && (size === undefined || /^\s*auto(\s+auto)?\s*$/.test(size));
+}
+
+/** The veil as the messages say it. */
+const VEIL = `rgba(${SHELL_MATTER.veil.rgb.join(', ')}, ${SHELL_MATTER.veil.alpha})`;
+
 /**
  * A selector whose subject is an element carrying a ground of the shell, or one of its
  * pseudo-elements: the full header (`.shell-full`), the brown ground (`.shell-ground`, and
@@ -626,6 +748,71 @@ function pxBounds(value) {
   if (px) return [Number(px[1]), Number(px[1])];
   const clamp = v.match(/^clamp\(([\d.]+)px,[^,]+,([\d.]+)px\)$/);
   return clamp ? [Number(clamp[1]), Number(clamp[2])] : null;
+}
+
+/**
+ * The problems of THE MATTER of the shell's brown (above; SHELL_MATTER): the rules outside any
+ * at-rule, as every screen draws it — a media query that changes it is caught by the rules on the
+ * carrier and on the fades, which read every rule.
+ * @param {Array<{ selectors: string[], declarations: Array<{ property: string, value: string }>, at: string[] }>} rules
+ * @param {Record<string, string>} props the custom properties
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+function matterProblems(rules, props, where) {
+  const problems = [];
+  // The last value, as written, of `property` on the rules whose selector is exactly `selector`.
+  const rawOf = (selector, property) => {
+    let found = null;
+    for (const r of rules) {
+      if (r.at.length || !r.selectors.some((s) => bare(s) === selector)) continue;
+      for (const d of r.declarations) if (d.property === property) found = d.value;
+    }
+    return found;
+  };
+  const valueOf = (selector, property) => {
+    const raw = rawOf(selector, property);
+    return raw === null ? null : resolve(raw, props);
+  };
+  const say = (text) => problems.push(`${where}: ${text}`);
+
+  // The veil over the tile, at its size.
+  const ground = valueOf('.shell-ground', 'background-image') ?? valueOf('.shell-ground', 'background');
+  if (!ground || !veiledTile(ground)) say(`the brown of the shell (\`.shell-ground\` background-image) is ${JSON.stringify(ground)}, expected two layers: the veil ${VEIL} (a plain gradient) over the tile ${SHELL_MATTER.tile.url} at its own size`);
+
+  // The grain, on the ground's ::before.
+  const GRAIN = '.shell-ground::before';
+  const content = valueOf(GRAIN, 'content');
+  if (content === null || /^(none|normal)$/.test(content)) say(`the grain (\`${GRAIN}\`) has the content ${JSON.stringify(content)}, expected a generated box (content: '')`);
+  const position = valueOf(GRAIN, 'position');
+  if (position !== 'absolute') say(`the grain (\`${GRAIN}\` position) is ${JSON.stringify(position)}, expected absolute, laid on the whole ground`);
+  const inset = valueOf(GRAIN, 'inset');
+  const [t, r = t, b = t, l = r] = inset === null ? [] : splitTop(inset, ' ');
+  const sides = SIDES.map((side) => valueOf(GRAIN, side) ?? { top: t, right: r, bottom: b, left: l }[side] ?? null);
+  if (!sides.every((v) => v !== null && /^0(px|%)?$/.test(v))) say(`the grain (\`${GRAIN}\` inset) is ${JSON.stringify(inset)}, expected 0 on every side: the whole ground`);
+  const grainZ = numberOf(valueOf(GRAIN, 'z-index'));
+  if (grainZ === null || !(grainZ < 0)) say(`the grain (\`${GRAIN}\` z-index) is ${JSON.stringify(valueOf(GRAIN, 'z-index'))}, expected negative: over the veil, under the content`);
+  const image = rawOf(GRAIN, 'background-image') ?? rawOf(GRAIN, 'background');
+  const svg = image === null ? null : svgOfUrl(image);
+  if (svg !== SHELL_MATTER.grain.svg) say(`the grain (\`${GRAIN}\` background-image) is ${svg === null ? JSON.stringify(image) : `the SVG ${JSON.stringify(svg)}`}, expected the data: URL of the setting's SVG ${JSON.stringify(SHELL_MATTER.grain.svg)}`);
+  const grainSize = valueOf(GRAIN, 'background-size');
+  if (grainSize !== null && !/^auto(\s+auto)?$/.test(grainSize)) say(`the grain (\`${GRAIN}\` background-size) is ${JSON.stringify(grainSize)}, expected the SVG tile at its own size (no background-size)`);
+  const opacity = valueOf(GRAIN, 'opacity');
+  if (!near(numberOf(opacity), SHELL_MATTER.grain.opacity)) say(`the grain (\`${GRAIN}\` opacity) is ${JSON.stringify(opacity)}, expected ${SHELL_MATTER.grain.opacity}`);
+  const blend = valueOf(GRAIN, 'mix-blend-mode');
+  if (blend !== SHELL_MATTER.grain.blend) say(`the grain (\`${GRAIN}\` mix-blend-mode) is ${JSON.stringify(blend)}, expected ${SHELL_MATTER.grain.blend}`);
+  const corners = valueOf('.shell-framed::before', 'border-radius');
+  if (corners !== 'inherit') say(`the grain of a framed ground (\`.shell-framed::before\` border-radius) is ${JSON.stringify(corners)}, expected inherit: rounded with the frame, never on the cream of the page`);
+
+  // The frame, on the framed ground's ::after: its filter, fully opaque, over the grain, under the content.
+  const FRAME = '.shell-framed::after';
+  const filter = valueOf(FRAME, 'filter');
+  if (!isFrameFilter(filter)) say(`the worn frame (\`${FRAME}\` filter) is ${JSON.stringify(filter)}, expected ${FRAME_FILTER}`);
+  const frameOpacity = valueOf(FRAME, 'opacity');
+  if (frameOpacity !== null && !near(numberOf(frameOpacity), 1)) say(`the worn frame (\`${FRAME}\` opacity) is ${JSON.stringify(frameOpacity)}, expected fully opaque`);
+  const frameZ = numberOf(valueOf(FRAME, 'z-index'));
+  if (frameZ === null || !(frameZ < 0) || !(grainZ === null || frameZ > grainZ)) say(`the worn frame (\`${FRAME}\` z-index) is ${JSON.stringify(valueOf(FRAME, 'z-index'))}, expected negative and above the grain's (${grainZ}): over the veil and the grain, under the content`);
+  return problems;
 }
 
 /**
@@ -831,15 +1018,26 @@ export function shellStyleProblems(css, where) {
     if (got !== position) problems.push(`${where}: the compact bar (\`${selector}\`) is ${JSON.stringify(got)}, expected position ${position}`);
   }
 
-  // The grounds of the shell never fade: no opacity, no filter on the elements carrying them.
+  // The grounds of the shell never fade: no opacity, no filter on the elements carrying them — but
+  // the layers of THE MATTER, each on its own layer, at its value alone (GROUND_LAYERS).
   for (const { selectors, declarations } of rules) {
     const fading = declarations.filter((d) => GROUND_FADES.has(d.property));
     if (!fading.length) continue;
     for (const s of selectors) {
       if (!onGround(s)) continue;
-      for (const d of fading) problems.push(`${where}: \`${s}\` changes a ground of the shell (${d.property}: ${d.value}): only the full header's plate, title and motto may fade, and the compact bar as a whole`);
+      const subject = subjectOf(s);
+      for (const d of fading) {
+        const layer = GROUND_LAYERS.find((l) => l.subject === subject && l.property === d.property);
+        if (layer?.ok(d.value)) continue;
+        problems.push(
+          `${where}: \`${s}\` changes a ground of the shell (${d.property}: ${d.value}): ${layer ? `on this layer only ${layer.want} is admitted (THE MATTER, the human's setting)` : "only the full header's plate, title and motto may fade, and the compact bar as a whole; on the brown, only the grain's opacity and blending on `.shell-ground::before` and the frame's filter on `.shell-framed::after`"}`,
+        );
+      }
     }
   }
+
+  // The matter of the brown: the veil over the tile at its size, the grain, the frame (ticket #76).
+  problems.push(...matterProblems(rules, props, where));
 
   // Nothing between the bands: no gap nor padding in a band block, no margin on a band — the page
   // would show between them. Under any media query too.
@@ -865,9 +1063,11 @@ export function shellStyleProblems(css, where) {
       for (const d of declarations) {
         const v = resolve(d.value, props);
         const colourOk = v.includes(SHELL_COLOURS.brown);
-        const tileOk = v.includes(SHELL_TEXTURES.brown);
+        const tileOk = veiledTile(v);
         const ok = d.property === 'background-color' ? colourOk : d.property === 'background-image' ? tileOk : d.property === 'background' ? colourOk && tileOk : true;
-        if (!ok) problems.push(`${where}: \`${s}\`${at.length ? ` (${at.join(' ')})` : ''} changes the brown ground (${d.property}: ${d.value}), expected the brown ${SHELL_COLOURS.brown} under the tile ${SHELL_TEXTURES.brown}`);
+        if (!ok) problems.push(`${where}: \`${s}\`${at.length ? ` (${at.join(' ')})` : ''} changes the brown ground (${d.property}: ${d.value}), expected the brown ${SHELL_COLOURS.brown} under the tile ${SHELL_TEXTURES.brown}, under the veil ${VEIL}`);
+        // The tile at its own size: no size of its own, under any media query (THE MATTER).
+        if (d.property === 'background-size' && !/^auto(\s+auto)?$/.test(v)) problems.push(`${where}: \`${s}\`${at.length ? ` (${at.join(' ')})` : ''} sizes the brown ground's tile (${d.property}: ${d.value}), expected the tile at its own size (no background-size)`);
       }
     }
   }

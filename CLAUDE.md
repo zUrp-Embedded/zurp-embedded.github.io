@@ -216,7 +216,18 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream` ; l'en-tête
   et le pied sont sur la tuile brun rouille, l'en-tête plein et le pied posés dans la page (12 px de
   crème autour), aux coins arrondis, bordés du cadre usé (`border-image` en 9 parties) — seuls coins
-  arrondis de la coque. Les textures de la matière sont dans `src/assets/matiere/`, identiques à
+  arrondis de la coque. Leur brun est celui que l'humain a réglé à l'œil le 2026-12-06 (ticket #76,
+  `design/matieres-reglage/` de l'atelier, le bandeau CATALOG pour étalon), par le CSS seul, les
+  fichiers de matière intacts : la tuile brun rouille à sa taille (627 px, aucun `background-size`),
+  sous un voile uni de sa couleur moyenne, `rgb(62, 38, 21)` à 0,2 (une couche de son propre fond,
+  exception de la palette `veil of the brown` de `scripts/lib/check-charte.mjs`), sous un grain fin,
+  le bruit SVG du réglage en tuile de 160 px, en `overlay` (son `::before`) — à 0,45 et non au 0,6
+  réglé : au plus clair que le grain peut rendre le brun, 0,6 laisse le crème du pied à 4,17:1, sous
+  4,5:1, et 0,45 est le plus haut cran de 5 % du réglage qui le tient (4,56:1) — ; le cadre usé à
+  `saturate(0.7) brightness(0.9)`, pleine opacité, au-dessus du voile et du grain, sous le contenu.
+  `SHELL_MATTER` de `scripts/lib/check-shell.mjs` lit chaque valeur dans le CSS construit, et le fond
+  reste opaque : ces trois couches, chacune sur la sienne et à sa valeur, sont les seules qu'admet le
+  garde du fondu. Les textures de la matière sont dans `src/assets/matiere/`, identiques à
   l'octet près à celles de l'atelier (`design/matiere/p0/`, empreintes dans `test/shell.test.mjs`),
   réencodées en WebP à leur taille — sauf le bandeau, servi recadré de ses lignes 0 à 79 pour finir
   sur son bord déchiré crème, sans le liseré beige-orange de la source (`crop`, seule exception,
@@ -230,8 +241,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   encodage plus lisse efface le grain et laisse une couture droite à chaque raccord ;
   `scripts/check-dist.mjs` mesure chaque tuile servie (couture au plus deux fois le grain, grain au
   moins 70 % de celui de la source : `scripts/lib/check-texture.mjs`). Le contour de focus de la
-  plaque sur le brun est crème (au moins 3:1 sur le pixel le plus clair de la tuile brun rouille
-  servie, `scripts/lib/check-a11y.mjs`). La coque — l'en-tête brun et sa plaque zUrp
+  plaque sur le brun est crème (au moins 3:1 sur le brun de la coque tel que rendu, au plus clair :
+  chaque pixel de la tuile servie sous le voile puis sous le grain à son alpha la plus haute et son
+  gris le plus clair, `shellGroundLightest` de `scripts/lib/check-a11y.mjs`). La coque — l'en-tête brun et sa plaque zUrp
   Embedded, son bureau (le titre « Bureau of Measures » et sa devise), ses bandes, le bouton des
   langues, le pied de page — est `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes
   la clé `shell` de `content/site.yml` (et `header.subtitle`, l'accroche) ; elle suit la disposition
@@ -245,8 +257,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
   `src/lib/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
   quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
-  d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur la tuile brun
-  rouille, au survol aussi (`footerContrastProblems` de `scripts/lib/check-a11y.mjs`). L'en-tête a
+  d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur le brun de la
+  coque tel que rendu, au plus clair, au survol aussi (`footerContrastProblems` de
+  `scripts/lib/check-a11y.mjs`). L'en-tête a
   deux formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de
   l'humain du 2026-12-05 : la plaque, son `h1`, 420 px de large au plus ; juste dessous, l'accroche
   `header.subtitle` en capitales espacées ; dessous, la plaque de service, encadrée d'un double filet

@@ -149,8 +149,12 @@
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
 //     header's title, colour and size the bands, stick or fix the compact bar, draw the service plate
-//     in its double cream rule and the bar's verbs under its title from 640 px; or it fades or filters
-//     a ground of the shell, or rounds a corner of the shell but the frame's; or the button of the
+//     in its double cream rule and the bar's verbs under its title from 640 px; or it does not lay
+//     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
+//     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
+//     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
+//     filters a ground of the shell but by those layers, each at its value, or rounds a corner of the
+//     shell but the frame's; or the button of the
 //     languages is not fixed, not 48 px from the window's right edge (from the bar's 1240 px column's
 //     on a wider screen) from 640 px, or — computed from the CSS at every width from 320 to 1600 px —
 //     covers the full header's worn frame or plate at the top of the home page, or lies out of the
@@ -213,11 +217,13 @@
 //   - (scripts/lib/check-a11y.mjs, the charte rév. C § 10, A11Y-01 and A11Y-02 read without a browser,
 //     ticket #24) the CSS a page is served with does not draw the light grounds' focus ring orange
 //     edged with ink, or another focus rule than the brown grounds' redraws a ring, or a brown
-//     ground's ring is not a solid ring of 2 px at least 3:1 on the lightest pixel of the rusty tile
-//     as dist/ serves it (ticket #28); a text of the footer, its stamp included, is under 4.5:1 on the
-//     brown (the rusty tile's lightest pixel and the brown token), at rest, under the pointer, focused
-//     or pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
-//     languages, the one shown and the others (ticket #75); on a product page,
+//     ground's ring is not a solid ring of 2 px at least 3:1 on the shell's brown as rendered at its
+//     lightest — the rusty tile as dist/ serves it, under its veil and its grain at their most opaque
+//     and lightest (tickets #28, #76) —; a text of the footer, its stamp included, is under 4.5:1 on
+//     the brown (that rendered brown and the brown token), at rest, under the pointer, focused or
+//     pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
+//     languages, the one shown and the others, on its own tile's lightest pixel (ticket #75); the
+//     grain of the shell cannot be read (ticket #76); on a product page,
 //     a rule clips a filing tab (or cuts their row); the « MEASURED » or « SPECIMEN » stamp's text, its
 //     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the
 //     « File status » table has no name of its own; the text of a pill of the file status is under
@@ -236,7 +242,7 @@ import { installArtifactProblems, installDistProblems } from './lib/check-instal
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
-import { SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
@@ -245,8 +251,8 @@ import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, prob
 import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
-import { colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
+import { brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, fill, siteContent } from '../src/lib/content.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -478,6 +484,12 @@ const pixels = async (file) => {
 };
 const measured = [];
 let brownGround = null;
+let shellGround = null;
+let setGround = null;
+/** The shell's brown as rendered, as the messages name it. */
+const SHELL_GROUND_NAME = "the shell's brown as rendered at its lightest (the rusty tile, its veil, its grain)";
+/** A colour { r, g, b } as #rrggbb. */
+const hexOf = (c) => (c ? `#${['r', 'g', 'b'].map((k) => Math.round(c[k]).toString(16).padStart(2, '0')).join('')}` : '?');
 for (const { id, tile } of SHELL_TEXTURES) {
   const abs = join(distDir, texturePath(id));
   if (!existsSync(abs)) {
@@ -501,7 +513,13 @@ for (const { id, tile } of SHELL_TEXTURES) {
     const [m, src] = [tileMeasure(got), tileMeasure(want)];
     errors.push(...tileProblems(m, src, `dist/${texturePath(id)}`));
     measured.push(`${id} R ${m.columns.ratio.toFixed(2)}/${m.rows.ratio.toFixed(2)}, G ${m.grain.toFixed(2)} (source ${src.grain.toFixed(2)})`);
-    if (id === 'brun-rouille') brownGround = lightestPixel(got);
+    if (id === 'brun-rouille') {
+      brownGround = lightestPixel(got);
+      // The shell's brown as rendered, at the lightest its grain can make it (ticket #76): the ground
+      // of the shell's texts and rings; and the same at the human's setting, for the log.
+      shellGround = shellGroundLightest(got);
+      setGround = shellGroundLightest(got, { ...SHELL_MATTER, grain: { ...SHELL_MATTER.grain, opacity: SHELL_MATTER.grain.set } });
+    }
   }
 }
 console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}`);
@@ -598,8 +616,8 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
   errors.push(...focusRingProblems(css, `dist/${f.rel}`));
-  if (brownGround) errors.push(...brownRingProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
-  if (brownGround) errors.push(...footerContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
+  if (shellGround) errors.push(...brownRingProblems(css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
+  if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
@@ -613,7 +631,9 @@ for (const f of pages) {
   }
 }
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the rings on the brown at ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'} (the rusty tile's lightest pixel); the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+if (brownGround && !shellGround) errors.push(`the grain of the shell's brown (SHELL_MATTER of scripts/lib/check-shell.mjs) cannot be read: the shell's texts and rings cannot be measured on its brown as rendered`);
+const creamOn = (ground) => contrast(parseColour(PALETTE.cream), ground).toFixed(2);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;

@@ -14,7 +14,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -333,4 +334,129 @@ test('12. the button of the languages on the shell\'s brown (ticket #75): each c
   // A ground it cannot read: said, never passed; no button, no text to read.
   assert.match(choices(SITE_CSS + '.lang-choice{background:transparent}'), /the language button's text « FR » \(\.lang-choice\) lies on url\(\/texture\/papier-creme\.webp\), which cannot be read/);
   assert.match(choices(SITE_CSS, '<html><body><nav data-langs></nav></body></html>'), /the button of the languages \[data-langs\] holds no text/);
+});
+
+// --- The shell's brown as rendered (ticket #76) ---------------------------------------------------
+
+// feTurbulence as Filter Effects 1 gives its reference code (§ 15.25, feTurbulence): the noise of the
+// grain's SVG, to see how opaque its colour matrix makes it.
+const BSize = 0x100;
+const BM = 0xff;
+const PerlinN = 0x1000;
+function lattice(seed) {
+  const [m, a, q, r] = [2147483647, 16807, 127773, 2836];
+  const random = (s) => {
+    const next = a * (s % q) - r * Math.trunc(s / q);
+    return next <= 0 ? next + m : next;
+  };
+  let s = seed <= 0 ? -(seed % (m - 1)) + 1 : Math.min(seed, m - 1);
+  const selector = new Int32Array(BSize + BSize + 2);
+  const gradient = [0, 1, 2, 3].map(() => Array.from({ length: BSize + BSize + 2 }, () => [0, 0]));
+  let i;
+  for (let k = 0; k < 4; k++) {
+    for (i = 0; i < BSize; i++) {
+      selector[i] = i;
+      for (let j = 0; j < 2; j++) gradient[k][i][j] = (((s = random(s)) % (BSize + BSize)) - BSize) / BSize;
+      const n = Math.hypot(gradient[k][i][0], gradient[k][i][1]);
+      gradient[k][i] = [gradient[k][i][0] / n, gradient[k][i][1] / n];
+    }
+  }
+  while (--i) {
+    const k = selector[i];
+    const j = (s = random(s)) % BSize;
+    selector[i] = selector[j];
+    selector[j] = k;
+  }
+  for (i = 0; i < BSize + 2; i++) {
+    selector[BSize + i] = selector[i];
+    for (let k = 0; k < 4; k++) gradient[k][BSize + i] = [...gradient[k][i]];
+  }
+  return { selector, gradient };
+}
+function noise2(L, channel, vx, vy, stitch) {
+  const curve = (t) => t * t * (3 - 2 * t);
+  const lerp = (t, a, b) => a + t * (b - a);
+  let t = vx + PerlinN;
+  let [bx0, bx1] = [Math.trunc(t) & BM, (Math.trunc(t) + 1) & BM];
+  const rx0 = t - Math.trunc(t);
+  t = vy + PerlinN;
+  let [by0, by1] = [Math.trunc(t) & BM, (Math.trunc(t) + 1) & BM];
+  const ry0 = t - Math.trunc(t);
+  const [rx1, ry1] = [rx0 - 1, ry0 - 1];
+  if (bx0 >= stitch.wrapX) bx0 -= stitch.width;
+  if (bx1 >= stitch.wrapX) bx1 -= stitch.width;
+  if (by0 >= stitch.wrapY) by0 -= stitch.height;
+  if (by1 >= stitch.wrapY) by1 -= stitch.height;
+  [bx0, bx1, by0, by1] = [bx0 & BM, bx1 & BM, by0 & BM, by1 & BM];
+  const { selector: S, gradient } = L;
+  const g = gradient[channel];
+  const [i, j] = [S[bx0], S[bx1]];
+  const dot = (b, x, y) => x * g[b][0] + y * g[b][1];
+  const [sx, sy] = [curve(rx0), curve(ry0)];
+  return lerp(sy, lerp(sx, dot(S[i + by0], rx0, ry0), dot(S[j + by0], rx1, ry0)), lerp(sx, dot(S[i + by1], rx0, ry1), dot(S[j + by1], rx1, ry1)));
+}
+/** The fractal noise of one channel at (x, y), stitched on a tile `size` px wide, as feTurbulence computes it. */
+function fractalNoise(L, channel, x, y, { frequency, octaves, size }) {
+  const lo = Math.floor(size * frequency) / size;
+  const hi = Math.ceil(size * frequency) / size;
+  const f = frequency / lo < hi / frequency ? lo : hi;
+  const width = Math.trunc(size * f + 0.5);
+  const stitch = { width, height: width, wrapX: Math.trunc(PerlinN + width), wrapY: Math.trunc(PerlinN + width) };
+  let [sum, vx, vy, ratio] = [0, x * f, y * f, 1];
+  for (let o = 0; o < octaves; o++) {
+    sum += noise2(L, channel, vx, vy, stitch) / ratio;
+    [vx, vy, ratio] = [vx * 2, vy * 2, ratio * 2];
+    stitch.width *= 2;
+    stitch.height *= 2;
+    stitch.wrapX = 2 * stitch.wrapX - PerlinN;
+    stitch.wrapY = 2 * stitch.wrapY - PerlinN;
+  }
+  return sum;
+}
+
+// The lightest pixel of dist/texture/brun-rouille.webp as the CI's build serves it (scripts/check-dist.mjs prints it).
+const SERVED_LIGHTEST = { r: 124, g: 87, b: 65 };
+const tileOf = (...pixels) => ({ data: Uint8Array.from(pixels.flatMap((p) => [p.r, p.g, p.b])), width: pixels.length, height: 1, channels: 3 });
+const at = (opacity) => ({ ...SHELL_MATTER, grain: { ...SHELL_MATTER.grain, opacity } });
+
+test('13. the shell\'s brown as rendered (ticket #76): the tile under the veil and the grain, at the lightest the grain can make it — the setting\'s 0.6 leaves the cream of the footer under 4.5:1, the 0.45 delivered keeps it; the rings and the footer are measured there', () => {
+  // What the grain's colour matrix can write: a grey of 0.5 in linearRGB, 188/255 in sRGB, at an alpha up to 1.
+  const bounds = grainBounds(SHELL_MATTER.grain.svg);
+  assert.deepEqual(bounds.grey.map((g) => Math.round(g * 255)), [188, 188, 188]);
+  assert.equal(bounds.alpha, 1);
+  assert.deepEqual(grainBounds(SHELL_MATTER.grain.svg.replace('<filter ', "<filter color-interpolation-filters='sRGB' ")).grey, [0.5, 0.5, 0.5], 'read in sRGB when the SVG asks for it');
+  assert.equal(grainBounds(SHELL_MATTER.grain.svg.replace('1.6 -.3', '.5 0')).alpha, 0.5);
+  assert.equal(grainBounds('<svg/>'), null);
+  // That alpha is reached: the noise of the setting (fractalNoise, .9, 2 octaves, stitched on its 160 px
+  // tile, seed 0) passes A = 0.8125, where 1.6 A − 0.3 = 1, on the pixels of the tile itself.
+  const L = lattice(0);
+  let most = -Infinity;
+  let full = 0;
+  for (let y = 0; y < 160; y++) {
+    for (let x = 0; x < 160; x++) {
+      const A = (fractalNoise(L, 3, x, y, { frequency: 0.9, octaves: 2, size: 160 }) + 1) / 2;
+      most = Math.max(most, A);
+      if (1.6 * A - 0.3 >= 1) full++;
+    }
+  }
+  assert.ok(most > 0.8125, `the noise's highest alpha before the matrix: ${most.toFixed(4)}`);
+  assert.ok(full > 0, `${full} pixel(s) of the 160 px tile at full alpha`);
+  // The rendered brown: lighter than the tile alone (the grey of the grain lightens a brown in overlay).
+  const cream = token('cream');
+  const set = shellGroundLightest(tileOf(SERVED_LIGHTEST), at(SHELL_MATTER.grain.set));
+  const delivered = shellGroundLightest(tileOf(SERVED_LIGHTEST));
+  assert.equal(delivered.grain, 0.45);
+  assert.ok(contrast(cream, SERVED_LIGHTEST) >= STAMP_CONTRAST, 'on the tile alone the setting would pass');
+  assert.ok(contrast(cream, set) < STAMP_CONTRAST, `at the setting's 0.6: ${contrast(cream, set).toFixed(2)}:1`);
+  assert.ok(contrast(cream, delivered) >= STAMP_CONTRAST, `at 0.45: ${contrast(cream, delivered).toFixed(2)}:1`);
+  assert.ok(contrast(cream, shellGroundLightest(tileOf(SERVED_LIGHTEST), at(0.5))) < STAMP_CONTRAST, 'the next 5 % step, 0.5, fails: 0.45 is the highest that holds');
+  assert.ok(contrast(cream, delivered) < contrast(cream, SERVED_LIGHTEST), 'the rendered brown is lighter than the tile alone');
+  // The lightest of the tile, not its first pixel: a darker pixel first changes nothing.
+  assert.deepEqual(shellGroundLightest(tileOf({ r: 40, g: 25, b: 15 }, SERVED_LIGHTEST)), delivered);
+  // The footer and the rings, measured there.
+  const ground = (g) => ({ ...g, name: "the shell's brown as rendered" });
+  assert.equal(footerContrastProblems(FOOT_HTML(), FOOT_CSS, ground(delivered), 'p').join('\n'), '');
+  assert.match(footerContrastProblems(FOOT_HTML(), FOOT_CSS, ground(set), 'p').join('\n'), /the footer's text « zUrp Embedded » \(\.shell-foot-name\) is #efe6d0 on the shell's brown as rendered #\w{6}, 4\.\d\d:1 at rest — under 4\.5:1/);
+  assert.equal(brownRingProblems(SITE_CSS, ground(delivered), 'p').join('\n'), '');
+  assert.match(brownRingProblems(SITE_CSS + '.shell-home:focus-visible{outline-color:var(--mustard)}', ground(delivered), 'p').join('\n'), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is \d\.\d\d:1 on the shell's brown as rendered #\w{6}, expected at least 3:1/);
 });

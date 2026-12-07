@@ -6,10 +6,19 @@
 // byte: re-encoded and scaled at build time, never retouched, cropped nor rebuilt; WebP keeps its
 // transparency, so its shape sits on the brown.
 //
-// THE MATTER (src/lib/shell-textures.mjs, served at /texture/<id>.webp): the brown surfaces
-// (`.shell-ground`) are the rusty tile on the `--brown` token, opaque; the full header and the footer
-// (`.shell-framed`) have rounded corners and the worn frame, a 9-part `border-image` on their ::after,
-// under their content; the full header's title is cream ink worn by the pits' texture.
+// THE MATTER (src/lib/shell-textures.mjs, served at /texture/<id>.webp), in the setting the human made
+// by eye on 2026-12-06 (ticket #76, design/matieres-reglage/ of the workshop, the CATALOG band as the
+// standard): the brown surfaces (`.shell-ground`) are the rusty tile at its own size (627 px) on the
+// `--brown` token, opaque; over the tile a plain veil of its mean colour, rgb(62, 38, 21) at 0.2 (a
+// layer of the ground's own background); over the veil a fine grain, the SVG noise of the setting in
+// a 160 px tile, in `overlay` (the ground's ::before) — at 0.45, not the 0.6 of the setting: at 0.6
+// the lightest the grain can make the brown leaves the cream of the footer at 4.17:1, under the 4.5:1
+// of a text (scripts/lib/check-a11y.mjs, THE SHELL'S BROWN); 0.45 is the highest step of the setting's
+// 5 % scale that keeps it. The full header and the footer (`.shell-framed`) have rounded corners and
+// the worn frame, a 9-part `border-image` on their ::after, at 70 % of its saturation and 90 % of its
+// brightness, fully opaque, over the veil and the grain, under their content; the full header's title
+// is cream ink worn by the pits' texture. The files of the matter are never retouched: the CSS alone
+// sets this. scripts/lib/check-shell.mjs (SHELL_MATTER) reads every value of it in the CSS built.
 //
 // TWO FORMS, the behaviour of zurp-astro, in the layout the human validated on 2026-12-06 (ticket #75,
 // design/entete-harmonisee/ of the workshop: the house's plate, its motto, then the plate of its service):
@@ -181,22 +190,44 @@ const Bar = home ? 'div' : 'header';
    * under the pointer. The textures are absolute URLs of the site (src/pages/texture/[id].webp.ts).
    */
 
-  /* The brown of the shell: the rusty tile on the brown token — opaque, never faded. */
+  /*
+   * The brown of the shell (THE MATTER, above): the rusty tile at its own size on the brown token —
+   * opaque, never faded —, under the veil, a layer of its own background: its mean colour at 0.2.
+   * In its isolated stacking context, from the bottom: this background, the grain (::before, -2), the
+   * frame (::after of the framed ones, -1), the content.
+   */
   .shell-ground {
     position: relative;
     isolation: isolate;
     background-color: var(--brown);
-    background-image: url(/texture/brun-rouille.webp);
+    background-image: linear-gradient(rgba(62, 38, 21, 0.2), rgba(62, 38, 21, 0.2)), url(/texture/brun-rouille.webp);
     color: var(--cream);
   }
 
+  /* The grain: the setting's SVG noise, a 160 px tile repeated, in overlay over the veil. */
+  .shell-ground::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.45;
+    mix-blend-mode: overlay;
+  }
+
   /*
-   * The full header and the footer: rounded corners, the worn frame on their edge. The frame is a
-   * 9-part border-image (its edge, 55 px in the file, drawn 22 px wide; its centre transparent),
-   * under the content.
+   * The full header and the footer: rounded corners — the grain follows them, never on the cream of
+   * the page —, the worn frame on their edge. The frame is a 9-part border-image (its edge, 55 px in
+   * the file, drawn 22 px wide; its centre transparent), over the veil and the grain, under the
+   * content; less saturated and a little darker than its file, fully opaque.
    */
   .shell-framed {
     border-radius: 18px;
+  }
+
+  .shell-framed::before {
+    border-radius: inherit;
   }
 
   .shell-framed::after {
@@ -209,6 +240,7 @@ const Bar = home ? 'div' : 'header';
     border-image-source: url(/texture/cadre-use.webp);
     border-image-slice: 55;
     border-image-repeat: stretch;
+    filter: saturate(0.7) brightness(0.9);
   }
 
   /* The footer's two sides (src/components/v2/Footer.astro). */
@@ -277,8 +309,9 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * On the brown: a cream ring alone, not the light grounds' ink edge — 5.15:1 on the lightest pixel of
-   * the rusty tile (the mustard was 2.56:1 there, under the 3:1 of a focus indicator).
+   * On the brown: a cream ring alone, not the light grounds' ink edge — about 4.6:1 on the shell's brown
+   * as rendered at its lightest, its grain at its most opaque (the mustard was 2.56:1 on the tile alone,
+   * under the 3:1 of a focus indicator).
    */
   .shell-home:focus-visible {
     outline: 2px solid var(--cream);

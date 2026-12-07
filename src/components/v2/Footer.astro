@@ -22,9 +22,10 @@
 // link's address `org.url` — each but the names and the address in every
 // language of the site (content/fr/site.yml, src/lib/languages.mjs inSiteLangs), in a group of the
 // engine's mechanism (src/components/v2/Lang.astro): the reader sees one. The ground, the frame and
-// the bands share their style with the header (src/components/v2/SiteHeader.astro, global). Every
-// text is cream on the rusty brown (5.15:1 at its lightest pixel, under the pointer too), and the
-// links keep the brown grounds' cream ring (scripts/lib/check-a11y.mjs).
+// the bands share their style with the header (src/components/v2/SiteHeader.astro, global): the
+// human's matter of 2026-12-06, the tile under its veil and its grain, the frame dimmed. Every text
+// is cream on that brown (about 4.6:1 on its lightest as rendered, the grain at its most opaque;
+// under the pointer too), and the links keep the brown grounds' cream ring (scripts/lib/check-a11y.mjs).
 //
 // scripts/check-dist.mjs checks this shell on every page (scripts/lib/check-shell.mjs): it finds
 // it by its `data-shell` attributes.
@@ -146,7 +147,7 @@ const Stamp = engineHref ? 'a' : 'div';
     text-decoration-color: var(--mustard);
   }
 
-  /* Under the pointer the text stays cream (the mustard is 2.56:1 on the brown's lightest pixel): the
+  /* Under the pointer the text stays cream (the mustard is 2.56:1 on the tile's lightest pixel alone): the
      link's underline turns cream, the stamp's rule mustard. */
   .shell-foot a:hover {
     color: var(--cream);
