@@ -214,16 +214,22 @@
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
 //     from src/assets/brand/zurp-embedded-plaque.png, shown 440 to 760 px wide on a wide screen;
-//   - (ticket #84, scripts/lib/check-home.mjs, homeExhibitProblems) the home page, read in each
-//     language of the site, has not in <main>, before its catalog's block, its one exhibit: the
+//   - (tickets #84 and #90, scripts/lib/check-home.mjs, homeExhibitProblems) the home page, read in
+//     each language of the site, has not in <main>, before its catalog's block, its one exhibit: the
 //     clipboard with its clip and the certificate — the page's one image marked
 //     data-home-certificate, every file of it a WebP re-encoded from
 //     src/assets/home/nyan-cat-certificate.png, its width and height the source's proportions, its alt
-//     text `home.certificateAlt` of the reader's language —, then the registration slip, its boxes
-//     ITEM, CLASS, OBJECT, MEDIUM, PROVENANCE in that order, each a label over its value in the reader's
-//     words (`home.registry`), the OBJECT's value the pitch of the reader's language; or a rule crops
-//     the certificate or changes its proportions (certificateStyleProblems); or (check-reflow.mjs,
-//     textsReflowCheck) a value of the slip or the pitch can widen the page past 320 px;
+//     text `home.certificateAlt` of the reader's language, announced 680 px wide at least at a window
+//     of 1280 px, the content of the button, named `home.certificateView.open`, that opens its
+//     enlarged view: a popover holding the certificate at its native width, lazy, and its close
+//     button, `home.certificateView.close` —, then the registration slip, its boxes ITEM, CLASS,
+//     OBJECT, MEDIUM, PROVENANCE, ON FILE AT in that order, each a label over its value in the
+//     reader's words (`home.registry`), the OBJECT's value the pitch of the reader's language, the ON
+//     FILE AT's the link to `org.url`, its text `shell.footer.orgLink`; or a rule crops the
+//     certificate or changes its proportions (certificateStyleProblems); or (exhibitStyleProblems) the
+//     certificate's column is not the widest, the CSS lays it out under 680 px at a window of 1280 px,
+//     or the pitch can pass 22 px; or (check-reflow.mjs, textsReflowCheck) a value of the slip, the
+//     pitch or the link can widen the page past 320 px;
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -270,7 +276,7 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { certificateStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
+import { certificateStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
@@ -607,7 +613,13 @@ console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped}
 /** What the home page's exhibit says to a reader of `lang`, a language of the site (content/ and content/fr/). */
 const homeWant = (lang) => {
   const s = siteContent(repoRoot, lang);
-  return { alt: s.home.certificateAlt, registry: s.home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', repoRoot, lang))) };
+  return {
+    alt: s.home.certificateAlt,
+    registry: s.home.registry,
+    pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', repoRoot, lang))),
+    view: s.home.certificateView,
+    org: { url: s.org?.url, link: s.shell.footer.orgLink },
+  };
 };
 let reflowTexts = 0;
 let reflowWidths = [];
@@ -657,8 +669,10 @@ if (found.has(HOME_PAGE)) {
   const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
   errors.push(...problemsInEachLanguage(html, (page, lang) => homeExhibitProblems(page, `dist/${HOME_PAGE}`, homeWant(siteLangOf(lang)))));
   errors.push(...certificateStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
+  const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
+  errors.push(...exhibitStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, { sizes }));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole on its clipboard, its registration slip and the pitch, in each language — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole on its clipboard, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

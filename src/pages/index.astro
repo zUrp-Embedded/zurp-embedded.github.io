@@ -20,15 +20,35 @@
 //         the human's file, byte for byte), whole — no crop, no `object-fit`, its own proportions —,
 //         re-encoded in WebP by the build, on a CLIPBOARD (the rusty brown edged with ink then
 //         orange, the product pages' poster mount), a brass clip at its top edge, on the quiet manila
-//         rays of a drawing table; its alt text `home.certificateAlt`;
+//         rays of a drawing table; its alt text `home.certificateAlt`. All its humour is in its small
+//         print (the human, 2026-12-08: « on lit pas les détails du texte »): it is the larger part of
+//         the exhibit, and a click on it enlarges it;
+//       · ITS ENLARGED VIEW (ticket #90), in the page, without JavaScript: the certificate is the
+//         content of a native <button> (its name `home.certificateView.open`) whose `popovertarget`
+//         opens a `popover` (auto) over the page — the certificate at its native width, 1089 px, or
+//         the window's when narrower, never reduced to fit the window's height: the view scrolls
+//         down it. Its file is not fetched until the view opens (`loading="lazy"` under a closed
+//         popover). Behind the certificate, the whole view is a dark layer, the ink made translucent
+//         by its opacity, itself a button that hides the popover (out of the tab order and of the
+//         accessibility tree: the visible button does that). It closes by its visible button
+//         (`home.certificateView.close`, focused on opening), by Escape and by a click outside the
+//         certificate — both the browser's own, a popover's light dismiss and the dark layer —, the
+//         focus back on the certificate. A browser that does not know `popover` never shows the view
+//         (it shows only under `:popover-open`): the certificate stays at its page size, the button
+//         does nothing. Nothing opens with a transition: nothing moves;
 //       · its REGISTRATION SLIP, straight, on paper: boxes of a label over its value (the family of a
 //         product page's cartouche: the label a cream tag on the rusty brown), in this order — ITEM,
-//         CLASS, OBJECT, MEDIUM, PROVENANCE (`home.registry`); the OBJECT box holds THE PITCH,
-//         content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30), larger
-//         than the other values, which are quiet mono; no spread of the ink on a value.
-//     On a wide screen (from 880 px) the certificate on the left, its column about 5/12, the slip on
-//     the right, about 7/12, centred in height against the certificate; narrower, the certificate
-//     first, never wider than 440 px (never the whole width of a tablet), then the slip under it.
+//         CLASS, OBJECT, MEDIUM, PROVENANCE, ON FILE AT (`home.registry`); the OBJECT box holds THE
+//         PITCH, content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30),
+//         22 px at most and larger than the other values, which are quiet mono; the ON FILE AT box
+//         holds the link to the GitHub organisation (the human, 2026-12-08: no need to go down to
+//         the footer), its address `org.url`, its text the footer's `shell.footer.orgLink`, in the
+//         same tab with no arrow, like the footer's (a new tab would need ↗,
+//         scripts/lib/check-style.mjs newTabProblems); no spread of the ink on a value.
+//     On a wide screen (from 1024 px) the certificate on the left, its column two thirds of the
+//     exhibit — 701 px of certificate in the full header's 1240 px —, the slip on the right, one
+//     third, its boxes one under the other, centred in height against the certificate; narrower, the
+//     certificate first, up to 680 px wide, then the slip under it (its boxes two by two from 560 px).
 //     Every column has a minimum of 0 and every value breaks inside a word: no text widens the page
 //     past 320 px (scripts/lib/check-reflow.mjs, run on this page by scripts/check-dist.mjs);
 //   - THE CATALOG, a block (src/components/v2/Block.astro: the paper card capped by the brown wavy
@@ -44,11 +64,13 @@
 //     tile the provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor).
 // The texts live in content/ (src/lib/content.mjs): this page only places them, each in every language
 // of the site (content/fr/: the pitch content/fr/home/pitch.md, the slip's labels and values, the
-// titles, the alt texts — src/lib/languages.mjs, inSiteLangs), in a group of the engine's mechanism
-// (src/components/v2/Lang.astro), an alt text by `data-lang-attrs`: the reader sees one, chosen with
+// titles, the alt texts, the names of the view's buttons — src/lib/languages.mjs, inSiteLangs), in a
+// group of the engine's mechanism (src/components/v2/Lang.astro), an alt text or a button's name by
+// `data-lang-attrs`: the reader sees one, chosen with
 // the button of the header. The catalog comes from src/data/catalog.ts (the product repositories). No
 // manifesto: the engine's was astro copy, the old site's is about LCARS. scripts/check-dist.mjs checks
-// the exhibit in each language and the certificate's files and style (scripts/lib/check-home.mjs), the
+// the exhibit in each language — its enlarged view and the ON FILE AT box among it —, the
+// certificate's files, its style and the exhibit's geometry (scripts/lib/check-home.mjs), the
 // pitch's colour and the spread of the ink (check-home.mjs, check-block.mjs), and the block
 // (scripts/lib/check-block.mjs).
 //
@@ -66,6 +88,7 @@ import { placeholderContent, placeholderFor, placeholderPath } from '../lib/plac
 import { shelvesOf } from '../lib/shelves.mjs';
 
 const site = siteContent();
+const { org } = site;
 const placeholderTitle = new Map(placeholderContent().posters.map((p: { id: string; title: string }) => [p.id, p.title]));
 const { sections } = catalogContent();
 // The site's texts of the page, in every language of the site.
@@ -73,14 +96,20 @@ const texts = inSiteLangs((lang) => ({
   pitch: inlineMarkdown(readMarkdown('home/pitch.md', undefined, lang)),
   certificateAlt: siteContent(undefined, lang).home.certificateAlt,
   registry: siteContent(undefined, lang).home.registry,
+  view: siteContent(undefined, lang).home.certificateView,
+  orgLink: siteContent(undefined, lang).shell.footer.orgLink,
   catalogTitle: siteContent(undefined, lang).home.catalogTitle,
 }));
-// The boxes of the registration slip, in their order; the OBJECT box holds the pitch.
-const BOXES = ['item', 'class', 'object', 'medium', 'provenance'];
-// The certificate's files: shown up to 412 px wide (its column, less the stage's and the clipboard's
-// paddings, 72 px), 368 px at most when stacked; every width at double density as well. Its height
-// follows its own proportions (1089 × 1444).
-const shown = { widths: [368, 412, 736, 824], width: 412, sizes: '(min-width: 1240px) 412px, (min-width: 880px) calc((100vw - 80px) * 5 / 12 - 72px), min(calc(100vw - 104px), 368px)' };
+// The boxes of the registration slip, in their order; the OBJECT box holds the pitch, the FILED box
+// (ON FILE AT) the link to the organisation.
+const BOXES = ['item', 'class', 'object', 'medium', 'provenance', 'filed'];
+// The certificate's files in the page: two thirds of the exhibit from 1024 px, less the gap (48 px)
+// and the stage's and the clipboard's paddings (72 px) — 701 px in the full header's 1240 px —, and
+// up to 680 px stacked (the page's paddings, 32 px, and the same 72 px); at double density as well,
+// never past its native width. Its height follows its own proportions (1089 × 1444).
+const shown = { widths: [360, 540, 702, 900, 1089], width: 702, sizes: '(min-width: 1240px) 702px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 72px), min(calc(100vw - 104px), 680px)' };
+// Its enlarged view: its native width, the same file as the page's widest.
+const native = { width: 1089 };
 // The title of a shelf, in every language: a section out of content/catalog.yml, its value as written.
 const shelfTitle = (id: string) => inSiteLangs((lang) => sectionTitle(catalogContent(undefined, lang).sections, id));
 
@@ -119,7 +148,18 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       <div class="stage">
         <div class="clipboard" data-home-clipboard>
           <span class="clipboard-clip" aria-hidden="true" data-home-clip></span>
-          <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
+          <button type="button" class="certificate-open" popovertarget="certificate-view" {...attributesOf({ 'aria-label': texts.view.open })} data-home-certificate-open>
+            <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
+          </button>
+        </div>
+        <div id="certificate-view" class="certificate-view" popover="auto" data-home-certificate-view>
+          <div class="certificate-view-sheet">
+            <button type="button" class="certificate-view-dismiss" popovertarget="certificate-view" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+            <button type="button" class="certificate-view-close" popovertarget="certificate-view" popovertargetaction="hide" autofocus data-home-certificate-close>
+              <Lang value={texts.view.close} />
+            </button>
+            <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...native} format="webp" quality={80} loading="lazy" class="certificate certificate-full" data-home-certificate-full />
+          </div>
         </div>
       </div>
       <dl class="registry" data-home="registry">
@@ -132,6 +172,12 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
               {id === 'object' ? (
                 <dd class="pitch" data-home="pitch">
                   <Lang value={texts.pitch} html />
+                </dd>
+              ) : id === 'filed' ? (
+                <dd class="registry-value">
+                  <a class="registry-link" href={org.url} data-home="org">
+                    <Lang value={texts.orgLink} />
+                  </a>
                 </dd>
               ) : (
                 <dd class="registry-value">
@@ -176,7 +222,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
   }
 
   /* THE EXHIBIT: the certificate on its clipboard, then its registration slip — stacked and centred on
-     a narrow screen, side by side from 880 px. Nothing tilts, nothing moves. Every column has a
+     a narrow screen, side by side from 1024 px. Nothing tilts, nothing moves. Every column has a
      minimum of 0: no text gives a column its width (scripts/lib/check-reflow.mjs). */
   .exhibit {
     display: grid;
@@ -188,11 +234,12 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     padding: 4px 0 12px;
   }
 
-  /* The stage: the drawing table's rays around the clipboard, never wider than 440 px stacked. */
+  /* The stage: the drawing table's rays around the clipboard; stacked, 752 px at most (the certificate
+     680 px), side by side its whole column. */
   .stage {
     position: relative;
     isolation: isolate;
-    width: min(100%, 440px);
+    width: min(100%, 752px);
     min-width: 0;
     padding: 28px 24px;
   }
@@ -260,8 +307,108 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     border-radius: 6px;
   }
 
+  /* The button the certificate is: nothing of a button's look, the certificate itself; the pointer
+     says it enlarges. Its focus ring is the site's (V2Layout.astro, button:focus-visible). */
+  .certificate-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  /* THE ENLARGED VIEW: hidden but open — a browser without popover never shows it —, then the whole
+     window over the page, scrolling down the certificate; its own ground transparent: the dark layer
+     behind the certificate is its first button. */
+  .certificate-view {
+    display: none;
+  }
+
+  .certificate-view:popover-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The view's sheet: one cell, at least the window's height, that the dark layer, the close button
+     and the certificate share. */
+  .certificate-view-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100%;
+  }
+
+  .certificate-view-sheet > * {
+    grid-area: 1 / 1;
+  }
+
+  /* The dark layer: the ink, made translucent by its opacity (the page shows dimmed through it); a
+     click on it, outside the certificate, closes the view. */
+  .certificate-view-dismiss {
+    align-self: stretch;
+    justify-self: stretch;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--ink);
+    opacity: 0.88;
+    cursor: zoom-out;
+  }
+
+  /* The certificate in the view: its native width, or the window's when narrower; its height its
+     proportions — never fitted to the window's height: the view scrolls. */
+  .certificate-view .certificate {
+    position: relative;
+    z-index: 1;
+    align-self: start;
+    justify-self: center;
+    width: min(1089px, 100%);
+    height: auto;
+    margin: 64px 0 24px;
+  }
+
+  /* The close button, shown: a cream tag on the rusty brown, at the top right, and it stays there
+     while the view scrolls. */
+  .certificate-view-close {
+    position: sticky;
+    top: 12px;
+    z-index: 2;
+    align-self: start;
+    justify-self: end;
+    margin: 12px;
+    padding: 8px 14px;
+    border: 2px solid var(--cream);
+    border-radius: 6px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
   /* THE REGISTRATION SLIP: straight, on paper, edged in brown; boxes of a label over its value, ruled
-     in brown — one column, two from 560 px (the OBJECT box across both). */
+     in brown — one column, two from 560 px (the OBJECT and ON FILE AT boxes across both), one again
+     beside the certificate, from 1024 px. */
   .registry {
     width: 100%;
     max-width: 640px;
@@ -325,15 +472,18 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     overflow-wrap: anywhere;
   }
 
-  /* The pitch, the OBJECT box's value: larger than the others, in vermilion, Archivo 800; no spread
-     of the ink. */
+  /* The link of the ON FILE AT box, to the GitHub organisation, is the site's link (V2Layout.astro:
+     the vermilion, underlined), in its box's mono, breaking as its value does. */
+
+  /* The pitch, the OBJECT box's value: larger than the others (14 px), 22 px at most, in vermilion,
+     Archivo 800; no spread of the ink. */
   .pitch {
     min-width: 0;
     max-width: 40ch;
     font-family: var(--font-display);
     font-stretch: 112%;
     font-weight: 800;
-    font-size: clamp(21px, 2.3vw, 28px);
+    font-size: clamp(19px, 1.8vw, 22px);
     line-height: 1.18;
     text-align: left;
     text-wrap: balance;
@@ -346,7 +496,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    .registry-object {
+    .registry-object,
+    .registry-filed {
       grid-column: 1 / -1;
     }
 
@@ -360,11 +511,11 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     }
   }
 
-  /* A wide screen: the certificate on the left, about 5/12, the slip on the right, about 7/12, centred
-     in height against it. */
-  @media (min-width: 880px) {
+  /* A wide screen: the certificate on the left, two thirds, the slip on the right, one third, centred
+     in height against it, its boxes one under the other. */
+  @media (min-width: 1024px) {
     .exhibit {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       justify-items: stretch;
       column-gap: 48px;
     }
@@ -375,6 +526,21 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
     .registry {
       max-width: none;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .registry-object,
+    .registry-filed {
+      grid-column: auto;
+    }
+
+    .registry-class,
+    .registry-provenance {
+      border-left: 0;
+    }
+
+    .registry-box.registry-class {
+      border-top: 1.5px solid var(--brown);
     }
   }
 

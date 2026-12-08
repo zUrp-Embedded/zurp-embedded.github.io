@@ -144,6 +144,7 @@ export const SHOWN_TEXTS = Object.freeze({
     'languages.label',
     'languages.names.*',
     'home.certificateAlt',
+    'home.certificateView.*',
     'home.registry.*.*',
     'home.catalogTitle',
     'home.placeholderAlt',

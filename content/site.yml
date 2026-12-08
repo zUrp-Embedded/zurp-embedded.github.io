@@ -41,7 +41,8 @@ affiliation: a subsidiary of zUrp Industries
 # the two texts above.
 signature: '{{name}} — {{affiliation}}.'
 
-# The organisation on GitHub: the footer's link, the README kit.
+# The organisation on GitHub: the footer's link, the ON FILE AT box of the home page's registration
+# slip, the README kit.
 org:
   url: https://github.com/zUrp-Embedded
 
@@ -96,10 +97,17 @@ languages:
 # the catalog.
 home:
   # The alt text of the certificate (src/assets/home/nyan-cat-certificate.png): what it shows, not its
-  # boxes one by one.
+  # boxes one by one. The same on the page and in its enlarged view.
   certificateAlt: 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.'
+  # The certificate's enlarged view, over the page: `open`, the name of the button the certificate
+  # is (a click on it opens the view, its native width); `close`, the button that closes it, shown.
+  certificateView:
+    open: Enlarge the certificate
+    close: Close
   # The registration slip beside the certificate, its boxes in the page's order, each a label over
-  # its value. The OBJECT box has no value here: it is the pitch (content/home/pitch.md).
+  # its value. The OBJECT box has no value here: it is the pitch (content/home/pitch.md). Nor the
+  # ON FILE AT box: its value is the link to the GitHub organisation, `org.url`, its text the
+  # footer's `shell.footer.orgLink`.
   registry:
     item:
       label: ITEM
@@ -115,6 +123,8 @@ home:
     provenance:
       label: PROVENANCE
       value: zUrp Embedded collection, on permanent loan to the reader
+    filed:
+      label: ON FILE AT
   catalogTitle: Catalog
   # The alt text of the provisional poster a product without its own shows on its tile
   # (src/lib/placeholder-posters.mjs): {{title}} the title drawn on it (content/placeholders.yml).

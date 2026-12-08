@@ -529,8 +529,9 @@ function readerProblems(seen, lang, product) {
     const pitch = textOf(elementsWith(seen, 'data-home', 'pitch')[0]?.inner ?? '');
     const want = textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang)));
     if (pitch !== want) problems.push(`${where}: the pitch says ${JSON.stringify(pitch)}, expected ${JSON.stringify(want)}`);
-    // The exhibit (ticket #84): the certificate's alt text and the registration slip's boxes, in the reader's words.
-    problems.push(...homeExhibitProblems(seen, where, { alt: site.home.certificateAlt, registry: site.home.registry, pitch: want }));
+    // The exhibit (tickets #84 and #90): the certificate's alt text, the names of its enlarged view's
+    // buttons and the registration slip's boxes, its link to the organisation among them, in the reader's words.
+    problems.push(...homeExhibitProblems(seen, where, { alt: site.home.certificateAlt, registry: site.home.registry, pitch: want, view: site.home.certificateView, org: { url: site.org.url, link: site.shell.footer.orgLink } }));
     const shelves = [...seen.matchAll(/<h3 id="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => [textOf(m[2]), sectionTitle(sections, m[1])]);
     for (const [said, title] of shelves) if (said !== title) problems.push(`${where}: a shelf is titled ${JSON.stringify(said)}, expected ${JSON.stringify(title)}`);
     if (!shelves.length) problems.push(`${where}: no shelf`);

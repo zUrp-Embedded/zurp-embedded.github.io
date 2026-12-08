@@ -227,7 +227,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
   de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (la
-  planchette, le certificat, la pince, la fiche d'enregistrement et ses étiquettes : 6 px au plus)
+  planchette, le certificat, la pince, la fiche d'enregistrement et ses étiquettes, le bouton qui
+  ferme la vue agrandie : 6 px au plus)
   et, sur la page produit, aux
   petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, cadre de l'affiche : 6 px
   au plus). Il est dans
@@ -328,13 +329,32 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   discrets d'une table à dessin ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
   de brun : des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
   d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
-  PROVENANCE (`home.registry` de `content/site.yml`, en français dans `content/fr/site.yml`) ; la
-  case OBJECT porte l'accroche (`content/home/pitch.md`, Archivo 800, en vermillon, choix de
-  l'humain, plus grande que les autres valeurs). À partir de 880 px, côte à côte, le certificat sur
-  environ 5/12, la fiche sur 7/12, centrée en hauteur face à lui ; en dessous, le certificat d'abord,
-  440 px de large au plus avec ses rayons (jamais toute la largeur d'une tablette), puis la fiche.
-  `homeExhibitProblems` et `certificateStyleProblems` de `scripts/lib/check-home.mjs` la tiennent
-  (lue une fois par langue), `scripts/lib/check-reflow.mjs` ses textes. Puis le Catalogue dans un **bloc**
+  PROVENANCE, ON FILE AT (`home.registry` de `content/site.yml`, en français dans
+  `content/fr/site.yml`, CONSULTÉ À) ; la case OBJECT porte l'accroche (`content/home/pitch.md`,
+  Archivo 800, en vermillon, choix de l'humain, 22 px au plus et plus grande que les autres valeurs) ;
+  la case ON FILE AT, le lien vers l'organisation GitHub (demande de l'humain du 2026-12-08, ticket
+  #90 : ne pas avoir à descendre au pied de page), son adresse `org.url`, jamais écrite ailleurs, son
+  texte celui du pied, `shell.footer.orgLink`, dans le même onglet sans flèche, comme le pied. Le
+  certificat est la plus grande part (ticket #90 : tout son humour est dans ses petits textes) : à
+  partir de 1024 px, côte à côte, le certificat sur les deux tiers — 701 px à 1240 px de contenu, 680
+  au moins dès 1280 px de fenêtre —, la fiche sur le tiers, ses cases l'une sous l'autre, centrée en
+  hauteur face à lui ; en dessous, le certificat d'abord, 680 px de large au plus, puis la fiche (ses
+  cases deux par deux à partir de 560 px). Un clic sur le certificat l'agrandit dans la page, sans
+  JavaScript : il est le contenu d'un `<button>` natif (son nom `home.certificateView.open`) dont le
+  `popovertarget` ouvre un `popover` (auto) par-dessus la page — le certificat à sa largeur native,
+  1089 px, ou à celle de la fenêtre si elle est plus étroite, jamais réduit pour tenir en hauteur :
+  la vue défile ; son fichier n'est chargé qu'à l'ouverture (`loading="lazy"`), le même fichier que
+  la plus grande largeur de la page. Elle se ferme par son bouton visible
+  (`home.certificateView.close`), par Échap et par un clic hors du certificat (le « light dismiss »
+  du popover, et le fond sombre — l'encre rendue translucide par son opacité —, lui-même un bouton
+  qui la cache, hors de l'ordre de tabulation) ; un navigateur sans `popover` ne la montre jamais (elle
+  n'apparaît que sous `:popover-open`) : le certificat y reste à sa taille de page. Aucune
+  transition : rien ne bouge. `homeExhibitProblems` (la place, les cases, le lien, le déclencheur
+  relié à la vue, son image, ses libellés, le certificat annoncé à 680 px au moins dans ses `sizes`),
+  `exhibitStyleProblems` (la colonne du certificat la plus large, sa largeur à 1280 px calculée
+  depuis le CSS, le pitch à 22 px au plus) et `certificateStyleProblems` de
+  `scripts/lib/check-home.mjs` la tiennent (lue une fois par langue), `scripts/lib/check-reflow.mjs`
+  ses textes. Puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
   papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
@@ -383,8 +403,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
-  certificat entier sur sa planchette, en WebP, la fiche d'enregistrement et ses cinq cases dans
-  chaque langue (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
+  certificat entier sur sa planchette, en WebP, la plus grande colonne, sa vue agrandie, la fiche
+  d'enregistrement et ses six cases dans chaque langue, le pitch à 22 px au plus
+  (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied

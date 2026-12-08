@@ -7,11 +7,12 @@
 // build wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped
 // and say so. Tests 10 and 11: a section and a status out of content/catalog.yml, shown under their
 // value (src/lib/shelves.mjs, src/lib/content.mjs), and in dist/ the simulator's Sphinx and Golem.
-// Tests 12 to 17 (ticket #84): the home page's exhibit — the certificate of the Nyan Cat on its
-// clipboard, its registration slip beside it, the pitch in its OBJECT box — as the guard reads it
-// (scripts/lib/check-home.mjs: homeExhibitProblems, certificateStyleProblems), the reflow of its
-// texts (scripts/lib/check-reflow.mjs, textsReflowCheck), the certificate's source and the texts of
-// content/; tests 16 and 17 read dist/.
+// Tests 12 to 19 (tickets #84 and #90): the home page's exhibit — the certificate of the Nyan Cat on
+// its clipboard, the larger part, enlarged in the page by a click, its registration slip beside it,
+// the pitch in its OBJECT box, the link to the organisation in its ON FILE AT box — as the guard reads
+// it (scripts/lib/check-home.mjs: homeExhibitProblems, exhibitStyleProblems,
+// certificateStyleProblems), the reflow of its texts (scripts/lib/check-reflow.mjs,
+// textsReflowCheck), the certificate's source and the texts of content/; tests 16 and 17 read dist/.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -27,7 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { HOME_CERTIFICATE, HOME_PLATE, REGISTRY_BOXES, certificateStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { CERTIFICATE_WIDE, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, certificateStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { textOf } from '../scripts/lib/check-shell.mjs';
@@ -377,6 +378,7 @@ const REGISTRY = {
     object: { label: 'OBJECT' },
     medium: { label: 'MEDIUM', value: 'Ink, rust and rainbow on manila' },
     provenance: { label: 'PROVENANCE', value: 'zUrp Embedded collection, on permanent loan to the reader' },
+    filed: { label: 'ON FILE AT' },
   },
   fr: {
     item: { label: 'PIÈCE', value: 'LT-DIY-NC-01' },
@@ -384,36 +386,57 @@ const REGISTRY = {
     object: { label: 'OBJET' },
     medium: { label: 'TECHNIQUE', value: 'Encre, rouille et arc-en-ciel sur manille' },
     provenance: { label: 'PROVENANCE', value: 'Collection zUrp Embedded, en prêt permanent au lecteur' },
+    filed: { label: 'CONSULTÉ À' },
   },
 };
+// The names of the enlarged view's buttons (ticket #90), written here by hand.
+const VIEW = { en: { open: 'Enlarge the certificate', close: 'Close' }, fr: { open: 'Agrandir le certificat', close: 'Fermer' } };
+// The organisation: its address (content/site.yml `org.url`) and the footer's text of its link.
+const ORG = { url: 'https://github.com/zUrp-Embedded', link: 'GitHub · @zUrp-Embedded' };
 const ALT = 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.';
 const PITCH = 'We build embedded systems with the discipline of a space agency and the headcount of one developer. Low-tech by conviction, over-engineered by principle.';
-const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH };
+const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH, view: VIEW.en, org: ORG };
 
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
 const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
-const CERT_IMG = `<img src="${cert(412)}" srcset="${cert(368)} 368w, ${cert(412)} 412w, ${cert(736)} 736w, ${cert(824)} 824w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="(min-width: 1240px) 412px, (min-width: 880px) calc((100vw - 80px) * 5 / 12 - 72px), min(calc(100vw - 104px), 368px)" loading="eager" width="412" height="546" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
+const SIZES = '(min-width: 1240px) 702px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 72px), min(calc(100vw - 104px), 680px)';
+const CERT_IMG = `<img src="${cert(702)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(702)} 702w, ${cert(900)} 900w, ${cert(1089)} 1089w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="702" height="931" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
+// The button the certificate is, its name in each language (the engine's data-lang-attrs).
+const OPEN = (img = CERT_IMG, attrs = `popovertarget="certificate-view" aria-label="${VIEW.en.open}" data-lang-attrs="{&quot;aria-label&quot;:{&quot;en&quot;:&quot;${VIEW.en.open}&quot;,&quot;fr&quot;:&quot;${VIEW.fr.open}&quot;}}"`) =>
+  `<button type="button" class="certificate-open" ${attrs} data-astro-cid-j data-home-certificate-open>${img}</button>`;
+// The enlarged view: the dark layer, the close button, the certificate at its native width.
+const FULL_IMG = `<img src="${cert(1089)}" alt="${ALT.replaceAll('&', '&amp;')}" loading="lazy" width="1089" height="1444" decoding="async" class="certificate certificate-full" data-astro-cid-j data-home-certificate-full>`;
+const DISMISS = '<button type="button" class="certificate-view-dismiss" popovertarget="certificate-view" popovertargetaction="hide" tabindex="-1" aria-hidden="true" data-astro-cid-j></button>';
+const CLOSE = `<button type="button" class="certificate-view-close" popovertarget="certificate-view" popovertargetaction="hide" autofocus data-astro-cid-j data-home-certificate-close>${VIEW.en.close}</button>`;
+const VIEW_EL = ({ attrs = 'id="certificate-view" class="certificate-view" popover="auto" data-astro-cid-j data-home-certificate-view', close = CLOSE, img = FULL_IMG } = {}) =>
+  `<div ${attrs}><div class="certificate-view-sheet" data-astro-cid-j>${DISMISS}${close}${img}</div></div>`;
 const box = (id, { label, value } = REGISTRY.en[id], dd = `<dd class="registry-value" data-astro-cid-j>${value}</dd>`) =>
   `<div class="registry-box registry-${id}" data-astro-cid-j data-registry="${id}"><dt class="registry-label" data-astro-cid-j>${label}</dt> ${dd}</div>`;
 const PITCH_DD = `<dd class="pitch" data-astro-cid-j data-home="pitch">${PITCH}</dd>`;
-const BOXES = (ids = REGISTRY_BOXES) => ids.map((id) => (id === 'object' ? box(id, REGISTRY.en.object, PITCH_DD) : box(id))).join('');
-const CLIPBOARD = (img = CERT_IMG, clip = '<span class="clipboard-clip" aria-hidden="true" data-astro-cid-j data-home-clip></span>') =>
-  `<div class="stage" data-astro-cid-j><div class="clipboard" data-astro-cid-j data-home-clipboard>${clip}${img}</div></div>`;
+const FILED_DD = (link = `<a class="registry-link" href="${ORG.url}" data-astro-cid-j data-home="org">${ORG.link}</a>`) => `<dd class="registry-value" data-astro-cid-j>${link}</dd>`;
+const BOXES = (ids = REGISTRY_BOXES, filed = FILED_DD()) => ids.map((id) => (id === 'object' ? box(id, REGISTRY.en.object, PITCH_DD) : id === 'filed' ? box(id, REGISTRY.en.filed, filed) : box(id))).join('');
+const CLIPBOARD = (img = OPEN(), clip = '<span class="clipboard-clip" aria-hidden="true" data-astro-cid-j data-home-clip></span>', view = VIEW_EL()) =>
+  `<div class="stage" data-astro-cid-j><div class="clipboard" data-astro-cid-j data-home-clipboard>${clip}${img}</div>${view}</div>`;
 const SLIP = (boxes = BOXES()) => `<dl class="registry" data-astro-cid-j data-home="registry">${boxes}</dl>`;
 const EXHIBIT = ({ clipboard = CLIPBOARD(), slip = SLIP() } = {}) => `<div class="exhibit" data-astro-cid-j data-home="exhibit">${clipboard}${slip}</div>`;
 const CATALOG = '<section class="block" aria-labelledby="catalog-title" data-astro-cid-b data-block="block"><div class="block-band" data-block="band"><h2 id="catalog-title" class="block-title" data-block="title">Catalog</h2></div><div class="block-body" data-block="body"></div></section>';
 const homePage = ({ before = '', exhibit = EXHIBIT(), after = CATALOG } = {}) => page().replace(/<main\b[\s\S]*<\/main>/, `<main class="home" data-astro-cid-j>${before}${exhibit}${after}</main>`);
 const exhibitProblems = (html, want = WANT_EXHIBIT) => homeExhibitProblems(html, 'p', want).join('\n');
 
-test('12. the certificate of the home page is the human\'s file, byte for byte: 1089 × 1444, out of src/assets/matiere/; the texts of its registration slip and its alt text are the human\'s, in English and in French (content/site.yml, content/fr/site.yml); the pitch\'s files are the README\'s', async () => {
+test('12. the certificate of the home page is the human\'s file, byte for byte: 1089 × 1444, out of src/assets/matiere/; the texts of its registration slip — six boxes, ON FILE AT / CONSULTÉ À the last —, its alt text and the names of its enlarged view\'s buttons are the human\'s, in English and in French (content/site.yml, content/fr/site.yml); the link of ON FILE AT is the footer\'s, to org.url; the pitch\'s files are the README\'s', async () => {
   assert.equal(createHash('sha256').update(readFileSync(CERTIFICATE_SOURCE)).digest('hex'), CERTIFICATE_SHA256);
   const meta = await sharp(CERTIFICATE_SOURCE).metadata();
   assert.deepEqual([meta.format, meta.width, meta.height], ['png', HOME_CERTIFICATE.width, HOME_CERTIFICATE.height]);
   assert.deepEqual([HOME_CERTIFICATE.width, HOME_CERTIFICATE.height], [1089, 1444]);
-  assert.deepEqual(REGISTRY_BOXES, ['item', 'class', 'object', 'medium', 'provenance']);
+  assert.deepEqual(REGISTRY_BOXES, ['item', 'class', 'object', 'medium', 'provenance', 'filed']);
+  // Ticket #90: the certificate 680 px wide at least in a window of 1280 px, the pitch 22 px at most.
+  assert.deepEqual(CERTIFICATE_WIDE, { window: 1280, min: 680 });
+  assert.equal(PITCH_MAX, 22);
   for (const lang of SITE_LANGS) {
-    const { home } = siteContent(ROOT, lang);
+    const { home, org, shell } = siteContent(ROOT, lang);
     assert.deepEqual(home.registry, REGISTRY[lang], `home.registry (${lang})`);
+    assert.deepEqual(home.certificateView, VIEW[lang], `home.certificateView (${lang})`);
+    assert.deepEqual([org.url, shell.footer.orgLink], [ORG.url, ORG.link], `org.url, shell.footer.orgLink (${lang})`);
     assert.ok(home.certificateAlt.includes('LT-DIY-NC-01') && home.certificateAlt.includes('Nyan Cat'), `home.certificateAlt (${lang}) describes the certificate: ${home.certificateAlt}`);
   }
   assert.equal(siteContent(ROOT, 'en').home.certificateAlt, ALT);
@@ -422,17 +445,29 @@ test('12. the certificate of the home page is the human\'s file, byte for byte: 
   assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT))), PITCH);
   // Nothing of the exhibit may tilt: TILTED gains none of its classes (and keeps none of zurp-astro's for it).
   assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip']);
+  // The organisation's address is written once, in content/site.yml: no source of src/ nor content/ writes it again.
+  const written = ['src', 'content'].flatMap((dir) =>
+    readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && /\.(astro|mjs|ts|js|ya?ml|md|json)$/.test(f.name))
+      .flatMap((f) => readFileSync(join(f.parentPath ?? f.path, f.name), 'utf8').split('\n').filter((l) => l.includes('github.com/zUrp-Embedded')).map((l) => `${join(f.parentPath ?? f.path, f.name).slice(ROOT.length + 1)}: ${l.trim()}`)),
+  );
+  assert.deepEqual(written, ['content/site.yml: url: https://github.com/zUrp-Embedded'], written.join('\n'));
+  // The certificate's page: no script, no on* handler, no transform on it (src/pages/index.astro).
+  const source = readFileSync(join(ROOT, 'src', 'pages', 'index.astro'), 'utf8');
+  assert.doesNotMatch(source, /<script\b/i);
+  assert.doesNotMatch(source.split('---').slice(2).join('---'), /\son[a-z]+=/i);
 });
 
 test('13. the exhibit as the site builds it: no problem; a box missing, another order, a label or a value not the reader\'s, the pitch elsewhere, a certificate not on its clipboard, not a WebP of its source, not in its proportions, without its alt text, the exhibit after the catalog or out of <main>: each fails', () => {
+  const SIX = '\\["item","class","object","medium","provenance","filed"\\]';
   assert.equal(exhibitProblems(homePage()), '');
   // Each box missing, one at a time: the slip's boxes said.
   for (const id of REGISTRY_BOXES) {
     const missing = exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== id))) }) }));
-    assert.match(missing, new RegExp(`the registration slip's boxes are \\[${REGISTRY_BOXES.filter((x) => x !== id).map((x) => `"${x}"`).join(',')}\\], expected \\["item","class","object","medium","provenance"\\], in that order`), id);
+    assert.match(missing, new RegExp(`the registration slip's boxes are \\[${REGISTRY_BOXES.filter((x) => x !== id).map((x) => `"${x}"`).join(',')}\\], expected ${SIX}, in that order`), id);
   }
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(['class', 'item', 'object', 'medium', 'provenance'])) }) })), /boxes are \["class","item","object","medium","provenance"\]/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES([...REGISTRY_BOXES, 'item'])) }) })), /boxes are \["item","class","object","medium","provenance","item"\]/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(['class', 'item', 'object', 'medium', 'provenance', 'filed'])) }) })), /boxes are \["class","item","object","medium","provenance","filed"\]/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES([...REGISTRY_BOXES, 'item'])) }) })), /boxes are \["item","class","object","medium","provenance","filed","item"\]/);
   // A label, a value: the reader's words.
   assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, registry: REGISTRY.fr }), /the box item is labelled "ITEM", expected "PIÈCE"[\s\S]*the box class says "Memetic propulsion device", expected "Dispositif de propulsion mémétique"/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace('>MEDIUM<', '><')) }) })), /the box medium is labelled "", expected "MEDIUM"/);
@@ -443,18 +478,19 @@ test('13. the exhibit as the site builds it: no problem; a box missing, another 
   assert.match(exhibitProblems(homePage({ before: '<p class="pitch" data-home="pitch">Pitch</p>' })), /2 pitch\(es\)/);
   // The certificate.
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD('') }) })), /0 image\(s\) marked data-home-certificate/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG + CERT_IMG) }) })), /2 image\(s\) marked data-home-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(OPEN(CERT_IMG + CERT_IMG)) }) })), /2 image\(s\) marked data-home-certificate/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(undefined, '') }) })), /the clipboard has no clip/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: `${CLIPBOARD('')}${CERT_IMG}` }) })), /the certificate is not on its clipboard/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: `${CLIPBOARD('')}${OPEN()}` }) })), /the certificate is not on its clipboard/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: '' }) })), /0 clipboard\(s\)/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(), slip: '' }) })), /0 registration slip\(s\)/);
   assert.match(exhibitProblems(homePage({ exhibit: `<div class="exhibit" data-home="exhibit">${SLIP()}${CLIPBOARD()}</div>` })), /the registration slip comes before the certificate's clipboard/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(`src="${cert(412)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`)) }) })), /"\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(`${cert(736)} 736w`, '/_astro/other.Bq3x.webp 736w')) }) })), /"\/_astro\/other\.Bq3x\.webp" is not a WebP re-encoded/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace('height="546"', 'height="412"')) }) })), /the certificate is 412 × 412, expected the proportions of its source, 1089 × 1444 \(546\.3 high at 412\)/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(' width="412" height="546"', '')) }) })), /the certificate is \? × \?/);
-  assert.equal(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace('height="546"', 'height="547"')) }) })), '', 'Astro rounds the height to the pixel');
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(/ alt="[^"]*"/, ' alt=""')) }) })), /the certificate's alt text is "", expected "Homologation certificate/);
+  const img = (from, to) => CLIPBOARD(OPEN(CERT_IMG.replace(from, to)));
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(`src="${cert(702)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`) }) })), /"\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(`${cert(900)} 900w`, '/_astro/other.Bq3x.webp 900w') }) })), /"\/_astro\/other\.Bq3x\.webp" is not a WebP re-encoded/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="931"', 'height="702"') }) })), /the certificate is 702 × 702, expected the proportions of its source, 1089 × 1444 \(930\.8 high at 702\)/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(' width="702" height="931"', '') }) })), /the certificate is \? × \?/);
+  assert.equal(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="931"', 'height="930"') }) })), '', 'Astro rounds the height to the pixel');
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(/ alt="[^"]*"/, ' alt=""') }) })), /the certificate's alt text is "", expected "Homologation certificate/);
   assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, alt: 'Certificat' }), /the certificate's alt text is "Homologation[^"]*", expected "Certificat"/);
   // Its place: in <main>, before the catalog.
   assert.match(exhibitProblems(homePage({ before: CATALOG, after: '' })), /the exhibit comes after the catalog's block, expected before it/);
@@ -484,17 +520,18 @@ test('14. the certificate whole: the styles of src/ crop it by no rule; an objec
   assert.equal(certificateCss('.certificate-frame{object-fit:cover}'), '', 'another element');
 });
 
-test('15. no text of the registration slip widens the home page past 320 px (scripts/lib/check-reflow.mjs, textsReflowCheck): the styles of src/ hold, at every width the media queries tell apart; each value breaks inside a word, every column of the exhibit has a minimum of 0 — without one of them, it fails', () => {
-  const long = { item: { label: 'ITEM', value: 'LT-DIY-NC-01-Loremipsumdolorsitametconsectetur' }, class: { label: 'CLASS', value: 'Loremipsumdolorsitametconsecteturadipiscing' }, object: { label: 'OBJECT' }, medium: { label: 'MEDIUM', value: 'Ink' }, provenance: { label: 'PROVENANCE', value: 'zUrpEmbeddedcollectiononpermanentloantothereader' } };
+test('15. no text of the registration slip widens the home page past 320 px (scripts/lib/check-reflow.mjs, textsReflowCheck): the styles of src/ hold, at every width the media queries tell apart; each value — the link of ON FILE AT among them — breaks inside a word, every column of the exhibit has a minimum of 0 — without one of them, it fails', () => {
+  const long = { item: { label: 'ITEM', value: 'LT-DIY-NC-01-Loremipsumdolorsitametconsectetur' }, class: { label: 'CLASS', value: 'Loremipsumdolorsitametconsecteturadipiscing' }, object: { label: 'OBJECT' }, medium: { label: 'MEDIUM', value: 'Ink' }, provenance: { label: 'PROVENANCE', value: 'zUrpEmbeddedcollectiononpermanentloantothereader' }, filed: { label: 'ON FILE AT' } };
   const longPitch = 'Wewouldbuildembeddedsystemswiththedisciplineofaspaceagency, low-tech.';
-  const html = homePage({ exhibit: EXHIBIT({ slip: SLIP(REGISTRY_BOXES.map((id) => (id === 'object' ? box(id, long.object, PITCH_DD.replace(PITCH, longPitch)) : box(id, long[id]))).join('')) }) });
-  const texts = homeTexts({ registry: long, pitch: longPitch });
-  assert.deepEqual(texts, [long.item.value, long.class.value, long.provenance.value, longPitch], 'every value of 8 characters at least, and the pitch');
+  const org = { url: ORG.url, link: 'GitHub·@zUrpEmbeddedOrganisationOfAVeryLongName' };
+  const html = homePage({ exhibit: EXHIBIT({ slip: SLIP(REGISTRY_BOXES.map((id) => (id === 'object' ? box(id, long.object, PITCH_DD.replace(PITCH, longPitch)) : id === 'filed' ? box(id, long.filed, FILED_DD(`<a class="registry-link" href="${org.url}" data-astro-cid-j data-home="org">${org.link}</a>`)) : box(id, long[id]))).join('')) }) });
+  const texts = homeTexts({ registry: long, pitch: longPitch, org });
+  assert.deepEqual(texts, [long.item.value, long.class.value, long.provenance.value, longPitch, org.link], 'every value of 8 characters at least, the pitch and the link to the organisation');
   const check = (css) => textsReflowCheck(html, css, texts, 'p', 'a text of the registration slip');
   const { problems, texts: read, widths } = check(HOME_CSS);
   assert.deepEqual(problems, []);
-  assert.equal(read, 4, 'the three values and the pitch found');
-  for (const w of [320, 559, 560, 879, 880]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
+  assert.equal(read, 5, 'the three values, the pitch and the link found');
+  for (const w of [320, 559, 560, 1023, 1024]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
   // Each declaration that holds it, taken out alone.
   const drop = (css, selector, declaration) => {
     const at = css.indexOf(`${selector} {`);
@@ -506,43 +543,56 @@ test('15. no text of the registration slip widens the home page past 320 px (scr
   };
   const fails = (css, re) => assert.match(check(css).problems.join('\n'), re);
   fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« LT-DIY-NC-01-Loremipsum[^»]*» \(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/);
+  fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« GitHub·@zUrpEmbedded[^»]*» \(<a\.registry-link\[data-home="org"\]>\), a text of the registration slip, does not break inside a word/);
   fails(drop(HOME_CSS, '  .pitch', 'overflow-wrap: anywhere;'), /\(<dd\.pitch\[data-home="pitch"\]>\), a text of the registration slip, does not break inside a word/);
   fails(drop(HOME_CSS, '  .exhibit', 'min-width: 0;'), /<div\.exhibit\[data-home="exhibit"\]>, holding .* is an item of the grid <main\.home>/);
   // A column whose minimum is its content's, with an item of no minimum of its own: from the width it applies at.
-  const wide = drop(HOME_CSS.replace('grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);', 'grid-template-columns: 5fr 7fr;'), '  .registry', 'min-width: 0;');
-  fails(wide, /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the grid <div\.exhibit\[data-home="exhibit"\]>, which has `grid-template-columns: 5fr 7fr`/);
-  assert.match(check(wide).problems.join('\n'), /— at 880, 881( px|,)/, 'from 880 px, where the two columns apply; not under it, where one column of minimum 0 holds it');
+  const wide = drop(HOME_CSS.replace('grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);', 'grid-template-columns: 2fr 1fr;'), '  .registry', 'min-width: 0;');
+  fails(wide, /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the grid <div\.exhibit\[data-home="exhibit"\]>, which has `grid-template-columns: 2fr 1fr`/);
+  assert.match(check(wide).problems.join('\n'), /— at 1024, 1025( px|,)/, 'from 1024 px, where the two columns apply; not under it, where one column of minimum 0 holds it');
   fails(drop(HOME_CSS.replace('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);', 'grid-template-columns: 1fr 1fr;'), '  .registry-box', 'min-width: 0;'), /<div\.registry-box\.registry-[a-z]+\[data-registry="[a-z]+"\]>, holding .* is an item of the grid <dl\.registry\[data-home="registry"\]>/);
 });
 
 test('16. the built home page: its exhibit in each language of the site, the reader\'s words (content/site.yml, content/fr/site.yml, the pitch of content/<lang>/home/pitch.md); every file of the certificate a WebP of its proportions under the ceiling; its CSS crops it by no rule, inks the slip as the human doses it, sets the pitch in vermilion', { skip: !built && 'no dist/: run the build first' }, async (t) => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  const want = (lang) => ({ alt: siteContent(ROOT, lang).home.certificateAlt, registry: siteContent(ROOT, lang).home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang))) });
+  const want = (lang) => ({ ...WANT_EXHIBIT, alt: siteContent(ROOT, lang).home.certificateAlt, registry: siteContent(ROOT, lang).home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang))), view: VIEW[lang] });
   for (const lang of SITE_LANGS) assert.equal(exhibitProblems(pageInLanguage(html, lang), want(lang)), '', lang);
   // In French, the French words: the labels and values of the human's table, written here by hand.
   const fr = pageInLanguage(html, 'fr');
-  for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués']) assert.ok(fr.includes(words), words);
+  for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'CONSULTÉ À', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués', 'aria-label="Agrandir le certificat"']) assert.ok(fr.includes(words), words);
+  assert.match(fr, /data-home-certificate-close[^>]*>(\s|<[^>]*>)*Fermer(\s|<[^>]*>)*<\/button>/, 'the close button says Fermer to the French reader');
   assert.ok(!fr.includes('Memetic propulsion device'), 'no English value for the French reader');
-  // The certificate's files.
-  const img = html.match(/<img\b[^>]*data-home-certificate[^>]*>/)[0];
-  const files = [img.match(/\ssrc="([^"]*)"/)[1], ...img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => c.trim().split(/\s+/)[0])];
+  // The footer keeps its link to the organisation.
+  assert.match(html, new RegExp(`<a href="${ORG.url}"[^>]*data-shell="org"`), 'the footer\'s link to the organisation');
+  // The certificate's files: the page's, and its enlarged view's, at its native width.
+  const img = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)[0];
+  const full = html.match(/<img\b[^>]*\sdata-home-certificate-full\b[^>]*>/)[0];
+  const files = [img.match(/\ssrc="([^"]*)"/)[1], ...img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => c.trim().split(/\s+/)[0]), full.match(/\ssrc="([^"]*)"/)[1]];
   assert.ok(files.length >= 3, `the certificate is served at several sizes: ${files.join(', ')}`);
+  // Densities 1 and 2: from a phone's to the native width, never past it; 702 px in the page on a wide screen.
+  const widths = img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => Number(c.trim().split(/\s+/)[1].replace('w', '')));
+  assert.deepEqual([Math.max(...widths), img.match(/\swidth="(\d+)"/)[1], full.match(/\swidth="(\d+)"/)[1], full.match(/\sloading="(\w+)"/)[1]], [1089, '702', '1089', 'lazy']);
+  const served = new Map();
   for (const url of new Set(files)) {
     const size = statSync(join(DIST, url)).size;
     const meta = await sharp(join(DIST, url)).metadata();
     assert.equal(meta.format, 'webp', url);
     assert.ok(size <= MAX_BYTES, `dist${url}: ${size} bytes > ${MAX_BYTES}`);
     assert.ok(Math.abs(meta.height - (meta.width * 1444) / 1089) <= 1, `dist${url}: ${meta.width} × ${meta.height}, not 1089:1444`);
+    assert.ok(meta.width <= 1089, `dist${url}: ${meta.width} px wide, past the native 1089`);
+    served.set(url, meta.width);
     t.diagnostic(`dist${url}: ${meta.width} × ${meta.height}, ${size} bytes`);
   }
+  assert.equal(served.get(full.match(/\ssrc="([^"]*)"/)[1]), 1089, 'the enlarged view at its native width');
   // The original is not served.
   assert.ok(!readdirSync(join(DIST, '_astro')).some((f) => f.startsWith(`${HOME_CERTIFICATE.name}.`) && f.endsWith('.png')), 'no PNG of the certificate in dist/');
   const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
   assert.equal(certificateCss(css), '');
   assert.equal(pitchProblems(css, 'p').join('\n'), '');
+  assert.equal(exhibitStyleProblems(css, 'p', { sizes: img.match(/\ssizes="([^"]*)"/)[1] }).join('\n'), '');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label, when the certificate is cropped, or when a value of the slip stops breaking', { skip: !built && 'no dist/: run the build first' }, () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, or when the pitch passes 22 px', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -555,7 +605,7 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
     writeFileSync(index, noItem);
     let r = run();
     assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/index.html: the registration slip\'s boxes are ["class","object","medium","provenance"], expected ["item","class","object","medium","provenance"], in that order (read in en)'), r.stderr);
+    assert.ok(r.stderr.includes('dist/index.html: the registration slip\'s boxes are ["class","object","medium","provenance","filed"], expected ["item","class","object","medium","provenance","filed"], in that order (read in en)'), r.stderr);
     assert.ok(r.stderr.includes('(read in fr)'), r.stderr);
     // The French label of the box CLASS taken out: the French reader reads CLASS.
     const english = html.replace(/<span class="lang-version" lang="fr" data-lang-off>CLASSE<\/span>/, '');
@@ -564,6 +614,34 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
     r = run();
     assert.equal(r.status, 1, r.stdout);
     assert.ok(r.stderr.includes('the box class is labelled "CLASS", expected "CLASSE" (read in fr)'), r.stderr);
+    // The French name of the certificate's button taken out: the French reader is given the English one.
+    const noFrenchOpen = html.replace(/(<button\b[^>]*data-lang-attrs=")([^"]*)("[^>]*data-home-certificate-open)/, (m, a, json, b) => a + json.replace(/,&quot;fr&quot;:&quot;Agrandir le certificat&quot;/, '') + b);
+    assert.notEqual(noFrenchOpen, html, 'the French name of the certificate\'s button found');
+    writeFileSync(index, noFrenchOpen);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate", expected "Agrandir le certificat" (read in fr)'), r.stderr);
+    // The button no longer tied to its view.
+    const untied = html.replace(/(<button\b[^>]*)popovertarget="certificate-view"([^>]*data-home-certificate-open)/, '$1$2');
+    assert.notEqual(untied, html, 'the button\'s popovertarget found');
+    writeFileSync(index, untied);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the certificate\'s button is not tied to its enlarged view: popovertarget null names 0 element(s)'), r.stderr);
+    // The enlarged view's image a PNG.
+    const png = html.replace(/(<img\b[^>]*\ssrc=")[^"]*("[^>]*data-home-certificate-full)/, `$1/_astro/${HOME_CERTIFICATE.name}.Bq3x.png$2`);
+    assert.notEqual(png, html, 'the enlarged view\'s image found');
+    writeFileSync(index, png);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes(`the enlarged certificate's image "/_astro/${HOME_CERTIFICATE.name}.Bq3x.png" is not a WebP re-encoded from ${HOME_CERTIFICATE.name}`), r.stderr);
+    // The link of ON FILE AT elsewhere than org.url.
+    const elsewhere = html.replace(/(<a class="registry-link"[^>]*href=")[^"]*"/, '$1https://github.com/zUrp-Astronomics"');
+    assert.notEqual(elsewhere, html, 'the link of ON FILE AT found');
+    writeFileSync(index, elsewhere);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the box filed links to "https://github.com/zUrp-Astronomics", expected the organisation, org.url "https://github.com/zUrp-Embedded"'), r.stderr);
     writeFileSync(index, html);
     // The certificate cropped, then a value that no longer breaks: in the stylesheet that styles it.
     const sheets = readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f));
@@ -580,7 +658,102 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
     r = run();
     assert.equal(r.status, 1, r.stdout);
     assert.ok(/\(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/.test(r.stderr), r.stderr);
+    // The columns swapped, then the pitch up to 28 px.
+    const swapped = sheet.replace(/(\.exhibit\[data-astro-cid-[\w-]+\]\{[^}]*grid-template-columns:)minmax\(0,\s*2fr\)\s*minmax\(0,\s*1fr\)/, '$1minmax(0,1fr) minmax(0,2fr)');
+    assert.notEqual(swapped, sheet, 'the exhibit\'s two columns found');
+    writeFileSync(file, swapped);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the certificate\'s column is not the widest'), r.stderr);
+    assert.ok(/the CSS lays the certificate out [\d.]+ px wide at a window of 1280 px, expected 680 px at least/.test(r.stderr), r.stderr);
+    const larger = sheet.replace(/(\.pitch\[data-astro-cid-[\w-]+\]\{[^}]*font-size:)clamp\(([^,]+),([^,]+),\s*22px\)/, '$1clamp($2,$3,28px)');
+    assert.notEqual(larger, sheet, 'the pitch\'s font-size found');
+    writeFileSync(file, larger);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(/the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\([^)]*\)\), expected 22 px at most/.test(r.stderr), r.stderr);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
+});
+
+test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard reads them: the page as the site builds it has no problem; the certificate out of its button, the button untied from its view, a view that is no popover, its image absent, not a WebP of its source, not at its native width, fetched with the page, its close button absent or not hiding it, a name of a button missing or not the reader\'s, the certificate announced under 680 px on a wide screen, the box ON FILE AT absent or elsewhere, its link not to org.url, not the footer\'s text, in a new tab: each fails', () => {
+  const page = ({ clipboard = CLIPBOARD(), slip = SLIP() } = {}) => homePage({ exhibit: EXHIBIT({ clipboard, slip }) });
+  assert.equal(exhibitProblems(page()), '');
+  // The certificate the content of its button.
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(CERT_IMG) })), /the certificate is not in a <button> on its clipboard, expected the button that opens its enlarged view/);
+  // The button tied to its view.
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, `aria-label="${VIEW.en.open}"`)) })), /the certificate's button is not tied to its enlarged view: popovertarget null names 0 element\(s\)/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, `popovertarget="elsewhere" aria-label="${VIEW.en.open}"`)) })), /popovertarget "elsewhere" names 0 element\(s\)/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, '') })), /the certificate's button is not tied to its enlarged view: popovertarget "certificate-view" names 0 element\(s\)/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ attrs: 'id="certificate-view" class="certificate-view" data-home-certificate-view' })) })), /names 1 element\(s\) without popover/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ attrs: 'id="certificate-view" popover="manual" data-home-certificate-view' })) })), /the enlarged view is popover="manual", expected auto: Escape and a click outside close it/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, `popovertarget="certificate-view" popovertargetaction="hide" aria-label="${VIEW.en.open}"`)) })), /only hides its enlarged view/);
+  // Its image: the certificate, a WebP of its source, at its native width, lazy.
+  const full = (from, to) => CLIPBOARD(undefined, undefined, VIEW_EL({ img: FULL_IMG.replace(from, to) }));
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ img: '' })) })), /the enlarged view holds 0 image\(s\) marked data-home-certificate-full, expected exactly one, the certificate/);
+  assert.match(exhibitProblems(page({ clipboard: full(`src="${cert(1089)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`) })), /the enlarged certificate's image "\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
+  assert.match(exhibitProblems(page({ clipboard: full(`src="${cert(1089)}"`, 'src="/_astro/other.Bq3x.webp"') })), /"\/_astro\/other\.Bq3x\.webp" is not a WebP re-encoded/);
+  assert.match(exhibitProblems(page({ clipboard: full('width="1089" height="1444"', 'width="900" height="1193"') })), /the enlarged certificate is 900 × 1193, expected its native size, 1089 × 1444/);
+  assert.match(exhibitProblems(page({ clipboard: full('loading="lazy"', 'loading="eager"') })), /the enlarged certificate is loading="eager", expected "lazy"/);
+  assert.match(exhibitProblems(page({ clipboard: full(/ alt="[^"]*"/, ' alt=""') })), /the enlarged certificate's alt text is "", expected "Homologation certificate/);
+  // Its close button, shown, hiding it.
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: '' })) })), /the enlarged view holds 0 close button\(s\)/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: CLOSE.replace(' popovertargetaction="hide"', '') })) })), /the close button does not hide the enlarged view \(popovertarget "certificate-view", popovertargetaction null\), expected "certificate-view" and "hide"/);
+  // The names of the buttons: the reader's, in each language; missing, said.
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: VIEW.fr }), /the certificate's button is named "Enlarge the certificate", expected "Agrandir le certificat"[\s\S]*the close button says "Close", expected "Fermer"/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, 'popovertarget="certificate-view"')) })), /the certificate's button is named null, expected "Enlarge the certificate"/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: CLOSE.replace(`>${VIEW.en.close}<`, '><') })) })), /the close button says "", expected "Close"/);
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: { open: VIEW.fr.open } }), /the names of the enlarged view's buttons are missing \(home\.certificateView: open "Agrandir le certificat", close null\)/);
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: undefined }), /the names of the enlarged view's buttons are missing/);
+  // Large on a wide screen: its sizes at a window of 1280 px, its width.
+  const sized = (from, to) => CLIPBOARD(OPEN(CERT_IMG.replace(from, to)));
+  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 702px', '(min-width: 1240px) 412px') })), /the certificate is served 412 px wide at a window of 1280 px \(its sizes\), expected 680 px at least/);
+  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 702px, ', '') })), /the certificate's sizes "[^"]*" give no length in px at a window of 1280 px, expected 680px at least/);
+  assert.match(exhibitProblems(page({ clipboard: sized('width="702" height="931"', 'width="412" height="546"') })), /the certificate's width is 412, expected 680 at least/);
+  // ON FILE AT: in its place, its link to org.url, the footer's text, in the same tab.
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== 'filed'))) })), /the registration slip's boxes are \["item","class","object","medium","provenance"\], expected \["item","class","object","medium","provenance","filed"\], in that order/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(['item', 'class', 'object', 'filed', 'medium', 'provenance'])) })), /boxes are \["item","class","object","filed","medium","provenance"\]/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(`<a class="registry-link" href="https://github.com/zUrp-Astronomics">${ORG.link}</a>`))) })), /the box filed links to "https:\/\/github\.com\/zUrp-Astronomics", expected the organisation, org\.url "https:\/\/github\.com\/zUrp-Embedded"/);
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, org: { url: 'https://github.com/zUrp-Elsewhere', link: ORG.link } }), /the box filed links to "https:\/\/github\.com\/zUrp-Embedded", expected the organisation, org\.url "https:\/\/github\.com\/zUrp-Elsewhere"/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(`<a class="registry-link" href="${ORG.url}">GitHub</a>`))) })), /the box filed's link says "GitHub", expected "GitHub · @zUrp-Embedded"/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(`<a class="registry-link" href="${ORG.url}" target="_blank">${ORG.link}</a>`))) })), /the box filed's link opens target="_blank", expected the same tab/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(ORG.link))) })), /the box filed holds 0 link\(s\), expected one, to the organisation "https:\/\/github\.com\/zUrp-Embedded"/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES().replace('>ON FILE AT<', '>FILED<')) })), /the box filed is labelled "FILED", expected "ON FILE AT"/);
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, registry: REGISTRY.fr, view: VIEW.fr }), /the box filed is labelled "ON FILE AT", expected "CONSULTÉ À"/);
+});
+
+test('19. the exhibit\'s geometry (ticket #90, exhibitStyleProblems): the styles of src/ hold — the certificate\'s column the widest, the certificate laid out 680 px wide at least at a window of 1280 px, as its sizes announce, the pitch 22 px at most and the largest value —; the columns swapped or even, a narrower certificate, a stage capped, sizes that announce another width, no two columns, a pitch past 22 px or one no larger than the values: each fails', () => {
+  const geometry = (css, sizes = SIZES) => exhibitStyleProblems(css, 'p', { sizes }).join('\n');
+  assert.equal(geometry(HOME_CSS), '');
+  // As the minifier writes the media queries, in the range syntax: the same reading.
+  const ranged = HOME_CSS.replaceAll('@media (min-width: 1024px)', '@media (width>=1024px)');
+  assert.notEqual(ranged, HOME_CSS);
+  assert.equal(geometry(ranged), '');
+  assert.match(geometry(ranged.replace('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the CSS lays the certificate out 508\.0 px wide at a window of 1280 px/);
+  assert.match(stylesOf('src/pages/index.astro'), /@media \(min-width: 1024px\) \{\s*\.exhibit \{\s*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/, 'two thirds for the certificate from 1024 px');
+  const swap = (from, to) => {
+    assert.ok(HOME_CSS.includes(from), from);
+    return HOME_CSS.replace(from, to);
+  };
+  // The columns.
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 2fr)')), /the certificate's column is not the widest \(`\.exhibit` @media \(min-width: 1024px\): `minmax\(0, 1fr\) minmax\(0, 2fr\)`, 1fr for the certificate, 2fr for the slip\)/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 508\.0 px wide at a window of 1280 px, expected 680 px at least/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 5fr) minmax(0, 7fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 411\.3 px wide/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr)')), /no rule lays the exhibit in two columns[\s\S]*the exhibit is not in two columns at a window of 1280 px/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', '400px 1fr')), /the exhibit's columns \(`\.exhibit` @media \(min-width: 1024px\)\) are `400px 1fr`: expected two, the certificate's and the slip's, each in fr/);
+  // Its width at a wide window: a wider gap, a stage capped, sizes announcing another width.
+  assert.match(geometry(swap('column-gap: 48px;', 'column-gap: 160px;')), /the CSS lays the certificate out 626\.7 px wide at a window of 1280 px, expected 680 px at least[\s\S]*sizes announce 702 px at a window of 1280 px, where the CSS lays it out 626\.7 px wide/);
+  assert.match(geometry(swap(`    .stage {
+      width: 100%;
+    }`, `    .stage {
+      width: min(100%, 600px);
+    }`)), /the CSS lays the certificate out 528\.0 px wide/);
+  assert.match(geometry(HOME_CSS, SIZES.replace('702px', '800px')), /the certificate's sizes announce 800 px at a window of 1280 px, where the CSS lays it out 701\.3 px wide/);
+  assert.equal(geometry(HOME_CSS, SIZES.replace('702px', '700px')), '', 'within 2 px');
+  // The pitch: 22 px at most, the largest value.
+  assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: clamp(21px, 2.3vw, 28px);')), /the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\(21px, 2\.3vw, 28px\)\), expected 22 px at most/);
+  assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: 2.3vw;')), /the pitch's font-size \(`\.pitch`\) is 2\.3vw: its largest cannot be read, expected 22px at most/);
+  assert.match(geometry(`${HOME_CSS}\n@media (min-width: 1400px) { .exhibit .pitch { font-size: 24px; } }`), /the pitch \(`\.exhibit \.pitch` @media \(min-width: 1400px\)\) is up to 24 px/);
+  assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: clamp(14px, 1.8vw, 22px);')), /the pitch can be 14 px, a value of the slip 14 px: expected the pitch the largest value of the slip/);
 });

@@ -4,8 +4,9 @@
 //
 // Pure checks, called by scripts/check-dist.mjs on every product page and tested by
 // test/reflow.test.mjs. They return the list of their problems, empty when the page holds. The same
-// rule reads the home page (ticket #84, textsReflowCheck): the texts of its registration slip and its
-// pitch, in the reader's language (homeTexts; test/home.test.mjs).
+// rule reads the home page (tickets #84 and #90, textsReflowCheck): the texts of its registration
+// slip, its pitch and its link to the organisation, in the reader's language (homeTexts;
+// test/home.test.mjs).
 //
 // THE CASE (the linbench audit of 9b0d9f0, 2026-12-02): /zurp-o-matic/ was 87 px wider than a 320 px
 // screen. Its sheet writes its commit whole, 40 characters, which the contract allows; the MEASURED
@@ -246,13 +247,14 @@ export function reflowCheck(html, css, product, where) {
 }
 
 /**
- * The texts of the home page's exhibit the rule reads (ticket #84): each value of its registration
- * slip and its pitch, as the reader of one language reads them, each of SHEET_WORD characters at least.
- * @param {{ registry: Record<string, { label: string, value?: string }>, pitch: string }} want the site's words in that language
+ * The texts of the home page's exhibit the rule reads (tickets #84 and #90): each value of its
+ * registration slip, its pitch and the text of its link to the organisation (the ON FILE AT box), as
+ * the reader of one language reads them, each of SHEET_WORD characters at least.
+ * @param {{ registry: Record<string, { label: string, value?: string }>, pitch: string, org?: { link?: string } }} want the site's words in that language
  * @returns {string[]}
  */
-export function homeTexts({ registry, pitch }) {
-  const values = [...Object.values(registry ?? {}).map((box) => box?.value), pitch];
+export function homeTexts({ registry, pitch, org }) {
+  const values = [...Object.values(registry ?? {}).map((box) => box?.value), pitch, org?.link];
   return [...new Set(values.filter((v) => typeof v === 'string').map(textOf).filter((v) => v.length >= SHEET_WORD))];
 }
 
