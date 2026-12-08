@@ -155,7 +155,15 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   textures de papier multipliées sur `--manila` (`fileBandGroundProblems` de
   `scripts/lib/check-a11y.mjs`) ; la chemise (`.file-sheets`) suit la bande sans intervalle, aussi
   large qu'elle : `--manila` sous la tuile `papier-carte` multipliée (jamais la tuile seule, opaque,
-  qui cacherait le manille), bord brun sur ses côtés et en bas ; la feuille (le bloc, sa carte
+  qui cacherait le manille), détourée tout autour du bord des onglets et des tranches (1,5 px de
+  `--brown`), ses coins du haut arrondis comme les leurs (6 px) — ticket #109, remarque de l'humain
+  du 2026-12-08 : la chemise ouverte était coupée carrée, sans liseré ; son bord du haut glisse sous
+  la bande (sa marge, moins sa largeur), et c'est la bande qui dessine le haut de la chemise, dans
+  le flux comme collée (son `::before` : le liseré sur sa dernière ligne, par-dessus le bas des
+  tranches, ses coins arrondis, ses côtés jusqu'à ceux de la chemise ; sous la jonction de l'onglet
+  ouvert, dont les flancs bruns s'y prolongent, sans trait dessous ; son `::after` : le papier de la
+  page hors des coins, qui cache, collée, les côtés droits de la chemise ; `fileFolderEdgeProblems`
+  de `scripts/lib/check-a11y.mjs`) ; la feuille (le bloc, sa carte
   papier et son bandeau rouille tels quels, `Block.astro` intact) y est posée, plus étroite, un écart
   de manille tout autour (`--sheet-gap` : 16 px dès 640 px, 8 px dessous ; `fileFolderProblems` de
   `scripts/lib/check-a11y.mjs`) ; au bas de la bande, la pile : une tranche (`[data-file-slice]`)
@@ -165,14 +173,24 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de derrière (`filePileProblems` ; leur nombre, `productPageProblems` de
   `scripts/lib/check-page.mjs`) ; collée sous la barre
   (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
-  bas de la chemise, le nom du produit toujours à sa gauche, collée ou non, avec JavaScript ou
-  sans (ticket #100, décision de l'humain du 2026-12-08 : une seule disposition, rien ne bouge
-  quand elle se colle ; la page ne marque plus l'état de la bande), dans un porte-étiquette de tiroir de classeur (une carte crème dans un cadre brun
-  fin, un rivet brun à chaque bout, en CSS seul, sans filet qui le sépare des onglets) ; une seule rangée à toute largeur,
-  centrée tant qu'elle tient (marges auto du premier et du dernier onglet), qui défile en travers
-  dans la bande sinon, jamais à la ligne ; puis les blocs du manuel et les sections
-  « Measurements » et « File status », chacun dans un bloc dont le bandeau dit « n / Titre » et la
-  référence « <PRODUIT> / SECT. n », dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
+  bas de la chemise, une seule disposition, collée ou non, avec JavaScript ou sans (ticket #100,
+  décision de l'humain du 2026-12-08 : rien ne bouge quand elle se colle ; la page ne marque plus
+  l'état de la bande) ; aucune étiquette du nom du produit (ticket #109, décision de l'humain du
+  2026-12-08 : le bandeau rouille, figé, le dit ; l'étiquette `[data-file-band-name]` de #96 et
+  #100 est retirée, et `check-page`, `check-tabs` échouent si elle revient) ; une seule rangée à
+  toute largeur, centrée tant qu'elle tient (marges auto du premier et du dernier onglet) dans la
+  bande moins une réserve vide à sa gauche, là où était l'étiquette — les onglets là où l'humain
+  les aimait (« calé à gauche ça ferait trop ordonné ») : `--file-band-reserve`, une longueur du
+  CSS, la même pour tout produit, 212 px dès 1024 px (entre 180 et 220), 106 px dessous, aucune
+  sous 640 px, jamais plus grande quand l'écran rétrécit (`fileBandReserveProblems` de
+  `scripts/lib/check-style.mjs`) —, qui défile en travers dans la bande sinon, jamais à la ligne ;
+  puis les blocs du manuel et les sections « Measurements » et « File status », chacun dans un bloc
+  dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / SECT. n », le nom du produit à
+  part, un peu plus grand et plus gras (ticket #109 : `.block-ref-name`, 14 px en 600, la même mono,
+  le manille et l'encre de 0,25 px ; « / SECT. n » à 12 px en 500, sur la même ligne de base ; le
+  gabarit `section.reference` de `content/` découpé autour de `{{product}}` par `referenceParts` de
+  `src/lib/sheet-page.mjs`, les trois parties bout à bout la référence ; `referenceStyleProblems` de
+  `scripts/lib/check-block.mjs`), dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
   File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
   sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
@@ -193,7 +211,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   bandeau prendraient 224 à 262 px, 39 à 46 % de l'écran, au-delà des 40 % admis. Une ancre du corps
   de la feuille (la phrase des conditions, un titre du manuel) arrive sous le bandeau figé
   (`scroll-margin-top` : l'écart et `--sheet-band-h`, la hauteur du bandeau, 68 px sans JavaScript —
-  une ligne de titre, la référence sur sa ligne) ; une ancre de bloc ou de titre de bloc arrive sous
+  une ligne de titre, la référence sur sa ligne, le nom compté à 14 px : 67 px au plus petit) ; une ancre de bloc ou de titre de bloc arrive sous
   la bande, le bandeau montré entier. Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée, et une mesure, la hauteur du bandeau de la feuille affichée
@@ -462,18 +480,22 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
   opaque sur sa texture de papier et chaque onglet sur une texture multipliée sur le manille, l'onglet
   ouvert d'un seul tenant avec la chemise, les onglets fermés sur la pile, la chemise manille autour
-  de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous) et le bandeau figé
+  de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous), détourée et ses
+  coins du haut arrondis comme les tranches, dans le flux et collée — le haut dessiné par la bande
+  sous la jonction de l'onglet ouvert, le papier de la page hors des coins — et le bandeau figé
   opaque sur le corps qui défile — sans rien au-dessus de lui —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers, sa place sur l'affiche
   à nu (hors de la zone protégée, touchant l'image, pas plus profond qu'avec le cadre d'avant) —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
-  dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne —
-  `scripts/lib/check-style.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
-  ouvert, le nom dans la bande et sa disposition les mêmes dans chaque état de la bande (sans
+  dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne, la réserve à sa
+  gauche (180 à 220 px dès 1024 px, aucune sous 640 px, jamais croissante quand l'écran rétrécit) —
+  `scripts/lib/check-style.mjs` ; le nom du produit à part dans la référence du bandeau, plus grand
+  ou plus gras, « / SECT. n » à 12 px en 500 — `scripts/lib/check-block.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
+  ouvert, aucune étiquette du nom dans la bande et sa disposition la même dans chaque état de la bande (sans
   JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert —
   `scripts/lib/check-tabs.mjs` ; le bandeau de la feuille figé dès 640 px là où il est quand la
-  bande se colle, les ancres du corps de la feuille sous lui — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour

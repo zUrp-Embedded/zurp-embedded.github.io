@@ -31,14 +31,16 @@
 //      never changes the block shown;
 //   4. THE BAND HAS ONE LAYOUT (ticket #100, the human's choice of 2026-12-08: nothing moves when the
 //      band sticks): played in its three states — without JavaScript; with a script (the band marked
-//      `data-js`), not stuck; with it, stuck under the bar (`data-stuck`) —, THE NAME in the band
-//      ([data-file-band-name], saying the product's name) is shown in each, and no rule written on
-//      either mark changes the layout of the band or of anything in it (the name, the row, the tabs):
+//      `data-js`), not stuck; with it, stuck under the bar (`data-stuck`) —, no rule written on
+//      either mark changes the layout of the band or of anything in it (the row, the tabs, the slices):
 //      each of them has, in every state, the cascaded value it has without JavaScript of every
 //      property such a rule sets but those that only paint (colours, backgrounds, shadows, opacity,
 //      outlines…: the band's ground stays scripts/lib/check-a11y.mjs's). The page's script marks the
 //      band with neither now (test/tabs.test.mjs reads it): the states are kept so that a rule written
-//      on them fails.
+//      on them fails. THE NAME is no longer in the band (ticket #109, the human's remark of
+//      2026-12-08: the sheet's band, stuck, says it): no label of it ([data-file-band-name]) in the
+//      band, in any state — the room it held is the row's reserve, a length of the CSS
+//      (scripts/lib/check-style.mjs, fileBandReserveProblems), the same in every state.
 // What the rules hold of the band's place, under the bar, is scripts/lib/check-shell.mjs's; the row of
 // the tabs, scripts/lib/check-style.mjs's; the rings in it, scripts/lib/check-a11y.mjs's; what the
 // tabs and the blocks say, scripts/lib/check-page.mjs's.
@@ -54,8 +56,9 @@ import { problemsInEachLanguage } from './check-languages.mjs';
 import { LANG_ATTRIBUTES } from '../../zurp-o-matic/lang/page.mjs';
 
 /**
- * The attributes the mechanism finds its parts by (src/pages/[slug]/index.astro), and the two a script
- * would mark the band's states with (`js`, `stuck`: THE RULES, 4).
+ * The attributes the mechanism finds its parts by (src/pages/[slug]/index.astro), the label of the
+ * product's name the band no longer holds (`name`, ticket #109: found to say it came back), and the two
+ * a script would mark the band's states with (`js`, `stuck`: THE RULES, 4).
  */
 export const PARTS = Object.freeze({ sheets: 'data-file-sheets', band: 'data-file-tabs', tab: 'data-file-tab', name: 'data-file-band-name', js: 'data-js', stuck: 'data-stuck' });
 
@@ -682,8 +685,9 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
     }
   }
 
+  // The label of the name is gone (ticket #109): none in the band, whatever it says.
   const name = descendants(bands[0]).filter((el) => PARTS.name in el.attrs);
-  if (name.length !== 1 || textOf(nameText(html, name[0])) !== textOf(product.name)) problems.push(`${where}: ${name.length} name(s) [${PARTS.name}] in the band, expected one, saying ${JSON.stringify(product.name)}`);
+  if (name.length) problems.push(`${where}: ${name.length} label(s) of the name [${PARTS.name}] in the band (${name.map((el) => JSON.stringify(textOf(nameText(html, el)))).join(', ')}), expected none: the room it held is the row's reserve, the sheet's band says the name (ticket #109)`);
 
   const failing = new Map();
   const fail = (key, text, widths) => {
@@ -716,28 +720,24 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
       }
       if (reference && !alike) fail(`alike ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) are not all alike: one is marked besides the open one`, width);
     }
-    // The name: shown in every state of the band.
-    if (name.length === 1) {
-      const band = bands[0];
-      const saved = { ...band.attrs };
-      for (const [state, attrs] of BAND_STATES) {
-        band.attrs = { ...saved, ...attrs };
-        if (!displayed(rules, name[0], band, {})) fail(`name ${state}`, `${where}: ${state}, the product's name in the band is hidden, expected shown — in every state of the band (ticket #100)`, width);
-      }
-      band.attrs = saved;
-    }
   }
   // The band's layout: the same in every state.
   const band = bands[0];
   const parts = [band, ...descendants(band)];
   const partName = (el) => {
     if (el === band) return 'the band';
-    if (PARTS.name in el.attrs) return 'the name [data-file-band-name]';
+    if (PARTS.name in el.attrs) return 'the label of the name [data-file-band-name]';
     if (PARTS.tab in el.attrs) return `the tab ${el.attrs.href ?? `#${tabs.indexOf(el) + 1}`}`;
     if ('data-file-tabs-row' in el.attrs) return 'the row of the tabs';
     return `<${el.tag}${el.attrs.class ? ` class="${el.attrs.class}"` : ''}> in the band`;
   };
   for (const [rules, properties, widths] of stateGroups) {
+    // A custom property set on a mark of the band's state (the row's reserve, ticket #109, or any
+    // length the band's layout reads) moves what reads it, wherever it is read: none is set there.
+    for (const p of properties.filter((x) => x.startsWith('--'))) {
+      const marked = rules.filter((r) => p in r.set && r.selectors.some((sel) => STATE_MARK.test(sel)));
+      if (marked.length) fail(`var ${p}`, `${where}: \`${marked[0].selectors.join(', ')}\` sets ${p} on a state of the band: a length its layout reads changes with the state — the band has one, stuck or not, nothing moves (ticket #100)`, widths);
+    }
     const saved = { ...band.attrs };
     const layout = (attrs) => {
       band.attrs = { ...saved, ...attrs };
@@ -761,7 +761,7 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
   return problems;
 }
 
-/** The inner HTML of the element `el` of the tree, found again in `html` by its attribute: its text. */
+/** The inner HTML of the element `el` of the tree, found again in `html` by its attribute (a label of the name that came back): its text. */
 function nameText(html, el) {
   const m = html.match(new RegExp(`<${el.tag}\\b[^>]*\\s${PARTS.name}(?:=(?:"[^"]*"|'[^']*'))?[^>]*>([\\s\\S]*?)</${el.tag}>`));
   return m ? m[1] : '';

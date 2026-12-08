@@ -21,6 +21,13 @@
 //     1.5 px solid brown edge (`--brown`); the block (`.block`) rounded 10 px;
 //   - THE TITLE (`.block-title`): cream, its ink spread 0.5 px (a `0 0 0.5px currentColor` layer of
 //     its text-shadow), its print offset kept; the reference (`.block-ref`): manila, spread 0.25 px.
+// THE NAME IN THE REFERENCE (referenceStyleProblems, ticket #109, the human's request of 2026-12-08:
+// « augmenter un peu la taille et/ou la graisse, en laissant le SECT à la taille actuelle »), on the
+// CSS a product page is served with: the reference (`.block-ref`) stays REFERENCE_TEXT — its size, its
+// weight, the mono —; the name in it (`.block-ref-name`) is in the same family and the same manila,
+// larger or bolder than it and smaller or lighter than neither, an inline box of its line (no display,
+// float, position or vertical-align of its own: on its baseline); its line, the larger of the two, is
+// counted in the sheet's band's height by scripts/lib/check-shell.mjs.
 // THE INK (inkProblems): the spread of the ink, `0 0 <r> currentColor` in a text-shadow, at the
 // human's dosage (2026-11-30) — on each selector of INK its radius, and on each one of NO_INK (running
 // text and values) none, under any media query; the full header's title keeps its 0.8 px, the
@@ -125,6 +132,8 @@ export const PRODUCT_INK = {
   '.field-label': 0.25,
   '.valid': 0.25,
   '.block-ref': 0.25,
+  // The product's name in the reference (ticket #109): the reference's ink.
+  '.block-ref-name': 0.25,
 };
 
 /** The body and the values of a product page: no spread of the ink — the text of its manual and its line of the fall-back language among them (ticket #49). */
@@ -274,6 +283,39 @@ export function blockStyleProblems(css, where) {
   ]) {
     const got = last(declarationsOf(rules, selector), ['color']);
     if (hexOf(got ?? '') !== PALETTE[token]) problems.push(`${where}: \`${selector}\` is ${JSON.stringify(got)}, expected ${token} (var(--${token}))`);
+  }
+  return problems;
+}
+
+/** The reference as it was, around the name (ticket #109: « / SECT. n » unchanged). */
+export const REFERENCE_TEXT = Object.freeze({ size: 12, weight: 500, family: 'var(--font-mono)' });
+
+/**
+ * The problems of the name in the reference of a block on a product page (THE NAME IN THE REFERENCE,
+ * above).
+ * @param {string} css every stylesheet of the page, concatenated
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function referenceStyleProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const ref = declarationsOf(rules, '.block-ref');
+  const name = declarationsOf(rules, '.block-ref-name');
+  const weight = (v) => (v === null ? null : /^normal$/i.test(v.trim()) ? 400 : /^bold$/i.test(v.trim()) ? 700 : /^\d+$/.test(v.trim()) ? Number(v) : null);
+  const size = (v) => (v === null ? null : px(v));
+  const [rs, rw, rf] = [size(last(ref, ['font-size'])), weight(last(ref, ['font-weight'])), last(ref, ['font-family'])];
+  if (rs !== REFERENCE_TEXT.size || rw !== REFERENCE_TEXT.weight || rf?.replace(/\s+/g, '') !== REFERENCE_TEXT.family) problems.push(`${where}: the reference of a block (\`.block-ref\`) is ${JSON.stringify([last(ref, ['font-size']), last(ref, ['font-weight']), rf])}, expected ${REFERENCE_TEXT.size}px, ${REFERENCE_TEXT.weight}, ${REFERENCE_TEXT.family}: « / SECT. n » as it was (ticket #109)`);
+  if (!name.length) return [...problems, `${where}: no rule styles the name in the reference (\`.block-ref-name\`): it is the reference's size and weight, not set apart (ticket #109)`];
+  const [ns, nw, nf] = [size(last(name, ['font-size'])), weight(last(name, ['font-weight'])), last(name, ['font-family']) ?? rf];
+  if (ns === null || nw === null) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) has the size ${JSON.stringify(last(name, ['font-size']))} and the weight ${JSON.stringify(last(name, ['font-weight']))}: a size in px and a weight are expected, so that they can be compared with the reference's`);
+  else if (rs !== null && rw !== null && (ns < rs || nw < rw || (ns === rs && nw === rw))) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) is ${ns} px in ${nw}, the reference ${rs} px in ${rw}: expected larger or bolder, and neither smaller nor lighter (ticket #109)`);
+  if (nf?.replace(/\s+/g, '') !== REFERENCE_TEXT.family) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) is in ${JSON.stringify(nf)}, expected the reference's mono (${REFERENCE_TEXT.family})`);
+  const colour = last(name, ['color']);
+  if (colour !== null && hexOf(colour) !== PALETTE.manila) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) is ${JSON.stringify(colour)}, expected manila (var(--manila)), the reference's`);
+  for (const property of ['display', 'float', 'position', 'vertical-align']) {
+    const v = last(name, [property]);
+    if (v !== null && !/^(inline|none|static|baseline|initial|unset|inherit)$/i.test(v.trim())) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) has ${property}: ${v}: expected an inline box of the reference's line, on its baseline`);
   }
   return problems;
 }

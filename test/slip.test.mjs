@@ -351,7 +351,8 @@ test('5. the spread of the ink on a product page, at the human\'s dosage: the ba
   );
   assert.deepEqual(
     Object.entries(PRODUCT_INK).filter(([, r]) => r === 0.25).map(([s]) => s),
-    ['.cartouche-label', '.install-label', '.licence', '.slip-line', '.rule-label', '.field-label', '.valid', '.block-ref'],
+    ['.cartouche-label', '.install-label', '.licence', '.slip-line', '.rule-label', '.field-label', '.valid', '.block-ref', '.block-ref-name'],
+    'the product\'s name in the reference (ticket #109): the reference\'s ink',
   );
   assert.equal(ink(SOURCE_CSS), '', 'the styles of src/ as written');
   // Each dose, removed or changed, in the sources.

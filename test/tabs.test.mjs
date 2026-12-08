@@ -88,7 +88,7 @@ const slices = (n) => Array.from({ length: n }, (_, i) => `<span class="file-sli
 /** A page with a manual, its blocks and its band as src/pages/[slug]/index.astro writes them. */
 const page = ({ ids = ['overview', 'measurements', 'setup', 'status'], tabs = ids, extra = '' } = {}) =>
   '<!DOCTYPE html><html lang="en"><body><header class="shell-compact shell-stick"></header><main class="file"><section class="top"><div class="head" data-page-head><h1 data-product-name>Chimera</h1></div></section>' +
-  `<div class="sheets" data-sheets><nav class="file-band" aria-label="Chimera file" data-file-tabs data-file-pile="${pile(ids)}">${slices(pile(ids))}<span class="file-band-name" aria-hidden="true" data-file-band-name>Chimera</span>` +
+  `<div class="sheets" data-sheets><nav class="file-band" aria-label="Chimera file" data-file-tabs data-file-pile="${pile(ids)}">${slices(pile(ids))}` +
   `<div class="file-tabs" data-file-tabs-row>${tabs.map(tab).join('')}</div></nav><div class="file-sheets" data-file-sheets>` +
   ids
     .map((id) =>
@@ -102,7 +102,7 @@ const page = ({ ids = ['overview', 'measurements', 'setup', 'status'], tabs = id
 const CHIMERA = { slug: 'chimera', name: 'Chimera' };
 const problems = (html, css = PAGE_CSS) => tabsMechanismProblems(html, css, CHIMERA).join('\n');
 
-test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the site writes them pass — one block shown for every anchor, its tab open, the name in the band in every state of the band —; every block not hidden, a tab marked by its colour alone, a tab too many, a block out of the sheets, the name hidden in a state of the band, a rule on the state of the band that moves anything in it, fails', () => {
+test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the site writes them pass — one block shown for every anchor, its tab open, no label of the name in the band —; every block not hidden, a tab marked by its colour alone, a tab too many, a block out of the sheets, the label of the name back in the band, a rule on the state of the band that moves anything in it — the room on the row\'s left among them —, fails', () => {
   assert.equal(problems(page()), '', 'the source CSS of the page, as written');
   assert.equal(problems(page({ ids: ['measurements', 'status'] })), '', 'a page without a manual: Measurements and File status');
   assert.equal(problems(page({ ids: ['measurements'] })), '', 'a block alone');
@@ -146,22 +146,23 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page().replace(' data-file-tabs ', ' ')), /1 sheet\(s\) \[data-file-sheets\] and 0 band\(s\) of filing tabs/);
   // A link of the manual to no block.
   assert.match(problems(page().replace('href="#setup">Setup', 'href="#chimera">Setup').replace('<h1 data-product-name>', '<h1 id="chimera" data-product-name>')), /a link of the manual goes to #chimera, which is no block nor in one: it opens no tab/);
-  // The band's one layout (ticket #100): the name in every state, nothing moved by a state.
+  // The band's one layout (ticket #100): nothing moved by a state — the room on the row's left (ticket
+  // #109) neither, set on the row or on the root.
   assert.doesNotMatch(PAGE_CSS, /data-js|data-stuck/, 'no rule of the page on the band\'s state');
-  const before = `${PAGE_CSS}.file-band[data-js]:not([data-stuck]) .file-band-name{display:none}`;
-  const hiddenBefore = problems(page(), before);
-  assert.match(hiddenBefore, /with JavaScript, the band not stuck, the product's name in the band is hidden, expected shown — in every state of the band \(ticket #100\)/, 'the rule of #96: the name once stuck only');
-  assert.match(hiddenBefore, /with JavaScript, the band not stuck, the name \[data-file-band-name\] has display "none", without JavaScript null: a rule on the band's state changes its layout/);
-  assert.doesNotMatch(hiddenBefore, /the band stuck,/, 'stuck, the name is there');
-  const never = problems(page(), `${PAGE_CSS}.file-band-name{display:none}`);
-  assert.match(never, /without JavaScript, the product's name in the band is hidden, expected shown[\s\S]*with JavaScript, the band not stuck, the product's name in the band is hidden[\s\S]*with JavaScript, the band stuck, the product's name in the band is hidden/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-tab{padding:6px 8px}`), /with JavaScript, the band stuck, the tab #overview has padding-right "8px", without JavaScript "12px": a rule on the band's state changes its layout/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{height:40px}`), /with JavaScript, the band stuck, the band has height "40px", without JavaScript "var\(--file-band-h\)"/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-js] .file-tabs{flex:none}`), /with JavaScript, the band not stuck, the row of the tabs has flex "none", without JavaScript "1 1 0"[\s\S]*with JavaScript, the band stuck, the row of the tabs has flex "none"/);
-  assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-band-name{max-width:30%}`), /with JavaScript, the band not stuck, the name \[data-file-band-name\] has max-width "40%", without JavaScript "30%"/, 'a rule of the state without JavaScript');
-  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-band-name{margin:0}}`), /the band stuck, the name \[data-file-band-name\] has margin-bottom "0", without JavaScript "15px".* — at 320, 639 px/, 'at its widths');
+  assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-tabs{margin-left:0}`), /with JavaScript, the band stuck, the row of the tabs has margin-left "0", without JavaScript "var\(--file-band-reserve\)": a rule on the band's state changes its layout/, 'the reserve dropped once stuck');
+  assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-tabs{margin-left:0}`), /with JavaScript, the band not stuck, the row of the tabs has margin-left "var\(--file-band-reserve\)", without JavaScript "0"/, 'a rule of the state without JavaScript');
+  assert.match(problems(page(), `${PAGE_CSS}html:has(.file-band[data-stuck]){--file-band-reserve:0px}`), /`html:has\(\.file-band\[data-stuck\]\)` sets --file-band-reserve on a state of the band: a length its layout reads changes with the state/, 'the reserve changed on the root by the state');
+  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-tab{margin:0}}`), /the band stuck, the tab #overview has margin-right "0", without JavaScript .* — at 320, 639 px/, 'at its widths');
   assert.equal(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{box-shadow:0 2px 0 var(--ink)}.file-band[data-stuck] .file-tab{color:var(--ink);background-color:var(--cream)}`), '', 'what only paints may change with the state');
-  assert.match(problems(page().replace('>Chimera</span>', '>Chimer</span>')), /1 name\(s\) \[data-file-band-name\] in the band, expected one, saying "Chimera"/);
+  // The label of the name (tickets #96, #100) gone (ticket #109): back in the band, whatever it says, it fails.
+  assert.doesNotMatch(page(), /data-file-band-name/);
+  const labelled = page().replace('<div class="file-tabs"', '<span class="file-band-name" aria-hidden="true" data-file-band-name>Chimera</span><div class="file-tabs"');
+  assert.notEqual(labelled, page());
+  assert.match(problems(labelled), /1 label\(s\) of the name \[data-file-band-name\] in the band \("Chimera"\), expected none: the room it held is the row's reserve, the sheet's band says the name \(ticket #109\)/);
+  assert.match(problems(labelled.replace('>Chimera</span>', '>Chimer</span>')), /1 label\(s\) of the name \[data-file-band-name\] in the band \("Chimer"\), expected none/);
 });
 
 // 4 ------------------------------------------------------------------------------------------------

@@ -2,7 +2,8 @@
 // src/pages/[slug]/index.astro): which block the CSS shows, and where the row of the tabs scrolls to
 // show a tab whole. The choice of the block is the CSS's (the anchor of the address, without
 // JavaScript): the script only reads it, marks its tab and brings it into view. The band itself it
-// leaves alone: one layout, stuck or not, the product's name always in it (ticket #100).
+// leaves alone: one layout, stuck or not (ticket #100), the room on the row's left a length of the
+// CSS, no label of the name in it (ticket #109).
 //
 // No DOM: the page's script passes the measures, and test/tabs.test.mjs calls it as is.
 

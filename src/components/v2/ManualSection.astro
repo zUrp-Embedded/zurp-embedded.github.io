@@ -35,6 +35,8 @@ interface Props {
     separator: string;
     title: string;
     reference: string;
+    /** The reference cut around the product's name (src/lib/sheet-page.mjs, referenceParts): the name set apart in the band. */
+    referenceParts: { before: unknown; name: unknown; after: unknown };
     langs: string[];
     /** The line of a tab written in one language other than English, in each language of the site (a table of languages), or null. */
     fallback: unknown;
@@ -58,6 +60,7 @@ const titleId = `${section.id}-title`;
   number={section.n}
   separator={section.separator}
   reference={section.reference}
+  referenceParts={section.referenceParts}
   titleAttrs={{ 'data-section-title': '' }}
   refAttrs={{ 'data-section-ref': '' }}
   data-manual-block={section.id}

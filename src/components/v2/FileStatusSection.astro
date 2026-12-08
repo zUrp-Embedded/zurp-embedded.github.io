@@ -36,6 +36,8 @@ interface Props {
     separator: string;
     title: string;
     reference: string;
+    /** The reference cut around the product's name (src/lib/sheet-page.mjs, referenceParts): the name set apart in the band. */
+    referenceParts: { before: unknown; name: unknown; after: unknown };
     heads: string[];
     entries: Array<{ state: string; label: string; text: string }>;
   };
@@ -56,6 +58,7 @@ const titleId = `${section.id}-title`;
   number={section.n}
   separator={section.separator}
   reference={section.reference}
+  referenceParts={section.referenceParts}
   titleAttrs={{ 'data-section-title': '' }}
   refAttrs={{ 'data-section-ref': '' }}
   data-file-status=""

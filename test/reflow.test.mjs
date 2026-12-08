@@ -105,7 +105,7 @@ const LONG = {
 const c = LONG.measurements.conditions;
 const r = LONG.measurements.results[0];
 const band = (n) =>
-  `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref>${LONG.name.toUpperCase()} / SECT. ${n}</span></div>`;
+  `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref><span class="block-ref-name" data-block="ref-name">${LONG.name.toUpperCase()}</span> / SECT. ${n}</span></div>`;
 const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   '<!DOCTYPE html><html lang="en"><head><style>.x{}</style></head><body><header class="shell"><p class="motto">MEASURED</p></header><main class="file"><section class="top">' +
   '<div class="board with-slip" data-page-board><div class="mount" data-poster-mount><img class="poster" src="/_astro/chimera.webp" alt="Poster" data-poster="own"></div><div class="pinned-slip" data-slip-pinned>' +
@@ -123,7 +123,7 @@ const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
   `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
   '</div></section>' +
-  `<div class="sheets" data-sheets><nav class="file-band" data-file-tabs><span class="file-band-name" aria-hidden="true" data-file-band-name>${LONG.name}</span><div class="file-tabs" data-file-tabs-row><a class="file-tab" href="#measurements" data-file-tab>Measurements</a><a class="file-tab" href="#status" data-file-tab>Status</a></div></nav><div class="file-sheets" data-file-sheets>` +
+  `<div class="sheets" data-sheets><nav class="file-band" data-file-tabs><div class="file-tabs" data-file-tabs-row><a class="file-tab" href="#measurements" data-file-tab>Measurements</a><a class="file-tab" href="#status" data-file-tab>Status</a></div></nav><div class="file-sheets" data-file-sheets>` +
   `<section class="block" id="measurements" aria-labelledby="measurements-title" data-block="block" data-measurements>${band(1)}<div class="block-body" data-block="body"><div class="measures"><div class="table-place"><div class="table-wrap"><table aria-labelledby="measurements-title">` +
   `<thead><tr><th scope="col" data-head>QUANTITY</th><th scope="col" data-head>REFERENCE</th><th scope="col" class="num" data-head>${LONG.name.toUpperCase()}</th><th scope="col" class="num" data-head>RATIO</th></tr></thead>` +
   `<tbody><tr data-measure data-winner="reference"><td data-cell="quantity"><a href="https://example.org/" data-protocol>${r.quantity}</a></td><td data-cell="reference">${r.comparison.name} · 2.4 ${r.unit}</td><td class="num" data-cell="value">6 ${r.unit}</td><td class="num" data-cell="gap"><span class="gap-factor" data-gap>×2.5</span><span class="wins" data-wins>${r.comparison.name} wins</span></td></tr></tbody></table></div>` +
@@ -277,7 +277,8 @@ test('5. the page as the sources write it (src/, their styles as written): a she
     /\(<p\.conditions\[data-conditions\]>\), a text of the sheet, does not break inside a word/,
     /\(<p\.slip-line\[data-slip-line\]>\), a text of the sheet, does not break inside a word/,
     /\(<span\.rule-value\[data-rule-value\]>\), a text of the sheet, never wraps \(white-space: nowrap/,
-    /\(<span\.block-ref\[data-block="ref"\]\[data-section-ref\]>\), a text of the sheet, never wraps \(white-space: nowrap/,
+    // The reference's name, set apart in it (ticket #109): the reference's nowrap reaches it.
+    /\(<span\.block-ref-name\[data-block="ref-name"\]>\), a text of the sheet, never wraps \(white-space: nowrap, from `\.block-ref`\)/,
     /\(<p\.tagline>\), a text of the sheet, does not break inside a word/,
   ]) {
     assert.match(main, what);

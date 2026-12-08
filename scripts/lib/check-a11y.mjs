@@ -937,7 +937,8 @@ const sameGround = (a, b) => a.color === b.color && a.image === b.image && a.ble
  * border, its sides on the tab's, from the tab's bottom (no gap) down to the bottom of the row, which
  * is the band's (its height 100 %, the band without bottom padding), at least; and between the band
  * and the folder nothing: the sheets without gap, the band without margin under it, the folder without
- * margin nor border over it. The geometry is read from the CSS: the tab's height and borders, its
+ * margin nor border over it — or its top edge slid under the band, which is over it, by a margin of
+ * exactly minus its width (ticket #109: the band draws it, fileFolderEdgeProblems). The geometry is read from the CSS: the tab's height and borders, its
  * margin under it, the row's bottom padding, the join's `top`, `bottom`, `height`, `left`, `right`
  * (lengths, percentages of the tab's padding box). What cannot be read is said, never passed.
  * @param {string} css the site's stylesheets and the page's own styles
@@ -1004,10 +1005,22 @@ export function fileTabJoinProblems(css, where) {
   const between = [
     [`the gap of the sheets (\`${SHEETS}\`)`, gap],
     [`the margin under the band (\`${TABS_BAND}\`)`, sideOf(band, 'bottom', 'margin', ['margin-bottom', 'margin-block', 'margin-block-end'])],
-    [`the margin over the folder (\`${FILE_SHEETS}\`)`, sideOf(fileSheets, 'top', 'margin', ['margin-top', 'margin-block', 'margin-block-start'])],
-    [`the border over the folder (\`${FILE_SHEETS}\`)`, drawn(folderEdge.top) ? folderEdge.top.width : 0],
   ];
   for (const [what, value] of between) if (value === null || Math.abs(value) > 0.01) problems.push(`${where}: ${what} is ${JSON.stringify(value)} px: expected nothing between the band and the folder in front — the open tab comes down onto it, no line across`);
+  // The folder's top: on the band's bottom, nothing over it — or its top edge (ticket #109: the folder
+  // edged all around) slid under the band by its margin, exactly its width, the band painting over it
+  // (positioned, a positive z-index; opaque: fileBandGroundProblems): its edge never shows under the
+  // open tab, whose join cannot pass the band's bottom (the row clips it). The band draws that edge in
+  // its place, the join over it: fileFolderEdgeProblems.
+  const folderMargin = sideOf(fileSheets, 'top', 'margin', ['margin-top', 'margin-block', 'margin-block-start']);
+  const folderTop = drawn(folderEdge.top) ? folderEdge.top.width : 0;
+  if (folderMargin === null || Math.abs(folderMargin + folderTop) > 0.01) {
+    problems.push(`${where}: the folder (\`${FILE_SHEETS}\`) has ${JSON.stringify(folderMargin)} px of margin over it and a top edge of ${folderTop} px: expected its top on the band's bottom — no margin, no edge, or its edge slid under the band by a margin of minus its width — else ${folderMargin !== null && folderMargin + folderTop > 0 ? 'a line or a gap across, under the open tab' : 'the folder runs under the band'}`);
+  } else if (folderTop > 0.01) {
+    const position = lastOf(band, ['position']);
+    const z = lastOf(band, ['z-index']);
+    if (!/^(relative|absolute|sticky|fixed)$/i.test(position ?? '') || z === null || !/^\d+$/.test(z.trim()) || Number(z) <= 0) problems.push(`${where}: the folder's top edge (\`${FILE_SHEETS}\`, ${folderTop} px) lies under the band, which has the position ${JSON.stringify(position)} and the z-index ${JSON.stringify(z)}: expected the band positioned over it (a positive z-index), or its edge shows across, under the open tab`);
+  }
 
   // The joins: on the open tab's selectors, and on no other tab's.
   const joins = new Map();
@@ -1347,6 +1360,192 @@ export function fileFolderProblems(css, where) {
     if (at.top !== null && (at.height === null || at.top + at.height < -0.01)) fail(`${where}: ${what} is laid at top ${JSON.stringify(lastOf(cover, ['top']))}, height ${JSON.stringify(lastOf(cover, ['height']))}: expected it down to the band's top at least — a strip over the band left open`);
   }
   return [...failing].map(([text, ws]) => `${text} — at ${widthRuns(ws)} px`);
+}
+
+// --- The open folder edged and rounded, in the flow and stuck (ticket #109) ------------------------
+
+/** What draws the top of the folder in front on the band, and the page's paper outside its corners (src/pages/[slug]/index.astro). */
+export const FOLDER_EDGE = '.file-band::before';
+export const FOLDER_CORNERS = '.file-band::after';
+/** The page's paper (src/layouts/V2Layout.astro, `html`): the ground outside the folder's corners. */
+const PAGE_PAPER = { color: 'cream', image: '/texture/papier-creme.webp' };
+
+/** The four radii of a box's corners, px, from declarations in the cascade's order (`border-radius`, its longhands): { tl, tr, br, bl }, null when unreadable. */
+export function radiiOf(declarations) {
+  const r = { tl: 0, tr: 0, br: 0, bl: 0 };
+  const corner = { 'border-top-left-radius': 'tl', 'border-top-right-radius': 'tr', 'border-bottom-right-radius': 'br', 'border-bottom-left-radius': 'bl' };
+  const one = (v) => px(splitTop(String(v), ' ')[0] ?? '');
+  for (const { property, value } of declarations) {
+    if (property === 'border-radius') {
+      const t = splitTop(value.split('/')[0], ' ').map((x) => px(x));
+      [r.tl, r.tr, r.br, r.bl] = [t[0], t[1] ?? t[0], t[2] ?? t[0], t[3] ?? t[1] ?? t[0]];
+    } else if (corner[property]) r[corner[property]] = one(value);
+  }
+  return r;
+}
+
+/** The layers of a radial gradient of a mask: its centre and its stops — `radial-gradient(circle at <x> <y>, transparent <a>, <colour> <b>)` —, null when it is not one. */
+function maskCircle(layer) {
+  const m = String(layer).trim().match(/^radial-gradient\((.*)\)$/is);
+  if (!m) return null;
+  const [shape, ...stops] = splitTop(m[1], ',');
+  const at = shape.match(/^circle\s+at\s+(\S+)\s+(\S+)$/i);
+  if (!at || stops.length !== 2) return null;
+  const stop = (t) => {
+    const parts = splitTop(t, ' ');
+    return parts.length === 2 ? { colour: parts[0], at: px(parts[1]) } : null;
+  };
+  const [inner, outer] = stops.map(stop);
+  if (!inner || !outer) return null;
+  return { x: at[1], y: at[2], inner, outer };
+}
+
+/**
+ * The problems of the edge and the corners of the folder in front in the CSS a product page is served
+ * with (ticket #109, the human's remark of 2026-12-08: « les coins du dossier ouvert sont coupés et
+ * carrés, à la différence des dossiers derrière, et il manque un liseré pour les détourer »). The edge
+ * is the slices' (`.file-slice` top border: its width, its colour) and the corners their radius (its
+ * top-left corner), the folders behind; read on the rules naming exactly each selector (scope aside),
+ * outside any at-rule:
+ *   - IN THE FLOW (`.file-sheets`): the folder edged on its sides and its bottom with the edge, its top
+ *     corners rounded with the radius — its top edge, under the band, is fileTabJoinProblems';
+ *   - THE TOP OF THE FOLDER, DRAWN BY THE BAND (FOLDER_EDGE, with a content), the same in the flow and
+ *     once the band is stuck — what lies under the stuck band is then the cover over the sheet's band,
+ *     not the folder's top —: absolute, from the band's left to its right (0, 0: the folder's width,
+ *     the sheets' column), its top the band's last line (top: 100 % less the edge's width), its top
+ *     and side borders the edge, no bottom border, its top corners rounded with the radius, and down
+ *     to where the corners meet the folder's sides at least (its height the radius); and under the
+ *     open tab's join, which covers it — no line under the open tab: no z-index of its own (the join,
+ *     later in the band, paints over it), the edge no wider than the row's bottom padding, which the
+ *     join crosses; the slices under it (a negative z-index: they stand on it);
+ *   - OUTSIDE THE CORNERS (FOLDER_CORNERS, with a content): the page's paper (PAGE_PAPER) under the
+ *     band, from its bottom (top 100 %), across it (left, right 0), down to where the arc meets the
+ *     sides at least (the radius less the edge), under the edge (a negative z-index), masked to two
+ *     corners — two radial gradients, each a circle at the corner of the edge above (the radius in,
+ *     the radius less the edge down, from its own corner), transparent inside the arc's inner edge at
+ *     least and opaque from its outer edge at most, laid at the left top and the right top, the
+ *     radius wide and the radius less the edge high, not repeated: once the band is stuck, the
+ *     folder's straight sides, still under it, never show past the rounded corners.
+ * What cannot be read is said, never passed.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileFolderEdgeProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const props = rootProperties(rules);
+  const bare = (sel) => unscoped(sel).replace(/(?<!:):(before|after)\b/g, '::$1');
+  const of = (selector) => rules.filter((r) => !r.at.length && r.selectors.some((sel) => bare(sel) === selector)).flatMap((r) => r.declarations).map((d) => ({ ...d, value: resolveVars(d.value, props) }));
+  const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+  const content = (decls) => {
+    const c = lastOf(decls, ['content']);
+    return c !== null && !/^(none|normal)$/i.test(c.trim());
+  };
+
+  // The folders behind: their edge and their corners.
+  const slice = of(SLICE);
+  const edge = bordersOf(slice).top;
+  const radius = radiiOf(slice).tl;
+  if (!drawn(edge) || radius === null || !(radius > 0)) return [`${where}: the slices of the pile (\`${SLICE}\`) have the top edge ${sideSaid(edge)} and the corner ${JSON.stringify(radius)}: the edge and the corners of the folders, which the folder in front takes, cannot be read`];
+  const W = edge.width;
+  const edgeSaid = `${sideSaid(edge)}, the slices' and the tabs'`;
+  const tabEdge = bordersOf(of(TAB)).left;
+  if (!sameSide(tabEdge, edge)) problems.push(`${where}: a filing tab (\`${TAB}\`) is edged ${sideSaid(tabEdge)}, the slices ${sideSaid(edge)}: the folders have one edge`);
+
+  // In the flow: the folder's sides, its bottom, its top corners.
+  const folder = of(FILE_SHEETS);
+  const fEdge = bordersOf(folder);
+  for (const side of ['left', 'right', 'bottom']) if (!sameSide(fEdge[side], edge)) problems.push(`${where}: the folder in front (\`${FILE_SHEETS}\`) has the ${side} edge ${sideSaid(fEdge[side])}, expected ${edgeSaid}: the open folder edged as the folders behind`);
+  const fRadii = radiiOf(folder);
+  for (const [k, name] of [['tl', 'top-left'], ['tr', 'top-right']]) if (fRadii[k] === null || Math.abs(fRadii[k] - radius) > 0.01) problems.push(`${where}: the folder in front (\`${FILE_SHEETS}\`) has its ${name} corner ${JSON.stringify(fRadii[k])} px, expected ${radius} px, the slices': square, it is cut, unlike the folders behind`);
+
+  // The band's measures: its height, the row's bottom padding (the join's reach under the open tab).
+  const band = of(TABS_BAND);
+  const bandHeight = px(lastOf(band, ['height', 'block-size']) ?? 'auto');
+  const row = of(TABS_ROW);
+  const rowPad = (() => {
+    const v = row.filter((d) => ['padding', 'padding-bottom', 'padding-block'].includes(d.property)).pop();
+    if (!v) return 0;
+    if (v.property === 'padding') return sides(v.value).bottom;
+    if (v.property === 'padding-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+    return px(v.value);
+  })();
+  if (bandHeight === null) return [...problems, `${where}: the height of the band of the filing tabs (\`${TABS_BAND}\`) cannot be read: where the folder's top lies is not known`];
+
+  // The top of the folder, drawn by the band.
+  const top = of(FOLDER_EDGE);
+  const twhat = `the top of the folder in front drawn by the band (\`${FOLDER_EDGE}\`)`;
+  if (!top.length || !content(top)) problems.push(`${where}: the band draws no top of the folder in front (\`${FOLDER_EDGE}\`, with a content): its top has no edge — in the flow under the open tab's sides, and once the band is stuck over the sheet's band`);
+  else {
+    if (!/^absolute$/i.test(lastOf(top, ['position']) ?? '')) problems.push(`${where}: ${twhat} has the position ${JSON.stringify(lastOf(top, ['position']))}, expected absolute, laid on the band's bottom`);
+    for (const side of ['left', 'right']) {
+      const v = lastOf(top, [side]);
+      if (v === null || px(v) !== 0) problems.push(`${where}: ${twhat} has ${side} ${JSON.stringify(v)}, expected 0: as wide as the band, the folder's width`);
+    }
+    const at = lastOf(top, ['top']);
+    const y = at === null ? null : along(at, bandHeight);
+    if (y === null || Math.abs(y - (bandHeight - W)) > 0.01) problems.push(`${where}: ${twhat} has top ${JSON.stringify(at)}, expected the band's last ${W} px (calc(100% - ${W}px)): the folder's top edge, where the open tab's join meets it`);
+    const h = lastOf(top, ['height', 'block-size']);
+    const hh = h === null ? null : along(h, bandHeight);
+    if (hh === null || hh < radius - 0.01) problems.push(`${where}: ${twhat} is ${JSON.stringify(h)} high, expected ${radius} px at least: down to where its rounded corners meet the folder's sides`);
+    const tEdge = bordersOf(top);
+    for (const side of ['top', 'left', 'right']) if (!sameSide(tEdge[side], edge)) problems.push(`${where}: ${twhat} has the ${side} edge ${sideSaid(tEdge[side])}, expected ${edgeSaid}${side === 'top' ? ': the folder unedged on its top, beside the open tab' : ': its sides, the folder\'s, continued'}`);
+    if (drawn(tEdge.bottom)) problems.push(`${where}: ${twhat} draws its bottom edge (${sideSaid(tEdge.bottom)}): a line across the folder`);
+    const tRadii = radiiOf(top);
+    for (const [k, name] of [['tl', 'top-left'], ['tr', 'top-right']]) if (tRadii[k] === null || Math.abs(tRadii[k] - radius) > 0.01) problems.push(`${where}: ${twhat} has its ${name} corner ${JSON.stringify(tRadii[k])} px, expected ${radius} px, the slices': square, once the band is stuck`);
+    const z = lastOf(top, ['z-index']);
+    if (z !== null && !/^(auto|0)$/i.test(z.trim())) problems.push(`${where}: ${twhat} has the z-index ${z}: over the open tab's join, its top edge runs under the open tab — a line between the tab and the folder; expected none, the join later in the band painting over it`);
+    if (rowPad === null || W > rowPad + 0.01) problems.push(`${where}: the folder's top edge (${W} px) is wider than the row's bottom padding (${JSON.stringify(rowPad)} px), which the open tab's join crosses: a line under the open tab`);
+    const sz = lastOf(slice, ['z-index']);
+    if (sz === null || !/^-\d+$/.test(sz.trim())) problems.push(`${where}: the slices of the pile (\`${SLICE}\`) have the z-index ${JSON.stringify(sz)}: later in the band than its top of the folder, they cover it — expected a negative one, under it: the folders behind stand on the folder in front`);
+  }
+
+  // Outside the corners: the page's paper, masked to the two corners.
+  const out = of(FOLDER_CORNERS);
+  const cwhat = `the page's paper outside the folder's corners (\`${FOLDER_CORNERS}\`)`;
+  const below = radius - W;
+  if (!out.length || !content(out)) problems.push(`${where}: nothing lays the page's paper outside the folder's rounded corners under the band (\`${FOLDER_CORNERS}\`, with a content): once the band is stuck, the folder's straight sides show past them — square corners`);
+  else {
+    if (!/^absolute$/i.test(lastOf(out, ['position']) ?? '')) problems.push(`${where}: ${cwhat} has the position ${JSON.stringify(lastOf(out, ['position']))}, expected absolute, laid under the band`);
+    const at = lastOf(out, ['top']);
+    if (at === null || along(at, bandHeight) === null || Math.abs(along(at, bandHeight) - bandHeight) > 0.01) problems.push(`${where}: ${cwhat} has top ${JSON.stringify(at)}, expected 100%: from the band's bottom`);
+    for (const side of ['left', 'right']) {
+      const v = lastOf(out, [side]);
+      if (v === null || px(v) !== 0) problems.push(`${where}: ${cwhat} has ${side} ${JSON.stringify(v)}, expected 0: at the folder's corners`);
+    }
+    const h = lastOf(out, ['height', 'block-size']);
+    if (h === null || along(h, bandHeight) === null || along(h, bandHeight) < below - 0.01) problems.push(`${where}: ${cwhat} is ${JSON.stringify(h)} high, expected ${below} px at least: down to where the arc meets the folder's sides`);
+    const g = groundOf(out);
+    if (!isToken(lastOf(out, ['background-color']) ?? '', PAGE_PAPER.color) || urlOf(lastOf(out, ['background-image']) ?? '') !== PAGE_PAPER.image) problems.push(`${where}: ${cwhat} lies on ${groundSaid(g)}, expected the page's paper (var(--${PAGE_PAPER.color}) under url(${PAGE_PAPER.image}))`);
+    const z = lastOf(out, ['z-index']);
+    if (z === null || !/^-\d+$/.test(z.trim())) problems.push(`${where}: ${cwhat} has the z-index ${JSON.stringify(z)}: expected a negative one, under the folder's edge, which draws the arc over its rim`);
+    const image = lastOf(out, ['mask-image', 'mask']);
+    const layers = image === null ? [] : splitTop(image, ',').map(maskCircle);
+    const [left, right] = layers;
+    const circleProblems = (c, x, side) => {
+      if (!c) return [`its ${side} corner is not a circle's radial gradient`];
+      const o = [];
+      if (px(c.x) === null || Math.abs(px(c.x) - x) > 0.01 || px(c.y) === null || Math.abs(px(c.y) - below) > 0.01) o.push(`its ${side} circle is at ${c.x} ${c.y}, expected ${x}px ${below}px (the corner of the edge above)`);
+      if (!/^transparent$/i.test(c.inner.colour) || c.inner.at === null || c.inner.at < below - 0.01) o.push(`its ${side} circle is ${c.inner.colour} to ${JSON.stringify(c.inner.at)} px, expected transparent to ${below} px at least: the arc's inside open`);
+      if (/^transparent$/i.test(c.outer.colour) || c.outer.at === null || c.outer.at > radius + 0.01) o.push(`its ${side} circle is ${c.outer.colour} from ${JSON.stringify(c.outer.at)} px, expected opaque from ${radius} px at most: no gap outside the arc`);
+      return o;
+    };
+    const maskSaid = [];
+    if (layers.length !== 2) maskSaid.push(`${layers.length} layer(s), expected two, a corner each`);
+    else maskSaid.push(...circleProblems(left, radius, 'left'), ...circleProblems(right, 0, 'right'));
+    const size = lastOf(out, ['mask-size']);
+    const sizes = size === null ? [] : splitTop(size, ',').map((x) => splitTop(x, ' ').map(px));
+    if (!sizes.length || sizes.some(([w, hh]) => w === null || Math.abs(w - radius) > 0.01 || (hh ?? w) === null || Math.abs((hh ?? w) - below) > 0.01)) maskSaid.push(`its size ${JSON.stringify(size)}, expected ${radius}px ${below}px`);
+    const position = lastOf(out, ['mask-position']);
+    const positions = position === null ? [] : splitTop(position, ',').map((x) => x.replace(/\s+/g, ' ').trim().toLowerCase());
+    const leftTop = /^(left top|top left|0 0|0px 0px|0% 0%|left|0)$/;
+    const rightTop = /^(right top|top right|100% 0|100% 0px|100% 0%|right)$/;
+    if (positions.length !== 2 || !leftTop.test(positions[0]) || !rightTop.test(positions[1])) maskSaid.push(`its positions ${JSON.stringify(position)}, expected the left top and the right top`);
+    if (!/^no-repeat(\s*,\s*no-repeat)?$/i.test((lastOf(out, ['mask-repeat']) ?? '').trim())) maskSaid.push(`its repeat ${JSON.stringify(lastOf(out, ['mask-repeat']))}, expected no-repeat`);
+    if (maskSaid.length) problems.push(`${where}: ${cwhat} is not masked to the two corners outside the arc — ${maskSaid.join('; ')}: the folder's square corners show, or the paper covers the folder`);
+  }
+  return problems;
 }
 
 // --- The stamp's contrast ------------------------------------------------------------------------

@@ -52,6 +52,11 @@
 //     end, right, flex-end, unless `safe`); a tab (`.file-tab`) never breaks inside (`white-space:
 //     nowrap`) nor shrinks (`flex: none`, or a `flex-shrink` of 0). Read on the rules naming exactly
 //     the selector (scope aside), under any media query.
+//   - THE ROOM ON THE LEFT OF THE ROW (fileBandReserveProblems, ticket #109: the label of the
+//     product's name is gone, the tabs stay where they were): the row is centred in the band less a
+//     room left empty on its left, R, a length in px of the CSS, never a text's width — RESERVE.min
+//     to RESERVE.max px from RESERVE.wideFrom px, none under RESERVE.narrowUnder px, never growing
+//     as the screen narrows —, computed at every width from 320 to 1600 px.
 //   - THE « FILE STATUS » TABLE HOLDS IN ITS FRAME (fileTableProblems): its frame (`.table-wrap`, the
 //     table's parent) scrolls across by itself (`overflow-x: auto` or `scroll`), and the table's box
 //     holds in it, top to bottom: no rule that reaches the table gives it a negative vertical margin
@@ -513,4 +518,131 @@ export function fileTabsRowProblems(css, where) {
   if (shrink !== '0') problems.push(`${where}: \`${TAB}\` has flex ${JSON.stringify(flex)}${value('flex-shrink') ? `, flex-shrink ${value('flex-shrink')}` : ''}: a tab shrinks, expected flex: none (the row scrolls instead)`);
   for (const d of tab) if (d.at.length && (d.property === 'white-space' || /^flex(-shrink)?$/.test(d.property))) problems.push(`${where}: \`${TAB}\` is given ${said(d)}: a tab is whole at every width`);
   return problems;
+}
+
+// --- The reserve on the left of the row of the filing tabs (ticket #109) ----------------------------
+
+/** The band of the filing tabs (src/pages/[slug]/index.astro). */
+export const TABS_BAND = '.file-band';
+/**
+ * The room left empty on the left of the row, R (ticket #109: the label of the product's name is gone,
+ * the tabs stay where the human liked them, the label's place for zurp-o-matic): between `min` and
+ * `max` px from `wideFrom` px; none under `narrowUnder` px, where the row needs the whole band; between
+ * the two free, but never growing as the screen narrows.
+ */
+export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
+
+/**
+ * Whether a screen `width` px wide meets an at-rule's prelude: @media by its width — `min-width`,
+ * `max-width`, or the range syntax the minifier writes (`width<=639.98px`, `640px<=width<1024px`) —,
+ * any other feature never; every other at-rule always.
+ */
+function meetsAt(prelude, width) {
+  const p = prelude.trim().toLowerCase();
+  if (!p.startsWith('@media')) return true;
+  return p
+    .replace(/^@media\s*/, '')
+    .split(',')
+    .some((query) =>
+      query.split(/\s+and\s+/).every((part, i) => {
+        const t = part.trim();
+        if (i === 0 && /^(only\s+)?(screen|all)$/.test(t)) return true;
+        const f = t.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px|([\d.]+)px(<=|<)width(<=|<)([\d.]+)px)\)$/);
+        if (!f) return false;
+        if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
+        if (f[3]) {
+          const v = Number(f[4]);
+          return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
+        }
+        const [lo, hi] = [Number(f[5]), Number(f[8])];
+        return (f[6] === '<' ? width > lo : width >= lo) && (f[7] === '<' ? width < hi : width <= hi);
+      }),
+    );
+}
+
+/**
+ * The problems of the room on the left of the row of the filing tabs in the CSS a product page is
+ * served with (RESERVE, above), at every width from 320 to 1600 px. R is the room on the row's left
+ * past the room on its right, both from the band's edges: the band's padding-left and the row's
+ * margin-left, less the band's padding-right and the row's margin-right — the row then centres its
+ * tabs (the auto margins of ROW_ENDS) in the band less R. Each value is read on the rules naming
+ * exactly `.file-band` or `.file-tabs` (scope aside) that the width meets, the last one winning, a
+ * custom property resolved on the root's rules (`:root`, `html…`) the width meets; every one a length
+ * in px (or 0): a value of the CSS, never a text's width (no `auto`, no percentage, no em).
+ * The same stuck or not is scripts/lib/check-tabs.mjs's (THE RULES, 4).
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileBandReserveProblems(css, where) {
+  const rules = cssRules(css);
+  const failing = new Map();
+  const fail = (key, text, width) => {
+    if (!failing.has(key)) failing.set(key, { text, widths: [] });
+    failing.get(key).widths.push(width);
+  };
+  const pxOnly = (v) => {
+    const m = String(v).trim().match(/^([-+]?(?:\d+\.?\d*|\.\d+))(px)?$/i);
+    return !m || (!m[2] && parseFloat(m[1]) !== 0) ? null : parseFloat(m[1]);
+  };
+  const four = (v) => {
+    const t = splitTop(v, ' ');
+    return { left: t[3] ?? t[1] ?? t[0], right: t[1] ?? t[0] };
+  };
+  const reserveAt = (width) => {
+    const met = rules.filter((r) => r.at.every((p) => meetsAt(p, width)));
+    const props = {};
+    for (const r of met) if (r.selectors.some((sel) => /^(:root|html)\b/.test(unscoped(sel)))) for (const d of r.declarations) if (d.property.startsWith('--')) props[d.property] = d.value;
+    const resolve = (value, depth = 0) => {
+      const next = String(value).replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g, (m, name, fallback) => props[name] ?? fallback ?? m);
+      return next === value || depth > 10 ? next.trim() : resolve(next, depth + 1);
+    };
+    const sidesOf = (selector, box) => {
+      const out = { left: '0', right: '0' };
+      for (const r of met) {
+        if (!r.selectors.some((sel) => unscoped(sel) === selector)) continue;
+        for (const d of r.declarations) {
+          if (d.property === box) Object.assign(out, four(d.value));
+          else if (d.property === `${box}-left` || d.property === `${box}-inline-start`) out.left = d.value;
+          else if (d.property === `${box}-right` || d.property === `${box}-inline-end`) out.right = d.value;
+          else if (d.property === `${box}-inline`) {
+            const t = splitTop(d.value, ' ');
+            [out.left, out.right] = [t[0], t[1] ?? t[0]];
+          }
+        }
+      }
+      return { left: resolve(out.left), right: resolve(out.right) };
+    };
+    const parts = { 'the band\'s padding': sidesOf(TABS_BAND, 'padding'), 'the row\'s margin': sidesOf(TABS_ROW, 'margin') };
+    const unread = Object.entries(parts).flatMap(([what, v]) => ['left', 'right'].filter((side) => pxOnly(v[side]) === null).map((side) => `${what}-${side} ${JSON.stringify(v[side])}`));
+    if (unread.length) return { r: null, unread };
+    const { left: pl, right: pr } = parts["the band's padding"];
+    const { left: ml, right: mr } = parts["the row's margin"];
+    return { r: pxOnly(pl) + pxOnly(ml) - pxOnly(pr) - pxOnly(mr), unread };
+  };
+  let before = null;
+  for (let width = 320; width <= 1600; width++) {
+    const { r, unread } = reserveAt(width);
+    if (r === null) {
+      fail(`unread ${unread.join()}`, `${where}: the room on the left of the row of the filing tabs cannot be read (${unread.join(', ')}): expected lengths in px — a value of the CSS, never the width of a text`, width);
+      before = null;
+      continue;
+    }
+    const at = +r.toFixed(2);
+    if (width >= RESERVE.wideFrom && (r < RESERVE.min - 0.01 || r > RESERVE.max + 0.01)) fail(`wide ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px, expected ${RESERVE.min} to ${RESERVE.max} px from ${RESERVE.wideFrom} px — where the label of the name left the tabs (ticket #109)`, width);
+    if (width < RESERVE.narrowUnder && Math.abs(r) > 0.01) fail(`narrow ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px under ${RESERVE.narrowUnder} px, expected none: the row needs the whole band`, width);
+    if (r < -0.01) fail(`negative ${at}`, `${where}: the row of the filing tabs has ${at} px of room on its left: more on its right — expected the room on its left, or none`, width);
+    if (before !== null && before.r > r + 0.01) fail(`grows ${before.width}`, `${where}: the room on the left of the row of the filing tabs is ${+before.r.toFixed(2)} px at ${before.width} px, ${at} px at ${width} px: it grows as the screen narrows`, before.width);
+    before = { r, width };
+  }
+  const runs = (widths) => {
+    const out = [];
+    for (const w of widths) {
+      const last = out[out.length - 1];
+      if (last && w === last[1] + 1) last[1] = w;
+      else out.push([w, w]);
+    }
+    return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
+  };
+  return [...failing.values()].map(({ text, widths }) => `${text} — at ${runs(widths)} px`);
 }

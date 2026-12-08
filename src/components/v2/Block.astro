@@ -11,7 +11,10 @@
 // its height stretched. Its corners are drawn at their size, never deformed. On it, the block's
 // title, an <h2> in cream capitals with the ink's offset print and a 0.5 px spread of the ink; at its
 // right end, an optional reference (IBM Plex Mono, manila; `reference`), for a section that has one,
-// which breaks rather than widen the band.
+// which breaks rather than widen the band. Given cut around a name (`referenceParts`: the text before
+// it, the name, the rest — a product page's « ZURP-O-MATIC / SECT. 1 », ticket #109), the name is an
+// element of its own, set a little larger and bolder (`.block-ref-name`: 14 px, 600, the rest 12 px,
+// 500, on one baseline), the three end to end the same text, in their order.
 // A numbered section (a product page's, ticket #29) gives its `number` and its `separator`: the band
 // then reads « 1 / MEASUREMENTS » — the number in Archivo 900, inked as the title, the separator
 // hidden from a screen reader, which reads the number, then the title. Without them (the home page's
@@ -37,6 +40,8 @@ interface Props {
   title: unknown;
   /** A reference at the right end of the band (« LIBCOADD / SECT. 1 »), a text or a table of languages; none by default. */
   reference?: unknown;
+  /** The same reference cut around the name it carries, each part a text or a table of languages: the name set apart; it wins over `reference`. */
+  referenceParts?: { before: unknown; name: unknown; after: unknown };
   /** The id of the block itself (an anchor); none by default. */
   anchor?: string;
   /** The number of a numbered section, before its title; none by default. */
@@ -49,7 +54,7 @@ interface Props {
   [attribute: string]: unknown;
 }
 
-const { id, anchor, title, reference, number, separator, titleAttrs = {}, refAttrs = {}, ...rest } = Astro.props;
+const { id, anchor, title, reference, referenceParts, number, separator, titleAttrs = {}, refAttrs = {}, ...rest } = Astro.props;
 // The scope Astro passes from the page that lays the block is not an attribute of the block: spread,
 // it would let the page's scoped rules reach the block.
 const attrs = Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith('data-astro-cid-')));
@@ -59,7 +64,9 @@ const numbered = number !== undefined && number !== null && number !== '';
 <section class="block" id={anchor} aria-labelledby={id} data-block="block" {...attrs}>
   <div class="block-band" data-block="band">
     {numbered && <span class="block-n" data-block="number">{number}</span>}{numbered && separator && <span class="block-s" aria-hidden="true">{separator}</span>}<h2 id={id} class="block-title" data-block="title" {...titleAttrs}><Lang value={title} /></h2>
-    {reference && <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={reference} /></span>}
+    {referenceParts ? (
+      <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={referenceParts.before} />{referenceParts.name && <span class="block-ref-name" data-block="ref-name"><Lang value={referenceParts.name} /></span>}<Lang value={referenceParts.after} /></span>
+    ) : reference && <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={reference} /></span>}
   </div>
   <div class="block-body" data-block="body">
     <slot />
@@ -157,6 +164,20 @@ const numbered = number !== undefined && number !== null && number !== '';
     line-height: 1;
     letter-spacing: 0.12em;
     overflow-wrap: anywhere;
+    color: var(--manila);
+    text-shadow: 0 0 0.25px currentColor;
+  }
+
+  /* The name in the reference (ticket #109, the human's request of 2026-12-08: « augmenter un peu la
+     taille et/ou la graisse, en laissant le SECT à la taille actuelle »): the same mono, manila and
+     ink, 14 px in 600 — the boldest the charte lays Plex Mono in —, on the reference's baseline (an
+     inline box of its line). Its line, 14 px, is the reference's line: scripts/lib/check-shell.mjs
+     counts it in the sheet's band's smallest height. */
+  .block-ref-name {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
     color: var(--manila);
     text-shadow: 0 0 0.25px currentColor;
   }

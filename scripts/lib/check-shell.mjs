@@ -1137,8 +1137,12 @@ export const SHEET_BAND = '.file-sheets>.block>.block-band';
 export const SHEET_ANCHORS = '.file-sheets>.block>.block-body [id]';
 export const SHEET_BAND_HEIGHT = '--sheet-band-h';
 export const SHEET_STICKS_FROM = 640;
-/** The parts of the sheet's band whose CSS gives its smallest height (src/components/v2/Block.astro): its box, its number, its title, its reference. */
-const SHEET_BAND_PARTS = { band: '.block-band', number: '.block-n', title: '.block-title', ref: '.block-ref' };
+/**
+ * The parts of the sheet's band whose CSS gives its smallest height (src/components/v2/Block.astro):
+ * its box, its number, its title, its reference — and the product's name in it, set apart, larger
+ * (ticket #109), an inline box of the reference's line: the line is the taller of the two.
+ */
+const SHEET_BAND_PARTS = { band: '.block-band', number: '.block-n', title: '.block-title', ref: '.block-ref', name: '.block-ref-name' };
 
 /**
  * The value of a CSS length for a screen `width` px wide, in px: `<n>px`, `0`, a percentage of
@@ -1390,7 +1394,7 @@ export function langButtonProblems(css, where) {
         sheetMargin: rawAt(SHEET_ANCHORS, ['scroll-margin-top', 'scroll-margin-block-start'], width),
         sheetPad: sidesAt(SHEET_BAND_PARTS.band, 'padding', width),
         sheetGap: valueAt(SHEET_BAND_PARTS.band, ['gap', 'row-gap'], width),
-        lines: Object.fromEntries(['number', 'title', 'ref'].map((part) => [part, [valueAt(SHEET_BAND_PARTS[part], ['font-size'], width), valueAt(SHEET_BAND_PARTS[part], ['line-height'], width)]])),
+        lines: Object.fromEntries(['number', 'title', 'ref', 'name'].map((part) => [part, [valueAt(SHEET_BAND_PARTS[part], ['font-size'], width), valueAt(SHEET_BAND_PARTS[part], ['line-height'], width)]])),
         propsAt: propsAt(width),
       });
     }
@@ -1550,11 +1554,13 @@ export function langButtonProblems(css, where) {
           if (fs === null || height === null) return null;
           return /^[\d.]+$/.test(height.trim()) ? fs * Number(height) : lengthOf(height, width, 0);
         };
-        const [number, title, ref] = ['number', 'title', 'ref'].map((part) => lineOf(v.lines[part]));
+        const [number, title, ref, name] = ['number', 'title', 'ref', 'name'].map((part) => lineOf(v.lines[part]));
         const rowGap = lengthOf(splitTop(v.sheetGap ?? '0', ' ')[0], width, 0);
-        const smallest = [padTop, padBottom, number, title, ref, rowGap].some((x) => x === null) ? null : padTop + padBottom + Math.max(number, title) + rowGap + ref;
+        // The reference's line: its own, and the name's in it (ticket #109), the taller.
+        const refLine = ref === null || name === null ? null : Math.max(ref, name);
+        const smallest = [padTop, padBottom, number, title, refLine, rowGap].some((x) => x === null) ? null : padTop + padBottom + Math.max(number, title) + rowGap + refLine;
         const declared = lengthOf(v.sheetVar, width, 0);
-        if (smallest === null) fail('sheetread', width, `${where}: ${at} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`)`);
+        if (smallest === null) fail('sheetread', width, `${where}: ${at} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`, \`${SHEET_BAND_PARTS.name}\`)`);
         else if (declared === null || declared < smallest - 0.01) fail('sheetvar', width, `${where}: ${at} the height of the sheet's band the CSS declares (\`${FILE_BAND_ROOT}\` ${SHEET_BAND_HEIGHT}) is ${JSON.stringify(v.sheetVar)}, under the ${+smallest.toFixed(2)} px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it`);
         if (declared !== null && gap !== null) {
           for (const measured of [declared, declared + 100]) {

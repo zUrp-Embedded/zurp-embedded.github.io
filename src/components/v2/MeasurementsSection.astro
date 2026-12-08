@@ -45,6 +45,8 @@ interface Props {
     separator: string;
     title: string;
     reference: string;
+    /** The reference cut around the product's name (src/lib/sheet-page.mjs, referenceParts): the name set apart in the band. */
+    referenceParts: { before: unknown; name: unknown; after: unknown };
     heads: string[];
     rows: Array<{ quantity: string; protocol: string; reference: string; value: string; gap: string; winner: string | null; wins: string | null }>;
     conditions: string;
@@ -76,6 +78,7 @@ const NUMERIC = [2, 3];
   number={section.n}
   separator={section.separator}
   reference={section.reference}
+  referenceParts={section.referenceParts}
   titleAttrs={{ 'data-section-title': '' }}
   refAttrs={{ 'data-section-ref': '' }}
   data-measurements=""

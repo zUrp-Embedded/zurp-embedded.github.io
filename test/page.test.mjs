@@ -88,7 +88,6 @@ function pageHtml(product) {
   const repo = `<a class="file-repo" href="${esc(w.repo.href)}" target="_blank" rel="noopener" data-repo-link>${esc(w.repo.text)} <span aria-hidden="true">${w.repo.arrow}</span></a>`;
   const band =
     `<nav class="file-band" data-file-tabs data-file-pile="${w.tabs.slices}">${Array.from({ length: w.tabs.slices }, (_, i) => `<span class="file-slice" aria-hidden="true" data-file-slice="${w.tabs.slices - i}"></span>`).join('')}` +
-    `<span class="file-band-name" aria-hidden="true" data-file-band-name>${esc(w.name)}</span>` +
     `<div class="file-tabs" data-file-tabs-row>${w.tabs.anchors.map((a) => `<a class="file-tab" href="${a.href}" data-file-tab>${esc(a.text)}</a>`).join('')}</div></nav>`;
   const s = w.slip;
   const slip = s
@@ -101,7 +100,7 @@ function pageHtml(product) {
     : '';
   const head = (sect) =>
     `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${sect.n}</span><span aria-hidden="true">${esc(sect.separator)}</span>` +
-    `<h2 id="${sect.id}-title" class="block-title" data-block="title" data-section-title>${esc(sect.title)}</h2><span class="block-ref" data-block="ref" data-section-ref>${esc(sect.reference)}</span></div>`;
+    `<h2 id="${sect.id}-title" class="block-title" data-block="title" data-section-title>${esc(sect.title)}</h2><span class="block-ref" data-block="ref" data-section-ref>${esc(sect.referenceParts.before)}<span class="block-ref-name" data-block="ref-name">${esc(sect.referenceParts.name)}</span>${esc(sect.referenceParts.after)}</span></div>`;
   const m = w.measurements;
   const measurements = m
     ? `<section class="block" id="${m.id}" aria-labelledby="${m.id}-title" data-block="block" data-measurements>${head(m)}<div data-block="body"><table><thead><tr>${m.heads.map((h) => `<th data-head>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
@@ -305,7 +304,13 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace('>File status</h2>', '>Status</h2>'), GREMLIN, /section titles \["Measurements","Status"\]/);
   fails(g.replace('data-block="number">2<', 'data-block="number">3<'), GREMLIN, /the « File status » section is numbered \["3"\], expected \["2"\]/);
   fails(g.replace('<span class="block-n" data-block="number">1</span>', ''), GREMLIN, /the « Measurements » section is numbered \[\], expected \["1"\]/);
-  fails(g.replace('>GREMLIN / SECT. 1<', '>Gremlin / SECT. 1<'), GREMLIN, /the section reference "Gremlin \/ SECT\. 1" does not carry the product's name in capitals \("GREMLIN"\)/);
+  fails(g.replace('data-block="ref-name">GREMLIN</span> / SECT. 1<', 'data-block="ref-name">Gremlin</span> / SECT. 1<'), GREMLIN, /the section reference "Gremlin \/ SECT\. 1" does not carry the product's name in capitals \("GREMLIN"\)/);
+  // The name set apart in the reference (ticket #109): an element of its own, the text end to end the same.
+  const refName = '<span class="block-ref-name" data-block="ref-name">GREMLIN</span> / SECT. 1<';
+  assert.ok(g.includes(refName), 'the name set apart in the reference');
+  fails(g.replace(refName, 'GREMLIN / SECT. 1<'), GREMLIN, /the section reference "GREMLIN \/ SECT\. 1" sets apart the name\(s\) \[\] \[data-block="ref-name"\], expected one, "GREMLIN"/, 'the name not set apart');
+  fails(g.replace(refName, '<span class="block-ref-name" data-block="ref-name">GREMLIN / SECT. 1</span><'), GREMLIN, /sets apart the name\(s\) \["GREMLIN \/ SECT\. 1"\]/, 'the whole reference set apart');
+  fails(g.replace(refName, '<span class="block-ref-name" data-block="ref-name">GREMLIN</span>/ SECT. 1<'), GREMLIN, /references \["GREMLIN\/ SECT\. 1","GREMLIN \/ SECT\. 2"\], expected/, 'a space lost at the cut');
 
   // The band of the filing tabs (ticket #81): a tab per block, nothing else; none without a block.
   const status = '<a class="file-tab" href="#status" data-file-tab>Status</a>';
@@ -319,11 +324,12 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   // « Full file » back in the band.
   const repo = g.match(/<a class="file-repo"[^>]*>[\s\S]*?<\/a>/)[0];
   fails(g.replace(repo, '').replace(status, `${status}${repo}`), GREMLIN, /1 link\(s\) in the band of the filing tabs besides its tabs \("https:\/\/github\.com\/zUrp-Embedded\/gremlin"\)/);
-  // No band on a page without a block; a band without its name; the band out of its place.
+  // No band on a page without a block; the label of the name back in the band (ticket #109); the band out of its place.
   const band = g.match(/<nav class="file-band"[\s\S]*?<\/nav>/)[0];
   fails(k.replace('</main>', `${band}</main>`), KRAKEN, /1 band\(s\) of filing tabs \[data-file-tabs\], expected 0 \(no block: no tab\)/);
   fails(g.replace(band, ''), GREMLIN, /0 band\(s\) of filing tabs \[data-file-tabs\], expected 1 \(2 block\(s\), a tab each\)/);
-  fails(g.replace(/<span class="file-band-name"[^>]*>[^<]*<\/span>/, ''), GREMLIN, /0 name\(s\) \[data-file-band-name\] in the band of the filing tabs, expected one saying "Gremlin"/);
+  assert.ok(!g.includes('data-file-band-name'), 'no label of the name in the band');
+  fails(g.replace('<div class="file-tabs"', '<span class="file-band-name" aria-hidden="true" data-file-band-name>Gremlin</span><div class="file-tabs"'), GREMLIN, /1 label\(s\) of the name \[data-file-band-name\] in the band of the filing tabs \("Gremlin"\), expected none: the label is gone, the reference of the sheet's band says the name \(ticket #109\)/);
   fails(g.replace(band, '').replace('<div data-page-head>', `${band}<div data-page-head>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
   fails(g.replace(band, '').replace('</main>', `${band}</main>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
   // The pile (ticket #102): one slice per block behind the one shown, three at most, none for a block alone.

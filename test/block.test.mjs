@@ -18,10 +18,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BAND_EDGE, BLOCK_TEXTURES, INK, NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, lastRows, spreadOf } from '../scripts/lib/check-block.mjs';
+import { BAND_EDGE, BLOCK_TEXTURES, INK, NO_INK, PRODUCT_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, lastRows, referenceStyleProblems, spreadOf } from '../scripts/lib/check-block.mjs';
 import { pitchProblems } from '../scripts/lib/check-home.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
-import { siteContent } from '../src/lib/content.mjs';
+import { fill, siteContent } from '../src/lib/content.mjs';
+import { referenceParts } from '../src/lib/sheet-page.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 
@@ -294,4 +295,44 @@ test('9. dist/ serves the band cropped, ending on its cream edge; scripts/check-
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
+});
+
+// 10 -----------------------------------------------------------------------------------------------
+test('10. the product\'s name in the reference of a block (ticket #109): cut from the reference of content/ in each language of the site, the three parts end to end the reference itself; set apart in Block.astro, in the reference\'s mono and manila and ink, larger or bolder, on its baseline, « / SECT. n » 12 px in 500 — each off fails', () => {
+  // The cut, in each language of the site: the words of content/, nothing written in the code.
+  for (const lang of SITE_LANGS) {
+    const template = siteContent(ROOT, lang).product.section.reference;
+    for (const n of [1, 6]) {
+      const parts = referenceParts(template, { product: 'ZURP-O-MATIC', n });
+      assert.equal(parts.before + parts.name + parts.after, fill(template, { product: 'ZURP-O-MATIC', n }), `${lang}: the parts end to end are the reference`);
+      assert.equal(parts.name, 'ZURP-O-MATIC', `${lang}: the name set apart`);
+    }
+  }
+  assert.deepEqual(referenceParts('{{product}} / SECT. {{n}}', { product: 'GREMLIN', n: 2 }), { before: '', name: 'GREMLIN', after: ' / SECT. 2' });
+  assert.deepEqual(referenceParts('SECT. {{n}} — {{ product }}', { product: 'GREMLIN', n: 2 }), { before: 'SECT. 2 — ', name: 'GREMLIN', after: '' });
+  assert.deepEqual(referenceParts('SECT. {{n}}', { product: 'GREMLIN', n: 2 }), { before: 'SECT. 2', name: '', after: '' }, 'no name in the template: nothing set apart');
+  // The styles: Block.astro as written passes, its ink at the dosage of a product page.
+  const block = styles('src/components/v2/Block.astro');
+  const style = (css) => referenceStyleProblems(`${CSS}${css}`, 'p').join('\n');
+  assert.equal(referenceStyleProblems(block, 'src').join('\n'), '');
+  assert.equal(inkProblems(block, 'src', { ink: { '.block-ref': 0.25, '.block-ref-name': 0.25 }, none: [] }).join('\n'), '', 'the name inked as the reference');
+  assert.equal(PRODUCT_INK['.block-ref-name'], 0.25);
+  const REF = '.block-ref[data-astro-cid-b]{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:500;line-height:1;color:var(--manila);text-shadow:0 0 .25px}';
+  const NAME = '.block-ref-name[data-astro-cid-b]{font-family:var(--font-mono);font-size:14px;font-weight:600;line-height:1;color:var(--manila);text-shadow:0 0 .25px currentColor}';
+  assert.equal(style(REF + NAME), '');
+  assert.equal(style(REF + NAME.replace('font-size:14px;', 'font-size:12px;')), '', 'bolder alone: enough');
+  assert.equal(style(REF + NAME.replace('font-weight:600;', 'font-weight:500;')), '', 'larger alone: enough');
+  // Not set apart: the reference's size and weight, or no rule; smaller and bolder; another family, colour, a box of its own.
+  assert.match(style(REF + NAME.replace('font-size:14px;font-weight:600;', 'font-size:12px;font-weight:500;')), /the name in the reference \(`\.block-ref-name`\) is 12 px in 500, the reference 12 px in 500: expected larger or bolder, and neither smaller nor lighter \(ticket #109\)/);
+  assert.match(style(REF), /no rule styles the name in the reference \(`\.block-ref-name`\): it is the reference's size and weight, not set apart/);
+  assert.match(style(REF + NAME.replace('font-size:14px;', 'font-size:11px;')), /is 11 px in 600, the reference 12 px in 500: expected larger or bolder, and neither smaller nor lighter/);
+  assert.match(style(REF + NAME.replace('font-family:var(--font-mono);', 'font-family:var(--font-display);')), /the name in the reference \(`\.block-ref-name`\) is in "var\(--font-display\)", expected the reference's mono/);
+  assert.match(style(REF + NAME.replace('color:var(--manila)', 'color:var(--cream)')), /the name in the reference .* is "var\(--cream\)", expected manila/);
+  assert.match(style(REF + NAME.replace('line-height:1;', 'line-height:1;display:block;')), /has display: block: expected an inline box of the reference's line, on its baseline/);
+  assert.match(style(REF + NAME.replace('line-height:1;', 'line-height:1;vertical-align:top;')), /has vertical-align: top/);
+  // « / SECT. n » changed with it: the reference no longer 12 px in 500.
+  assert.match(style(REF.replace('font-size:12px;', 'font-size:14px;') + NAME), /the reference of a block \(`\.block-ref`\) is \["14px","500","var\(--font-mono\)"\], expected 12px, 500, var\(--font-mono\): « \/ SECT\. n » as it was/);
+  assert.match(style(REF.replace('font-weight:500;', 'font-weight:600;') + NAME), /the reference of a block .* is \["12px","600",/);
+  // The ink of the name: none, or another dosage, fails the product page's dosage.
+  assert.match(inkProblems(block.replace(/(\.block-ref-name \{[^}]*?)text-shadow: 0 0 0\.25px currentColor;/, '$1'), 'src', { ink: PRODUCT_INK, none: [] }).join('\n'), /`\.block-ref-name` spreads its ink not at all/);
 });

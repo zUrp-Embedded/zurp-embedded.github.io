@@ -59,14 +59,17 @@
 //   - THE SECTION TITLES: the blocks present — the manual's (ticket #49), « Measurements », « File
 //     status » —, in the model's order, each in its block's band (src/components/v2/Block.astro): its
 //     title [data-section-title], its number from 1 ([data-block="number"]), and its reference
-//     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals. What a block of
+//     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals, set apart in an
+//     element of its own ([data-block="ref-name"], ticket #109: larger, its style
+//     scripts/lib/check-block.mjs's), the reference end to end the same text. What a block of
 //     the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
 //   - THE FILING TABS (ticket #81): with one block or more, exactly one band [data-file-tabs] —
 //     none without a block —, after the head and before the first block; its tabs [data-file-tab],
 //     in order, one per block present, in the blocks' order (the model's), each to the anchor of a
 //     block of the page, as many tabs as blocks: no « Conditions » tab, no tab of a part that is no
-//     block; no other link in the band (the repository link left it); the product's name in it
-//     [data-file-band-name], once; the pile of the sheets behind the one shown (ticket #102): one
+//     block; no other link in the band (the repository link left it); no label of the product's name
+//     in it ([data-file-band-name], ticket #109: the sheet's band says the name, in its reference —
+//     the label is gone, and a label coming back fails); the pile of the sheets behind the one shown (ticket #102): one
 //     slice [data-file-slice] per other block, PILE_MAX at most (src/lib/sheet-page.mjs), none for a
 //     block alone, the farthest first (their depths n … 1), and the band saying their number
 //     ([data-file-pile]). Which block the anchor shows, and its open tab, is
@@ -384,6 +387,12 @@ function pageProblems(html, product, options) {
   }
   const capitals = product.name.toUpperCase();
   for (const ref of refs) if (!ref.includes(capitals)) problems.push(`${where}: the section reference ${show(ref)} does not carry the product's name in capitals (${show(capitals)})`);
+  // The name set apart in each reference (ticket #109): one element of its own, saying the name in
+  // capitals; the reference, end to end, the same text (above).
+  for (const ref of elementsWith(html, 'data-section-ref')) {
+    const names = elementsWith(ref.inner, 'data-block', 'ref-name').map((el) => text(el));
+    if (names.length !== 1 || names[0] !== capitals) problems.push(`${where}: the section reference ${show(text(ref))} sets apart the name(s) ${show(names)} [data-block="ref-name"], expected one, ${show(capitals)}: the product's name larger, « / SECT. n » as it was (ticket #109)`);
+  }
 
   // The band of the filing tabs (ticket #81): a tab per block present, each to a block, nothing else.
   const bands = elementsWith(html, 'data-file-tabs');
@@ -411,8 +420,9 @@ function pageProblems(html, product, options) {
     if (!same(depths, wantDepths) || band.attrs['data-file-pile'] !== String(pile)) {
       problems.push(`${where}: the pile of the band of the filing tabs holds the slices ${show(depths)} [data-file-slice], the band says ${show(band.attrs['data-file-pile'] ?? null)} [data-file-pile]: expected ${show(wantDepths)} and ${show(String(pile))} — one slice per block behind the one shown (${blocks.length} block(s)), ${PILE_MAX} at most, the farthest first`);
     }
+    // The label of the product's name is gone (ticket #109): the reference of the sheet's band says it.
     const names = elementsWith(band.inner, 'data-file-band-name');
-    if (names.length !== 1 || text(names[0]) !== textOf(product.name)) problems.push(`${where}: ${names.length} name(s) [data-file-band-name] in the band of the filing tabs, expected one saying ${show(product.name)}`);
+    if (names.length) problems.push(`${where}: ${names.length} label(s) of the name [data-file-band-name] in the band of the filing tabs (${names.map((n) => show(text(n))).join(', ')}), expected none: the label is gone, the reference of the sheet's band says the name (ticket #109)`);
     const heads = elementsWith(html, 'data-page-head');
     const headEnd = heads.length === 1 ? heads[0].at + outerOf(html, heads[0]).length : null;
     if (headEnd === null || band.at < headEnd || (blocks.length && band.at > blocks[0].at)) problems.push(`${where}: the band of the filing tabs is not after the head of the file and before the first block`);

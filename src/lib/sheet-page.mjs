@@ -179,6 +179,24 @@ export const formatFactor = (factor, texts) => fill(texts.factor, { factor: fact
 const winsText = (comparison, product, texts) =>
   comparison.winner === 'tie' ? texts.tie : fill(texts.wins, { name: comparison.winner === 'product' ? product.name : comparison.name });
 
+/** The product's marker in the reference's template (content/site.yml `product.section.reference`). */
+const PRODUCT_MARK = /\{\{\s*product\s*\}\}/;
+
+/**
+ * The reference of a block cut around the product's name (ticket #109: the band sets the name apart,
+ * larger, « / SECT. n » as it was): the template's text before its first `{{product}}`, the name,
+ * and the rest — each filled with the same view, so that the three, end to end, are exactly the
+ * reference. A template without the marker is all `before`, the name and the rest empty.
+ * @param {string} template
+ * @param {{ product: string, n: number }} view
+ * @returns {{ before: string, name: string, after: string }}
+ */
+export function referenceParts(template, view) {
+  const m = template.match(PRODUCT_MARK);
+  if (!m) return { before: fill(template, view), name: '', after: '' };
+  return { before: fill(template.slice(0, m.index), view), name: view.product, after: fill(template.slice(m.index + m[0].length), view) };
+}
+
 /** A width on the slip's scale, in percent of the larger value. */
 const width = (value, max) => (max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 1000) / 10)) : 0);
 
@@ -227,8 +245,9 @@ export function productPage(written, { texts, statuses, licences }) {
     n: i + 1,
     separator: t.section.separator,
     reference: fill(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
+    referenceParts: referenceParts(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
   }));
-  const sections = blocks.map(({ id, n, separator, title, reference }) => ({ id, n, separator, title, reference }));
+  const sections = blocks.map(({ id, n, separator, title, reference, referenceParts: parts }) => ({ id, n, separator, title, reference, referenceParts: parts }));
   const numberOf = (id) => sections.find((s) => s.id === id) ?? null;
 
   const stamps = licenseStamps(product, licences);

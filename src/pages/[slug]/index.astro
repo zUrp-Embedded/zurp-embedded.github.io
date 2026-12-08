@@ -60,17 +60,21 @@
 //   - then, with one block or more, the blocks as a manila folder holding a loose sheet (ticket #104,
 //     the human's choice of 2026-12-08, after the binder with dividers of ticket #102): the band of the
 //     filing tabs — Archivo 800 capitals, a brown edge, their top corners rounded 4 px, one tab per
-//     block present, in their order, nothing else —, on the page's paper laid on as a texture, which
-//     sticks under the bar from the moment it reaches it to the bottom of the folder, the product's
-//     name always on its left, stuck or not, with JavaScript or without (ticket #100: nothing moves
-//     when the band sticks); one row at every width, scrolling across inside the band when it does not
-//     hold;
+//     block present, in their order, nothing else: no label of the product's name (ticket #109, the
+//     human's remark of 2026-12-08: the sheet's band, stuck, says it) —, on the page's paper laid on as
+//     a texture, which sticks under the bar from the moment it reaches it to the bottom of the folder,
+//     one layout stuck or not, with JavaScript or without (ticket #100: nothing moves when the band
+//     sticks); one row at every width, centred in the band less a room left empty on its left where the
+//     label stood (212 px from 1024 px, 106 px under, none under 640 px: ticket #109, the tabs where
+//     the human liked them), scrolling across inside the band when it does not hold;
 //   - the blocks, ONE SHOWN AT A TIME — the block the anchor of the address names, or holds, else the
 //     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript. The block
 //     shown is a loose sheet in an open folder: the folder (`.file-sheets`) is manila, as wide as the
-//     band, right under it, and its open tab — taller, an orange line on its top — is one with it: the
-//     same manila ground, its join carrying it and its brown sides down to the folder's top, no gap and
-//     no line between them. The sheet (the block, its paper card and its rusty band untouched) lies in
+//     band, right under it, edged all around in the brown of the tabs and its top corners rounded as
+//     the folders behind (ticket #109: the band draws its top, in the flow and stuck), and its open tab
+//     — taller, an orange line on its top — is one with it: the same manila ground, its join carrying
+//     it and its brown sides down to the folder's top, whose edge they turn into, no gap and no line
+//     between them. The sheet (the block, its paper card and its rusty band untouched) lies in
 //     the folder, narrower, a gap of manila all around it (16 px from 640 px, 8 px under). The other
 //     blocks are the folders behind: their tabs closed, on a darker manila, standing on the pile — the
 //     slices of the folders behind, at the band's bottom, one per other block, three at most, none for
@@ -79,7 +83,8 @@
 //     edge, and nothing of it shows over the band (THE SHEET'S BAND, in the styles below).
 //     The blocks not shown stay in the page, hidden. Each block only when its datum exists, numbered
 //     in their order, each a block of the mock-up (src/components/v2/Block.astro: the paper card
-//     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / SECT. n »): the manual's (ticket #49, the human's
+//     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / SECT. n »,
+//     the product's name in it set apart, a little larger and bolder — ticket #109): the manual's (ticket #49, the human's
 //     decision of 2026-12-02 — src/components/v2/ManualSection.astro: a tab of the vocabulary the
 //     product writes, its file rendered by src/lib/manual.mjs), « Measurements »
 //     (src/components/v2/MeasurementsSection.astro: the table on its manila heads, the conditions, the
@@ -94,7 +99,9 @@
 // shown, the tab open, the closed tabs on a darker ground); scripts/lib/check-style.mjs the row,
 // scripts/lib/check-a11y.mjs the rings in it, the band's ground and the tabs' (fileBandGroundProblems),
 // the open tab's join with the folder (fileTabJoinProblems), the pile (filePileProblems), the folder
-// around the sheet and the sheet's band stuck over its body (fileFolderProblems);
+// around the sheet and the sheet's band stuck over its body (fileFolderProblems), the folder's edge and
+// its rounded corners (fileFolderEdgeProblems); scripts/lib/check-style.mjs the room on the row's left
+// (fileBandReserveProblems);
 // scripts/lib/check-shell.mjs the band under the bar, the sheet's band under the band, and the anchors
 // under them;
 // scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
@@ -283,7 +290,6 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
       <div class="sheets" data-sheets>
         <nav class="file-band" {...attributesOf({ 'aria-label': page.tabs.label })} data-file-tabs data-file-pile={page.tabs.slices}>
           {Array.from({ length: page.tabs.slices }, (_, i) => <span class="file-slice" aria-hidden="true" data-file-slice={page.tabs.slices - i}></span>)}
-          <span class="file-band-name" aria-hidden="true" data-file-band-name>{page.name}</span>
           <div class="file-tabs" data-file-tabs-row>
             {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab><Lang value={tab.text} /></a>)}
           </div>
@@ -620,17 +626,21 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* The folder: manila — the card's tile multiplied by --manila, never the tile in a normal blend,
-     which is opaque and would hide the manila —, as wide as the band, its brown edge on its sides and
-     its bottom; its top is the band's bottom, where its open tab comes down (no line across it). The
-     sheet lies in it, `--sheet-gap` from each of its sides (16 px from 640 px, 8 px under: THE
-     MECHANISM's styles), the manila seen all around; the sheet keeps its paper card
-     (Block.astro). scripts/lib/check-a11y.mjs, fileFolderProblems. */
+     which is opaque and would hide the manila —, as wide as the band, edged all around in the brown of
+     the tabs and the slices (1.5 px, --brown), its corners rounded as theirs (6 px: ticket #109, the
+     human's remark of 2026-12-08 — the open folder was cut square, unedged, unlike the folders
+     behind). Its top edge lies under the band's last 1.5 px (its margin over it, the width of its top
+     edge, taken back: the sheet stays `--sheet-gap` under the band, where THE SHEET'S BAND sticks),
+     covered by the band, which is opaque and over it: the band draws that edge in its place (its
+     ::before, below), and the open tab's join covers it — no line under the open tab. The sheet lies
+     in it, `--sheet-gap` from each of its sides (16 px from 640 px, 8 px under: THE MECHANISM's
+     styles), the manila seen all around; the sheet keeps its paper card (Block.astro).
+     scripts/lib/check-a11y.mjs, fileFolderProblems, fileFolderEdgeProblems. */
   .file-sheets {
+    margin-top: -1.5px;
     padding: var(--sheet-gap);
     border: 1.5px solid var(--brown);
-    border-top: 0;
-    border-bottom-left-radius: 6px;
-    border-bottom-right-radius: 6px;
+    border-radius: 6px;
     background-color: var(--manila);
     background-image: url(/texture/papier-carte.webp);
     background-blend-mode: multiply;
@@ -639,8 +649,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   /* The band: the page's paper as a texture laid on, the cream tile on the cream (the precedent of
      zurp-astro the human validated: its grain need not meet the page's) — never a flat colour, and
      opaque: once the band is stuck, nothing of the block scrolling under it shows through
-     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). No dark strip, no edge the tabs stand on:
-     the top of the pile is the ground of the closed tabs. */
+     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). No dark strip: the top of the pile is the
+     ground of the closed tabs. Its only content in the flow is the row of the tabs (the label of the
+     product's name is gone, ticket #109: the sheet's band, stuck from 640 px, says the name). */
   .file-band {
     position: sticky;
     top: var(--shell-bar-h, 95px);
@@ -648,10 +659,59 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     height: var(--file-band-h);
     display: flex;
     align-items: stretch;
-    gap: 12px;
     padding: 0 6px;
     background-color: var(--cream);
     background-image: url(/texture/papier-creme.webp);
+  }
+
+  /* THE TOP OF THE FOLDER IN FRONT (ticket #109), drawn by the band, so that it is the same in the
+     page's flow and once the band is stuck — what lies under the band is then the cover over the
+     sheet's band (THE SHEET'S BAND), not the folder's top: its edge, as the folder's own, 1.5 px of
+     --brown — its top across the band's last 1.5 px, over the slices' bottoms (the folders behind
+     stand on it: they lie under it, their z-index), its corners rounded 6 px, its sides coming down
+     past the band to where the corners meet the folder's sides, which it continues. It lies under the
+     row: the open tab's join, later in the band, covers it — the tab's brown flanks turn into it, no
+     line and no gap under the open tab (scripts/lib/check-a11y.mjs, fileTabJoinProblems). Nothing
+     inside it is painted: under the band, the folder (or the cover) shows. It catches no pointer. */
+  .file-band::before {
+    content: '';
+    position: absolute;
+    top: calc(100% - 1.5px);
+    left: 0;
+    right: 0;
+    height: 7.5px;
+    border: 1.5px solid var(--brown);
+    border-bottom: 0;
+    border-radius: 6px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    pointer-events: none;
+  }
+
+  /* Outside the rounded corners, under the band: the page's paper, as the band lays it — in the flow
+     it lies on the page's paper, and once the band is stuck it hides the folder's straight sides,
+     still there under the band, so the corners read rounded. Two corners of 6 × 4.5 px (the arc's
+     height under the band), masked to what lies outside the arc (its centre 6 px in, 4.5 px down: the
+     corner of the edge above), under the edge (its z-index), which paints the arc over its rim. */
+  .file-band::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 4.5px;
+    background-color: var(--cream);
+    background-image: url(/texture/papier-creme.webp);
+    -webkit-mask-image: radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
+    mask-image: radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
+    -webkit-mask-size: 6px 4.5px;
+    mask-size: 6px 4.5px;
+    -webkit-mask-position: left top, right top;
+    mask-position: left top, right top;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    pointer-events: none;
   }
 
   /* The pile: the slices of the folders behind the one shown, one per other block, three at most
@@ -660,9 +720,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      (--manila under two paper tiles multiplied, the closed tabs' ground), a brown edge, its top corners
      rounded; standing on the band's bottom, the top of the folder in front, 4 px higher and 3 px
      narrower on each side than the one before it — and 10 px in from the band's sides at least, so
-     that no slice ever hangs over the page. They sit under the row, which paints over them. */
+     that no slice ever hangs over the page. They sit under the row, which paints over them, and under
+     the top edge of the folder in front (the band's ::before), which crosses their bottoms: its
+     z-index, under the band's own layers, over its ground. */
   .file-slice {
     position: absolute;
+    z-index: -1;
     bottom: 0;
     left: 10px;
     right: 10px;
@@ -689,56 +752,14 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     height: 15px;
   }
 
-  /* The product's name, always there (ticket #100, the human's choice of 2026-12-08: one layout of the
-     band, stuck or not, so that nothing moves when it sticks), in the label holder of a card catalogue's drawer (ticket #96): Archivo 900 on a
-     cream card, slid in a thin brown frame whose two ends — the paper, parted from the card by the
-     window's brown line — each carry a round brown rivet. CSS only: the frame is the border, the ends,
-     the window's lines and the rivets are layers of its background. Centred on the band over the
-     highest pile (its 15 px under). A long name breaks and shows its first line only (its line-height,
-     the frame's height): it never widens the band. */
-  .file-band-name {
-    flex: 0 1 auto;
-    align-self: center;
-    min-width: 0;
-    max-width: 40%;
-    max-height: 25px;
-    margin: 0 0 15px 6px;
-    padding: 0 22px;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    border: 1.5px solid var(--brown);
-    border-radius: 3px;
-    background-color: var(--cream);
-    background-image:
-      radial-gradient(circle, var(--cream) 0 0.9px, var(--brown) 1.5px 3px, transparent 3.4px),
-      radial-gradient(circle, var(--cream) 0 0.9px, var(--brown) 1.5px 3px, transparent 3.4px),
-      linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--brown), var(--brown)),
-      linear-gradient(var(--paper), var(--paper)), linear-gradient(var(--paper), var(--paper));
-    background-size:
-      8px 8px,
-      8px 8px,
-      1px 100%,
-      1px 100%,
-      16px 100%,
-      16px 100%;
-    background-position:
-      left 4px center,
-      right 4px center,
-      left 16px top 0,
-      right 16px top 0,
-      left 0 top 0,
-      right 0 top 0;
-    background-repeat: no-repeat;
-    font-family: var(--font-display);
-    font-stretch: 125%;
-    font-weight: 900;
-    font-size: 17px;
-    line-height: 22px;
-  }
-
   /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
-     and last tab), scrolling across inside the band when it does not — never wrapping. Its bottom is
-     the band's, the top of the card shown. Every ring of a tab lies inside the row's box, which is
+     and last tab), scrolling across inside the band when it does not — never wrapping. It is centred in
+     the band less a room left empty on its left, `--file-band-reserve` (THE MECHANISM's styles), where
+     the label of the product's name stood (ticket #109: the label is gone, the tabs stay where the
+     human liked them — « calé à gauche ça ferait trop ordonné »): a length of the CSS, the same for
+     every product, whatever its name; none on a narrow screen, where the row needs the whole band. The
+     same stuck or not (ticket #100). scripts/lib/check-style.mjs, fileBandReserveProblems.
+     Its bottom is the band's, the top of the folder shown. Every ring of a tab lies inside the row's box, which is
      the scroll container: 6 px of padding above and on its sides, 4 px under the open tab, the reach of
      the focus ring (V2Layout.astro: its ink 4 px from the tab's edge) — and a tab focused is scrolled
      to with those 6 px on its side (scripts/lib/check-a11y.mjs, fileTabClipProblems). Those 4 px under
@@ -748,6 +769,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     flex: 1 1 0;
     min-width: 0;
     height: 100%;
+    margin-left: var(--file-band-reserve);
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-end;
@@ -824,9 +846,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    * two brown sides through the row's last 4 px, down to the band's bottom, the top of the folder: no
    * gap, no line between the tab and the folder, over the slices of the pile. A form, not a colour
    * alone: the join and the orange line, which no closed tab has (scripts/lib/check-a11y.mjs,
-   * fileTabJoinProblems; scripts/lib/check-tabs.mjs). Once the band is stuck, the folder's top under
+   * fileTabJoinProblems; scripts/lib/check-tabs.mjs). The folder's top edge, which the band draws
+   * across its last 1.5 px (its ::before, ticket #109), runs under the join: the tab's brown sides turn
+   * into it on each side, and under the tab, nothing. Once the band is stuck, the folder's top under
    * it is the cover over the sheet's band (THE SHEET'S BAND, below): the join still opens on the
-   * folder's manila — the band's layout never changes.
+   * folder's manila, the band's edge and its rounded corners still over it — the band's layout never
+   * changes.
    * The tabs counted here are the most blocks a page can have (the four tabs of the vocabulary,
    * « Measurements », « File status ») and two more; scripts/lib/check-tabs.mjs plays every anchor
    * of every page against these rules, so a page with more blocks fails the build.
@@ -836,13 +861,24 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    */
   html:has(.file-band) {
     --file-band-h: 54px;
+    --file-band-reserve: 212px;
     --sheet-gap: 16px;
     --sheet-band-h: 68px;
+  }
+
+  /* The room left empty on the left of the row of the tabs (ticket #109): 212 px from 1024 px, the
+     place the label of zurp-o-matic's name gave the tabs; half of it on a middling screen, to leave the
+     tabs room; none under 640 px. It never grows as the screen narrows. */
+  @media (max-width: 1023.98px) {
+    html:has(.file-band) {
+      --file-band-reserve: 106px;
+    }
   }
 
   /* The gap between the folder and the sheet: smaller on a narrow screen, where it would eat the text. */
   @media (max-width: 639.98px) {
     html:has(.file-band) {
+      --file-band-reserve: 0px;
       --sheet-gap: 8px;
     }
   }
@@ -920,7 +956,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *   - the top of the folder over it, from the band of the tabs down: its ::after, the folder's
    *     manila as `.file-sheets` lays it, as wide as the folder inside its edge, under the picture
    *     (z-index -2, its ::before being -1): it covers the gap over the sheet, and through the band's
-   *     transparent top corners the folder shows, as it does in the page's flow.
+   *     transparent top corners the folder shows, as it does in the page's flow. Its edge and its
+   *     rounded corners are the band of the tabs' (THE TOP OF THE FOLDER IN FRONT, ticket #109): its
+   *     top edge across the band's bottom, its corners, its sides down to the folder's, which run on
+   *     beside the cover, and the page's paper outside the corners.
    * Under 640 px the band does not stick: at 320 × 568, the bar (97 px, 113 with its title on two
    * lines), the band of the tabs (54 px), the gap (8 px) and the sheet's band (two lines at least,
    * 65 px; three with a title on two lines, 88 px) would take 224 to 262 px, 39 to 46 % of the screen
@@ -929,7 +968,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under
    * the sheet's band stuck: its scroll margin, the gap and `--sheet-band-h`, the height of the sheet's
    * band — measured by the page's script on the sheet shown, its CSS value without JavaScript the band
-   * with one line of title and its reference on a line of its own. An anchor of a block, or of its
+   * with one line of title and its reference on a line of its own, the name in it 14 px (Block.astro,
+   * ticket #109: 67 px, under its 68). An anchor of a block, or of its
    * title, lands under the band of the tabs (the shell's scroll padding): the sheet's band is then
    * shown whole, in its place in the flow or stuck. scripts/lib/check-a11y.mjs (fileFolderProblems)
    * reads the cover; scripts/lib/check-shell.mjs the places and the anchors, at every width.
@@ -969,11 +1009,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
   // page, so that the script and the rules never disagree —, at load and at every change of the
   // anchor. It marks nothing on the band: the band has one layout, stuck or not, with JavaScript or
-  // without, the product's name always in it (ticket #100). src/lib/file-tabs.mjs computes.
+  // without (ticket #100) — its tabs, the room on their left, the folder's edge; no name in it, the
+  // sheet's band says it (ticket #109). src/lib/file-tabs.mjs computes.
   // And a measure (ticket #104): the height of the rusty band of the sheet shown, `--sheet-band-h` on
   // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
-  // its title on two lines, its reference on a line of its own; without JavaScript the CSS's value
-  // stands. It shows nothing and moves nothing.
+  // its title on two lines, its reference on a line of its own, the name in it a little larger;
+  // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
   import { TAB_ROOM, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
 
   const band = document.querySelector<HTMLElement>('[data-file-tabs]');

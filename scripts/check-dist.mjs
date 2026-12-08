@@ -120,16 +120,19 @@
 //     nor rivet around it (`.mount`, ticket #105, bareProblems); (ticket #81, fileTabsRowProblems) the
 //     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
-//     shrinks;
+//     shrinks; (ticket #109, fileBandReserveProblems) the room left empty on its left, a length of
+//     the CSS, is out of 180–220 px from 1024 px, not none under 640 px, or grows as the screen
+//     narrows;
 //   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
 //     at every width of WIDTHS: arriving with any anchor — none, a block's, one inside a block (the
 //     conditions' sentence among them), one outside the blocks, one the page does not have —, not
 //     exactly one block shown (the one the anchor is or lies in, else the first; every block in the
 //     HTML), or not exactly its tab open (an orange line on its top, coming down under the others: a
-//     form, not a colour alone), or a link of the manual to no block; the product's name in the band
-//     hidden in one of its states (without JavaScript; with a script, the band not stuck; stuck), or a
-//     rule on those states that changes the layout of the band or of anything in it (ticket #100:
-//     one layout, nothing moves when the band sticks);
+//     form, not a colour alone), or a link of the manual to no block; a label of the product's name
+//     back in the band (ticket #109: the sheet's band says it), or a rule on the band's states
+//     (without JavaScript; with a script, the band not stuck; stuck) that changes the layout of the
+//     band or of anything in it — the room on the row's left among them (ticket #100: one layout,
+//     nothing moves when the band sticks);
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -201,7 +204,9 @@
 //     drop-shadow of 0.8 px), or the pitch is not vermilion (scripts/lib/check-home.mjs); or, on a
 //     product page, the spread of the ink is not the same dosage on its parts (ticket #29,
 //     PRODUCT_INK: the bands' titles 0.5 px, the name, the slip's figure, the stamp's word 0.45 px,
-//     the labels, licences and references 0.25 px, the body and the values none);
+//     the labels, licences and references 0.25 px, the body and the values none), or (ticket #109,
+//     referenceStyleProblems) the product's name in a block's reference is not set apart, larger or
+//     bolder, in the reference's mono and manila, on its baseline, « / SECT. n » 12 px in 500;
 //   - (scripts/lib/check-slip.mjs, ticket #29) the measurement slip of a product page is not in its
 //     wrap, without its perforated strip (hidden from a screen reader) left of its sheet, its title
 //     not first on its sheet; or the CSS does not lay the strip's three pieces on the manila, the
@@ -276,7 +281,10 @@
 //     filePileProblems), or the folder is not manila under its paper, the sheet off its paper, the
 //     gap around it under 12 px from 640 px or not smaller under, or the sheet's band stuck lets the
 //     text scrolling under it show — through it, over it, under the band of the tabs (ticket #104,
-//     fileFolderProblems); the « MEASURED » or
+//     fileFolderProblems), or the folder in front is not edged as the folders behind — its sides, its
+//     bottom, its top drawn by the band beside the open tab, under its join, the page's paper outside
+//     its corners — nor rounded as they are, in the flow and stuck (ticket #109,
+//     fileFolderEdgeProblems); the « MEASURED » or
 //     « SPECIMEN » stamp's text, its
 //     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the
 //     « File status » table has no name of its own; the text of a pill of the file status is under
@@ -294,10 +302,10 @@ import { manualImages, manualTabs } from '../src/lib/manual.mjs';
 import { installArtifactProblems, installDistProblems } from './lib/check-install.mjs';
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
-import { fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
+import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
-import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
+import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
@@ -306,7 +314,7 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, contrast, fileBandGroundProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, fill, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -487,7 +495,7 @@ for (const f of pages) {
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
   if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
-  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileTabsRowProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileTabsRowProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileBandReserveProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
@@ -589,7 +597,10 @@ for (const f of pages) {
   if (home) {
     errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
     errors.push(...pitchProblems(css, `dist/${f.rel}`));
-  } else errors.push(...inkProblems(css, `dist/${f.rel}`, { ink: PRODUCT_INK, none: PRODUCT_NO_INK }));
+  } else {
+    errors.push(...inkProblems(css, `dist/${f.rel}`, { ink: PRODUCT_INK, none: PRODUCT_NO_INK }));
+    if (/\bdata-section-ref\b/.test(html)) errors.push(...referenceStyleProblems(css, `dist/${f.rel}`));
+  }
 }
 console.log(`Blocks: checked on ${pages.length} page(s); the ink at the human's dosage on every page, the home page's pitch`);
 
@@ -682,7 +693,7 @@ for (const f of pages) {
   errors.push(...tabsMechanismProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
 }
-console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, the name in the band and its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
+console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, no label of the name in the band, its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
@@ -726,6 +737,7 @@ for (const f of pages) {
   errors.push(...fileTabJoinProblems(css, `dist/${f.rel}`));
   errors.push(...filePileProblems(css, `dist/${f.rel}`));
   errors.push(...fileFolderProblems(css, `dist/${f.rel}`));
+  errors.push(...fileFolderEdgeProblems(css, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));
   errors.push(...problemsInEachLanguage(html, (page) => tableProblems(page, `dist/${f.rel}`)));
   if (/\bdata-stamp\b/.test(html)) stamped++;
