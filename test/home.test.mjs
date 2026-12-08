@@ -50,7 +50,7 @@ const CARD = { width: 1200, height: 630 }; // SITE_CARD_SIZE, src/lib/brand-imag
 const CREAM = { r: 0xef, g: 0xe6, b: 0xd0 }; // --cream, src/layouts/V2Layout.astro
 const NAME = 'zUrp Embedded';
 // The provisional poster the simulator's Berserker, without a poster, shows (placeholderFor('berserker')).
-const BERSERKER_DRAWING = 'square-wheel-bicycle';
+const BERSERKER_DRAWING = 'shielded-antenna';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
 const IMG = `<img src="${v(840)}" srcset="${v(420)} 420w, ${v(840)} 840w, ${v(1260)} 1260w" alt="zUrp Embedded" sizes="(max-width: 496px) calc(100vw - 76px), 420px" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="840" height="280" decoding="async">`;

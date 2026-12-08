@@ -2,7 +2,8 @@
 // at least four distinct drawings, each a square WebP of at least 1000 px under the 600 KB ceiling,
 // in the colours of the template and nothing else, every text from content/; the build writes them
 // at their stable URLs, and scripts/check-dist.mjs fails when one is missing from dist/; a product
-// without a poster gets one of them by its slug (test 6, placeholderFor).
+// without a poster gets one of them by its slug (test 6, placeholderFor); the thirteen ids, in their
+// order, each render deterministic (test 7).
 // Run with `npm test`. Tests 4 and 5 read the dist/ the build wrote (the `## Test` sequence of
 // CLAUDE.md builds first): without dist/, they are skipped and say so.
 
@@ -111,21 +112,65 @@ test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, an
 });
 
 test('6. a product without a poster gets one of them by its slug: the same slug, the same drawing; a drawing added later takes only the slugs it wins', () => {
-  // Written by hand: the drawing of each slug of the simulator, as placeholderFor picks it today.
+  // Written by hand: the drawing of each slug of the simulator, as placeholderFor picks it today, with
+  // the thirteen drawings; and the one it had with the first five, before the eight of ticket #91.
   const SIMULATOR = {
-    basilisk: 'square-wheel-bicycle',
-    berserker: 'square-wheel-bicycle',
-    chimera: 'locked-gear-train',
-    cyclops: 'self-fed-pipe',
-    gremlin: 'square-wheel-bicycle',
-    kaiju: 'locked-gear-train',
-    kraken: 'half-bridge',
+    basilisk: ['insulated-heat-sink', 'square-wheel-bicycle'],
+    berserker: ['shielded-antenna', 'square-wheel-bicycle'],
+    chimera: ['locked-gear-train', 'locked-gear-train'],
+    cyclops: ['rigid-robot-arm', 'self-fed-pipe'],
+    golem: ['square-wheel-bicycle', 'square-wheel-bicycle'],
+    gremlin: ['square-wheel-bicycle', 'square-wheel-bicycle'],
+    kaiju: ['locked-gear-train', 'locked-gear-train'],
+    kraken: ['half-bridge', 'half-bridge'],
+    maelstrom: ['half-bridge', 'half-bridge'],
+    mirage: ['double-headed-screw', 'half-bridge'],
+    sphinx: ['reversible-connector', 'locked-gear-train'],
+    unicorn: ['double-headed-screw', 'upside-down-rocket'],
+    wraith: ['night-sundial', 'square-wheel-bicycle'],
+    wyvern: ['upside-down-rocket', 'upside-down-rocket'],
   };
-  for (const [slug, id] of Object.entries(SIMULATOR)) assert.equal(placeholderFor(slug), id, slug);
+  assert.deepEqual(Object.keys(SIMULATOR), readdirSync(join(ROOT, 'catalog-simulator', 'repos')).sort(), 'every slug of the simulator');
+  const FIRST_FIVE = PLACEHOLDER_IDS.slice(0, 5);
+  for (const [slug, [id, before]] of Object.entries(SIMULATOR)) {
+    assert.equal(placeholderFor(slug), id, slug);
+    assert.equal(placeholderFor(slug, FIRST_FIVE), before, `${slug}, with the first five`);
+    // A slug none of the eight new drawings wins keeps the drawing it had.
+    assert.ok(id === before || !FIRST_FIVE.includes(id), `${slug} moved only to a new drawing`);
+  }
   const slugs = Array.from({ length: 200 }, (_, i) => `product-${i}`);
   for (const slug of slugs) assert.ok(PLACEHOLDER_IDS.includes(placeholderFor(slug)), slug);
   assert.equal(new Set(slugs.map((slug) => placeholderFor(slug))).size, PLACEHOLDER_IDS.length, 'every drawing is picked by some slug');
   const more = [...PLACEHOLDER_IDS, 'perpetual-motion'];
   const moved = slugs.filter((slug) => placeholderFor(slug, more) !== placeholderFor(slug));
   assert.ok(moved.length > 0 && moved.every((slug) => placeholderFor(slug, more) === 'perpetual-motion'), 'only to the new drawing');
+});
+
+// The thirteen ids, in their order: the five first ones, then the eight of ticket #91. Each a stable
+// URL that READMEs may cite: never renamed.
+const IDS = [
+  'square-wheel-bicycle',
+  'half-bridge',
+  'locked-gear-train',
+  'upside-down-rocket',
+  'self-fed-pipe',
+  'insulated-heat-sink',
+  'shielded-antenna',
+  'night-sundial',
+  'rigid-robot-arm',
+  'welded-fuse',
+  'double-headed-screw',
+  'one-rung-ladder',
+  'reversible-connector',
+];
+
+test('7. thirteen drawings in their order; every render is deterministic: the same content, the same bytes', async () => {
+  assert.deepEqual([...PLACEHOLDER_IDS], IDS);
+  for (const id of IDS) {
+    const [a, b] = [await placeholderWebp(id, content), await placeholderWebp(id, structuredClone(content))];
+    assert.ok(a.equals(b), `${id}: the same content gives the same bytes`);
+    assert.ok(a.length <= MAX_BYTES, `${id}: ${a.length} bytes`);
+  }
+  const drawings = content.posters.map((p) => p.drawing);
+  assert.equal(new Set(drawings).size, drawings.length, 'every drawing number is different');
 });

@@ -124,3 +124,170 @@ posters:
       length: LOOP LENGTH 1 (ONE) LOOP
       pump: PERPETUAL PUMP
       flaw: "1"
+
+  - id: insulated-heat-sink
+    title: Heat sink, thermally insulated
+    drawnBy: THE FIRMWARE
+    checkedBy: THE COMPILER (WARNINGS OFF)
+    scale: TRUST ME
+    date: "DECEMBER, COLD"
+    drawing: "ZE-273-K"
+    sheet: "1 OF 1 (WARM)"
+    notes:
+      - "KEEPS THE CPU WARM IN WINTER."
+      - "THERMAL RESISTANCE: YES."
+      - "FINS FOR AESTHETICS ONLY."
+    dims:
+      wool: GLASS WOOL, ALL ROUND
+      cpu: CPU, COSY
+      fins: FIN AREA 0.2 m² (UNUSED)
+      heat: HEAT, RETURNED TO SENDER
+      thickness: "80"
+      width: WRAPPED 440
+      sink: HEAT SINK 280
+      flaw: "1"
+
+  - id: shielded-antenna
+    title: Antenna, fully shielded
+    drawnBy: THE EMC DEPARTMENT
+    checkedBy: NOBODY (NO SIGNAL)
+    scale: "1:1 (SEALED)"
+    date: "OFF THE AIR"
+    drawing: "ZE-0DB-F"
+    sheet: "1 OF 1 (RECEIVED: 0)"
+    notes:
+      - "ZERO INTERFERENCE GUARANTEED."
+      - "RANGE: 0 m ±0."
+      - "EMISSIONS: NONE. RECEPTION: NONE."
+    dims:
+      whip: WHIP, λ/4
+      mesh: MESH 2 mm, WELDED SHUT
+      padlock: PADLOCK. KEY INSIDE.
+      radio: TRANSCEIVER 5 W
+      cage: FARADAY CAGE 400 × 430, CLOSED
+      flaw: "1"
+
+  - id: night-sundial
+    title: Sundial, night edition
+    drawnBy: THE NIGHT WATCHMAN
+    checkedBy: THE MOON
+    scale: "1 h : 1 h"
+    date: "MIDNIGHT"
+    drawing: "ZE-012-N"
+    sheet: "1 OF 1 (BY LAMPLIGHT)"
+    notes:
+      - "FOR OPERATION AFTER DARK."
+      - "LAMP POWERED BY SOLAR PANEL."
+      - "ACCURACY: ±12 h."
+    dims:
+      lamp: LAMP 100 W
+      cable: CABLE 4 m
+      moon: MOON (AMBIENT)
+      gnomon: GNOMON (LAMP MOUNT)
+      panel: SOLAR PANEL 0.1 m²
+      dial: DIAL Ø 340
+      flaw: "1"
+
+  - id: rigid-robot-arm
+    title: Robotic arm, 0 degrees of freedom
+    drawnBy: THE WELDER
+    checkedBy: THE WELDER (TWICE)
+    scale: "1:1, FIXED"
+    date: "FROZEN"
+    drawing: "ZE-6-0"
+    sheet: "1 OF 1 (DO NOT MOVE)"
+    notes:
+      - "MAXIMUM REPEATABILITY."
+      - "WORKSPACE: ONE POINT."
+      - "PAYLOAD: ITSELF."
+    dims:
+      dof: DOF = 0
+      range: RANGE OF MOTION 0°
+      elbow: ELBOW, WELDED
+      wrist: WRIST, WELDED
+      gripper: GRIPPER, CLOSED FOR GOOD
+      reach: REACH 660 (EXACTLY)
+      flaw: "1"
+
+  - id: welded-fuse
+    title: Fuse, welded
+    drawnBy: THE SPARKY
+    checkedBy: THE FIRE BRIGADE
+    scale: "2:1"
+    date: "BEFORE THE FIRE"
+    drawing: "ZE-999-A"
+    sheet: "1 OF 1 (STILL HERE)"
+    notes:
+      - "NEVER BLOWS."
+      - "RATING: ∞ A (SEE ALSO: FIRE)."
+      - "REPLACEMENT INTERVAL: NEVER."
+    dims:
+      section: SECTION A–A
+      cut: A
+      square: □ 10
+      element: "ELEMENT: SOLID COPPER"
+      glass: GLASS, FOR VIEWING
+      weld: WELDED BOTH ENDS
+      length: "32"
+      flaw: "1"
+
+  - id: double-headed-screw
+    title: Screw, double-headed
+    drawnBy: THE FASTENER COMMITTEE
+    checkedBy: BOTH ENDS
+    scale: "1:1 AND 1:1"
+    date: "EITHER WAY"
+    drawing: "ZE-M6-M6"
+    sheet: "1 OF 1, BOTH SIDES"
+    notes:
+      - "CANNOT BE LOST."
+      - "CANNOT BE USED."
+      - "TORQUE: BOTH WAYS AT ONCE."
+    dims:
+      view: END VIEW (EITHER END)
+      thread: M6 × 1
+      head: HEAD
+      other: HEAD (ALSO)
+      length: L 60 BETWEEN HEADS
+      flaw: "1"
+
+  - id: one-rung-ladder
+    title: Ladder, single-rung
+    drawnBy: THE COST REDUCTION TEAM
+    checkedBy: THE GROUND
+    scale: "1:13"
+    date: "FIRST THING"
+    drawing: "ZE-001-L"
+    sheet: "1 OF 13"
+    notes:
+      - "FIRST STEP IS THE HARDEST."
+      - "SECOND STEP NOT SUPPLIED."
+      - "RUNG HEIGHT: 4000."
+    dims:
+      height: "4000"
+      step: ONE STEP, 300 (TO SCALE)
+      rung: RUNG 1 OF 1
+      missing: RUNGS 2–13 (OPTIONAL)
+      feet: ANTI-SLIP FEET (SUPPLIED)
+      flaw: "1"
+
+  - id: reversible-connector
+    title: Connector, rectangular, final revision
+    drawnBy: THE STANDARDS BODY
+    checkedBy: THE USER, THREE TIMES
+    scale: "1:1, ANY WAY UP"
+    date: "REV. FINAL (2)"
+    drawing: "ZE-180-180"
+    sheet: "1 OF 1 (FLIP)"
+    notes:
+      - "WRONG WAY UP IN ALL ORIENTATIONS."
+      - "INSERTION ATTEMPTS: 3 (NOMINAL)."
+      - "SUPERPOSITION RESOLVED ON THIRD TRY."
+    dims:
+      insert1: INSERT (1)
+      insert2: INSERT (2)
+      insert3: INSERT (3)
+      width: "12.0"
+      top: TOP VIEW = BOTTOM VIEW
+      contacts: CONTACTS THIS SIDE UP (OR NOT)
+      flaw: "1"

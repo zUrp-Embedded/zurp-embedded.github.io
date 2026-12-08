@@ -14,6 +14,11 @@
 // its page's og:image. ⚠ A README and a repository may link these URLs: once published, an id is
 // never renamed (the rule of every stable URL of src/lib/brand-images.ts).
 //
+// THE FIRST FIVE ARE FROZEN. The human reworks the drawings by hand from their renders (half-bridge is
+// online in its aged version): the sheet, the helpers and the first five drawings do not change, not
+// even to tidy them, so that their renders stay the same to the byte. A drawing is added with its own
+// function, and new helpers next to it.
+//
 // WHAT IS WHERE. The drawings are this code; every word written on them comes from
 // content/placeholders.yml (the slogan, the title block, the notes, the stamp, and each drawing's
 // dimensions and callouts by key). A drawing reads its texts with `s.dim(key)`: a key missing from
@@ -416,12 +421,329 @@ function selfFedPipe(s) {
   flaw(s, 300, Y, 48, 160, Y + 140);
 }
 
+// The helpers of the drawings added after the first five (the first five do not use them: see THE FIRST
+// FIVE ARE FROZEN, above).
+
+/** A weld bead around a joint of radius r at (cx, cy): a ring of small scallops. */
+function weldRing(cx, cy, r, n = 18) {
+  let out = circle(cx, cy, r, 'none', `stroke="${C.brown}" stroke-width="3"`);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = polar(cx, cy, r, (360 * i) / n);
+    out += circle(x, y, 7, C.brownLight, `stroke="${C.brown}" stroke-width="2"`);
+  }
+  return out;
+}
+
+/** A weld seam from (x1, y1) to (x2, y2): a row of small scallops. */
+function weldSeam(x1, y1, x2, y2, step = 13) {
+  const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step));
+  let out = '';
+  for (let i = 0; i <= n; i++) {
+    out += circle(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n, 7, C.brownLight, `stroke="${C.brown}" stroke-width="2"`);
+  }
+  return out;
+}
+
+/** A straight orange arrow from (x1, y1) to its tip at (x2, y2). */
+const flowArrow = (x1, y1, x2, y2, width = 7) =>
+  seg(x1, y1, x2 - ((x2 - x1) / Math.hypot(x2 - x1, y2 - y1)) * 30, y2 - ((y2 - y1) / Math.hypot(x2 - x1, y2 - y1)) * 30, `stroke="${C.orange}" stroke-width="${width}" stroke-linecap="round"`) +
+  arrowhead(x2, y2, Math.atan2(y2 - y1, x2 - x1), C.orange, 36, 16);
+
+/** A heat sink on its CPU, wrapped whole in glass wool. */
+function insulatedHeatSink(s) {
+  const BOARD = 560; // top of the circuit board
+  const L = 320; // the heat sink, left and right
+  const R = 600;
+  const BASE = 470; // top of its base plate
+  const TIP = 290; // top of its fins
+  s.add(
+    `<defs><pattern id="wool" width="36" height="22" patternUnits="userSpaceOnUse"><path d="M0 11 q9 -13 18 0 t18 0" fill="none" stroke="${C.brownLight}" stroke-width="2"/></pattern></defs>`,
+    rect(140, BOARD, 640, 26, C.manila, `stroke="${C.brown}" stroke-width="4"`),
+  );
+  for (let x = 170; x < 770; x += 40) s.add(seg(x, BOARD + 26, x, BOARD + 40, `stroke="${C.brown}" stroke-width="4"`));
+  // The blanket, all round and between the fins: drawn first, the metal over it.
+  s.add(
+    rect(L - 80, TIP - 80, R - L + 160, BOARD - TIP + 80, C.manila, `stroke="${C.brown}" stroke-width="5"`),
+    rect(L - 80, TIP - 80, R - L + 160, BOARD - TIP + 80, 'url(#wool)', 'stroke="none"'),
+  );
+  // The CPU and the heat sink.
+  s.add(rect(L + 50, BASE + 30, R - L - 100, BOARD - BASE - 30, C.brown, 'stroke="none"'), rect(L, BASE, R - L, 30, C.paper, `stroke="${C.brown}" stroke-width="4"`));
+  const FINS = 9;
+  const pitch = (R - L - 12) / (FINS - 1);
+  for (let i = 0; i < FINS; i++) s.add(rect(L + i * pitch, TIP, 12, BASE - TIP, C.paper, `stroke="${C.brown}" stroke-width="3"`));
+  // The heat, going up and coming back down.
+  for (const x of [L + 70, L + 140, L + 210]) s.add(arcArrow(x, TIP - 10, 24, 160, 380));
+  leader(s, L + 234, TIP - 10, 760, 200, s.dim('heat'));
+  leader(s, R - 6, TIP + 60, 760, 300, s.dim('fins'));
+  leader(s, R + 40, 420, 760, 400, s.dim('wool'));
+  leader(s, R - 60, BOARD - 14, 760, 500, s.dim('cpu'));
+  dimV(s, TIP - 80, TIP, 200, s.dim('thickness'), { from1: L - 80 });
+  dimH(s, L - 80, R + 80, 140, s.dim('width'), { from1: TIP - 80 });
+  dimH(s, L, R, BOARD + 90, s.dim('sink'), { from1: BASE + 30, below: true });
+  flaw(s, L + 60, TIP - 30, 58, 140, 150);
+}
+
+/** A whip antenna locked in a closed Faraday cage. */
+function shieldedAntenna(s) {
+  const GROUND = 570;
+  const X = 470; // the whip
+  const TOP = 200; // its tip
+  const CAGE = [270, 140, 670, GROUND]; // left, top, right, bottom
+  s.add(
+    `<defs><pattern id="mesh" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="${C.brownLight}" stroke-width="2"/></pattern></defs>`,
+    ground(140, 800, GROUND),
+  );
+  // The transceiver, its whip and its waves.
+  s.add(
+    rect(X - 110, 460, 220, GROUND - 460, C.manila),
+    circle(X + 60, 515, 18, C.paper, `stroke="${C.brown}" stroke-width="4"`),
+    seg(X + 60, 515, X + 70, 503, `stroke="${C.brown}" stroke-width="3"`),
+  );
+  for (let y = 490; y <= 540; y += 12) s.add(seg(X - 85, y, X - 15, y, `stroke="${C.brown}" stroke-width="3"`));
+  s.add(seg(X, 460, X, TOP, `stroke="${C.brown}" stroke-width="8" stroke-linecap="round"`), circle(X, TOP, 10, C.brown, 'stroke="none"'));
+  for (const r of [45, 85, 125, 165]) {
+    for (const [a1, a2] of [[-30, 30], [150, 210]]) {
+      const [x1, y1] = polar(X, TOP + 40, r, a1);
+      const [x2, y2] = polar(X, TOP + 40, r, a2);
+      s.add(path(`M${f(x1)} ${f(y1)} A${r} ${r} 0 0 1 ${f(x2)} ${f(y2)}`, 'none', `stroke="${C.orange}" stroke-width="4" stroke-linecap="round"`));
+    }
+  }
+  // The cage, in front: its mesh, its frame, its bolts, its padlock.
+  const [cl, ct, cr, cb] = CAGE;
+  s.add(rect(cl, ct, cr - cl, cb - ct, 'url(#mesh)', 'stroke="none"'), rect(cl, ct, cr - cl, cb - ct, 'none', `stroke="${C.brown}" stroke-width="8"`));
+  for (const [x, y] of [[cl, ct], [cr, ct], [cl, cb], [cr, cb], [cl, (ct + cb) / 2], [cr, (ct + cb) / 2]]) s.add(circle(x, y, 9, C.cream, `stroke="${C.brown}" stroke-width="3"`));
+  const P = [cr, 400];
+  s.add(
+    path(`M${P[0] - 16} ${P[1]} V${P[1] - 18} A16 16 0 0 1 ${P[0] + 16} ${P[1] - 18} V${P[1]}`, 'none', `stroke="${C.brown}" stroke-width="6"`),
+    rect(P[0] - 26, P[1], 52, 44, C.mustard, `stroke="${C.brown}" stroke-width="4"`),
+    circle(P[0], P[1] + 18, 5, C.brown, 'stroke="none"'),
+  );
+  leader(s, cr - 40, ct + 40, 780, 180, s.dim('mesh'));
+  leader(s, X + 4, TOP + 120, 780, 300, s.dim('whip'));
+  leader(s, P[0] + 26, P[1] + 22, 780, 420, s.dim('padlock'));
+  leader(s, X + 110, 530, 780, 520, s.dim('radio'));
+  dimH(s, cl, cr, 640, s.dim('cage'), { from1: GROUND + 22, below: true });
+  flaw(s, cl, TOP + 40, 56, 150, 300);
+}
+
+/** A sundial with a lamp over its gnomon, wired to a solar panel. */
+function nightSundial(s) {
+  const GROUND = 575;
+  const X = 380; // the dial's centre
+  const DIAL = 440;
+  s.add(ground(120, 1000, GROUND));
+  // The night: the moon and a few stars.
+  s.add(path('M1010 135 A62 62 0 1 0 1060 240 A50 50 0 1 1 1010 135 Z', C.manila, `stroke="${C.brown}" stroke-width="4"`));
+  for (const [x, y] of [[180, 150], [610, 140], [880, 210], [760, 125], [1080, 330]]) {
+    s.add(seg(x - 10, y, x + 10, y, `stroke="${C.brownLight}" stroke-width="3"`), seg(x, y - 10, x, y + 10, `stroke="${C.brownLight}" stroke-width="3"`));
+  }
+  // The pedestal, the dial, the gnomon.
+  s.add(
+    rect(X - 50, DIAL + 30, 100, GROUND - DIAL - 30, C.paper),
+    rect(X - 80, GROUND - 24, 160, 24, C.manila),
+    `<ellipse cx="${X}" cy="${DIAL + 14}" rx="170" ry="38" fill="${C.paper}" ${OBJ}/>`,
+    `<ellipse cx="${X}" cy="${DIAL}" rx="170" ry="38" fill="${C.paper}" ${OBJ}/>`,
+  );
+  for (let a = 180; a <= 360; a += 22.5) {
+    const [x, y] = [X + 150 * Math.cos((a * Math.PI) / 180), DIAL + 32 * Math.sin((a * Math.PI) / 180)];
+    s.add(seg(X, DIAL, x, y, `stroke="${C.brownLight}" stroke-width="2"`));
+  }
+  s.add(polygon([X - 110, DIAL, X + 10, DIAL, X + 10, 320], C.manila));
+  // The lamp, screwed above the gnomon's tip, its light down onto the dial.
+  const LAMP = [X - 40, 220];
+  s.add(
+    seg(X + 10, 320, X + 10, 200, `stroke="${C.brown}" stroke-width="6"`),
+    seg(X + 10, 200, LAMP[0], 200, `stroke="${C.brown}" stroke-width="6"`),
+    polygon([LAMP[0] - 40, LAMP[1] + 24, LAMP[0] + 40, LAMP[1] + 24, LAMP[0] + 18, LAMP[1] - 14, LAMP[0] - 18, LAMP[1] - 14], C.mustard),
+    circle(LAMP[0], LAMP[1] + 34, 14, C.cream, `stroke="${C.brown}" stroke-width="3"`),
+  );
+  for (const dx of [-70, -30, 10]) s.add(seg(LAMP[0] + dx / 3, LAMP[1] + 52, LAMP[0] + dx, DIAL - 8, `stroke="${C.orange}" stroke-width="3" stroke-dasharray="10 8"`));
+  // The cable, from the lamp to the panel; the panel on its post.
+  const PANEL = [[790, 430], [930, 370], [990, 440], [850, 500]];
+  s.add(path(`M${X + 10} 200 C 600 160, 700 480, 860 470`, 'none', `stroke="${C.brown}" stroke-width="3"`));
+  s.add(seg(890, 470, 890, GROUND, `stroke="${C.brown}" stroke-width="8"`), polygon(PANEL.flat(), C.paper));
+  for (const t of [1 / 3, 2 / 3]) {
+    const lerp = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    s.add(seg(...lerp(PANEL[0], PANEL[1]), ...lerp(PANEL[3], PANEL[2]), `stroke="${C.brownLight}" stroke-width="2"`));
+    s.add(seg(...lerp(PANEL[0], PANEL[3]), ...lerp(PANEL[1], PANEL[2]), `stroke="${C.brownLight}" stroke-width="2"`));
+  }
+  leader(s, LAMP[0] - 30, LAMP[1], 200, 250, s.dim('lamp'), 'left');
+  leader(s, 640, 320, 620, 260, s.dim('cable'));
+  leader(s, 1004, 260, 960, 300, s.dim('moon'), 'left');
+  leader(s, X + 10, 330, 520, 390, s.dim('gnomon'));
+  leader(s, 818, 466, 700, 545, s.dim('panel'), 'left');
+  dimH(s, X - 170, X + 170, 650, s.dim('dial'), { from1: DIAL + 52, below: true });
+  flaw(s, 890, 435, 85, 1060, 520);
+}
+
+/** A robotic arm whose every joint is welded. */
+function rigidRobotArm(s) {
+  const GROUND = 575;
+  const J = [[280, 460], [430, 250], [690, 290], [790, 410]]; // shoulder, elbow, wrist, the gripper's root
+  s.add(ground(140, 700, GROUND), rect(200, 490, 160, GROUND - 490, C.manila), rect(230, 470, 100, 20, C.paper));
+  // The links: a thick outline, its paper inside, like the pipe.
+  const links = `M${J.map((p) => p.join(' ')).join(' L')}`;
+  s.add(
+    path(links, 'none', `stroke="${C.brown}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"`),
+    path(links, 'none', `stroke="${C.paper}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"`),
+  );
+  // The gripper, its jaws closed.
+  const [gx, gy] = J[3];
+  s.add(
+    polygon([gx - 10, gy + 20, gx + 40, gy + 70, gx + 30, gy + 80, gx - 24, gy + 30], C.manila),
+    polygon([gx + 20, gy - 6, gx + 70, gy + 44, gx + 58, gy + 54, gx + 6, gy + 6], C.manila),
+    weldSeam(gx + 34, gy + 76, gx + 64, gy + 48),
+  );
+  // The joints, each welded all round.
+  for (const [x, y] of J.slice(0, 3)) s.add(circle(x, y, 34, C.cream, `stroke="${C.brown}" stroke-width="5"`), weldRing(x, y, 40), centreMark(x, y, 60));
+  // Its range of motion at the shoulder: from 0° to 0°.
+  const [sx, sy] = J[0];
+  s.add(seg(sx, sy, sx + 150, sy, `stroke="${C.orange}" stroke-width="4"`), arrowhead(sx + 150, sy, 0, C.orange, 24, 10));
+  s.text(s.dim('dof'), sx + 170, sy - 12, { valign: 'middle', font: DISPLAY, size: 40, color: C.orange });
+  s.text(s.dim('range'), sx + 172, sy + 26, { valign: 'middle' });
+  leader(s, J[1][0] + 30, J[1][1] - 30, 560, 150, s.dim('elbow'));
+  leader(s, J[2][0] + 30, J[2][1] - 30, 800, 210, s.dim('wrist'));
+  leader(s, gx + 64, gy + 46, 980, 520, s.dim('gripper'), 'left');
+  dimH(s, sx, gx, 630, s.dim('reach'), { from1: GROUND + 22, from2: gy + 40, below: true });
+  flaw(s, J[1][0], J[1][1], 62, 300, 150);
+}
+
+/** A cartridge fuse whose wire is a solid copper bar. */
+function weldedFuse(s) {
+  const T = 300; // the caps, top and bottom
+  const B = 460;
+  const CAPS = [[180, 320], [880, 1020]];
+  const BT = 360; // the bar, top and bottom
+  const BB = 420;
+  // The glass tube, between the caps.
+  s.add(rect(320, T + 20, 560, B - T - 40, C.paper, `stroke="${C.brown}" stroke-width="4"`));
+  s.add(seg(340, T + 34, 860, T + 34, `stroke="${C.row}" stroke-width="6"`));
+  // The element: a solid bar, cut, hatched.
+  s.add(rect(300, BT, 600, BB - BT, C.mustard, `stroke="${C.brown}" stroke-width="4"`), rect(300, BT, 600, BB - BT, 'url(#hatch)', 'stroke="none"'));
+  // The caps, their grooves, and the welds at both ends.
+  for (const [l, r] of CAPS) {
+    s.add(rect(l, T, r - l, B - T, C.manila));
+    for (let x = l + 25; x < r; x += 25) s.add(seg(x, T + 8, x, B - 8, `stroke="${C.brownLight}" stroke-width="2"`));
+  }
+  s.add(weldSeam(320, BT - 12, 320, BB + 12), weldSeam(880, BT - 12, 880, BB + 12));
+  // The section line A–A, and the section, below on the left.
+  s.add(seg(600, T - 60, 600, B + 60, CENTRE), arrowhead(560, T - 60, Math.PI, C.brown), arrowhead(560, B + 60, Math.PI, C.brown));
+  s.add(seg(600, T - 60, 560, T - 60, `stroke="${C.brown}" stroke-width="4"`), seg(600, B + 60, 560, B + 60, `stroke="${C.brown}" stroke-width="4"`));
+  for (const y of [T - 60, B + 60]) s.text(s.dim('cut'), 612, y, { valign: 'middle', size: 24 });
+  const A = [280, 660];
+  s.add(circle(A[0], A[1], 80, C.paper, `stroke="${C.brown}" stroke-width="4"`), circle(A[0], A[1], 70, 'none', `stroke="${C.row}" stroke-width="6"`));
+  s.add(rect(A[0] - 30, A[1] - 30, 60, 60, C.mustard, `stroke="${C.brown}" stroke-width="4"`), rect(A[0] - 30, A[1] - 30, 60, 60, 'url(#hatch)', 'stroke="none"'));
+  s.text(s.dim('section'), A[0] + 110, A[1] - 50, { valign: 'middle' });
+  dimH(s, A[0] - 30, A[0] + 30, A[1] + 110, s.dim('square'), { from1: A[1] + 30, below: true });
+  leader(s, 720, BT + 40, 740, 240, s.dim('element'));
+  leader(s, 480, T + 26, 440, 240, s.dim('glass'), 'left');
+  leader(s, 880, BB + 10, 980, 520, s.dim('weld'), 'left');
+  dimH(s, CAPS[0][0], CAPS[1][1], 160, s.dim('length'), { from1: T });
+  flaw(s, 450, BT + 20, 56, 400, 540);
+}
+
+/** A screw with a head at each end and its thread in the middle. */
+function doubleHeadedScrew(s) {
+  const Y = 340; // the axis
+  const R = 46; // the shank
+  const L = 330; // the shank's ends
+  const Rt = 820;
+  s.add(seg(150, Y, 1050, Y, CENTRE));
+  // The shank and its thread.
+  s.add(rect(L, Y - R, Rt - L, 2 * R, C.paper));
+  for (const side of [-1, 1]) {
+    const pts = [];
+    for (let x = L + 20, k = 0; x <= Rt - 20; x += 15, k++) pts.push(x, Y + side * (R - (k % 2 ? 12 : 0)));
+    s.add(poly(pts, `stroke="${C.brown}" stroke-width="3"`));
+  }
+  for (let x = L + 20; x <= Rt - 35; x += 30) s.add(seg(x, Y - R + 6, x + 15, Y + R - 6, `stroke="${C.brownLight}" stroke-width="2"`));
+  // The two heads, cheese heads with their slots, one at each end.
+  for (const [x, dir] of [[L, -1], [Rt, 1]]) {
+    const out = x + dir * 70;
+    s.add(path(`M${x} ${Y - 90} H${out - dir * 16} Q${out} ${Y - 90} ${out} ${Y - 74} V${Y + 74} Q${out} ${Y + 90} ${out - dir * 16} ${Y + 90} H${x} Z`, C.manila));
+    s.add(rect(Math.min(out, out - dir * 22), Y - 10, 22, 20, C.brown, 'stroke="none"'));
+  }
+  // Their turns: each tightens its own way.
+  s.add(arcArrow(L - 35, Y, 130, 200, 160), arcArrow(Rt + 35, Y, 130, -20, 20));
+  // The end view, below on the left: the same from both ends.
+  const E = [300, 660];
+  s.add(circle(E[0], E[1], 90, C.manila), rect(E[0] - 70, E[1] - 11, 140, 22, C.brown, 'stroke="none"'), centreMark(E[0], E[1], 110));
+  s.text(s.dim('view'), E[0] + 130, E[1], { valign: 'middle' });
+  leader(s, L + 160, Y + R - 4, 560, 470, s.dim('thread'));
+  leader(s, L - 40, Y + 90, 220, 520, s.dim('head'), 'left');
+  leader(s, Rt + 40, Y + 90, 960, 520, s.dim('other'), 'left');
+  dimH(s, L, Rt, 190, s.dim('length'), { from1: Y - 90 });
+  flaw(s, Rt + 35, Y, 80, 1010, 220);
+}
+
+/** A ladder four metres tall with one rung, at the top. */
+function oneRungLadder(s) {
+  const GROUND = 575;
+  const RUNG = 150;
+  const LX = 410; // the rails, left and right
+  const RX = 570;
+  const RUNGS = 13; // the rungs a ladder this tall would have
+  s.add(ground(140, 760, GROUND));
+  // The rungs it does not have, in hidden lines.
+  for (let k = 1; k < RUNGS; k++) {
+    const y = GROUND - ((GROUND - RUNG) * k) / RUNGS;
+    s.add(seg(LX + 14, y, RX, y, HIDDEN));
+  }
+  // The rails, their feet, the rung.
+  s.add(rect(LX, 120, 14, GROUND - 120, C.paper, `stroke="${C.brown}" stroke-width="4"`), rect(RX, 120, 14, GROUND - 120, C.paper, `stroke="${C.brown}" stroke-width="4"`));
+  s.add(rect(LX - 8, GROUND - 14, 30, 14, C.brown, 'stroke="none"'), rect(RX - 8, GROUND - 14, 30, 14, C.brown, 'stroke="none"'));
+  s.add(rect(LX + 14, RUNG - 8, RX - LX - 14, 16, C.manila, `stroke="${C.brown}" stroke-width="4"`));
+  dimV(s, RUNG, GROUND, 340, s.dim('height'), { from1: LX });
+  // One step, to scale, beside it.
+  s.add(rect(660, GROUND - 35, 70, 35, C.manila, `stroke="${C.brown}" stroke-width="4"`));
+  leader(s, 730, GROUND - 30, 800, 500, s.dim('step'));
+  leader(s, RX + 14, RUNG, 680, 200, s.dim('rung'));
+  leader(s, RX - 30, 346, 680, 340, s.dim('missing'));
+  leader(s, RX + 20, GROUND - 7, 640, 430, s.dim('feet'));
+  flaw(s, (LX + RX + 14) / 2, GROUND - 70, 70, 260, 670);
+}
+
+/** A rectangular plug, the same both ways up, and the three ways to insert it. */
+function reversibleConnector(s) {
+  const X = 560; // the face, its centre
+  const Y = 360;
+  const W = 340;
+  const H = 130;
+  // The front view: the shell, its opening, the tongue and its contacts, both sides.
+  s.add(rect(X - W / 2, Y - H / 2, W, H, C.manila), rect(X - W / 2 + 16, Y - H / 2 + 16, W - 32, H - 32, C.paper, `stroke="${C.brown}" stroke-width="3"`));
+  s.add(rect(X - W / 2 + 16, Y - H / 2 + 16, W - 32, 46, C.brown, 'stroke="none"'));
+  for (let i = 0; i < 4; i++) s.add(rect(X - 120 + i * 66, Y - H / 2 + 62, 40, 12, C.mustard, 'stroke="none"'));
+  s.add(seg(X - W / 2 - 40, Y, X + W / 2 + 40, Y, CENTRE), seg(X, Y - H / 2 - 30, X, Y + H / 2 + 30, CENTRE));
+  // The three insertions, from three sides.
+  s.add(flowArrow(150, Y, X - W / 2 - 20, Y), flowArrow(X, 130, X, Y - H / 2 - 20), flowArrow(1020, Y, X + W / 2 + 20, Y));
+  s.text(s.dim('insert1'), 160, Y - 24, { valign: 'bottom' });
+  s.text(s.dim('insert2'), X + 18, 150, { valign: 'top' });
+  s.text(s.dim('insert3'), 1010, Y - 24, { align: 'right', valign: 'bottom' });
+  dimH(s, X - W / 2, X + W / 2, Y + H / 2 + 60, s.dim('width'), { from1: Y + H / 2, below: true });
+  // The top view, below on the left: the plug from above, its cable.
+  const T = 650;
+  s.add(path(`M120 ${T} C 150 ${T - 40}, 190 ${T + 40}, 230 ${T}`, 'none', `stroke="${C.brown}" stroke-width="16" stroke-linecap="round"`));
+  s.add(rect(230, T - 36, 180, 72, C.paper).replace('/>', ' rx="12"/>'), rect(410, T - 28, 110, 56, C.manila));
+  for (let x = 250; x < 400; x += 20) s.add(seg(x, T - 26, x, T + 26, `stroke="${C.brownLight}" stroke-width="2"`));
+  s.text(s.dim('top'), 300, T + 60, { align: 'centre', valign: 'top' });
+  leader(s, X + 90, Y - H / 2 + 72, 740, 520, s.dim('contacts'));
+  flaw(s, X, Y, 82, 840, 190);
+}
+
 const DRAWINGS = {
   'square-wheel-bicycle': squareWheelBicycle,
   'half-bridge': halfBridge,
   'locked-gear-train': lockedGearTrain,
   'upside-down-rocket': upsideDownRocket,
   'self-fed-pipe': selfFedPipe,
+  'insulated-heat-sink': insulatedHeatSink,
+  'shielded-antenna': shieldedAntenna,
+  'night-sundial': nightSundial,
+  'rigid-robot-arm': rigidRobotArm,
+  'welded-fuse': weldedFuse,
+  'double-headed-screw': doubleHeadedScrew,
+  'one-rung-ladder': oneRungLadder,
+  'reversible-connector': reversibleConnector,
 };
 
 /** The ids of the posters, the names of their files: stable URLs, never renamed. */
