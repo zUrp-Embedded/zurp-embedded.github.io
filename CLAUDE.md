@@ -144,9 +144,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   2026-12-07 sur la maquette `design/onglets-fiche/` de l'atelier) : un onglet par bloc, dans leur
   ordre, rien d'autre — ni « Conditions », dont la phrase reste dans Measurements, ancrée
   `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins de 4 px ; une bande
-  de papier au bord brun, collée sous la barre (`top: var(--shell-bar-h)`, sa hauteur fixe
-  `--file-band-h`) du moment où elle l'atteint jusqu'au bas du bloc affiché, le nom du produit à sa
-  gauche une fois collée (avec JavaScript ; sans, toujours là) ; une seule rangée à toute largeur,
+  de papier au bord brun, sous lequel 12 px de `--brown`, la bande sombre du dossier (ticket #96,
+  choix de l'humain du 2026-12-08), opaque du haut de la bande au bas de cette bande sombre
+  (`fileBandGroundProblems` de `scripts/lib/check-a11y.mjs`), collée sous la barre
+  (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
+  bas du bloc affiché, le nom du produit à sa gauche une fois collée (avec JavaScript ; sans,
+  toujours là), dans un porte-étiquette de tiroir de classeur (une carte crème dans un cadre brun
+  fin, un rivet brun à chaque bout, en CSS seul, sans filet qui le sépare des onglets) ; une seule rangée à toute largeur,
   centrée tant qu'elle tient (marges auto du premier et du dernier onglet), qui défile en travers
   dans la bande sinon, jamais à la ligne ; puis les blocs du manuel et les sections
   « Measurements » et « File status », chacun dans un bloc dont le bandeau dit « n / Titre » et la
@@ -156,7 +160,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
   « THE MECHANISM » de `src/pages/[slug]/index.astro`), sans JavaScript ; les autres restent dans le
   HTML, masqués ; l'onglet du bloc affiché est ouvert, une « chemise » qui descend sous le bord de la
-  bande, un trait orange en haut (sa forme le marque, pas sa couleur seule). Le script de la page
+  bande, par-dessus sa bande sombre jusqu'à son bas, un trait orange en haut (sa forme le marque, pas sa couleur seule). Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée, le nom une fois collée ; celui de la coque mesure la barre
   (`--shell-bar-h` : 95 px dès 640 px, 97 px dessous, 113 px quand son titre passe sur deux lignes,
@@ -417,7 +421,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
-  découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
+  découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
+  opaque jusqu'au bas de sa bande sombre, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier

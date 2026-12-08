@@ -620,8 +620,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     gap: 16px;
   }
 
-  /* The band: the paper down to its brown edge, 10 px over its bottom — the edge of the folder, which
-     the tabs stand on and the open one passes —, the 10 px under it left to the page. */
+  /* The band (ticket #96, the human's choice of 2026-12-08): top to bottom, the paper; the brown edge of
+     the folder (1.5 px), which the closed tabs stand on; under it the folder's dark strip, 12 px of
+     --brown, which the open tab comes down over to its bottom; then 4 px left to the page, the room of
+     the open tab's focus ring in the row. From the band's top to the strip's bottom, every layer is
+     opaque: once the band is stuck, nothing of the block scrolling under it shows through
+     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). */
   .file-band {
     position: sticky;
     top: var(--shell-bar-h, 95px);
@@ -631,35 +635,65 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     align-items: stretch;
     gap: 12px;
     padding: 0 6px;
-    background-image: linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--paper), var(--paper));
+    background-image:
+      linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--brown), var(--brown)),
+      linear-gradient(var(--paper), var(--paper));
     background-size:
       100% 1.5px,
-      100% calc(100% - 10px);
+      100% 12px,
+      100% calc(100% - 17.5px);
     background-position:
-      left 0 bottom 10px,
+      left 0 bottom 16px,
+      left 0 bottom 4px,
       left 0 top 0;
     background-repeat: no-repeat;
   }
 
   /* The product's name, once the band is stuck (the page's script marks it; without JavaScript it is
-     always there): Archivo 900, parted from the tabs by a brown rule. A long name breaks and shows its
-     first line only: it never widens the band. */
+     always there), in the label holder of a card catalogue's drawer (ticket #96): Archivo 900 on a
+     cream card, slid in a thin brown frame whose two ends — the paper, parted from the card by the
+     window's brown line — each carry a round brown rivet. CSS only: the frame is the border, the ends,
+     the window's lines and the rivets are layers of its background. Centred on the paper over the
+     band's edge. A long name breaks and shows its first line only (its line-height, the frame's
+     height): it never widens the band. */
   .file-band-name {
     flex: 0 1 auto;
     align-self: center;
     min-width: 0;
     max-width: 40%;
-    max-height: 17px;
-    margin: 0 0 10px 6px;
-    padding-right: 12px;
+    max-height: 25px;
+    margin: 0 0 17.5px 6px;
+    padding: 0 22px;
     overflow: hidden;
     overflow-wrap: anywhere;
-    border-right: 2px solid var(--brown);
+    border: 1.5px solid var(--brown);
+    border-radius: 3px;
+    background-color: var(--cream);
+    background-image:
+      radial-gradient(circle, var(--cream) 0 0.9px, var(--brown) 1.5px 3px, transparent 3.4px),
+      radial-gradient(circle, var(--cream) 0 0.9px, var(--brown) 1.5px 3px, transparent 3.4px),
+      linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--brown), var(--brown)),
+      linear-gradient(var(--paper), var(--paper)), linear-gradient(var(--paper), var(--paper));
+    background-size:
+      8px 8px,
+      8px 8px,
+      1px 100%,
+      1px 100%,
+      16px 100%,
+      16px 100%;
+    background-position:
+      left 4px center,
+      right 4px center,
+      left 16px top 0,
+      right 16px top 0,
+      left 0 top 0,
+      right 0 top 0;
+    background-repeat: no-repeat;
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 900;
     font-size: 17px;
-    line-height: 1;
+    line-height: 22px;
   }
 
   .file-band[data-js]:not([data-stuck]) .file-band-name {
@@ -668,8 +702,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
   /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
      and last tab), scrolling across inside the band when it does not — never wrapping. A tab stands on
-     the band's edge (its bottom 10 px over the band's: the row's 4 px, its own 6 px); the open one
-     comes down 6 px under it (THE MECHANISM). Every ring of a tab lies inside the row's box, which is
+     the band's edge (its bottom 16 px over the band's: the row's 4 px, its own 12 px, the dark strip's
+     height); the open one comes down 12 px under it, over the strip to its bottom (THE MECHANISM).
+     Every ring of a tab lies inside the row's box, which is
      the scroll container: 6 px of padding above and on its sides, 4 px under the open tab, the reach of
      the focus ring (V2Layout.astro: its ink 4 px from the tab's edge) — and a tab focused is scrolled
      to with those 6 px on its side (scripts/lib/check-a11y.mjs, fileTabClipProblems). */
@@ -695,7 +730,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     flex: none;
     display: block;
     height: 32px;
-    margin-bottom: 6px;
+    margin-bottom: 12px;
     padding: 6px 12px;
     border: 1.5px solid var(--brown);
     border-radius: 4px;
@@ -734,9 +769,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *     « Measurements », a heading of the manual, a block's title): that block alone;
    *   - no anchor, or an anchor that is no block's nor in one: the first block.
    * The open tab, the « folder tab », is the tab of the block shown, by its place (tab n opens block
-   * n: one tab per block, in their order, src/lib/sheet-page.mjs): it comes down 6 px under the band's
-   * edge, its own bottom edge open, an orange line on its top, on the paper — a form, not a colour
-   * alone. The tabs counted here are the most blocks a page can have (the four tabs of the
+   * n: one tab per block, in their order, src/lib/sheet-page.mjs): it comes down 12 px under the band's
+   * edge, over the folder's dark strip to its bottom (ticket #96), its own bottom edge open, an orange
+   * line on its top, on the paper — a form, not a colour alone. The tabs counted here are the most blocks a page can have (the four tabs of the
    * vocabulary, « Measurements », « File status ») and two more; scripts/lib/check-tabs.mjs plays
    * every anchor of every page against these rules, so a page with more blocks fails the build.
    * Global: the blocks are other components', which a scoped rule would not reach. A browser without
@@ -744,7 +779,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    * With JavaScript, the page's script marks the open tab `aria-current` and brings it into the row.
    */
   html:has(.file-band) {
-    --file-band-h: 48px;
+    --file-band-h: 54px;
   }
 
   @supports selector(:has(*)) {
@@ -762,7 +797,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     .file:has(.file-sheets > :nth-child(6):target, .file-sheets > :nth-child(6) :target) .file-tab:nth-child(6),
     .file:has(.file-sheets > :nth-child(7):target, .file-sheets > :nth-child(7) :target) .file-tab:nth-child(7),
     .file:has(.file-sheets > :nth-child(8):target, .file-sheets > :nth-child(8) :target) .file-tab:nth-child(8) {
-      height: 38px;
+      height: 44px;
       margin-bottom: 0;
       padding-top: 4.5px;
       border-top: 3px solid var(--orange);

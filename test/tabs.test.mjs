@@ -122,9 +122,9 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   // The open tab: its orange line, its form.
   const noOrange = PAGE_CSS.replace('border-top: 3px solid var(--orange);', '');
   assert.match(problems(page(), noOrange), /arriving with #setup, the open tab \(#setup\) has no orange line on its top/);
-  const colourAlone = PAGE_CSS.replace('      height: 38px;\n      margin-bottom: 0;\n', '');
+  const colourAlone = PAGE_CSS.replace('      height: 44px;\n      margin-bottom: 0;\n', '');
   assert.notEqual(colourAlone, PAGE_CSS);
-  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not come down under the others: 32 px high, 6 px over the row's bottom, the others 32 px and 6 px — its form marks it, not a colour alone/);
+  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not come down under the others: 32 px high, 12 px over the row's bottom, the others 32 px and 12 px — its form marks it, not a colour alone/);
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:nth-child(2){border-top-color:var(--orange)}`), /arriving with no anchor, 1 tab\(s\) other than the open one \(#overview\) have the orange line/);
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{height:40px}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/);
   // The tab of the block shown, not another: rules that mark by the wrong place.

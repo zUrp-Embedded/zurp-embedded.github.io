@@ -54,6 +54,16 @@
 //         `inset`, `translate`, `transform`), and holds, its margins with it, in the row's height
 //         less its padding (the row's height a length, or 100 % of the band's, the custom properties
 //         of the root resolved): the tab's box, and so its ring, inside the row's box;
+//   - THE GROUND OF THE BAND (ticket #96, fileBandGroundProblems): the band of the filing tabs sticks
+//     over the block that scrolls under it; the tabs, and the open one's orange line, are read on its
+//     ground, never on the text passing behind. From its top to the bottom of the folder's dark strip
+//     — FILE_BAND_STRIP.height px of --brown under the edge the closed tabs stand on, which the open
+//     tab comes down over to its bottom —, every line of the band is opaque across its whole width,
+//     in every state of the band (stuck or not: each rule whose subject is the band, out of a user's
+//     state), its layers read from its background (gradients, their sizes, places and repeats; the
+//     shorthand too); the strip is --brown, and the open tab's bottom is the strip's. A layer, a
+//     colour or a place that cannot be read is said, never passed. Under the strip, the row's bottom
+//     padding — the room of the open tab's ring — is left to the page;
 //   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
 //     ticket #29), each read alike: the effective colour of each text of the stamp — its
 //     colour, its opacity and its ancestors', a color-mix() resolved — over the ground it lies on is
@@ -481,6 +491,308 @@ export function fileTabClipProblems(css, where) {
     }
     if (room !== null && height !== null && top !== null && bottom !== null && height + top + bottom > room + 0.01) {
       problems.push(`${where}: a filing tab (\`${state.name}\`) takes ${+(height + top + bottom).toFixed(2)} px of height, its margins with it, in a row that gives ${+room.toFixed(2)} px inside its padding: it, and its ring, are cut`);
+    }
+  }
+  return problems;
+}
+
+// --- The ground of the band of the filing tabs (ticket #96) -----------------------------------------
+
+/** The folder's dark strip under the band's edge: its height, px, and its token (ticket #96). */
+export const FILE_BAND_STRIP = Object.freeze({ height: 12, token: 'brown' });
+
+/** A length along an axis of `whole` px: a length, a percentage, a calc() adding and subtracting them, `auto` (the whole); null when unreadable. */
+function along(value, whole) {
+  const t = String(value).trim();
+  if (/^auto$/i.test(t)) return whole;
+  const term = (x) => {
+    const pct = x.match(/^([-+]?(?:\d+\.?\d*|\.\d+))%$/);
+    return pct ? (parseFloat(pct[1]) / 100) * whole : px(x);
+  };
+  const calc = t.match(/^calc\((.*)\)$/is);
+  if (!calc) return term(t);
+  const tokens = calc[1].trim().split(/\s+/);
+  let total = term(tokens[0]);
+  for (let i = 1; i < tokens.length && total !== null; i += 2) {
+    const next = tokens[i + 1] === undefined ? null : term(tokens[i + 1]);
+    if (next === null || !/^[+-]$/.test(tokens[i])) return null;
+    total += tokens[i] === '+' ? next : -next;
+  }
+  return total;
+}
+
+/** The colour of a gradient: whether every stop is opaque, and their tokens (null for a stop that is none). Null when not a gradient or unreadable. */
+function gradientOf(image) {
+  const m = image.trim().match(/^(?:repeating-)?(?:linear|radial|conic)-gradient\(([\s\S]*)\)$/i);
+  if (!m) return null;
+  const stops = [];
+  for (const [k, arg] of splitTop(m[1], ',').entries()) {
+    const first = splitTop(arg.trim(), ' ')[0] ?? '';
+    const colour = colourOf(first);
+    if (colour) stops.push(colour);
+    else if (k === 0 || along(arg, 100) !== null) continue; // the direction, the shape, a colour hint
+    else return null;
+  }
+  if (!stops.length) return null;
+  const tokens = stops.map(tokenOfColour);
+  return { opaque: stops.every((c) => c.a === 1), token: tokens.every((t) => t && t === tokens[0]) ? tokens[0] : null };
+}
+
+/** The token an opaque colour is (its rgb), or null. */
+function tokenOfColour(c) {
+  if (!c || c.a !== 1) return null;
+  return Object.keys(PALETTE).find((name) => {
+    const want = parseColour(PALETTE[name]);
+    return ['r', 'g', 'b'].every((ch) => Math.abs(c[ch] - want[ch]) < 0.5);
+  }) ?? null;
+}
+
+/** Where a layer lies along each axis: its start, px, from its position's value, its size and the whole (both px). */
+function layerStart(position, size, whole) {
+  const t = splitTop(position.trim(), ' ');
+  const isX = (k) => /^(left|right)$/i.test(k);
+  const isY = (k) => /^(top|bottom)$/i.test(k);
+  const isKey = (k) => isX(k) || isY(k) || /^center$/i.test(k);
+  const out = { x: null, y: null };
+  if (t.length <= 2) {
+    let [a, b = 'center'] = t;
+    if (isY(a) || isX(b)) [a, b] = [b, a];
+    out.x = { edge: null, value: a };
+    out.y = { edge: null, value: b };
+  } else {
+    const pending = [];
+    for (let i = 0; i < t.length; i++) {
+      const k = t[i];
+      if (!isKey(k)) return null;
+      const offset = t[i + 1] !== undefined && !isKey(t[i + 1]) ? t[++i] : null;
+      if (isX(k)) out.x = { edge: k.toLowerCase(), value: offset ?? '0' };
+      else if (isY(k)) out.y = { edge: k.toLowerCase(), value: offset ?? '0' };
+      else pending.push({ edge: null, value: 'center' });
+    }
+    out.x ??= pending.shift() ?? { edge: null, value: 'center' };
+    out.y ??= pending.shift() ?? { edge: null, value: 'center' };
+  }
+  const resolve = ({ edge, value }, size, whole) => {
+    const free = whole - size;
+    const keyword = { left: 0, top: 0, center: free / 2, right: free, bottom: free }[String(value).toLowerCase()];
+    const offset = keyword !== undefined ? keyword : /%$/.test(value) ? (parseFloat(value) / 100) * free : px(value);
+    if (offset === null || Number.isNaN(offset)) return null;
+    return edge === 'right' || edge === 'bottom' ? free - offset : offset;
+  };
+  return { x: (width, w) => resolve(out.x, w, width), y: resolve(out.y, size, whole) };
+}
+
+/** The `index`th value of a comma-separated list of layers, the list repeated as CSS repeats it. */
+const nthLayer = (list, index, fallback) => {
+  const values = list === null ? [] : splitTop(list, ',');
+  return values.length ? values[index % values.length].trim() : fallback;
+};
+
+/** A layer of the `background` shorthand, its `/` (between its position and its size) set apart by spaces — never one inside a function. */
+function slashApart(layer) {
+  let depth = 0;
+  let out = '';
+  for (const c of layer) {
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    out += c === '/' && depth === 0 ? ' / ' : c;
+  }
+  return out;
+}
+
+/** The layers of a background, top first, from the declarations of a rule set in order (its shorthand too): { color, layers: [{ image, size, position, repeat }], clip }. */
+function backgroundOf(declarations) {
+  const b = { color: null, image: null, size: null, position: null, repeat: null, clip: null, unread: [] };
+  for (const d of declarations) {
+    if (d.property === 'background') {
+      if (WIDE.test(d.value)) {
+        Object.assign(b, { color: null, image: null, size: null, position: null, repeat: null, clip: null });
+        continue;
+      }
+      const layers = splitTop(d.value, ',');
+      const parts = { image: [], size: [], position: [], repeat: [], clip: [] };
+      b.color = null;
+      layers.forEach((layer, k) => {
+        const tokens = splitTop(slashApart(layer), ' ').filter(Boolean);
+        let image = 'none';
+        const position = [];
+        const size = [];
+        const repeat = [];
+        const boxes = [];
+        let afterSlash = false;
+        for (const token of tokens) {
+          if (token === '/') afterSlash = true;
+          else if (/^(none|url\(|(repeating-)?(linear|radial|conic)-gradient\()/i.test(token)) image = token;
+          else if (/^(repeat|no-repeat|repeat-x|repeat-y|space|round)$/i.test(token)) repeat.push(token);
+          else if (/^(border-box|padding-box|content-box|text)$/i.test(token)) boxes.push(token);
+          else if (/^(scroll|fixed|local)$/i.test(token)) continue;
+          else if (afterSlash && size.length < 2 && (along(token, 100) !== null || /^(cover|contain)$/i.test(token))) size.push(token);
+          else if (!afterSlash && position.length < 4 && (along(token, 100) !== null || /^(left|right|top|bottom|center)$/i.test(token))) position.push(token);
+          else if (k === layers.length - 1 && colourOf(token)) b.color = token;
+          else b.unread.push(`background: ${d.value}`);
+        }
+        parts.image.push(image);
+        parts.size.push(size.join(' ') || 'auto');
+        parts.position.push(position.join(' ') || '0% 0%');
+        parts.repeat.push(repeat.join(' ') || 'repeat');
+        parts.clip.push(boxes[boxes.length - 1] ?? 'border-box');
+      });
+      for (const key of Object.keys(parts)) b[key] = parts[key].join(', ');
+    } else if (d.property === 'background-color') b.color = d.value;
+    else if (d.property === 'background-image') b.image = d.value;
+    else if (d.property === 'background-size') b.size = d.value;
+    else if (d.property === 'background-position') b.position = d.value;
+    else if (d.property === 'background-position-y' || d.property === 'background-position-x') b.unread.push(`${d.property}: ${d.value}`);
+    else if (d.property === 'background-repeat') b.repeat = d.value;
+    else if (d.property === 'background-clip') b.clip = d.value;
+  }
+  const images = b.image === null || /^none$/i.test(b.image.trim()) ? [] : splitTop(b.image, ',').map((x) => x.trim());
+  const layers = images.map((image, k) => ({ image, size: nthLayer(b.size, k, 'auto'), position: nthLayer(b.position, k, '0% 0%'), repeat: nthLayer(b.repeat, k, 'repeat'), clip: nthLayer(b.clip, k, 'border-box') }));
+  return { color: b.color, layers, clip: nthLayer(b.clip, Math.max(0, images.length - 1), 'border-box'), unread: b.unread };
+}
+
+/**
+ * What paints the band at the depth `y` px from its top, across its whole width — { opaque, token,
+ * what }: opaque when a layer covering that line is (a gradient whose every stop is opaque) or its
+ * background colour is; its token the one of what is seen there, the topmost layer covering it, else
+ * the colour. A layer whose place cannot be read never counts as covering, and leaves the colour seen
+ * unknown.
+ */
+function groundAt(background, y, height) {
+  let opaque = false;
+  let token;
+  let what = null;
+  const see = (t, w) => {
+    if (token === undefined) [token, what] = [t, w];
+  };
+  for (const layer of background.layers) {
+    const [wv, hv = 'auto'] = /^(cover|contain)$/i.test(layer.size) ? ['100%', '100%'] : splitTop(layer.size, ' ');
+    const h = along(hv, height);
+    const place = h === null ? null : layerStart(layer.position, h, height);
+    const [rx, ry = rx] = splitTop(layer.repeat.replace(/^repeat-x$/i, 'repeat no-repeat').replace(/^repeat-y$/i, 'no-repeat repeat'), ' ');
+    const repeats = (r) => !/^no-repeat$/i.test(r);
+    const gradient = gradientOf(layer.image);
+    const named = `the layer ${layer.image} (${layer.size}, ${layer.position}, ${layer.repeat})`;
+    if (!/^(border-box|padding-box)$/i.test(layer.clip) || place === null || place.y === null) {
+      see(null, `${named}, ${place === null || place.y === null ? 'whose place cannot be read' : `clipped to its ${layer.clip}`}`);
+      continue;
+    }
+    if (!(repeats(ry) ? h > 0 : y >= place.y && y < place.y + h)) continue;
+    // Across: the whole width, at the narrowest and the widest band; a narrower layer leaves the
+    // rest of its line to the layers under it.
+    const across = [320, 1600].every((width) => {
+      const w = along(wv, width);
+      const x = w === null ? null : place.x(width, w);
+      return w !== null && (repeats(rx) ? w > 0 : x !== null && x <= 0 && x + w >= width);
+    });
+    if (!across) continue;
+    if (gradient === null) {
+      see(null, `${named}, not a gradient whose colours can be read`);
+      continue;
+    }
+    see(gradient.opaque ? gradient.token : null, named);
+    if (gradient.opaque) opaque = true;
+  }
+  const colour = background.color === null ? null : colourOf(background.color);
+  const colourWhat = background.color === null ? 'no layer and no background colour' : `the background colour ${background.color}`;
+  if (colour && colour.a === 1) opaque = true;
+  see(tokenOfColour(colour), colourWhat);
+  return { opaque, token, what: opaque ? what : what === colourWhat ? what : `${what}, over ${colourWhat}` };
+}
+
+/**
+ * The problems of the ground of the band of the filing tabs in the CSS a product page is served with
+ * (ticket #96): from the band's top to the bottom of the folder's dark strip, every line of it is
+ * opaque, across its whole width — the paper, the brown edge the closed tabs stand on, and under that
+ * edge FILE_BAND_STRIP.height px of --brown, the strip the open tab comes down over to its bottom —,
+ * in every state of the band (the rules whose subject is the band, out of a user's state, over its
+ * own), so that nothing of the block scrolling under the stuck band shows through. The edge is where
+ * the closed tabs stand (the row's height less its bottom padding and a closed tab's bottom margin),
+ * the open tab's bottom where its own margin puts it; the band's height, the row's, their custom
+ * properties of the root resolved (fileTabClipProblems reads them alike). A layer, a colour or a
+ * place that cannot be read is said, never passed.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileBandGroundProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const props = rootProperties(rules);
+  const exact = (selector) => rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === selector));
+  const declarationsOf = (rs) => rs.flatMap((r) => r.declarations);
+  const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+  const bandBase = declarationsOf(exact(TABS_BAND));
+  if (!bandBase.length) return [`${where}: no rule styles the band of the filing tabs (\`${TABS_BAND}\`)`];
+  const height = px(resolveVars(lastOf(bandBase, ['height', 'block-size']) ?? 'auto', props));
+  if (height === null) return [`${where}: the band of the filing tabs (\`${TABS_BAND}\`) has the height ${JSON.stringify(lastOf(bandBase, ['height', 'block-size']))}: a fixed length is expected, so that its ground can be read`];
+
+  // The edge the closed tabs stand on, and the open tab's bottom.
+  const rowBase = declarationsOf(exact(TABS_ROW));
+  const rowHeightValue = resolveVars(lastOf(rowBase, ['height', 'block-size']) ?? 'auto', props);
+  const rowHeight = rowHeightValue === '100%' ? height : px(rowHeightValue);
+  const padBottom = (() => {
+    const v = rowBase.filter((d) => ['padding', 'padding-bottom', 'padding-block'].includes(d.property)).pop();
+    if (!v) return 0;
+    if (v.property === 'padding') return sides(v.value).bottom;
+    if (v.property === 'padding-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+    return px(v.value);
+  })();
+  const marginBottom = (decls) => {
+    const v = decls.filter((d) => ['margin', 'margin-bottom', 'margin-block-end', 'margin-block'].includes(d.property)).pop();
+    if (!v) return 0;
+    if (v.property === 'margin') return sides(v.value).bottom;
+    if (v.property === 'margin-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+    return px(v.value);
+  };
+  const tabBase = declarationsOf(exact(TAB));
+  const orangeTop = (decls) => {
+    const v = decls.filter((d) => d.property === 'border-top' || d.property === 'border-top-color').pop();
+    return !!v && splitTop(v.value, ' ').some((t) => isToken(t, 'orange'));
+  };
+  const openRule = rules.find((r) => r.selectors.map(unscoped).some((x) => {
+    const { compound, pseudo } = subject(x);
+    return !pseudo && isTab(compound) && x !== TAB && !USER_STATE.test(x);
+  }) && orangeTop(r.declarations));
+  const closedMargin = marginBottom(tabBase);
+  const openMargin = openRule ? marginBottom([...tabBase, ...openRule.declarations]) : null;
+  if (rowHeight === null || padBottom === null || closedMargin === null) {
+    return [...problems, `${where}: the edge of the band of the filing tabs cannot be read: the row's height ${JSON.stringify(rowHeightValue)}, its bottom padding ${JSON.stringify(padBottom)}, a closed tab's bottom margin ${JSON.stringify(closedMargin)}`];
+  }
+  const edge = rowHeight - padBottom - closedMargin;
+  const stripBottom = edge + FILE_BAND_STRIP.height;
+  if (!openRule) problems.push(`${where}: no rule opens a filing tab (an orange line on its top): the open tab coming down over the band's dark strip cannot be read`);
+  else if (openMargin === null || Math.abs(rowHeight - padBottom - openMargin - stripBottom) > 0.01) {
+    problems.push(`${where}: the open filing tab comes down to ${openMargin === null ? '?' : +(rowHeight - padBottom - openMargin).toFixed(2)} px from the band's top, the dark strip under its edge (${+edge.toFixed(2)} px) ends at ${+stripBottom.toFixed(2)} px: expected the open tab over the strip to its bottom`);
+  }
+  if (stripBottom > height + 0.01) problems.push(`${where}: the dark strip under the edge of the band of the filing tabs ends at ${+stripBottom.toFixed(2)} px, under the band's bottom (${height} px)`);
+
+  // Each state of the band: its own rules, and over them each rule whose subject is the band.
+  const states = [{ name: TABS_BAND, declarations: bandBase }];
+  for (const r of rules) {
+    const sel = r.selectors.map(unscoped).find((x) => {
+      const { compound, pseudo } = subject(x);
+      return !pseudo && hasClass(compound.replace(/\([^()]*\)/g, ''), 'file-band') && !USER_STATE.test(x) && (x !== TABS_BAND || r.at.length);
+    });
+    if (sel) states.push({ name: `${sel}${r.at.length ? ` (${r.at.join(' ')})` : ''}`, declarations: [...bandBase, ...r.declarations] });
+  }
+  for (const state of states) {
+    const opacity = lastOf(state.declarations, ['opacity']);
+    if (opacity !== null && !(parseFloat(opacity) >= 1 || /^100%$/.test(opacity.trim()))) problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) has the opacity ${opacity}: what scrolls under it shows through`);
+    const background = backgroundOf(state.declarations.map((d) => ({ ...d, value: resolveVars(d.value, props) })));
+    for (const u of background.unread) problems.push(`${where}: the ground of the band of the filing tabs (\`${state.name}\`) cannot be read (${u}): its opacity is not passed`);
+    // Its lines, every quarter of a pixel, read in their middle; the failures said as runs.
+    const runs = [];
+    for (let y = 0; y < stripBottom - 1e-9; y += 0.25) {
+      const g = groundAt(background, y + 0.125, height);
+      const inStrip = y + 0.125 >= edge;
+      const fault = !g.opaque ? `not opaque (${g.what})` : inStrip && g.token !== FILE_BAND_STRIP.token ? `not --${FILE_BAND_STRIP.token} (${g.what})` : null;
+      const last = runs[runs.length - 1];
+      if (fault && last && last.fault === fault && Math.abs(last.to - y) < 1e-9) last.to = y + 0.25;
+      else if (fault) runs.push({ from: y, to: y + 0.25, fault });
+    }
+    for (const run of runs) {
+      problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) is ${run.fault} from ${+run.from.toFixed(2)} to ${+run.to.toFixed(2)} px under its top: expected opaque from its top to the bottom of the dark strip under its edge, the strip ${FILE_BAND_STRIP.height} px of --${FILE_BAND_STRIP.token} (${+edge.toFixed(2)} to ${+stripBottom.toFixed(2)} px) — nothing scrolling under the stuck band shows through`);
     }
   }
   return problems;

@@ -257,7 +257,9 @@
 //     languages, the one shown and the others, in each form of the header, on its own tile's lightest
 //     pixel (tickets #75, #79); the
 //     grain of the shell cannot be read (ticket #76); on a product page,
-//     a rule clips a filing tab (or cuts their row); the « MEASURED » or « SPECIMEN » stamp's text, its
+//     a rule clips a filing tab (or cuts their row), or the band of the filing tabs is not opaque from
+//     its top to the bottom of its 12 px dark strip of --brown, which the open tab does not come down
+//     over to its bottom (ticket #96, fileBandGroundProblems); the « MEASURED » or « SPECIMEN » stamp's text, its
 //     opacity and mixes resolved, is under 4.5:1 on its ground; a table has no header cell, or the
 //     « File status » table has no name of its own; the text of a pill of the file status is under
 //     4.5:1 on one of its grounds (the rusty tile at its lightest pixel, ticket #29).
@@ -286,7 +288,7 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { brownRingProblems, contrast, fileBandGroundProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, fill, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -699,6 +701,7 @@ for (const f of pages) {
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
+  errors.push(...fileBandGroundProblems(css, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));
   errors.push(...problemsInEachLanguage(html, (page) => tableProblems(page, `dist/${f.rel}`)));
   if (/\bdata-stamp\b/.test(html)) stamped++;
@@ -711,7 +714,7 @@ for (const f of pages) {
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 if (brownGround && !shellGround) errors.push(`the grain of the shell's brown (SHELL_MATTER of scripts/lib/check-shell.mjs) cannot be read: the shell's texts and rings cannot be measured on its brown as rendered`);
 const creamOn = (ground) => contrast(parseColour(PALETTE.cream), ground).toFixed(2);
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, their band opaque down to its dark strip's bottom, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;

@@ -1,6 +1,6 @@
 // The tests of the guard of the charte rév. C, § 10, A11Y-01 and A11Y-02, in the part read without a
 // browser (scripts/lib/check-a11y.mjs): the focus ring orange edged with ink on the light grounds, the
-// filing tabs never clipped, the « MEASURED » stamp's text at 4.5:1, the tables with their header
+// filing tabs never clipped and their band opaque down to its dark strip (ticket #96), the « MEASURED » stamp's text at 4.5:1, the tables with their header
 // cells and the « File status » table named — the points of the linbench audit of 2026-11-30 —; and
 // every text of the footer, its stamp of zurp-o-matic included, at 4.5:1 in every state (ticket #35).
 //
@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_STRIP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
@@ -79,17 +79,18 @@ test('3. no other focus rule redraws the ring; the brown grounds keep theirs, wi
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px;box-shadow:0 0 0 7px var(--ink)')), /draws a shadow .* on the brown/);
 });
 
-// The filing tabs as the build writes them (ticket #29, then #81): edged and rounded, nothing on
-// ::before; in one row that scrolls inside the band, the open tab coming down under its edge.
+// The filing tabs as the build writes them (ticket #29, then #81, then #96): edged and rounded, nothing
+// on ::before; in one row that scrolls inside the band, the open tab coming down under its edge over the
+// band's dark strip to its bottom.
 const TABS =
   RING +
-  'html:has(.file-band){--file-band-h:48px}' +
-  '.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex}' +
+  'html:has(.file-band){--file-band-h:54px}' +
+  '.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;gap:12px;padding:0 6px;background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% 12px,100% calc(100% - 17.5px);background-position:left 0 bottom 16px,left 0 bottom 4px,left 0 top 0;background-repeat:no-repeat}' +
   '.file-tabs[data-astro-cid-x]{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:6px;scrollbar-width:none}' +
-  '.file-tab[data-astro-cid-x]{flex:none;display:block;height:32px;margin-bottom:6px;padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
+  '.file-tab[data-astro-cid-x]{flex:none;display:block;height:32px;margin-bottom:12px;padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
   '.file-tab[data-astro-cid-x]:first-child{margin-left:auto}.file-tab[data-astro-cid-x]:last-child{margin-right:auto}' +
   '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}' +
-  '@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:38px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom-color:transparent;background-color:var(--paper);color:var(--ink)}}';
+  '@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom-color:transparent;background-color:var(--paper);color:var(--ink)}}';
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
 test('4. the filing tabs: never clipped, and in the row that scrolls the ring of every tab in every state lies inside the row — its padding and its scroll padding the ring\'s reach, every tab, the open one too, held in its height', () => {
@@ -113,12 +114,12 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   assert.match(tabs(TABS.replace('scroll-padding-inline:6px;', '')), /has no scroll padding on its left side[\s\S]*right side/);
   assert.match(tabs(TABS.replace('scroll-padding-inline:6px', 'scroll-padding-inline:2px')), /scroll-padding-inline "2px"/);
   // The open tab coming down out of the row, or longer than it: its ring cut.
-  assert.match(tabs(TABS.replace('height:38px;margin-bottom:0;', 'height:38px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
-  assert.match(tabs(TABS.replace('height:38px;', 'height:44px;')), /takes 44 px of height, its margins with it, in a row that gives 38 px inside its padding: it, and its ring, are cut/);
-  assert.match(tabs(TABS.replace('height:32px;margin-bottom:6px;', 'height:32px;margin-bottom:12px;')), /a filing tab \(`\.file-tab`\) takes 44 px/);
+  assert.match(tabs(TABS.replace('height:44px;margin-bottom:0;', 'height:44px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
+  assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding: it, and its ring, are cut/);
+  assert.match(tabs(TABS.replace('height:32px;margin-bottom:12px;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){position:relative;top:8px}'), /is moved \(top: 8px\)/);
   assert.match(tabs(TABS.replace('height:32px;', '')), /a filing tab \(`\.file-tab`\) has no fixed height/);
-  assert.match(tabs(TABS.replace('html:has(.file-band){--file-band-h:48px}', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
+  assert.match(tabs(TABS.replace('html:has(.file-band){--file-band-h:54px}', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
   // A wider ring needs more room: the reach is read from the ring itself.
   assert.match(tabs(TABS.replace('box-shadow:0 0 0 4px var(--ink)', 'box-shadow:0 0 0 7px var(--ink)')), /under the 7 px the focus ring reaches past a tab/);
   // `clip-path: none` clips nothing; a shape on a pseudo-element does not touch the link's ring; a hover moves nothing.
@@ -128,6 +129,56 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   const page = styles('src/pages/[slug]/index.astro');
   assert.match(page, /\.file-tab \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 4px;[^}]*font-family: var\(--font-display\);[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
   assert.doesNotMatch(page, /clip-path/, 'nothing clipped on the page');
+});
+
+// The band's ground (ticket #96): its layers as the build writes them in TABS, and as one shorthand.
+const BAND_LAYERS =
+  'background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% 12px,100% calc(100% - 17.5px);background-position:left 0 bottom 16px,left 0 bottom 4px,left 0 top 0;background-repeat:no-repeat';
+const BAND_SHORTHAND =
+  'background:linear-gradient(var(--brown),var(--brown)) left 0 bottom 16px/100% 1.5px no-repeat,linear-gradient(var(--brown),var(--brown)) left 0 bottom 4px/100% 12px no-repeat,linear-gradient(var(--paper),var(--paper)) left 0 top 0/100% calc(100% - 17.5px) no-repeat';
+/** The band of ticket #81: 48 px, the paper down to its edge 10 px over its bottom, the 10 px under it left to the page; the closed tabs 6 px over the row's bottom, the open one at it. */
+const BAND_81 = TABS.replace('--file-band-h:54px', '--file-band-h:48px')
+  .replace(BAND_LAYERS, 'background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% calc(100% - 10px);background-position:left 0 bottom 10px,left 0 top 0;background-repeat:no-repeat')
+  .replace('height:32px;margin-bottom:12px;', 'height:32px;margin-bottom:6px;')
+  .replace('{height:44px;margin-bottom:0;', '{height:38px;margin-bottom:0;');
+const ground = (css) => fileBandGroundProblems(css, 'p').join('\n');
+
+test('4b. the band of the filing tabs (ticket #96): opaque from its top to the bottom of the 12 px of --brown under its edge, stuck or not — nothing scrolling under it shows through —, the open tab over that strip to its bottom', () => {
+  assert.deepEqual({ ...FILE_BAND_STRIP }, { height: 12, token: 'brown' });
+  assert.ok(TABS.includes(BAND_LAYERS) && BAND_81 !== TABS, 'the fixtures');
+  assert.equal(ground(SITE_CSS), '', 'the styles of src/ as written');
+  assert.match(ground(SITE_CSS.replace('linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--brown), var(--brown)),', 'linear-gradient(var(--brown), var(--brown)), linear-gradient(transparent, transparent),')), /is not opaque .* from 38 to 50 px/, 'the styles of src/, their strip made transparent');
+  assert.equal(ground(TABS), '');
+  assert.equal(ground(TABS.replace(BAND_LAYERS, BAND_SHORTHAND)), '', 'the shorthand, read as its layers');
+  assert.equal(ground(TABS.replace(BAND_LAYERS, `background-color:var(--brown);${BAND_LAYERS.replace('linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),', '').replace('100% 1.5px,100% 12px,', '').replace('left 0 bottom 16px,left 0 bottom 4px,', '')}`)), '', 'the strip as the colour under the paper');
+  // The band of ticket #81: under its edge, 10 px left to the page, the text scrolling under it seen there.
+  assert.match(ground(BAND_81), /`\.file-band`\) is not opaque \(no layer and no background colour\) from 38 to 50 px under its top: expected opaque from its top to the bottom of the dark strip under its edge, the strip 12 px of --brown \(38 to 50 px\)/);
+  assert.match(ground(BAND_81), /the dark strip under the edge of the band of the filing tabs ends at 50 px, under the band's bottom \(48 px\)/);
+  assert.match(ground(BAND_81), /the open filing tab comes down to 44 px from the band's top, the dark strip under its edge \(38 px\) ends at 50 px/);
+  // The strip made transparent, translucent, or of another colour: the guard bites.
+  const strip = (layer) => TABS.replace('linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper))', `${layer},linear-gradient(var(--paper),var(--paper))`);
+  assert.match(ground(strip('linear-gradient(transparent,transparent)')), /is not opaque \(the layer linear-gradient\(transparent,transparent\) \(100% 12px, left 0 bottom 4px, no-repeat\), over no layer and no background colour\) from 38 to 50 px/);
+  assert.match(ground(TABS.replace(BAND_LAYERS, BAND_SHORTHAND.replace('linear-gradient(var(--brown),var(--brown)) left 0 bottom 4px', 'linear-gradient(#0000,#0000) left 0 bottom 4px'))), /is not opaque .* from 38 to 50 px/, 'in the shorthand too');
+  assert.match(ground(strip('linear-gradient(rgba(74,46,27,.6),rgba(74,46,27,.6))')), /is not opaque .* from 38 to 50 px/);
+  assert.match(ground(strip('linear-gradient(var(--brown),transparent)')), /is not opaque .* from 38 to 50 px/, 'a strip fading out');
+  assert.match(ground(strip('linear-gradient(var(--orange),var(--orange))')), /is not --brown \(the layer linear-gradient\(var\(--orange\),var\(--orange\)\).* from 38 to 50 px/);
+  assert.match(ground(TABS.replace('100% 12px', '100% 6px')), /is not opaque .* from 38 to 44 px/, 'a strip of 6 px: the 6 px under the edge open');
+  assert.match(ground(TABS.replace('100% 12px', '60% 12px')), /is not opaque .* from 38 to 50 px/, 'a strip short of the band\'s width');
+  // The paper over the edge: a hole in it shows the text too.
+  assert.match(ground(TABS.replace('calc(100% - 17.5px)', 'calc(100% - 27.5px)')), /is not opaque .* from 26.5 to 36.5 px/);
+  // Stuck, under a media query, at an opacity: every state of the band.
+  assert.match(ground(TABS + '.file-band[data-astro-cid-x][data-stuck]{background-size:100% 1.5px,100% 2px,100% calc(100% - 17.5px)}'), /\(`\.file-band\[data-stuck\]`\) is not opaque .* from 38 to 48 px/);
+  assert.match(ground(TABS + '@media (max-width:640px){.file-band[data-astro-cid-x]{background-image:linear-gradient(var(--paper),var(--paper))}}'), /\(`\.file-band \(@media \(max-width:640px\)\)`\) is not opaque .* from 0 to 36.5 px[^]*from 38 to 50 px/, "the sizes and places of the band's three layers, cycled over its one");
+  assert.match(ground(TABS + '.file-band[data-astro-cid-x][data-stuck]{opacity:.9}'), /has the opacity \.9: what scrolls under it shows through/);
+  assert.equal(ground(TABS + '.file-band[data-astro-cid-x]:hover{opacity:.9}'), '', 'a user\'s state is not the band\'s');
+  // The open tab short of the strip's bottom, or past it.
+  assert.match(ground(TABS.replace('{height:44px;margin-bottom:0;', '{height:38px;margin-bottom:6px;')), /the open filing tab comes down to 44 px from the band's top, the dark strip under its edge \(38 px\) ends at 50 px: expected the open tab over the strip to its bottom/);
+  assert.match(ground(TABS.replace('border-top:3px solid var(--orange)', 'border-top:3px solid var(--brown)')), /no rule opens a filing tab/);
+  // What cannot be read is said, never passed.
+  assert.match(ground(TABS.replace('left 0 bottom 4px,', 'left 0 bottom var(--nowhere),')), /is not opaque .*whose place cannot be read.* from 38 to 50 px/);
+  assert.match(ground(TABS.replace(BAND_LAYERS, 'background:url(/texture/x.webp)')), /cannot be read|is not opaque/);
+  assert.match(ground(TABS.replace('height:var(--file-band-h);', 'height:auto;')), /has the height "auto": a fixed length is expected/);
+  assert.match(ground(TABS.replace(/\.file-band\[data-astro-cid-x\]\{[^}]*\}/, '')), /no rule styles the band of the filing tabs/);
 });
 
 // A product page's stamp as the build writes it, and its CSS.
