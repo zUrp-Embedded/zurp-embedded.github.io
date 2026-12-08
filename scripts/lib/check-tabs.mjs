@@ -1,0 +1,650 @@
+// What the blocks of a product page and their filing tabs must do in dist/ (ticket #81, the human's
+// choices of 2026-12-07): ONE BLOCK SHOWN AT A TIME, chosen by the anchor of the address, WITHOUT
+// JAVASCRIPT — read from the page and the CSS it is served with, the way a browser applies it.
+//
+// Pure checks, called by scripts/check-dist.mjs on every product page (in each language of the page)
+// and tested by test/tabs.test.mjs. Each returns the list of its problems, empty when the page holds.
+//
+// THE RULES (tabsMechanismProblems): the page's blocks ([data-block="block"]) are every child of its
+// sheets ([data-file-sheets]) and nothing else, and its band ([data-file-tabs]) holds one tab
+// ([data-file-tab]) per block, in their order, each to its block's anchor. Then the page is played
+// once per ANCHOR a reader may arrive with — none; each block's id; each id inside a block (the
+// conditions' sentence in « Measurements », a heading or a title of a block); each id of the page
+// outside the blocks; an id the page does not have; each in-page link of a text of the manual — and,
+// for each, with the CSS's rules applied (the cascade: specificity, then order; @supports and
+// @container met, @media at the widths of WIDTHS, the user's states — :hover, :focus… — never met;
+// inline `style`, and `hidden` as the browser's own rule):
+//   1. exactly ONE BLOCK IS SHOWN (its display, and its ancestors' up to <main>, never `none`): the
+//      block the anchor is, or lies in; else, with no anchor or an anchor of no block, the first;
+//      every other block hidden, in the HTML still;
+//   2. exactly ONE TAB IS OPEN, the shown block's: its top an orange line (`--orange`, #e8641b), and
+//      it comes down lower than the others and is longer than they are (its margin under it smaller,
+//      its height larger) — a form, never a colour alone —; the other tabs all alike, closed, none
+//      orange on top;
+//   3. the same at every width, and in every state of the button of the languages (the root marked by
+//      the engine's script, `data-lang-shown`, in each language of the page): changing the language
+//      never changes the block shown;
+//   4. THE NAME in the band ([data-file-band-name], saying the product's name): shown without
+//      JavaScript; with the page's script (the band marked `data-js`), hidden until the band is stuck
+//      (`data-stuck`), shown once stuck.
+// What the rules hold of the band's place, under the bar, is scripts/lib/check-shell.mjs's; the row of
+// the tabs, scripts/lib/check-style.mjs's; the rings in it, scripts/lib/check-a11y.mjs's; what the
+// tabs and the blocks say, scripts/lib/check-page.mjs's.
+// THE LIMIT: the selectors read are those of CSS Selectors 4 the site writes — types, classes, ids,
+// attributes, the combinators, :target, :root, :lang(), :first-child, :last-child, :nth-child(an+b),
+// :not(), :is(), :where(), :has() —; a rule naming a pseudo-class it does not know does not apply
+// (said by the result: the block or the tab it would have shown is missing).
+
+import { cssRules, splitTop } from './check-style.mjs';
+import { attributesOf, textOf } from './check-install.mjs';
+import { problemsInEachLanguage } from './check-languages.mjs';
+import { LANG_ATTRIBUTES } from '../../zurp-o-matic/lang/page.mjs';
+
+/** The attributes the mechanism finds its parts by (src/pages/[slug]/index.astro). */
+export const PARTS = Object.freeze({ sheets: 'data-file-sheets', band: 'data-file-tabs', tab: 'data-file-tab', name: 'data-file-band-name', js: 'data-js', stuck: 'data-stuck' });
+
+/** The widths a page is played at: the narrowest, either side of the site's media queries, the widest. */
+export const WIDTHS = Object.freeze([320, 639, 640, 860, 1280, 1600]);
+
+/** The orange of the open tab's line: the token and its value. */
+const ORANGE = /^(var\(--orange\)|#e8641b)$/i;
+
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const RAW = new Set(['script', 'style', 'textarea', 'title']);
+
+// --- The page as a tree --------------------------------------------------------------------------
+
+/**
+ * The elements of `html` as a tree: each { tag, attrs, children, parent }, under a root of tag
+ * `#root`. Raw text (script, style) is skipped; a closing tag closes up to its element.
+ * @param {string} html
+ */
+export function parseHtml(html) {
+  const root = { tag: '#root', attrs: {}, children: [], parent: null };
+  let node = root;
+  const re = /<!--[\s\S]*?-->|<!(?:[^>]*)>|<(\/?)([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    if (!m[2]) continue;
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      let open = node;
+      while (open && open.tag !== tag) open = open.parent;
+      if (open?.parent) node = open.parent;
+      continue;
+    }
+    const el = { tag, attrs: attributesOf(m[3]), children: [], parent: node };
+    node.children.push(el);
+    if (RAW.has(tag)) {
+      const end = html.toLowerCase().indexOf(`</${tag}`, re.lastIndex);
+      re.lastIndex = end < 0 ? html.length : end;
+      node = el;
+    } else if (!VOID.has(tag) && !/\/\s*$/.test(m[3])) node = el;
+  }
+  return root;
+}
+
+const under = new WeakMap();
+/** Every element under `node`, in the document's order (read once per node: the tree is not changed). */
+export function descendants(node) {
+  if (under.has(node)) return under.get(node);
+  const out = [];
+  const walk = (n) => {
+    for (const c of n.children) {
+      out.push(c);
+      walk(c);
+    }
+  };
+  walk(node);
+  under.set(node, out);
+  return out;
+}
+
+const classesOf = (el) => (el.attrs.class ?? '').split(/\s+/).filter(Boolean);
+const siblingsOf = (el) => el.parent?.children ?? [el];
+
+// --- Selectors -----------------------------------------------------------------------------------
+
+/** A complex selector as its compounds, left to right, each with the combinator before it (null first). */
+function complexParts(selector) {
+  const parts = [];
+  let current = '';
+  let comb = null;
+  let depth = 0;
+  let quote = null;
+  const s = selector.trim();
+  const push = () => {
+    if (current) parts.push({ comb, compound: current });
+    current = '';
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      current += c;
+      if (c === '\\') current += s[++i] ?? '';
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') depth--;
+    if (depth === 0 && /[\s>+~]/.test(c)) {
+      let j = i;
+      let next = ' ';
+      while (j < s.length && /[\s>+~]/.test(s[j])) {
+        if (s[j] !== ' ' && !/\s/.test(s[j])) next = s[j];
+        j++;
+      }
+      if (current) {
+        push();
+        comb = next;
+      } else if (!parts.length) comb = next; // a relative selector (:has(> x))
+      i = j - 1;
+      continue;
+    }
+    current += c;
+  }
+  push();
+  return parts;
+}
+
+/** A compound as its simple selectors: { kind: type|class|id|attr|pseudo|element, … }. */
+function simples(compound) {
+  const out = [];
+  let i = 0;
+  const s = compound;
+  const name = () => {
+    const m = s.slice(i).match(/^-?[_a-zA-Z0-9 -￿-]+|^\\./);
+    if (!m) return '';
+    i += m[0].length;
+    return m[0];
+  };
+  const group = () => {
+    // From an opening parenthesis at i to its match: its inside.
+    let depth = 0;
+    const start = i + 1;
+    for (; i < s.length; i++) {
+      if (s[i] === '(') depth++;
+      else if (s[i] === ')' && --depth === 0) {
+        i++;
+        return s.slice(start, i - 1);
+      }
+    }
+    return s.slice(start);
+  };
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '*') {
+      i++;
+      out.push({ kind: 'any' });
+    } else if (c === '.') {
+      i++;
+      out.push({ kind: 'class', name: name() });
+    } else if (c === '#') {
+      i++;
+      out.push({ kind: 'id', name: name() });
+    } else if (c === '[') {
+      const end = s.indexOf(']', i);
+      const body = s.slice(i + 1, end < 0 ? s.length : end);
+      i = end < 0 ? s.length : end + 1;
+      const m = body.match(/^\s*([-\w:]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\s\]]+))\s*(i|s)?)?\s*$/);
+      out.push(m ? { kind: 'attr', name: m[1].toLowerCase(), op: m[2] ?? null, value: m[3] ?? m[4] ?? m[5] ?? '', fold: m[6] === 'i' } : { kind: 'unknown', text: body });
+    } else if (c === ':' && s[i + 1] === ':') {
+      i += 2;
+      const n = name();
+      if (s[i] === '(') group();
+      out.push({ kind: 'element', name: n.toLowerCase() });
+    } else if (c === ':') {
+      i++;
+      const n = name().toLowerCase();
+      const arg = s[i] === '(' ? group() : null;
+      // The pseudo-elements of CSS 2, written with one colon.
+      if (['before', 'after', 'first-line', 'first-letter'].includes(n)) out.push({ kind: 'element', name: n });
+      else out.push({ kind: 'pseudo', name: n, arg });
+    } else if (/[a-zA-Z]/.test(c)) {
+      out.push({ kind: 'type', name: name().toLowerCase() });
+    } else {
+      out.push({ kind: 'unknown', text: s.slice(i) });
+      break;
+    }
+  }
+  return out;
+}
+
+const parsed = new Map();
+/** A selector list, parsed once: each complex selector its parts and their simples. */
+function parseList(list) {
+  if (!parsed.has(list)) parsed.set(list, splitTop(list, ',').map((sel) => complexParts(sel).map((p) => ({ comb: p.comb, simples: simples(p.compound) }))));
+  return parsed.get(list);
+}
+
+/** The user's states a page is read in: none of them (at rest, nothing hovered nor focused). */
+const USER_STATES = new Set(['hover', 'focus', 'focus-visible', 'focus-within', 'active', 'visited', 'checked', 'open', 'popover-open', 'modal', 'fullscreen', 'user-invalid', 'autofill']);
+
+/** Whether `an+b` (or odd, even, an integer) holds for the 1-based index `n`. */
+function nth(arg, n) {
+  const a = String(arg).trim().toLowerCase().replace(/\s+/g, '');
+  if (a === 'odd') return n % 2 === 1;
+  if (a === 'even') return n % 2 === 0;
+  if (/^[+-]?\d+$/.test(a)) return n === Number(a);
+  const m = a.match(/^([+-]?\d*)n([+-]\d+)?$/);
+  if (!m) return false;
+  const step = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]);
+  const offset = Number(m[2] ?? 0);
+  if (step === 0) return n === offset;
+  const k = (n - offset) / step;
+  return Number.isInteger(k) && k >= 0;
+}
+
+function attrMatches(s, el) {
+  if (!Object.hasOwn(el.attrs, s.name)) return false;
+  if (!s.op) return true;
+  let got = el.attrs[s.name];
+  let want = s.value;
+  if (s.fold) [got, want] = [got.toLowerCase(), want.toLowerCase()];
+  switch (s.op) {
+    case '=':
+      return got === want;
+    case '~=':
+      return got.split(/\s+/).includes(want);
+    case '|=':
+      return got === want || got.startsWith(`${want}-`);
+    case '^=':
+      return want !== '' && got.startsWith(want);
+    case '$=':
+      return want !== '' && got.endsWith(want);
+    case '*=':
+      return want !== '' && got.includes(want);
+    default:
+      return false;
+  }
+}
+
+/** Whether the simple selector `s` matches `el`, in the state `ctx` ({ target }). */
+function simpleMatches(s, el, ctx) {
+  switch (s.kind) {
+    case 'any':
+      return true;
+    case 'type':
+      return el.tag === s.name;
+    case 'class':
+      return classesOf(el).includes(s.name);
+    case 'id':
+      return el.attrs.id === s.name;
+    case 'attr':
+      return attrMatches(s, el);
+    case 'pseudo':
+      return pseudoMatches(s, el, ctx);
+    default:
+      return false;
+  }
+}
+
+function pseudoMatches(s, el, ctx) {
+  const elements = siblingsOf(el);
+  const index = elements.indexOf(el);
+  switch (s.name) {
+    case 'target':
+      return el === ctx.target;
+    case 'root':
+      return el.tag === 'html';
+    case 'first-child':
+      return index === 0;
+    case 'last-child':
+      return index === elements.length - 1;
+    case 'only-child':
+      return elements.length === 1;
+    case 'nth-child':
+      return nth(s.arg, index + 1);
+    case 'nth-last-child':
+      return nth(s.arg, elements.length - index);
+    case 'not':
+      return !parseList(s.arg).some((parts) => complexMatches(parts, parts.length - 1, el, ctx));
+    case 'is':
+    case 'where':
+    case 'matches':
+      return parseList(s.arg).some((parts) => complexMatches(parts, parts.length - 1, el, ctx));
+    case 'has': {
+      // Read once per element and argument in a state: the state's cache.
+      ctx.has ??= new Map();
+      if (!ctx.has.has(el)) ctx.has.set(el, new Map());
+      const known = ctx.has.get(el);
+      if (!known.has(s.arg)) known.set(s.arg, parseList(s.arg).some((parts) => hasMatches(parts, el, ctx)));
+      return known.get(s.arg);
+    }
+    case 'lang': {
+      let n = el;
+      while (n && !n.attrs?.lang) n = n.parent;
+      const lang = (n?.attrs?.lang ?? '').toLowerCase();
+      return splitTop(s.arg ?? '', ',').some((want) => {
+        const w = want.replace(/["']/g, '').trim().toLowerCase();
+        return lang === w || lang.startsWith(`${w}-`);
+      });
+    }
+    case 'link':
+    case 'any-link':
+      return el.tag === 'a' && 'href' in el.attrs;
+    case 'empty':
+      return el.children.length === 0;
+    default:
+      if (USER_STATES.has(s.name)) return false;
+      return false;
+  }
+}
+
+const compoundMatches = (simplesOf, el, ctx) => el.tag !== '#root' && simplesOf.every((s) => s.kind !== 'element' && s.kind !== 'unknown' && simpleMatches(s, el, ctx));
+
+/** Whether parts[0..i] match with parts[i] on `el` (right to left, every way the combinators allow). */
+function complexMatches(parts, i, el, ctx) {
+  const part = parts[i];
+  if (part.scope ? el !== ctx.scope : !compoundMatches(part.simples, el, ctx)) return false;
+  if (i === 0) return true;
+  const comb = part.comb ?? ' ';
+  if (comb === '>') return Boolean(el.parent) && complexMatches(parts, i - 1, el.parent, ctx);
+  if (comb === ' ') {
+    for (let a = el.parent; a; a = a.parent) if (complexMatches(parts, i - 1, a, ctx)) return true;
+    return false;
+  }
+  const sibs = siblingsOf(el);
+  const at = sibs.indexOf(el);
+  if (comb === '+') return at > 0 && complexMatches(parts, i - 1, sibs[at - 1], ctx);
+  if (comb === '~') {
+    for (let k = at - 1; k >= 0; k--) if (complexMatches(parts, i - 1, sibs[k], ctx)) return true;
+    return false;
+  }
+  return false;
+}
+
+/** Whether the relative selector `parts` (:has()'s argument) matches from `el`. */
+function hasMatches(parts, el, ctx) {
+  const anchored = [{ scope: true }, { ...parts[0], comb: parts[0].comb ?? ' ' }, ...parts.slice(1)];
+  const inner = { target: ctx.target, scope: el };
+  const first = anchored[1].comb;
+  const candidates = first === '+' || first === '~' ? siblingsOf(el).slice(siblingsOf(el).indexOf(el) + 1).flatMap((s) => [s, ...descendants(s)]) : descendants(el);
+  return candidates.some((c) => complexMatches(anchored, anchored.length - 1, c, inner));
+}
+
+/** Whether the selector list `selector` matches `el` in the state `ctx`. */
+export function matches(selector, el, ctx = {}) {
+  return parseList(selector).some((parts) => complexMatches(parts, parts.length - 1, el, ctx));
+}
+
+/** The specificity of a complex selector's parts: [ids, classes + attributes + pseudo-classes, types]. */
+function specificityOf(parts) {
+  const total = [0, 0, 0];
+  const add = (s) => {
+    for (let k = 0; k < 3; k++) total[k] += s[k];
+  };
+  for (const part of parts) {
+    for (const s of part.simples ?? []) {
+      if (s.kind === 'id') add([1, 0, 0]);
+      else if (s.kind === 'class' || s.kind === 'attr') add([0, 1, 0]);
+      else if (s.kind === 'type' || s.kind === 'element') add([0, 0, 1]);
+      else if (s.kind === 'pseudo') {
+        if (s.name === 'where') continue;
+        if (['is', 'not', 'has', 'matches'].includes(s.name)) {
+          add(parseList(s.arg).map(specificityOf).reduce((a, b) => (higher(a, b) >= 0 ? a : b), [0, 0, 0]));
+        } else add([0, 1, 0]);
+      }
+    }
+  }
+  return total;
+}
+const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+
+// --- The cascade ---------------------------------------------------------------------------------
+
+/** Whether a width meets an at-rule's prelude: @supports, @container, @layer always; @media by its widths (any other feature, never). */
+export function preludeMeets(prelude, width) {
+  const p = prelude.trim().toLowerCase();
+  if (!p.startsWith('@media')) return true;
+  return p
+    .replace(/^@media\s*/, '')
+    .split(',')
+    .some((query) =>
+      query.split(/\s+and\s+/).every((part, i) => {
+        const t = part.trim();
+        if (i === 0 && /^(only\s+)?(screen|all)$/.test(t)) return true;
+        const f = t.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px|([\d.]+)px(<=|<)width(<=|<)([\d.]+)px)\)$/);
+        if (!f) return false;
+        if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
+        if (f[3]) {
+          const v = Number(f[4]);
+          return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
+        }
+        const [lo, hi] = [Number(f[5]), Number(f[8])];
+        return (f[6] === '<' ? width > lo : width >= lo) && (f[7] === '<' ? width < hi : width <= hi);
+      }),
+    );
+}
+
+/** The longhands a declaration sets, each its value (the few the mechanism reads; other properties as they are). */
+function longhands({ property, value }) {
+  const sides = ['top', 'right', 'bottom', 'left'];
+  const four = (v) => {
+    const t = splitTop(v, ' ');
+    return [t[0], t[1] ?? t[0], t[2] ?? t[0], t[3] ?? t[1] ?? t[0]];
+  };
+  const border = (v) => {
+    const out = {};
+    for (const t of splitTop(v, ' ')) {
+      if (/^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i.test(t)) out.style = t;
+      else if (/^(-?[\d.]+(px|em|rem)?|thin|medium|thick)$/i.test(t)) out.width = t;
+      else out.color = t;
+    }
+    return out;
+  };
+  if (property === 'margin' || property === 'padding') return Object.fromEntries(four(value).map((v, k) => [`${property}-${sides[k]}`, v]));
+  if (property === 'border-color' || property === 'border-width' || property === 'border-style') {
+    const kind = property.slice(7);
+    return Object.fromEntries(four(value).map((v, k) => [`border-${sides[k]}-${kind}`, v]));
+  }
+  if (property === 'border') {
+    const b = border(value);
+    return Object.fromEntries(sides.flatMap((side) => ['width', 'style', 'color'].map((k) => [`border-${side}-${k}`, b[k] ?? 'initial'])));
+  }
+  const side = property.match(/^border-(top|right|bottom|left)$/);
+  if (side) {
+    const b = border(value);
+    return Object.fromEntries(['width', 'style', 'color'].map((k) => [`border-${side[1]}-${k}`, b[k] ?? 'initial']));
+  }
+  if (property === 'background') return { 'background-color': value };
+  if (property === 'margin-block-end') return { 'margin-bottom': value };
+  if (property === 'margin-block-start') return { 'margin-top': value };
+  if (property === 'block-size') return { height: value };
+  return { [property]: value };
+}
+
+/**
+ * The rules of `css` that a width meets, each with its selectors' parts and specificities and its
+ * longhands, in their order — read once per stylesheet and width.
+ */
+function rulesAt(css, width) {
+  return cssRules(css)
+    .filter((r) => r.at.every((p) => preludeMeets(p, width)))
+    .map((r, order) => ({
+      order,
+      selectors: r.selectors,
+      specificities: r.selectors.map((sel) => specificityOf(parseList(sel)[0] ?? [])),
+      set: Object.assign({}, ...r.declarations.map(longhands)),
+    }));
+}
+
+/**
+ * The cascaded value of each of `properties` on `el`, in the state `ctx`: the declaration of the
+ * highest specificity, then the last; an inline style over every rule; `hidden` the browser's own
+ * `display: none`, under every rule.
+ */
+function cascaded(rules, el, properties, ctx) {
+  const out = {};
+  const best = {};
+  if ('hidden' in el.attrs && properties.includes('display')) out.display = 'none';
+  for (const r of rules) {
+    const wanted = properties.filter((p) => p in r.set);
+    if (!wanted.length) continue;
+    let spec = null;
+    r.selectors.forEach((sel, k) => {
+      if (complexMatches(parseList(sel)[0], parseList(sel)[0].length - 1, el, ctx) && (spec === null || higher(r.specificities[k], spec) > 0)) spec = r.specificities[k];
+    });
+    if (spec === null) continue;
+    for (const p of wanted) {
+      if (!best[p] || higher(spec, best[p]) >= 0) {
+        best[p] = spec;
+        out[p] = r.set[p];
+      }
+    }
+  }
+  const inline = Object.assign({}, ...splitTop(el.attrs.style ?? '', ';').map((d) => d.match(/^([-\w]+)\s*:\s*([\s\S]*)$/)).filter(Boolean).map(([, p, v]) => longhands({ property: p.toLowerCase(), value: v.trim() })));
+  for (const p of properties) if (p in inline) out[p] = inline[p];
+  return out;
+}
+
+/** Whether `el` is displayed: neither it nor an ancestor up to `top` of display `none`. */
+function displayed(rules, el, top, ctx) {
+  for (let n = el; n && n !== top.parent; n = n.parent) if ((cascaded(rules, n, ['display'], ctx).display ?? '').trim().toLowerCase() === 'none') return false;
+  return true;
+}
+
+/** The form of a tab, from its cascaded values: its top line orange, the room under it, its height. */
+const TAB_FORM = ['border-top-color', 'margin-bottom', 'height', 'background-color', 'color'];
+/** What the mechanism reads: the display of the blocks, the form of the tabs. */
+const READ = ['display', ...TAB_FORM];
+const px = (v) => (v === undefined || v === null ? 0 : /^-?[\d.]+px$/.test(v.trim()) ? parseFloat(v) : v.trim() === '0' ? 0 : NaN);
+function formOf(values) {
+  return { orange: ORANGE.test((values['border-top-color'] ?? '').trim()), under: px(values['margin-bottom']), height: px(values.height), values };
+}
+
+// --- The check -----------------------------------------------------------------------------------
+
+/**
+ * The problems of the blocks and the tabs of a product page (THE RULES, above), in each language of
+ * the page.
+ * @param {string} html the page, dist/<slug>/index.html
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ slug: string, name: string }} product a product of the built catalog
+ * @returns {string[]}
+ */
+export function tabsMechanismProblems(html, css, product) {
+  return problemsInEachLanguage(html, (page, lang) => mechanismProblemsIn(page, mechanismRules(css), product, lang));
+}
+
+const byCss = new Map();
+/**
+ * The rules that decide what the mechanism shows (those setting `display` or a tab's form), by width:
+ * the widths that meet the same rules played once, together — [rules, widths].
+ */
+function mechanismRules(css) {
+  if (byCss.has(css)) return byCss.get(css);
+  const groups = new Map();
+  for (const width of WIDTHS) {
+    const rules = rulesAt(css, width).filter((r) => READ.some((p) => p in r.set));
+    const key = rules.map((r) => r.order).join(',');
+    if (!groups.has(key)) groups.set(key, [rules, []]);
+    groups.get(key)[1].push(width);
+  }
+  const out = [...groups.values()];
+  byCss.clear();
+  byCss.set(css, out);
+  return out;
+}
+
+function mechanismProblemsIn(html, groups, product, lang) {
+  const where = `dist/${product.slug}/index.html`;
+  const root = parseHtml(html);
+  const all = descendants(root);
+  const docRoot = all.find((el) => el.tag === 'html') ?? root;
+  // The button of the languages in this language: the root marked as the engine's script marks it.
+  if (lang) docRoot.attrs[LANG_ATTRIBUTES.root] = lang;
+  const main = all.find((el) => el.tag === 'main') ?? docRoot;
+  const blocksAnywhere = all.filter((el) => el.attrs['data-block'] === 'block');
+  const sheets = all.filter((el) => PARTS.sheets in el.attrs);
+  const bands = all.filter((el) => PARTS.band in el.attrs);
+  if (!blocksAnywhere.length) {
+    return sheets.length || bands.length ? [`${where}: ${sheets.length} sheet(s) [${PARTS.sheets}] and ${bands.length} band(s) [${PARTS.band}] on a page without a block, expected none`] : [];
+  }
+  if (sheets.length !== 1 || bands.length !== 1) return [`${where}: ${sheets.length} sheet(s) [${PARTS.sheets}] and ${bands.length} band(s) of filing tabs [${PARTS.band}], expected one of each (the page has ${blocksAnywhere.length} block(s))`];
+  const problems = [];
+  const blocks = sheets[0].children;
+  if (blocks.length !== blocksAnywhere.length || blocks.some((b) => !blocksAnywhere.includes(b))) {
+    problems.push(`${where}: the sheets [${PARTS.sheets}] hold ${blocks.length} element(s), the page ${blocksAnywhere.length} block(s): every block, and nothing else, is a child of the sheets`);
+    return problems;
+  }
+  const tabs = descendants(bands[0]).filter((el) => PARTS.tab in el.attrs);
+  const ids = blocks.map((b) => b.attrs.id ?? null);
+  const hrefs = tabs.map((t) => t.attrs.href ?? null);
+  if (tabs.length !== blocks.length || hrefs.some((h, i) => h !== `#${ids[i]}`)) {
+    problems.push(`${where}: the tabs go to ${JSON.stringify(hrefs)}, the blocks are ${JSON.stringify(ids.map((id) => `#${id}`))}: one tab per block, in their order`);
+    return problems;
+  }
+
+  // The anchors a reader may arrive with: [label, target element or null, the block expected].
+  const blockOf = (el) => blocks.find((b) => b === el || descendants(b).includes(el)) ?? null;
+  const arrivals = [['no anchor', null, 0]];
+  for (const el of all) {
+    if (!el.attrs.id) continue;
+    const b = blockOf(el);
+    arrivals.push([`#${el.attrs.id}`, el, b ? blocks.indexOf(b) : 0]);
+  }
+  arrivals.push(['an anchor the page does not have', null, 0]);
+  // Each in-page link of a text of the manual opens the block of its target.
+  for (const text of all.filter((el) => 'data-manual-text' in el.attrs)) {
+    for (const a of descendants(text).filter((el) => el.tag === 'a' && /^#/.test(el.attrs.href ?? ''))) {
+      const id = a.attrs.href.slice(1);
+      const target = all.find((el) => el.attrs.id === id);
+      if (!target) continue; // scripts/lib/check-manual.mjs says it
+      if (!blockOf(target)) problems.push(`${where}: a link of the manual goes to ${a.attrs.href}, which is no block nor in one: it opens no tab`);
+    }
+  }
+
+  const name = descendants(bands[0]).filter((el) => PARTS.name in el.attrs);
+  if (name.length !== 1 || textOf(nameText(html, name[0])) !== textOf(product.name)) problems.push(`${where}: ${name.length} name(s) [${PARTS.name}] in the band, expected one, saying ${JSON.stringify(product.name)}`);
+
+  const failing = new Map();
+  const fail = (key, text, widths) => {
+    if (!failing.has(key)) failing.set(key, { text, widths: [] });
+    failing.get(key).widths.push(...widths);
+  };
+  for (const [rules, width] of groups) {
+    for (const [label, target, want] of arrivals) {
+      const ctx = { target };
+      const shown = blocks.map((b) => displayed(rules, b, main, ctx));
+      const shownIds = ids.filter((_, i) => shown[i]);
+      if (shown.filter(Boolean).length !== 1 || !shown[want]) {
+        fail(`shown ${label}`, `${where}: arriving with ${label}, the blocks shown are ${JSON.stringify(shownIds)}, expected ${JSON.stringify([ids[want]])} alone${target ? '' : ' (no anchor of a block: the first)'}`, width);
+      }
+      const forms = tabs.map((t) => formOf(cascaded(rules, t, TAB_FORM, ctx)));
+      const closed = forms.filter((_, i) => i !== want);
+      const open = forms[want];
+      const reference = closed[0];
+      const alike = closed.every((f) => f.under === reference.under && f.height === reference.height && f.values['border-top-color'] === reference.values['border-top-color'] && f.values['background-color'] === reference.values['background-color']);
+      if (!open.orange) fail(`orange ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) has no orange line on its top (border-top-color ${JSON.stringify(open.values['border-top-color'] ?? null)})`, width);
+      if (closed.some((f) => f.orange)) fail(`closed ${label}`, `${where}: arriving with ${label}, ${closed.filter((f) => f.orange).length} tab(s) other than the open one (${hrefs[want]}) have the orange line: one tab is open, the shown block's`, width);
+      if (reference && !(open.under < reference.under && open.height > reference.height)) {
+        fail(`form ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) does not come down under the others: ${open.height} px high, ${open.under} px over the row's bottom, the others ${reference.height} px and ${reference.under} px — its form marks it, not a colour alone`, width);
+      }
+      if (reference && !alike) fail(`alike ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) are not all alike: one is marked besides the open one`, width);
+    }
+    // The name: shown without JavaScript; with it, once the band is stuck only.
+    if (name.length === 1) {
+      const band = bands[0];
+      const states = [
+        ['without JavaScript', {}, true],
+        ['with JavaScript, the band not stuck', { [PARTS.js]: '' }, false],
+        ['with JavaScript, the band stuck', { [PARTS.js]: '', [PARTS.stuck]: '' }, true],
+      ];
+      const saved = { ...band.attrs };
+      for (const [state, attrs, want] of states) {
+        band.attrs = { ...saved, ...attrs };
+        if (displayed(rules, name[0], band, {}) !== want) fail(`name ${state}`, `${where}: ${state}, the product's name in the band is ${want ? 'hidden' : 'shown'}, expected ${want ? 'shown' : 'hidden'}`, width);
+      }
+      band.attrs = saved;
+    }
+  }
+  for (const { text, widths } of failing.values()) problems.push(widths.length === WIDTHS.length ? text : `${text} — at ${widths.sort((a, b) => a - b).join(', ')} px`);
+  return problems;
+}
+
+/** The inner HTML of the element `el` of the tree, found again in `html` by its attribute: its text. */
+function nameText(html, el) {
+  const m = html.match(new RegExp(`<${el.tag}\\b[^>]*\\s${PARTS.name}(?:=(?:"[^"]*"|'[^']*'))?[^>]*>([\\s\\S]*?)</${el.tag}>`));
+  return m ? m[1] : '';
+}

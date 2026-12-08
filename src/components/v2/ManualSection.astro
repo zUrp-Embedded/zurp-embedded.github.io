@@ -9,8 +9,9 @@
 // reader reads it in theirs, src/components/v2/Lang.astro). A tab written in two languages
 // or more (`versions`): one text per language, in a group of the engine's mechanism
 // (src/components/v2/LangBox.astro), the reader sees one — theirs, else English, else the first the
-// tab writes; without JavaScript, English, else the first. Nothing else is hidden, nothing toggles:
-// the manual reads whole without a script. Its model is src/lib/sheet-page.mjs (`manual`); the
+// tab writes; without JavaScript, English, else the first. Nothing else of it is hidden: the block
+// reads whole without a script once its tab shows it (the page shows one block at a time, chosen by
+// the anchor, CSS alone: src/pages/[slug]/index.astro). Its model is src/lib/sheet-page.mjs (`manual`); the
 // `data-*` attributes are what scripts/lib/check-manual.mjs reads: keep them.
 //
 // The text is set as HTML: its elements carry no scope attribute, hence the :global() of the styles

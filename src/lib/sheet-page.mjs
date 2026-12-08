@@ -1,7 +1,7 @@
 // What the page of a product shows, part by part — the « Bureau of Measures » template's page of a
-// library (ticket #10): the cartouche, the name and its sentence, the licences, the install command,
-// the filing tabs, the measurement slip, the blocks of its manual, the « Measurements » and « File
-// status » sections. Computed from the product of the built catalog (src/data/catalog.ts) and the
+// library (ticket #10): the cartouche, the name and its sentence, the repository link, the licences,
+// the install command, the measurement slip, the filing tabs, the blocks of its manual, the
+// « Measurements » and « File status » sections. Computed from the product of the built catalog (src/data/catalog.ts) and the
 // texts of content/ (site.yml `product`, its `manual` the vocabulary of the manuals, catalog.yml
 // `statuses`, licences.yml); never a word of its own. The HTML of a block of the manual is
 // src/lib/manual.mjs's (manualHtml).
@@ -10,10 +10,10 @@
 // post-build guard (scripts/lib/check-page.mjs) and the tests read the same model.
 //
 // THE DECISIONS (ticket #10):
-//   - a part exists only when its datum does: no measurements, no slip, no « Measurements » section,
-//     no « Measurements » nor « Conditions » tab; no file status, no « File status » section nor
-//     « Status » tab; no install command, no install block; no file of a tab of the manual shown, no
-//     block of that tab nor its filing tab. « Full file » (the repository) is always there;
+//   - a part exists only when its datum does: no measurements, no slip, no « Measurements » section
+//     nor tab; no file status, no « File status » section nor « Status » tab; no install command, no
+//     install block; no file of a tab of the manual shown, no block of that tab nor its filing tab.
+//     « Full file » (the repository, `repo`) is always there, in the head of the file, never a tab;
 //   - the fields of the organisation are optional (zurp-o-matic.yml, the human's decision of
 //     2026-12-03): no tagline, no sentence under the name (`tagline` null); no category, no CLASS
 //     box in the cartouche — nothing stands in place of a field the sheet does not write;
@@ -28,7 +28,10 @@
 //     state of the file. No tab is named here: the vocabulary says them and their order. A block
 //     holds every file of its tab, one per language (src/lib/manual.mjs); a tab written in one
 //     language other than English carries the line that says so (`manual.fallback.<lang>`, when
-//     content/site.yml has one for it). The filing tabs follow the blocks, « Conditions » last;
+//     content/site.yml has one for it). The filing tabs are the blocks, one each, in their order, and
+//     nothing else (ticket #81, the human's choices of 2026-12-07): the page shows one block at a
+//     time, the one its tab opens; « Conditions » is no tab — its sentence stays in « Measurements »,
+//     anchored `conditions` —, and « Full file » left the row for the head;
 //   - the slip shows the FIRST measurement the sheet publishes (the sheet's order decides). With a
 //     comparison: the factor, two graduated rules on one scale (the larger value fills it), and who
 //     wins, said in words — the factor alone would read as the product winning; without one: the
@@ -87,7 +90,7 @@ export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'
 /** The characters of a commit the MEASURED stamp shows: git's short form. */
 export const SHORT_COMMIT = 7;
 
-/** The anchors of the page's sections of the sheet: the filing tabs point at them (a block of the manual is anchored by its id). */
+/** The anchors of the page's sections of the sheet — the filing tabs point at the blocks' (a block of the manual is anchored by its id) —, and of the conditions' sentence in « Measurements », which opens that block. */
 export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
 
 /** The keys of content/site.yml `product` the page reads, each a text. */
@@ -104,7 +107,6 @@ const TEXT_KEYS = [
   'tabs.label',
   'tabs.measurements',
   'tabs.status',
-  'tabs.conditions',
   'repoLink',
   'newTabArrow',
   'value',
@@ -242,11 +244,13 @@ export function productPage(written, { texts, statuses, licences }) {
     // engine's order, and the line of a tab written in one language other than English.
     blocks: blocks.map(({ tab, ...b }) => b),
     manual: blocks.filter((b) => b.kind === 'manual').map(({ tab, kind, ...b }) => b),
+    // The filing tabs: one per block, in the blocks' order, each to its block's anchor.
     tabs: {
       label: fill(t.tabs.label, { product: name }),
-      anchors: [...blocks.map((b) => ({ href: `#${b.id}`, text: b.tab ?? b.title })), m && { href: `#${ANCHORS.conditions}`, text: t.tabs.conditions }].filter(Boolean),
-      repo: { href: product.repo, text: t.repoLink, arrow: t.newTabArrow },
+      anchors: blocks.map((b) => ({ href: `#${b.id}`, text: b.tab ?? b.title })),
     },
+    // « Full file ↗ », the product's repository, in a new tab: in the head of the file, after the sentence.
+    repo: { href: product.repo, text: t.repoLink, arrow: t.newTabArrow },
     slip: first && {
       title: t.slip.title,
       notice,

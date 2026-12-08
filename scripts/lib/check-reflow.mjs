@@ -49,7 +49,9 @@
 // Astro's scope attribute on each compound, the inherited properties taken from the nearest
 // ancestor that sets them, `pre` wrapping as browsers have it); the rules of a state (:hover,
 // :focus…) are left out, those of a @media apply at the widths it matches, those of @supports,
-// @container and @layer always.
+// @container and @layer always. The rules that show one block at a time on a product page (ticket
+// #81: src/pages/[slug]/index.astro, THE MECHANISM) all name `:target`, a state: left out, every block
+// is read as shown — each is, in turn, by its anchor — and its texts held to the rule.
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { attributesOf, textOf } from './check-install.mjs';

@@ -52,12 +52,20 @@
 //   - then the head of the file, centred: the cartouche — each label (STATUS, REVISION, CLASS) a cream
 //     tag on the rusty brown in Archivo 800, its value in mono: the status label of
 //     content/catalog.yml, the tag of the latest release or « no release », the category —, the name
-//     (the page's only h1, Archivo 900 at 125 %), the sentence (the tagline, no label of its own), the
-//     licences (mono, --ink-soft), the install block (the sheet's install command, only when it has
-//     one: cream mono on the rusty brown, the prompt in mustard, a long command wrapping) and the
-//     filing tabs (Archivo 800 capitals, a brown edge, 4 px corners) — an anchor per block present,
-//     then « Conditions », then « Full file ↗ », the repository in a new tab, filled brown;
-//   - the blocks, each only when its datum exists, numbered in their order, each a block of the
+//     (the page's only h1, Archivo 900 at 125 %), the sentence (the tagline, no label of its own),
+//     « Full file ↗ » (the repository in a new tab, filled brown: right under the sentence, under the
+//     name without one), the licences (mono, --ink-soft) and the install block (the sheet's install
+//     command, only when it has one: cream mono on the rusty brown, the prompt in mustard, a long
+//     command wrapping);
+//   - then, with one block or more (ticket #81, the human's choices of 2026-12-07 on the workshop's
+//     design/onglets-fiche/), the band of the filing tabs — Archivo 800 capitals, a brown edge, 4 px
+//     corners, one tab per block present, in their order, nothing else —, which sticks under the bar
+//     from the moment it reaches it to the bottom of the block shown, the product's name on its left
+//     once stuck; one row at every width, scrolling across inside the band when it does not hold;
+//   - the blocks, ONE SHOWN AT A TIME — the block the anchor of the address names, or holds, else the
+//     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript; its tab
+//     open, a « folder tab » that comes down under the band's edge with an orange line on its top.
+//     Every block stays in the page, hidden. Each only when its datum exists, numbered in their order, each a block of the
 //     mock-up (src/components/v2/Block.astro: the paper card under the brown wavy band, which says
 //     « n / Title » and the reference « <PRODUCT> / SECT. n »): the manual's (ticket #49, the human's
 //     decision of 2026-12-02 — src/components/v2/ManualSection.astro: a tab of the vocabulary the
@@ -69,6 +77,10 @@
 // scripts/lib/check-page.mjs (pageTopProblems) holds the top to that order — the board (the poster,
 // the slip exactly with measurements), the rule, the head (its parts in their order, nothing else
 // said) —, the poster to the catalog, its alt text to the sheet or the site's words in each language;
+// productPageProblems the band (its tabs, nothing else on it, after the head, before the blocks);
+// scripts/lib/check-tabs.mjs plays every anchor of the page against THE MECHANISM (the block shown,
+// the tab open); scripts/lib/check-style.mjs the row, scripts/lib/check-a11y.mjs the rings in it,
+// scripts/lib/check-shell.mjs the band under the bar and the anchors under the band;
 // scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
 // (brand/posters/<slug>.webp); scripts/lib/check-style.mjs (topStyleProblems) holds the head centred,
 // the rule brown, the frame on the rusty brown.
@@ -82,8 +94,7 @@
 // without a category, no CLASS box. Nothing stands in place of a field the sheet does not write.
 //
 // The page builds only what the template shows (the human: « l'héritage c'est un exemple »): not the
-// badges and « based on », « About », tabs that toggle (the manual's blocks are read
-// without a script), the product's accent — nor the install of a release (an ESP Web Tools button, a
+// badges and « based on », « About », the product's accent — nor the install of a release (an ESP Web Tools button, a
 // web bench), which is not built: the day a product needs it on its page, a ticket writes it.
 // The catalog still reads them and the site serves the firmware and the bench at their routes
 // (<slug>/firmware|bench/), the images of the manual at theirs (<slug>/manual/);
@@ -236,6 +247,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         </dl>
         <h1 class="product-name" data-product-name>{page.name}</h1>
         {page.tagline && <p class="tagline" data-tagline><Lang value={page.tagline} /></p>}
+        <a class="file-repo" href={page.repo.href} target="_blank" rel="noopener" data-repo-link><Lang value={page.repo.text} /> <span aria-hidden="true"><Lang value={page.repo.arrow} /></span></a>
         {page.licences.length > 0 && (
           <p class="licences" data-licences>
             {page.licences.map((licence) => (
@@ -249,29 +261,37 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
             <pre><span class="prompt" aria-hidden="true">{page.install.prompt}</span> <code data-command><Lang value={product.installCommand} /></code></pre>
           </div>
         )}
-        <nav class="file-tabs" {...attributesOf({ 'aria-label': page.tabs.label })} data-file-tabs>
-          {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab><Lang value={tab.text} /></a>)}
-          <a class="file-tab file-tab-repo" href={page.tabs.repo.href} target="_blank" rel="noopener" data-repo-link><Lang value={page.tabs.repo.text} /> <span aria-hidden="true"><Lang value={page.tabs.repo.arrow} /></span></a>
-        </nav>
       </div>
     </section>
-    {page.blocks.map((block) =>
-      block.kind === 'measurements' ? (
-        <MeasurementsSection
-          section={page.measurements}
-          conditionsId={ANCHORS.conditions}
-          group={measures.group}
-          versions={measures.versions.map((v) => ({ lang: v.lang, attrs: v.attrs, section: v.page.measurements }))}
-        />
-      ) : block.kind === 'fileStatus' ? (
-        <FileStatusSection
-          section={page.fileStatus}
-          group={statuses.group}
-          versions={statuses.versions.map((v) => ({ lang: v.lang, attrs: v.attrs, section: v.page.fileStatus }))}
-        />
-      ) : (
-        <ManualSection section={page.manual.find((b) => b.id === block.id)} html={manualHtml(product, block.id, manualIds)} versions={manualVersions(block.id)} />
-      ),
+    {page.blocks.length > 0 && (
+      <div class="sheets" data-sheets>
+        <nav class="file-band" {...attributesOf({ 'aria-label': page.tabs.label })} data-file-tabs>
+          <span class="file-band-name" aria-hidden="true" data-file-band-name>{page.name}</span>
+          <div class="file-tabs" data-file-tabs-row>
+            {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab><Lang value={tab.text} /></a>)}
+          </div>
+        </nav>
+        <div class="file-sheets" data-file-sheets>
+          {page.blocks.map((block) =>
+            block.kind === 'measurements' ? (
+              <MeasurementsSection
+                section={page.measurements}
+                conditionsId={ANCHORS.conditions}
+                group={measures.group}
+                versions={measures.versions.map((v) => ({ lang: v.lang, attrs: v.attrs, section: v.page.measurements }))}
+              />
+            ) : block.kind === 'fileStatus' ? (
+              <FileStatusSection
+                section={page.fileStatus}
+                group={statuses.group}
+                versions={statuses.versions.map((v) => ({ lang: v.lang, attrs: v.attrs, section: v.page.fileStatus }))}
+              />
+            ) : (
+              <ManualSection section={page.manual.find((b) => b.id === block.id)} html={manualHtml(product, block.id, manualIds)} versions={manualVersions(block.id)} />
+            ),
+          )}
+        </div>
+      </div>
     )}
   </main>
 </V2Layout>
@@ -563,18 +583,119 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     color: var(--mustard);
   }
 
-  /* The filing tabs: Archivo 800 capitals, a brown edge, 4 px corners; « Full file », the
-     repository, filled brown. A tab never breaks inside; the row wraps between tabs. Nothing clips a
-     tab nor cuts the row: the focus ring (V2Layout.astro) shows whole around a tab
-     (scripts/lib/check-a11y.mjs, the linbench audit of 2026-11-30, A11Y-02). */
-  .file-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
+  /* « Full file ↗ », the product's repository in a new tab, right under the sentence (under the name
+     without one): Archivo 800 capitals, filled brown, 4 px corners — the filing tab it was. */
+  .file-repo {
+    padding: 6px 12px;
+    border: 1.5px solid var(--brown);
+    border-radius: 4px;
+    background-color: var(--brown);
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
   }
 
+  .file-repo:hover {
+    color: var(--cream);
+    text-decoration: underline;
+  }
+
+  /* THE BLOCKS AND THEIR TABS (ticket #81, the human's choices of 2026-12-07 on the workshop's
+     design/onglets-fiche/): the band of the filing tabs, then the blocks, one shown at a time (the
+     rules of THE MECHANISM, below). The band sticks under the bar of the page (SiteHeader.astro: its
+     height is `--shell-bar-h`, 95 or 97 px by the CSS, measured by its script when its title takes two
+     lines) from the moment it reaches it to the bottom of the block shown, the end of `.sheets`, its
+     containing block. Its own height is fixed, `--file-band-h` (THE MECHANISM's styles, global: the
+     root holds it), which the shell counts in the scroll margin of the page: an anchor lands under the
+     band (scripts/lib/check-shell.mjs). */
+  .sheets {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* The band: the paper down to its brown edge, 10 px over its bottom — the edge of the folder, which
+     the tabs stand on and the open one passes —, the 10 px under it left to the page. */
+  .file-band {
+    position: sticky;
+    top: var(--shell-bar-h, 95px);
+    z-index: 40;
+    height: var(--file-band-h);
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 0 6px;
+    background-image: linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--paper), var(--paper));
+    background-size:
+      100% 1.5px,
+      100% calc(100% - 10px);
+    background-position:
+      left 0 bottom 10px,
+      left 0 top 0;
+    background-repeat: no-repeat;
+  }
+
+  /* The product's name, once the band is stuck (the page's script marks it; without JavaScript it is
+     always there): Archivo 900, parted from the tabs by a brown rule. A long name breaks and shows its
+     first line only: it never widens the band. */
+  .file-band-name {
+    flex: 0 1 auto;
+    align-self: center;
+    min-width: 0;
+    max-width: 40%;
+    max-height: 17px;
+    margin: 0 0 10px 6px;
+    padding-right: 12px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    border-right: 2px solid var(--brown);
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .file-band[data-js]:not([data-stuck]) .file-band-name {
+    display: none;
+  }
+
+  /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
+     and last tab), scrolling across inside the band when it does not — never wrapping. A tab stands on
+     the band's edge (its bottom 10 px over the band's: the row's 4 px, its own 6 px); the open one
+     comes down 6 px under it (THE MECHANISM). Every ring of a tab lies inside the row's box, which is
+     the scroll container: 6 px of padding above and on its sides, 4 px under the open tab, the reach of
+     the focus ring (V2Layout.astro: its ink 4 px from the tab's edge) — and a tab focused is scrolled
+     to with those 6 px on its side (scripts/lib/check-a11y.mjs, fileTabClipProblems). */
+  .file-tabs {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 6px 6px 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-padding-inline: 6px;
+    scrollbar-width: none;
+  }
+
+  /* A tab: Archivo 800 capitals, a brown edge, 4 px corners, its height fixed, never breaking inside nor
+     shrinking. */
   .file-tab {
+    flex: none;
+    display: block;
+    height: 32px;
+    margin-bottom: 6px;
     padding: 6px 12px;
     border: 1.5px solid var(--brown);
     border-radius: 4px;
@@ -590,17 +711,103 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     white-space: nowrap;
   }
 
+  .file-tab:first-child {
+    margin-left: auto;
+  }
+
+  .file-tab:last-child {
+    margin-right: auto;
+  }
+
   .file-tab:hover {
     color: var(--ink);
     text-decoration: underline;
   }
+</style>
 
-  .file-tab-repo {
-    background-color: var(--brown);
+<style is:global>
+  /*
+   * THE MECHANISM (ticket #81): the anchor of the address chooses the block shown, without JavaScript.
+   * Every block stays in the page — its anchors, its languages and the checks find it —; the rules
+   * hide the others:
+   *   - an anchor (`:target`) that is a block, or lies in one (the conditions' sentence in
+   *     « Measurements », a heading of the manual, a block's title): that block alone;
+   *   - no anchor, or an anchor that is no block's nor in one: the first block.
+   * The open tab, the « folder tab », is the tab of the block shown, by its place (tab n opens block
+   * n: one tab per block, in their order, src/lib/sheet-page.mjs): it comes down 6 px under the band's
+   * edge, its own bottom edge open, an orange line on its top, on the paper — a form, not a colour
+   * alone. The tabs counted here are the most blocks a page can have (the four tabs of the
+   * vocabulary, « Measurements », « File status ») and two more; scripts/lib/check-tabs.mjs plays
+   * every anchor of every page against these rules, so a page with more blocks fails the build.
+   * Global: the blocks are other components', which a scoped rule would not reach. A browser without
+   * :has() shows every block, one after the other.
+   * With JavaScript, the page's script marks the open tab `aria-current` and brings it into the row.
+   */
+  html:has(.file-band) {
+    --file-band-h: 48px;
   }
 
-  .file-tab-repo,
-  .file-tab-repo:hover {
-    color: var(--cream);
+  @supports selector(:has(*)) {
+    .file-sheets:has(:target) > :not(:target):not(:has(:target)),
+    .file-sheets:not(:has(:target)) > :not(:first-child) {
+      display: none;
+    }
+
+    .file:not(:has(.file-sheets :target)) .file-tab:first-child,
+    .file:has(.file-sheets > :nth-child(1):target, .file-sheets > :nth-child(1) :target) .file-tab:nth-child(1),
+    .file:has(.file-sheets > :nth-child(2):target, .file-sheets > :nth-child(2) :target) .file-tab:nth-child(2),
+    .file:has(.file-sheets > :nth-child(3):target, .file-sheets > :nth-child(3) :target) .file-tab:nth-child(3),
+    .file:has(.file-sheets > :nth-child(4):target, .file-sheets > :nth-child(4) :target) .file-tab:nth-child(4),
+    .file:has(.file-sheets > :nth-child(5):target, .file-sheets > :nth-child(5) :target) .file-tab:nth-child(5),
+    .file:has(.file-sheets > :nth-child(6):target, .file-sheets > :nth-child(6) :target) .file-tab:nth-child(6),
+    .file:has(.file-sheets > :nth-child(7):target, .file-sheets > :nth-child(7) :target) .file-tab:nth-child(7),
+    .file:has(.file-sheets > :nth-child(8):target, .file-sheets > :nth-child(8) :target) .file-tab:nth-child(8) {
+      height: 38px;
+      margin-bottom: 0;
+      padding-top: 4.5px;
+      border-top: 3px solid var(--orange);
+      border-bottom-color: transparent;
+      border-bottom-left-radius: 0px;
+      border-bottom-right-radius: 0px;
+      background-color: var(--paper);
+      color: var(--ink);
+    }
   }
 </style>
+
+<script>
+  // The agreements of the tabs (ticket #81), over THE MECHANISM, which needs none: the open tab marked
+  // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
+  // page, so that the script and the rules never disagree —, at load and at every change of the
+  // anchor; and the product's name in the band once the band is stuck under the bar (`data-stuck`),
+  // absent before (`data-js`: without JavaScript the name stays). src/lib/file-tabs.mjs computes.
+  import { TAB_ROOM, isStuck, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
+
+  const band = document.querySelector<HTMLElement>('[data-file-tabs]');
+  const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
+  if (band && row) {
+    const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
+    const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
+    band.setAttribute('data-js', '');
+    const mark = () => {
+      const shown = shownIndex(blocks.map((block) => getComputedStyle(block).display));
+      tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
+      const tab = tabs[shown];
+      if (tab) row.scrollLeft = scrollLeftShowing({ scrollLeft: row.scrollLeft, width: row.clientWidth, left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth, room: TAB_ROOM });
+    };
+    const stick = () => band.toggleAttribute('data-stuck', isStuck(band.getBoundingClientRect().top, parseFloat(getComputedStyle(band).top) || 0));
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        stick();
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('hashchange', mark);
+    mark();
+    stick();
+  }
+</script>

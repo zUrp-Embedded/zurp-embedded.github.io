@@ -112,10 +112,12 @@ sa fiche, dans son dépôt.
 La page d'un produit (`/<slug>/`) est celle du template « Bureau of Measures », dans la matière de
 la maquette « Bureau chaleureux » : elle montre la fiche du produit telle que le catalogue la porte,
 et rien d'autre. En haut, le cartouche (STATUS : le libellé du statut de `catalog.yml` ; REVISION :
-le tag de la dernière release, ou `noRelease` ; CLASS : la catégorie), le nom, la phrase, les
-licences, le bloc INSTALL (la commande d'installation de la fiche) et les onglets de classeur ; à
-côté, la fiche de mesure (`slip`), pour la première mesure de la fiche, recomposée des pièces du
-panneau perforé de l'humain. Puis les sections « Measurements » et « File status », chacune dans un
+le tag de la dernière release, ou `noRelease` ; CLASS : la catégorie), le nom, la phrase, le lien
+« Full file » (`repoLink`, le dépôt), les licences et le bloc INSTALL (la commande d'installation de
+la fiche) ; à côté, la fiche de mesure (`slip`), pour la première mesure de la fiche, recomposée des
+pièces du panneau perforé de l'humain. Puis les onglets de classeur (`tabs`), un par bloc, dans une
+bande qui reste collée sous la barre : la page montre un bloc à la fois, celui de l'onglet choisi.
+Les blocs : ceux du manuel, et les sections « Measurements » et « File status », chacune dans un
 bloc dont le bandeau dit son numéro, `section.separator` et son titre (« 1 / Measurements »), et sa
 référence (`section.reference`), numérotées dans l'ordre de celles qui existent. Sur de vraies
 mesures, la section « Measurements » porte le tampon `measurements.stamp` (MEASURED) et sa ligne
@@ -123,8 +125,7 @@ mesures, la section « Measurements » porte le tampon `measurements.stamp` (MEA
 tampon `measurements.specimen` (SPECIMEN), le mot seul, et la fiche de mesure dit
 `measurements.illustrative` (« ILLUSTRATIVE DATA — NOT A MEASUREMENT ») en toutes lettres ; aucun
 bandeau d'avertissement au-dessus du tableau. Chaque partie n'existe que si sa donnée existe : une fiche sans
-mesures n'a ni bordereau, ni section « Measurements », ni onglets « Measurements » et
-« Conditions ». Tous les mots de la page sont ici (`site.yml`, `product`) ; les marqueurs de chaque
+mesures n'a ni bordereau, ni section « Measurements », ni onglet « Measurements ». Tous les mots de la page sont ici (`site.yml`, `product`) ; les marqueurs de chaque
 texte sont dits dans les commentaires du fichier : `{{product}}` est le nom du produit, `{{factor}}`
 l'écart à la référence (arrondi à une décimale, celui du catalogue), `{{value}}` et `{{unit}}` une
 valeur et son unité, `{{name}}` le nom de celui qui gagne. Les données (les mesures, leurs

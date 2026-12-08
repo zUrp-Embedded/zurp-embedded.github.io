@@ -84,9 +84,10 @@ function pageHtml(product) {
   const install = w.install
     ? `<div class="install" data-install-command><span>${esc(w.install.label)}</span><pre><span aria-hidden="true">${esc(w.install.prompt)}</span> <code data-command>${esc(w.install.command)}</code></pre></div>`
     : '';
-  const tabs =
-    `<nav data-file-tabs>${w.tabs.anchors.map((a) => `<a class="file-tab" href="${a.href}" data-file-tab>${esc(a.text)}</a>`).join('')}` +
-    `<a class="file-tab" href="${esc(w.tabs.repo.href)}" target="_blank" rel="noopener" data-repo-link>${esc(w.tabs.repo.text)} <span aria-hidden="true">${w.tabs.repo.arrow}</span></a></nav>`;
+  const repo = `<a class="file-repo" href="${esc(w.repo.href)}" target="_blank" rel="noopener" data-repo-link>${esc(w.repo.text)} <span aria-hidden="true">${w.repo.arrow}</span></a>`;
+  const band =
+    `<nav class="file-band" data-file-tabs><span class="file-band-name" aria-hidden="true" data-file-band-name>${esc(w.name)}</span>` +
+    `<div class="file-tabs" data-file-tabs-row>${w.tabs.anchors.map((a) => `<a class="file-tab" href="${a.href}" data-file-tab>${esc(a.text)}</a>`).join('')}</div></nav>`;
   const s = w.slip;
   const slip = s
     ? `<div data-slip-wrap><aside data-slip><div aria-hidden="true" data-slip-strip></div><div data-slip-sheet><p data-slip-title>${esc(s.title)}</p>${s.notice ? `<p data-illustrative>${esc(s.notice)}</p>` : ''}<p data-slip-line>${esc(s.line)}</p><p data-slip-figure>${esc(s.figure)}</p>` +
@@ -127,7 +128,8 @@ function pageHtml(product) {
     `<section class="block" id="${b.id}" aria-labelledby="${b.id}-title" data-block="block" data-manual-block="${b.id}">${head(b)}<div data-block="body">` +
     `${b.fallback ? `<p data-manual-fallback="${b.langs[0]}">${esc(b.fallback)}</p>` : ''}<div class="manual-text" lang="${b.langs[0]}" data-manual-text>${manualHtml(product, b.id, ids)}</div></div></section>`;
   const blocks = w.blocks.map((b) => (b.kind === 'measurements' ? measurements : b.kind === 'fileStatus' ? fileStatus : manual(w.manual.find((x) => x.id === b.id)))).join('');
-  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div>${cartouche}<h1>${esc(w.name)}</h1>${w.tagline ? `<p>${esc(w.tagline)}</p>` : ''}${licences}${install}${tabs}</div>${slip}</section>${blocks}</main><footer></footer></body></html>`;
+  const sheets = w.blocks.length ? `<div class="sheets" data-sheets>${band}<div class="file-sheets" data-file-sheets>${blocks}</div></div>` : '';
+  return `<!DOCTYPE html><html lang="en"><body><header></header><main><section><div data-page-head>${cartouche}<h1 data-product-name>${esc(w.name)}</h1>${w.tagline ? `<p data-tagline>${esc(w.tagline)}</p>` : ''}${repo}${licences}${install}</div>${slip}</section>${sheets}</main><footer></footer></body></html>`;
 }
 
 const problems = (html, product) => productPageProblems(html, product, OPTIONS_IN).join('\n');
@@ -184,21 +186,22 @@ test('1. Gremlin: the cartouche, the slip of its first measurement (×2.5 agains
   assert.deepEqual(w.tabs.anchors.map((a) => [a.text, a.href]), [
     ['Measurements', '#measurements'],
     ['Status', '#status'],
-    ['Conditions', '#conditions'],
-  ]);
-  assert.deepEqual(w.tabs.repo, { href: 'https://github.com/zUrp-Embedded/gremlin', text: 'Full file', arrow: '↗' });
+  ], 'a tab per block, nothing else: « Conditions » is no tab (ticket #81)');
+  assert.deepEqual(w.repo, { href: 'https://github.com/zUrp-Embedded/gremlin', text: 'Full file', arrow: '↗' });
+  assert.equal('repo' in w.tabs, false, '« Full file » is no tab: it is in the head of the file');
+  assert.equal('conditions' in TEXTS.tabs, false, 'no text of a « Conditions » tab');
 });
 
 // 2 -------------------------------------------------------------------------------------------------
-test('2. a product without the three data (an astro product): no slip, no « Measurements », no « File status », no install block; « Full file » alone, or after the tabs of its manual; the cartouche, the name, the sentence and its licence', () => {
+test('2. a product without the three data (an astro product): no slip, no « Measurements », no « File status », no install block; no tab, or the tabs of its manual; the cartouche, the name, the sentence and its licence', () => {
   for (const p of Object.values(CATALOG).filter((p) => !WITH_DATA.includes(p.slug))) {
     const w = productPage(p, OPTIONS);
     assert.equal(w.slip, null, p.slug);
     assert.equal(w.measurements, null, p.slug);
     assert.equal(w.fileStatus, null, p.slug);
     assert.equal(w.install, null, p.slug);
-    if (WITH_MANUAL.includes(p.slug)) assert.deepEqual(w.tabs.anchors.map((a) => a.href), w.manual.map((b) => `#${b.id}`), `${p.slug}: the tabs of its manual, then « Full file »`);
-    else assert.deepEqual(w.tabs.anchors, [], `${p.slug}: « Full file » alone`);
+    if (WITH_MANUAL.includes(p.slug)) assert.deepEqual(w.tabs.anchors.map((a) => a.href), w.manual.map((b) => `#${b.id}`), `${p.slug}: the tabs of its manual`);
+    else assert.deepEqual(w.tabs.anchors, [], `${p.slug}: no block, no tab`);
   }
   const w = productPage(KRAKEN, OPTIONS);
   assert.deepEqual(w.cartouche.map((b) => b.value), [OPTIONS.statuses[KRAKEN.status].label, KRAKEN.release?.tag ?? 'No release', KRAKEN.category]);
@@ -302,23 +305,51 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace('<span class="block-n" data-block="number">1</span>', ''), GREMLIN, /the « Measurements » section is numbered \[\], expected \["1"\]/);
   fails(g.replace('>GREMLIN / SECT. 1<', '>Gremlin / SECT. 1<'), GREMLIN, /the section reference "Gremlin \/ SECT\. 1" does not carry the product's name in capitals \("GREMLIN"\)/);
 
-  fails(g.replace('<a class="file-tab" href="#status" data-file-tab>Status</a>', ''), GREMLIN, /filing tabs .*, expected .*one per section present/);
-  fails(k.replace('<nav data-file-tabs>', '<nav data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a>'), KRAKEN, /filing tabs \[\{"href":"#measurements"/);
-  fails(g.replace('<p id="conditions"', '<p id="conds"'), GREMLIN, /the filing tab "Conditions" points at #conditions, which is not on the page/);
+  // The band of the filing tabs (ticket #81): a tab per block, nothing else; none without a block.
+  const status = '<a class="file-tab" href="#status" data-file-tab>Status</a>';
+  assert.ok(g.includes(status));
+  fails(g.replace(status, ''), GREMLIN, /filing tabs .*, expected .*one per block present[\s\S]*1 filing tab\(s\) for 2 block\(s\)/);
+  fails(g.replace(status, `${status}${status}`), GREMLIN, /filing tabs .*, expected .*one per block present[\s\S]*3 filing tab\(s\) for 2 block\(s\)/, 'a tab too many');
+  // « Conditions » back as a tab: refused, whatever the model says — it is no block.
+  const conditions = '<a class="file-tab" href="#conditions" data-file-tab>Conditions</a>';
+  fails(g.replace(status, `${status}${conditions}`), GREMLIN, /the filing tab "Conditions" points at #conditions, which is no block of the page: a tab opens a block/);
+  fails(g.replace(status, `${status}${conditions}`), GREMLIN, /3 filing tab\(s\) for 2 block\(s\)/);
+  // « Full file » back in the band.
+  const repo = g.match(/<a class="file-repo"[^>]*>[\s\S]*?<\/a>/)[0];
+  fails(g.replace(repo, '').replace(status, `${status}${repo}`), GREMLIN, /1 link\(s\) in the band of the filing tabs besides its tabs \("https:\/\/github\.com\/zUrp-Embedded\/gremlin"\)/);
+  // No band on a page without a block; a band without its name; the band out of its place.
+  const band = g.match(/<nav class="file-band"[\s\S]*?<\/nav>/)[0];
+  fails(k.replace('</main>', `${band}</main>`), KRAKEN, /1 band\(s\) of filing tabs \[data-file-tabs\], expected 0 \(no block: no tab\)/);
+  fails(g.replace(band, ''), GREMLIN, /0 band\(s\) of filing tabs \[data-file-tabs\], expected 1 \(2 block\(s\), a tab each\)/);
+  fails(g.replace(/<span class="file-band-name"[^>]*>[^<]*<\/span>/, ''), GREMLIN, /0 name\(s\) \[data-file-band-name\] in the band of the filing tabs, expected one saying "Gremlin"/);
+  fails(g.replace(band, '').replace('<div data-page-head>', `${band}<div data-page-head>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
+  fails(g.replace(band, '').replace('</main>', `${band}</main>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
 });
 
 // 6 -------------------------------------------------------------------------------------------------
-test('6. the guard of the repository link: one link to the repository, « Full file ↗ » in a new tab, the last link of the row of the filing tabs', () => {
+test('6. the guard of the repository link: one link to the repository, « Full file ↗ » in a new tab, in the head of the file right after the sentence (after the name without one), never in the band of the filing tabs', () => {
   const t = TEXTS;
   const html = pageHtml(GREMLIN);
   assert.deepEqual(repoLinkProblems(html, GREMLIN, { texts: t }), []);
   const check = (h) => repoLinkProblems(h, GREMLIN, { texts: t }).join('\n');
-  const link = /<a class="file-tab" href="https:\/\/github\.com\/zUrp-Embedded\/gremlin"[^>]*>[\s\S]*?<\/a>/;
+  const link = /<a class="file-repo" href="https:\/\/github\.com\/zUrp-Embedded\/gremlin"[^>]*>[\s\S]*?<\/a>/;
   const [own] = html.match(link);
   assert.match(check(html.replace(link, '')), /0 repository link\(s\) \[data-repo-link\], expected 1/);
   assert.match(check(html.replace('</main>', `${own}</main>`)), /2 repository link\(s\)/);
-  assert.match(check(html.replace(link, '').replace('<nav data-file-tabs>', `<nav data-file-tabs>${own}`)), /not the last link of the row of the filing tabs/);
-  assert.match(check(html.replace(link, '').replace('</main>', `${own}</main>`)), /not the last link of the row of the filing tabs/);
+  // Back in the band (ticket #81), or out of the head.
+  const inBand = check(html.replace(link, '').replace('data-file-tabs-row>', `data-file-tabs-row>${own}`));
+  assert.match(inBand, /the repository link is in the band of the filing tabs: it is in the head of the file, under the sentence/);
+  assert.match(inBand, /the repository link is not in the head of the file/);
+  assert.match(check(html.replace(link, '').replace('</main>', `${own}</main>`)), /the repository link is not in the head of the file/);
+  // In the head, but not right after the sentence: after the licences or the install block, before the sentence.
+  const install = html.match(/<div class="install"[\s\S]*?<\/div>/)[0];
+  assert.match(check(html.replace(link, '').replace(install, `${install}${own}`)), /the repository link is not right after the sentence in the head of the file/);
+  assert.match(check(html.replace(link, '').replace('<p data-tagline>', `${own}<p data-tagline>`)), /the repository link is not right after the sentence/);
+  // Without a sentence: right after the name.
+  const untagged = { ...GREMLIN, tagline: null };
+  const bare = pageHtml(untagged);
+  assert.deepEqual(repoLinkProblems(bare, untagged, { texts: t }), []);
+  assert.match(repoLinkProblems(bare.replace(link, '').replace(install, `${install}${own}`), untagged, { texts: t }).join('\n'), /not right after the name in the head of the file/);
   assert.match(check(html.replace(' target="_blank"', '')), /does not open a new tab/);
   assert.match(check(html.replace('Full file <span', 'GitHub <span')), /says "GitHub ↗", expected "Full file ↗"/);
   assert.match(check(html.replace('href="https://github.com/zUrp-Embedded/gremlin"', 'href="https://github.com/x"')), /the product's repository is/);
@@ -399,14 +430,14 @@ test('8. the built page of Gremlin (dist/): its cartouche, its slip, its 4 measu
   assert.equal(all('data-command')[0], 'pio pkg install --library "zurp-embedded/gremlin"');
 });
 
-test('9. the built pages of the products without the three data (dist/): none of their parts, « Full file » alone, the cartouche, the name, the sentence and the licence; every page as its catalog says', { skip: !built && 'no dist/: run the build first' }, () => {
+test('9. the built pages of the products without the three data (dist/): none of their parts, no band of tabs, « Full file » in the head, the cartouche, the name, the sentence and the licence; every page as its catalog says', { skip: !built && 'no dist/: run the build first' }, () => {
   for (const p of Object.values(CATALOG)) {
     const html = page(p.slug);
     assert.equal(problems(raw(p.slug), p), '', p.slug);
     assert.deepEqual(repoLinkProblems(raw(p.slug), p, OPTIONS_IN), [], p.slug);
     if (WITH_DATA.includes(p.slug) || WITH_MANUAL.includes(p.slug)) continue;
-    for (const part of ['data-slip', 'data-measurements', 'data-file-status', 'data-install-command', 'data-file-tab']) assert.equal(elementsWith(html, part).length, 0, `${p.slug}: ${part}`);
-    assert.equal(textOf(elementsWith(html, 'data-file-tabs')[0].inner), 'Full file ↗', p.slug);
+    for (const part of ['data-slip', 'data-measurements', 'data-file-status', 'data-install-command', 'data-file-tab', 'data-file-tabs', 'data-file-sheets']) assert.equal(elementsWith(html, part).length, 0, `${p.slug}: ${part}`);
+    assert.equal(textOf(elementsWith(elementsWith(html, 'data-page-head')[0].inner, 'data-repo-link')[0].inner), 'Full file ↗', p.slug);
     assert.match(html, new RegExp(`<h1\\b[^>]*>${p.name}</h1>`), p.slug);
   }
   const kraken = page('kraken');
@@ -424,18 +455,23 @@ function styleOf(file, selector) {
 }
 const px = (v) => parseFloat(v);
 
-test('10. the top of the page (ticket #14, then #29, then #65): a filing tab never breaks inside, the row wraps between tabs; the head centred, the slip beside the poster; a long field of the slip takes its own line', () => {
+test('10. the top of the page (ticket #14, then #29, then #65, then #81): a filing tab never breaks inside nor shrinks, the row never wraps — it scrolls; the head centred, the slip beside the poster; a long field of the slip takes its own line', () => {
   const PAGE = join(ROOT, 'src', 'pages', '[slug]', 'index.astro');
   const SLIP = join(ROOT, 'src', 'components', 'v2', 'MeasurementSlip.astro');
   // The tabs of the mock-up « Bureau chaleureux » (ticket #29) are edged, rounded Archivo capitals:
   // their width is the font's, which no arithmetic of a monospace gives any more (the four held on one
-  // line of 450 px in IBM Plex Mono, ticket #14). Each one stays whole; the row wraps between them.
+  // line of 450 px in IBM Plex Mono, ticket #14). Each one stays whole; the row never wraps, it
+  // scrolls across inside the band (the human's choice of 2026-12-07, ticket #81).
   const tabs = styleOf(PAGE, '.file-tabs');
   const tab = styleOf(PAGE, '.file-tab');
   assert.equal(tab['white-space'], 'nowrap', 'a tab never breaks inside');
-  assert.deepEqual([tabs.display, tabs['flex-wrap']], ['flex', 'wrap'], 'the row wraps between tabs');
-  const w = productPage(GREMLIN, OPTIONS).tabs;
-  assert.deepEqual([...w.anchors.map((a) => a.text), `${w.repo.text} ${w.repo.arrow}`], ['Measurements', 'Status', 'Conditions', 'Full file ↗']);
+  assert.equal(tab.flex, 'none', 'nor shrinks');
+  assert.deepEqual([tabs.display, tabs['flex-wrap'], tabs['overflow-x']], ['flex', 'nowrap', 'auto'], 'one row, scrolling across');
+  const w = productPage(GREMLIN, OPTIONS);
+  assert.deepEqual([...w.tabs.anchors.map((a) => a.text), `${w.repo.text} ${w.repo.arrow}`], ['Measurements', 'Status', 'Full file ↗']);
+  // The band sticks under the bar, its height the one the shell's anchors count.
+  const band = styleOf(PAGE, '.file-band');
+  assert.deepEqual([band.position, band.top, band.height], ['sticky', 'var(--shell-bar-h, 95px)', 'var(--file-band-h)']);
   // The head of the file under the board, centred, every part on its own line (ticket #65); the
   // slip on the board beside the poster, each column of the board shrinking alone below its width.
   const head = styleOf(PAGE, '.head');
@@ -607,7 +643,7 @@ test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as 
   assert.notEqual(moved, html);
   assert.match(problems(moved, CHIMERA), /section titles \["Measurements","Overview","Assembly","Setup","Usage","File status"\]/);
   const dropped = html.replace(overview, '');
-  assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is not on the page/);
+  assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is no block of the page: a tab opens a block[\s\S]*6 filing tab\(s\) for 5 block\(s\)/);
   assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS_IN).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
 });
 
@@ -709,7 +745,7 @@ test('20. the poster on top of the page (ticket #65): the product\'s own when th
 });
 
 // 21 ------------------------------------------------------------------------------------------------
-test('21. the built top of every page (dist/, ticket #65): the board — the poster in its frame, the slip exactly with measurements —, then the brown rule, then the head — the cartouche, the name (the only h1), the sentence, the licences, the install block, the filing tabs, nothing else —; read in each language', { skip: !built && 'no dist/: run the build first' }, () => {
+test('21. the built top of every page (dist/, ticket #65, then #81): the board — the poster in its frame, the slip exactly with measurements —, then the brown rule, then the head — the cartouche, the name (the only h1), the sentence, « Full file », the licences, the install block, nothing else —, then the band of the filing tabs; read in each language', { skip: !built && 'no dist/: run the build first' }, () => {
   for (const p of Object.values(CATALOG)) assert.equal(top(raw(p.slug), p), '', p.slug);
   // What the reader sees, by hand: Gremlin (its poster, its slip, its install), Kraken (its poster alone), Berserker (the provisional poster).
   const gremlin = page('gremlin');
@@ -719,9 +755,11 @@ test('21. the built top of every page (dist/, ticket #65): the board — the pos
   assert.ok(gremlin.indexOf('data-page-board') < gremlin.indexOf('data-page-rule') && gremlin.indexOf('data-page-rule') < gremlin.indexOf('data-page-head'));
   const [head] = elementsWith(gremlin, 'data-page-head');
   assert.deepEqual(
-    ['data-cartouche', 'data-product-name', 'data-tagline', 'data-licences', 'data-install-command', 'data-file-tabs'].map((n) => elementsWith(head.inner, n).length),
-    [1, 1, 1, productPage(GREMLIN, OPTIONS).licences.length > 0 ? 1 : 0, 1, 1],
+    ['data-cartouche', 'data-product-name', 'data-tagline', 'data-repo-link', 'data-licences', 'data-install-command', 'data-file-tabs', 'data-file-tab'].map((n) => elementsWith(head.inner, n).length),
+    [1, 1, 1, 1, productPage(GREMLIN, OPTIONS).licences.length > 0 ? 1 : 0, 1, 0, 0],
+    'the band of the tabs is no part of the head',
   );
+  assert.ok(gremlin.indexOf('data-page-head') < gremlin.indexOf('data-file-tabs') && gremlin.indexOf('data-file-tabs') < gremlin.indexOf('data-file-sheets'), 'the head, then the band, then the blocks');
   const [kraken] = elementsWith(page('kraken'), 'data-page-board');
   assert.equal(elementsWith(kraken.inner, 'data-slip').length, 0, 'Kraken: no measurements, the poster alone');
   assert.equal(elementsWith(kraken.inner, 'data-poster')[0].attrs.alt, textOf(KRAKEN.posterAlt));
@@ -778,7 +816,14 @@ test('22. the guard of the top (scripts/lib/check-page.mjs, pageTopProblems): ea
   assert.match(top(g.replace(tagline, ''), GREMLIN), /0 \[data-tagline\] in the head, expected 1/);
   assert.match(top(g.replace(name, `${name}<h1>Bureau</h1>`), GREMLIN), /2 <h1> on the page, expected one|the head says "Bureau"/);
   assert.match(top(g.replace('data-install-command', 'data-install'), GREMLIN), /0 \[data-install-command\] in the head, expected 1/);
-  assert.match(top(k.replace('<nav class="file-tabs"', '<p data-install-command>x</p><nav class="file-tabs"'), KRAKEN), /1 \[data-install-command\] in the head, expected 0/);
+  assert.match(top(k.replace('<a class="file-repo"', '<p data-install-command>x</p><a class="file-repo"'), KRAKEN), /1 \[data-install-command\] in the head, expected 0/);
+  // The repository link: in its place (ticket #81), after the sentence and before the licences.
+  const repo = g.match(/<a class="file-repo"[^>]*>[\s\S]*?<\/a>/)[0];
+  assert.match(top(g.replace(repo, ''), GREMLIN), /0 \[data-repo-link\] in the head, expected 1/);
+  assert.match(top(g.replace(repo, '').replace(tagline, `${repo}${tagline}`), GREMLIN), /\[data-tagline\] is not in its place in the head|\[data-repo-link\] is not in its place in the head/);
+  // The band of the tabs put back in the head: its words said beside the parts.
+  const band = g.match(/<nav class="file-band"[\s\S]*?<\/nav>/)[0];
+  assert.match(top(g.replace(band, '').replace(repo, `${repo}${band}`), GREMLIN), /the head says "Gremlin Measurements Status" beside its parts|the head says .*Measurements/);
 });
 
 // 23 ------------------------------------------------------------------------------------------------

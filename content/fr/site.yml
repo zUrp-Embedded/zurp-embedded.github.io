@@ -69,7 +69,6 @@ product:
     label: 'Dossier {{product}}'
     measurements: Mesures
     status: État
-    conditions: Conditions
   repoLink: Dossier complet
   newTabArrow: ↗
   value: '{{value}} {{unit}}'

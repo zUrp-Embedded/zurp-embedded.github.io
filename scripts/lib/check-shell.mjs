@@ -126,7 +126,9 @@
 //     screen; and, computed from the CSS at every width from 320 to 1600 px, the full header's off its
 //     worn frame, its plate and what lies under the plate — at any scroll, since it scrolls with the
 //     header —, the bar's within its brown and off its plate, title and verbs, a product page's
-//     anchors landing under the bar.
+//     anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
+//     right under the bar, at the bar's height the CSS declares (the page's script writes the
+//     measured one over it).
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
@@ -1115,6 +1117,13 @@ export const BUTTON_NO_SCRIPT = 'html:not([data-lang-shown]) .lang-choices';
 const WINDOW_PLACED = new Set(['fixed', 'sticky']);
 /** The smallest the compact bar's title is, px (its font-size, 16 to 34 px, line-height 1): one line of it. */
 const TITLE_LINE = 16;
+/** The root of a page with the sticky bar, and the custom property of the bar's height it holds (ticket #81). */
+export const STICK_ROOT = 'html:has(.shell-stick)';
+export const BAR_HEIGHT = '--shell-bar-h';
+/** The band of a product page's filing tabs, the root of a page that has it, and the custom property of its height (ticket #81). */
+export const FILE_BAND = '.file-band';
+export const FILE_BAND_ROOT = 'html:has(.file-band)';
+export const FILE_BAND_HEIGHT = '--file-band-h';
 
 /**
  * The value of a CSS length for a screen `width` px wide, in px: `<n>px`, `0`, a percentage of
@@ -1244,7 +1253,14 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     with the header —, and the BAR'S (BUTTON_IN.bar) lies within the bar's brown and covers neither
  *     its plate nor its bureau (the title and the verbs);
  *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
- *     least the bar's height (its brown, at least, and its 19 px of bands).
+ *     least the bar's height (its brown, at least, and its 19 px of bands) — and, when the CSS has the
+ *     band of a product page's filing tabs (FILE_BAND, ticket #81), the band's height too;
+ *   - the bar's height the CSS declares (BAR_HEIGHT on STICK_ROOT, when it declares one: 95 px from
+ *     640 px, 97 px under) is the bar's, computed, at every width — the page's script writes the
+ *     measured one over it, 113 px when the title takes two lines, a case no media query tells;
+ *   - the band of the filing tabs (FILE_BAND, when the CSS has it) is sticky, its `top` the bar's height at
+ *     every width (no gap under the bar, no overlap), and its height the one the anchors count
+ *     (FILE_BAND_HEIGHT on FILE_BAND_ROOT).
  * The text's own width is not computed: the bureau is held in the room the bar leaves it, its title
  * wrapping (the styles let it), so the bureau's box is that room.
  * @param {string} css every stylesheet of the page, concatenated
@@ -1267,8 +1283,10 @@ export function langButtonProblems(css, where) {
   const all = cssRules(css);
   const props = customProperties(all);
   // Only the rules naming what is measured: read at every width, the rest of the CSS would be read for nothing.
-  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', 'html:has(.shell-stick)', BUTTON_IN.full, BUTTON_IN.bar]);
+  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', STICK_ROOT, FILE_BAND_ROOT, FILE_BAND, BUTTON_IN.full, BUTTON_IN.bar]);
   const rules = all.filter((r) => r.selectors.some((s) => read.has(bare(s)))).map((r) => ({ ...r, bare: new Set(r.selectors.map(bare)) }));
+  // The band of a product page's filing tabs (ticket #81): only when the CSS has it.
+  const banded = rules.some((r) => r.bare.has(FILE_BAND));
   // The rules a screen meets, by width: the same set for a run of widths, its values read once.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
   const signatures = new Map();
@@ -1277,11 +1295,22 @@ export function langButtonProblems(css, where) {
     return signatures.get(width);
   };
   const metAt = (r, width) => r.at.every((prelude) => signatureOf(width)[preludes.indexOf(prelude)] === '1');
+  // The custom properties the root holds at a width: those of the page's root rules (STICK_ROOT,
+  // FILE_BAND_ROOT — the heights of the bar and of the band) under the media queries the width meets, over
+  // those of :root.
+  const propsAt = (width) => {
+    const out = { ...props };
+    for (const r of rules) {
+      if (!(r.bare.has(STICK_ROOT) || r.bare.has(FILE_BAND_ROOT)) || !metAt(r, width)) continue;
+      for (const d of r.declarations) if (d.property.startsWith('--')) out[d.property] = d.value;
+    }
+    return out;
+  };
   const valueAt = (selector, properties, width) => {
     let found = null;
     for (const r of rules) {
       if (!r.bare.has(selector) || !metAt(r, width)) continue;
-      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, props);
+      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, propsAt(width));
     }
     return found;
   };
@@ -1316,7 +1345,12 @@ export function langButtonProblems(css, where) {
         gap: valueAt('.shell-compact-inner', ['gap'], width),
         office: valueAt('.shell-compact .shell-office', ['flex', 'flex-basis'], width),
         wrap: valueAt('.shell-compact-inner', ['flex-wrap'], width),
-        anchor: valueAt('html:has(.shell-stick)', ['scroll-padding-top', 'scroll-padding-block-start'], width),
+        anchor: valueAt(STICK_ROOT, ['scroll-padding-top', 'scroll-padding-block-start'], width),
+        barVar: valueAt(STICK_ROOT, [BAR_HEIGHT], width),
+        bandVar: valueAt(FILE_BAND_ROOT, [FILE_BAND_HEIGHT], width),
+        bandPosition: valueAt(FILE_BAND, ['position'], width),
+        bandTop: valueAt(FILE_BAND, ['top', 'inset-block-start'], width),
+        bandHeight: valueAt(FILE_BAND, ['height', 'block-size'], width),
       });
     }
     return bySignature.get(signature);
@@ -1437,7 +1471,25 @@ export function langButtonProblems(css, where) {
     if (bureau.right - bureau.left < TITLE_LINE * 4) fail('room', width, `${where}: ${at} the compact bar leaves its bureau ${+(bureau.right - bureau.left).toFixed(1)} px, too little for its title`);
     const padding = lengthOf(v.anchor, width, 0);
     const barHeight = brown + BAR_BANDS.reduce((n, [, h]) => n + h, 0);
-    if (padding === null || padding < barHeight) fail('anchor', width, `${where}: ${at} a product page's sections would land behind the bar: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${padding} px`}, the bar ${+barHeight.toFixed(1)} px high at least`);
+    // The bar's height the CSS declares (its script writes the measured one over it): the bar's.
+    if (v.barVar !== null) {
+      const declared = lengthOf(v.barVar, width, 0);
+      if (declared === null || Math.abs(declared - barHeight) > 0.01) fail('barvar', width, `${where}: ${at} the bar's height the CSS declares (\`${STICK_ROOT}\` ${BAR_HEIGHT}) is ${JSON.stringify(v.barVar)}, the bar is ${+barHeight.toFixed(1)} px high: the band of the filing tabs would leave a gap under it or slide under it`);
+    }
+    // The band of the filing tabs: sticky right under the bar, its height the one the anchors count.
+    let band = 0;
+    if (banded) {
+      band = lengthOf(v.bandVar, width, 0);
+      const height = lengthOf(v.bandHeight, width, 0);
+      const top = lengthOf(v.bandTop, width, 0);
+      if (band === null || height === null || Math.abs(height - band) > 0.01) fail('bandheight', width, `${where}: ${at} the band of the filing tabs (\`${FILE_BAND}\` height) is ${JSON.stringify(v.bandHeight)}, the height the anchors count (\`${FILE_BAND_ROOT}\` ${FILE_BAND_HEIGHT}) ${JSON.stringify(v.bandVar)}: expected one length, the same`);
+      if (v.bandPosition !== 'sticky') fail('bandsticky', width, `${where}: ${at} the band of the filing tabs (\`${FILE_BAND}\` position) is ${JSON.stringify(v.bandPosition)}, expected sticky: it stays under the bar to the bottom of the block shown`);
+      else if (top === null || Math.abs(top - barHeight) > 0.01) fail('bandtop', width, `${where}: ${at} the band of the filing tabs sticks at ${top === null ? JSON.stringify(v.bandTop) : `${+top.toFixed(2)} px`} (\`${FILE_BAND}\` top), the bar is ${+barHeight.toFixed(1)} px high: expected right under it, no gap, no overlap`);
+      band ??= 0;
+    }
+    if (padding === null || padding < barHeight + band) {
+      fail('anchor', width, `${where}: ${at} a product page's sections would land behind the bar${banded ? ' and the band of the filing tabs' : ''}: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${+padding.toFixed(2)} px`}, the bar ${+barHeight.toFixed(1)} px high at least${banded ? `, the band ${band} px` : ''}`);
+    }
   }
   for (const { text, widths } of failing.values()) problems.push(widths.length > 1 ? `${text} — and so at ${spans(widths)} px` : text);
   return problems;

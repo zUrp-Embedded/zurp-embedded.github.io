@@ -79,25 +79,49 @@ test('3. no other focus rule redraws the ring; the brown grounds keep theirs, wi
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px;box-shadow:0 0 0 7px var(--ink)')), /draws a shadow .* on the brown/);
 });
 
-// The filing tabs as the build writes them (ticket #29): edged and rounded, nothing on ::before.
+// The filing tabs as the build writes them (ticket #29, then #81): edged and rounded, nothing on
+// ::before; in one row that scrolls inside the band, the open tab coming down under its edge.
 const TABS =
-  '.file-tabs[data-astro-cid-x]{display:flex;flex-wrap:wrap;gap:8px}' +
-  '.file-tab[data-astro-cid-x]{padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
-  '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}.file-tab-repo[data-astro-cid-x]{background-color:var(--brown)}.file-tab-repo[data-astro-cid-x],.file-tab-repo[data-astro-cid-x]:hover{color:var(--cream)}';
+  RING +
+  'html:has(.file-band){--file-band-h:48px}' +
+  '.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex}' +
+  '.file-tabs[data-astro-cid-x]{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:6px;scrollbar-width:none}' +
+  '.file-tab[data-astro-cid-x]{flex:none;display:block;height:32px;margin-bottom:6px;padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
+  '.file-tab[data-astro-cid-x]:first-child{margin-left:auto}.file-tab[data-astro-cid-x]:last-child{margin-right:auto}' +
+  '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}' +
+  '@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:38px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom-color:transparent;background-color:var(--paper);color:var(--ink)}}';
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
-test('4. the filing tabs: never clipped, so a focused tab shows its whole ring', () => {
+test('4. the filing tabs: never clipped, and in the row that scrolls the ring of every tab in every state lies inside the row — its padding and its scroll padding the ring\'s reach, every tab, the open one too, held in its height', () => {
   assert.equal(tabs(SITE_CSS), '', 'the styles of src/ as written');
   assert.equal(tabs(TABS), '');
   // The tab of before the audit: the link itself clipped, its ring with it.
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}'), /`\.file-tab` clips a filing tab \(clip-path/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:focus-visible{clip-path:inset(0)}'), /clips a filing tab/);
-  assert.match(tabs(TABS + '.file-tab-repo[data-astro-cid-x]{-webkit-mask-image:linear-gradient(#000,#000)}'), /`\.file-tab-repo` clips a filing tab/);
   assert.match(tabs(TABS + '@media (max-width:640px){.file-tabs[data-astro-cid-x] .file-tab[data-astro-cid-x]{mask:url(#m)}}'), /clips a filing tab/);
-  // The row cut: a ring passes it.
-  assert.match(tabs(TABS + '.file-tabs[data-astro-cid-x]{overflow:hidden}'), /cuts what passes the row/);
   assert.match(tabs(TABS + '.file-tabs[data-astro-cid-x]{clip-path:inset(0)}'), /clips the row of the filing tabs/);
-  // `clip-path: none` clips nothing; a shape on a pseudo-element does not touch the link's ring.
+  assert.match(tabs(TABS + '.file-band[data-astro-cid-x]{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}'), /clips the band of the filing tabs/, 'the fade of the mock-up');
+  // The row cut without scrolling, the band cutting it: a ring passes them.
+  assert.match(tabs(TABS + '.file-tabs[data-astro-cid-x]{overflow:hidden}'), /cuts the row of the filing tabs without scrolling it \(overflow: hidden\)/);
+  assert.match(tabs(TABS.replace('overflow-x:auto;', '')), /`\.file-tabs` has overflow-x null, expected auto or scroll/);
+  assert.match(tabs(TABS + '.file-band[data-astro-cid-x]{overflow:hidden}'), /cuts what passes the band of the filing tabs/);
+  // The ring cut by the row that scrolls: its padding, its scroll padding, under the ring's reach.
+  assert.match(tabs(TABS.replace('padding:6px 6px 4px', 'padding:6px 6px 2px')), /`\.file-tabs` has padding-bottom "6px 6px 2px", under the 4 px the focus ring reaches past a tab: its ring is cut/);
+  assert.match(tabs(TABS.replace('padding:6px 6px 4px', 'padding:3px 6px 4px')), /padding-top .* under the 4 px/);
+  assert.match(tabs(TABS.replace('padding:6px 6px 4px', 'padding:6px 0 4px')), /padding-right .* under the 4 px[\s\S]*padding-left/);
+  assert.match(tabs(TABS + '@media (max-width:640px){.file-tabs[data-astro-cid-x]{padding-left:2px}}'), /has padding-left "2px" \(@media \(max-width:640px\)\), under the 4 px/, 'at every width');
+  assert.match(tabs(TABS.replace('scroll-padding-inline:6px;', '')), /has no scroll padding on its left side[\s\S]*right side/);
+  assert.match(tabs(TABS.replace('scroll-padding-inline:6px', 'scroll-padding-inline:2px')), /scroll-padding-inline "2px"/);
+  // The open tab coming down out of the row, or longer than it: its ring cut.
+  assert.match(tabs(TABS.replace('height:38px;margin-bottom:0;', 'height:38px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
+  assert.match(tabs(TABS.replace('height:38px;', 'height:44px;')), /takes 44 px of height, its margins with it, in a row that gives 38 px inside its padding: it, and its ring, are cut/);
+  assert.match(tabs(TABS.replace('height:32px;margin-bottom:6px;', 'height:32px;margin-bottom:12px;')), /a filing tab \(`\.file-tab`\) takes 44 px/);
+  assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){position:relative;top:8px}'), /is moved \(top: 8px\)/);
+  assert.match(tabs(TABS.replace('height:32px;', '')), /a filing tab \(`\.file-tab`\) has no fixed height/);
+  assert.match(tabs(TABS.replace('html:has(.file-band){--file-band-h:48px}', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
+  // A wider ring needs more room: the reach is read from the ring itself.
+  assert.match(tabs(TABS.replace('box-shadow:0 0 0 4px var(--ink)', 'box-shadow:0 0 0 7px var(--ink)')), /under the 7 px the focus ring reaches past a tab/);
+  // `clip-path: none` clips nothing; a shape on a pseudo-element does not touch the link's ring; a hover moves nothing.
   assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]{clip-path:none}'), '');
   assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]:before{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}'), '');
   // The sources: the tabs of the mock-up, edged and rounded, never clipped (ticket #29).

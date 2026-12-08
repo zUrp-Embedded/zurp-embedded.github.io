@@ -119,9 +119,11 @@ const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   '<div class="page-rule" aria-hidden="true" data-page-rule></div><div class="head" data-page-head>' +
   `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
   `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
+  '<a class="file-repo" href="https://github.com/zUrp-Embedded/chimera" target="_blank" rel="noopener" data-repo-link>Full file <span aria-hidden="true">↗</span></a>' +
   '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
   `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
-  '<nav class="file-tabs" data-file-tabs><a class="file-tab" href="#measurements" data-file-tab>Measurements</a></nav></div></section>' +
+  '</div></section>' +
+  `<div class="sheets" data-sheets><nav class="file-band" data-file-tabs><span class="file-band-name" aria-hidden="true" data-file-band-name>${LONG.name}</span><div class="file-tabs" data-file-tabs-row><a class="file-tab" href="#measurements" data-file-tab>Measurements</a><a class="file-tab" href="#status" data-file-tab>Status</a></div></nav><div class="file-sheets" data-file-sheets>` +
   `<section class="block" id="measurements" aria-labelledby="measurements-title" data-block="block" data-measurements>${band(1)}<div class="block-body" data-block="body"><div class="measures"><div class="table-place"><div class="table-wrap"><table aria-labelledby="measurements-title">` +
   `<thead><tr><th scope="col" data-head>QUANTITY</th><th scope="col" data-head>REFERENCE</th><th scope="col" class="num" data-head>${LONG.name.toUpperCase()}</th><th scope="col" class="num" data-head>RATIO</th></tr></thead>` +
   `<tbody><tr data-measure data-winner="reference"><td data-cell="quantity"><a href="https://example.org/" data-protocol>${r.quantity}</a></td><td data-cell="reference">${r.comparison.name} · 2.4 ${r.unit}</td><td class="num" data-cell="value">6 ${r.unit}</td><td class="num" data-cell="gap"><span class="gap-factor" data-gap>×2.5</span><span class="wins" data-wins>${r.comparison.name} wins</span></td></tr></tbody></table></div>` +
@@ -129,7 +131,7 @@ const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   `<div class="stamp-place"><div class="measured-stamp" data-stamp><span class="stamp-title">MEASURED</span><span class="stamp-line" data-stamp-line>${c.date} · ${stampCommit}</span></div></div></div></div></section>` +
   `<section class="block" id="status" aria-labelledby="status-title" data-block="block" data-file-status>${band(2)}<div class="block-body" data-block="body"><div class="table-wrap"><table aria-labelledby="status-title"><thead class="heads"><tr><th scope="col"><span class="unseen">State</span></th><th scope="col"><span class="unseen">Item</span></th></tr></thead>` +
   `<tbody><tr data-file-entry data-state="in-progress"><td class="state-cell"><span class="state state-in-progress" data-state-label>IN PROGRESS</span></td><td class="entry-text" data-entry-text>${LONG.fileStatus[0].text}</td></tr></tbody></table></div></div></section>` +
-  `</main><footer><p>${LONG.name} · filed under Libraries</p></footer></body></html>`;
+  `</div></div></main><footer><p>${LONG.name} · filed under Libraries</p></footer></body></html>`;
 
 const check = (html, css, product = LONG) => reflowCheck(html, css, product, 'p');
 const said = (html, css, product) => check(html, css, product).problems.join('\n');
@@ -375,8 +377,8 @@ const FOUR =
   '</tr>\n</tbody>\n</table>\n</div>\n';
 const MANUAL_PAGE = (text = FOUR) =>
   PAGE().replace(
-    '</main>',
-    `<section class="block" id="usage" aria-labelledby="usage-title" data-block="block" data-manual-block="usage">${band(3)}<div class="block-body" data-block="body"><div class="manual-text" lang="en" data-manual-text>${text}</div></div></section></main>`,
+    '</div></div></main>',
+    `<section class="block" id="usage" aria-labelledby="usage-title" data-block="block" data-manual-block="usage">${band(3)}<div class="block-body" data-block="body"><div class="manual-text" lang="en" data-manual-text>${text}</div></div></section></div></div></main>`,
   );
 
 /** `css` with the declarations of `property` dropped from the rules whose subject (a selector's last compound) matches `subject`. */
@@ -425,6 +427,10 @@ test('9. the built page of Chimera (dist/): its Usage block holds the four texts
   for (const part of [LINE, `<code>${CODE}</code>`, '<pre><code class="language-sh">', '<div class="manual-frame">']) assert.ok(usage.includes(part), `Chimera's Usage block holds ${part}`);
   const css = `${sheetsOf(DIST)}\n${inline(html)}`;
   assert.deepEqual(reflowCheck(html, css, chimera, 'chimera').problems, []);
+  // Usage is not the first block: without its anchor the page hides it (ticket #81, the rules of the
+  // tabs, which all name :target) — the guard reads it all the same, as every block, as shown.
+  assert.ok(html.indexOf('data-manual-block="usage"') > html.indexOf('data-manual-block="overview"'), 'Usage after Overview');
+  assert.match(css, /:target[^{}]*\{display:none\}/, 'the rules that hide the blocks not chosen');
   for (const [what, change, said] of OVERFLOWS) {
     const changed = change(css);
     assert.notEqual(changed, css, `${what}: the rule is in the built CSS`);

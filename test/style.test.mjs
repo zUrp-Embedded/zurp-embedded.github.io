@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readFileSync } from 'node:fs';
 
-import { INSTALL_COMMAND, TILTED, cssRules, fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
+import { INSTALL_COMMAND, ROW_ENDS, TILTED, cssRules, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -183,7 +183,7 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   const top = (css) => topStyleProblems(css, 'p').join('\n');
   const minified =
     '.head[data-astro-cid-p]{min-width:0;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}' +
-    '.cartouche[data-astro-cid-p]{display:flex;justify-content:center}.licences[data-astro-cid-p]{display:flex;justify-content:center}.file-tabs[data-astro-cid-p]{display:flex;justify-content:center}' +
+    '.cartouche[data-astro-cid-p]{display:flex;justify-content:center}.licences[data-astro-cid-p]{display:flex;justify-content:center}' +
     '.page-rule[data-astro-cid-p]{margin-top:24px;border-top:2px solid var(--brown)}' +
     '.mount[data-astro-cid-p]{padding:14px;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp)}';
   assert.equal(top(minified), '');
@@ -197,7 +197,6 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   // Each property alone.
   assert.match(top(minified.replace('text-align:center', 'text-align:left')), /`\.head` is given text-align: left, expected center/);
   assert.match(top(minified.replace('.licences[data-astro-cid-p]{display:flex;justify-content:center}', '')), /`\.licences` has no justify-content/);
-  assert.match(top(minified.replace('.file-tabs[data-astro-cid-p]{display:flex;justify-content:center}', '.file-tabs[data-astro-cid-p]{display:flex}')), /`\.file-tabs` has no justify-content/);
   assert.match(top(`${minified}@media (max-width:640px){.head[data-astro-cid-p]{align-items:flex-start}}`), /`\.head` is given align-items: flex-start \(@media \(max-width:640px\)\)/, 'no width un-centres it');
   // The rule: a solid brown line of 1.5 px at least.
   assert.match(top(minified.replace('border-top:2px solid var(--brown)', '')), /`\.page-rule` draws no line/);
@@ -209,4 +208,38 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   assert.match(top(minified.replace(';background-image:url(/texture/brun-rouille.webp)', '')), /the poster's frame \(`\.mount`\) does not lie on the rusty brown/);
   assert.match(top(minified.replace('padding:14px;', '')), /the poster's frame \(`\.mount`\) has no padding/);
   assert.match(top(minified.replace('padding:14px;', 'padding:0;')), /has no padding/);
+});
+
+// 9 ------------------------------------------------------------------------------------------------
+test('9. the row of the filing tabs (ticket #81, the human\'s choice of 2026-12-07): one row at every width, scrolling across inside the band, centred while it holds by the auto margins of its ends, its tabs whole; the page\'s own style passes, each property taken back, or wrapping or centring under a media query, fails', () => {
+  const row = (css) => fileTabsRowProblems(css, 'p').join('\n');
+  const ROW =
+    '.file-tabs[data-astro-cid-p]{position:relative;flex:1 1 0;min-width:0;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden}' +
+    '.file-tab[data-astro-cid-p]{flex:none;display:block;white-space:nowrap}.file-tab[data-astro-cid-p]:first-child{margin-left:auto}.file-tab[data-astro-cid-p]:last-child{margin-right:auto}';
+  assert.equal(row(ROW), '');
+  assert.deepEqual(Object.keys(ROW_ENDS), ['.file-tab:first-child', '.file-tab:last-child']);
+  const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
+  assert.equal(row(page), '', 'src/pages/[slug]/index.astro');
+  // The row of before ticket #81, centred and wrapping between tabs: refused.
+  const before = '.file-tabs[data-astro-cid-p]{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.file-tab[data-astro-cid-p]{white-space:nowrap}';
+  const said = row(before);
+  assert.match(said, /`\.file-tabs` is given flex-wrap: wrap: the row of the filing tabs never wraps, it scrolls/);
+  assert.match(said, /`\.file-tabs` is given justify-content: center: once the row scrolls, its first tabs lie out of reach/);
+  assert.match(said, /`\.file-tabs` has overflow-x null, expected auto or scroll/);
+  assert.match(said, /`\.file-tab:first-child` has no margin-left, expected auto/);
+  assert.match(said, /`\.file-tab` has flex null: a tab shrinks/);
+  // Each property alone.
+  assert.match(row(ROW.replace('display:flex;', 'display:block;')), /`\.file-tabs` has display "block", expected flex/);
+  assert.match(row(`${ROW}@media (max-width:640px){.file-tabs[data-astro-cid-p]{flex-wrap:wrap}}`), /is given flex-wrap: wrap \(@media \(max-width:640px\)\)/, 'at no width');
+  assert.match(row(`${ROW}.file-tabs[data-astro-cid-p]{flex-flow:row wrap}`), /is given flex-flow: row wrap/);
+  assert.match(row(ROW.replace('overflow-x:auto;', '')), /overflow-x null, expected auto or scroll/);
+  assert.match(row(ROW.replace('overflow-x:auto;', 'overflow-x:hidden;')), /is given overflow-x: hidden: the row of the filing tabs scrolls across by itself/);
+  assert.match(row(`${ROW}@media (min-width:860px){.file-tabs[data-astro-cid-p]{overflow:visible}}`), /is given overflow: visible \(@media \(min-width:860px\)\)/);
+  assert.match(row(`${ROW}.file-tabs[data-astro-cid-p]{justify-content:space-evenly}`), /justify-content: space-evenly/);
+  assert.equal(row(`${ROW}.file-tabs[data-astro-cid-p]{justify-content:safe center}`), '', '`safe` keeps the first tabs in reach');
+  assert.match(row(ROW.replace('.file-tab[data-astro-cid-p]:last-child{margin-right:auto}', '')), /`\.file-tab:last-child` has no margin-right, expected auto/);
+  assert.match(row(ROW.replace('white-space:nowrap', 'white-space:normal')), /`\.file-tab` has white-space "normal", expected nowrap/);
+  assert.match(row(ROW.replace('flex:none;', 'flex:0 1 auto;')), /a tab shrinks/);
+  assert.equal(row(ROW.replace('flex:none;', 'flex-shrink:0;')), '', 'flex-shrink 0');
+  assert.match(row(`${ROW}@media (max-width:640px){.file-tab[data-astro-cid-p]{white-space:normal}}`), /`\.file-tab` is given white-space: normal \(@media \(max-width:640px\)\): a tab is whole at every width/);
 });

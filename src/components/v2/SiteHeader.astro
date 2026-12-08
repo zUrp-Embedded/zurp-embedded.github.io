@@ -35,8 +35,9 @@
 //     on one row (hidden under 640 px, where the title goes on a second row, under the plate); at least
 //     76 px of brown, its right side left to the button of the languages; then a 4 px cream band and
 //     the three bands, 5 px each, touching. On a product page it is the page's header, sticky at the
-//     top of the screen. On the home page it is a second, fixed bar after the full header, invisible
-//     and inert at the top of the page; it fades in over 100 px of scroll and the fade ends when its
+//     top of the screen, the band of the filing tabs sticking under it (`--shell-bar-h`, below). On
+//     the home page it is a second, fixed bar after the full header, invisible and inert at the top
+//     of the page; it fades in over 100 px of scroll and the fade ends when its
 //     bottom edge meets the full header's (src/lib/shell-fade.mjs), then it stays on top.
 // While it fades, the full header's plate, motto and service plate fade out — ONLY them: the elements
 // carrying the full header's brown ground (`.shell-full`, `.shell-ground`) never have their opacity
@@ -154,8 +155,18 @@ const Bar = home ? 'div' : 'header';
 </Bar>
 
 <script>
+  // A product page's header is the sticky bar: its height, measured, is `--shell-bar-h` on the root —
+  // the band of the filing tabs sticks under it, and the anchors land under both (ticket #81) —,
+  // whatever its title does (one line or two); without JavaScript the CSS's values stand.
+  const stick = document.querySelector<HTMLElement>('.shell-stick');
+  if (stick) {
+    const measure = () => document.documentElement.style.setProperty('--shell-bar-h', `${stick.getBoundingClientRect().height}px`);
+    new ResizeObserver(measure).observe(stick);
+    measure();
+  }
+
   // The home page's bar comes in as the page scrolls (src/lib/shell-fade.mjs); a product page has no
-  // [data-shell="bar"], its header is sticky and this script does nothing.
+  // [data-shell="bar"], its header is sticky and this part does nothing.
   // Turning inert while it holds the focus, the bar first hands it to the full header's plate, the
   // link to the same place: the focus never falls on <body> (src/lib/shell-fade.mjs, THE FOCUS).
   import { INERT_BELOW, fadeProgress, handsFocusBack } from '../../lib/shell-fade.mjs';
@@ -515,12 +526,23 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * A link a sticky bar would cover: a product page's sections land under the bar, not behind it —
-   * the bar is 95 px high from 640 px (76 px of brown, 19 px of bands), 97 px under it (two rows:
-   * 8 + 40 + 6 + 16 + 8 px of brown, the bands), 113 px if its title takes two lines; and some room.
+   * The height of the sticky bar, `--shell-bar-h`, under which the band of a product page's filing
+   * tabs sticks (ticket #81, src/pages/[slug]/index.astro): 95 px from 640 px (76 px of brown, 19 px of
+   * bands), 97 px under it (two rows: 8 + 40 + 6 + 16 + 8 px of brown, the bands) — 113 px when its
+   * title takes two lines, which no media query tells: the script below measures the bar and writes its
+   * height on the root, whatever it is. A link the bar would cover lands under the bar and the band
+   * (`--file-band-h`, the page's; none on a page without it), not behind them, with some room.
+   * scripts/lib/check-shell.mjs computes the bar at every width against these values.
    */
   html:has(.shell-stick) {
-    scroll-padding-top: 120px;
+    --shell-bar-h: 95px;
+    scroll-padding-top: calc(var(--shell-bar-h) + var(--file-band-h, 0px) + 16px);
+  }
+
+  @media (max-width: 639.98px) {
+    html:has(.shell-stick) {
+      --shell-bar-h: 97px;
+    }
   }
 
   .shell-fade {

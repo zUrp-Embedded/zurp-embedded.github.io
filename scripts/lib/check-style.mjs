@@ -29,12 +29,22 @@
 //     `pre`). Wrapping is the browser's: the command's text, which scripts/lib/check-page.mjs
 //     compares to the sheet's, holds no character more.
 //   - THE TOP OF A PRODUCT PAGE (topStyleProblems, ticket #65): the head of the file is centred
-//     (`.head`: a column of flex, its items centred, its text centred; `.cartouche`, `.licences` and
-//     `.file-tabs` rows centred), the rule between the board and the head is a brown line
+//     (`.head`: a column of flex, its items centred, its text centred; `.cartouche` and `.licences`
+//     rows centred), the rule between the board and the head is a brown line
 //     (`.page-rule`: a top border of 1.5 px at least, solid, --brown), and the poster's frame lies on
 //     the rusty brown (`.mount`: the tile brun-rouille, a padding around the poster). A value read on
 //     the rules naming exactly the selector (scope aside): every value it is given, under any media
 //     query, is the expected one — no width un-centres the head.
+//   - THE ROW OF THE FILING TABS (fileTabsRowProblems, ticket #81, the human's choice of 2026-12-07:
+//     one row that scrolls, never wrapping): the row (`.file-tabs`) is a row of flex that never wraps
+//     (no `flex-wrap` nor `flex-flow` wrap, under any media query) and scrolls across by itself
+//     (`overflow-x` or `overflow` auto or scroll, and no rule giving it visible, hidden or clip); it
+//     is centred while it holds by the auto margins of its first and last tab (`.file-tab:first-child`
+//     margin-left, `.file-tab:last-child` margin-right, auto) and never by a `justify-content` that
+//     would leave its first tabs out of reach once it scrolls (center, space-around, space-evenly,
+//     end, right, flex-end, unless `safe`); a tab (`.file-tab`) never breaks inside (`white-space:
+//     nowrap`) nor shrinks (`flex: none`, or a `flex-shrink` of 0). Read on the rules naming exactly
+//     the selector (scope aside), under any media query.
 //   - THE « FILE STATUS » TABLE HOLDS IN ITS FRAME (fileTableProblems): its frame (`.table-wrap`, the
 //     table's parent) scrolls across by itself (`overflow-x: auto` or `scroll`), and the table's box
 //     holds in it, top to bottom: no rule that reaches the table gives it a negative vertical margin
@@ -224,7 +234,6 @@ export const TOP_CENTRED = Object.freeze({
   '.head': { display: /^flex$/, 'flex-direction': /^column$/, 'align-items': /^center$/, 'text-align': /^center$/ },
   '.cartouche': { 'justify-content': /^center$/ },
   '.licences': { 'justify-content': /^center$/ },
-  '.file-tabs': { 'justify-content': /^center$/ },
 });
 export const TOP_RULE = '.page-rule';
 export const TOP_MOUNT = '.mount';
@@ -419,5 +428,51 @@ export function fileTableProblems(html, css, where) {
       if (padded.length || border.length || height.length) problems.push(`${where}: ${said(d)} gives the header cells of the « File status » table a height (${d.property}: ${d.value}): their row is for a screen reader only, and takes no room`);
     }
   }
+  return problems;
+}
+
+// --- The row of the filing tabs (ticket #81) ------------------------------------------------------
+
+/** The row of the filing tabs, a tab, and the tabs that centre the row by their auto margins. */
+export const TABS_ROW = '.file-tabs';
+export const TAB = '.file-tab';
+export const ROW_ENDS = Object.freeze({ '.file-tab:first-child': ['margin-left', 'margin-inline-start'], '.file-tab:last-child': ['margin-right', 'margin-inline-end'] });
+
+/**
+ * The problems of the row of the filing tabs in the CSS a product page is served with (THE ROW OF THE
+ * FILING TABS, above): one row, scrolling across, centred while it holds, its tabs whole.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileTabsRowProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const given = (selector) => rules.flatMap((r) => (r.selectors.map(unscoped).includes(selector) ? r.declarations.map((d) => ({ ...d, at: r.at })) : []));
+  const said = (d) => `${d.property}: ${d.value}${d.at.length ? ` (${d.at.join(' ')})` : ''}`;
+  const row = given(TABS_ROW);
+  if (!row.length) return [`${where}: no rule styles the row of the filing tabs (\`${TABS_ROW}\`)`];
+  const top = (property) => row.filter((d) => !d.at.length && d.property === property).pop()?.value ?? null;
+  if (top('display') !== 'flex') problems.push(`${where}: \`${TABS_ROW}\` has display ${JSON.stringify(top('display'))}, expected flex: one row of tabs`);
+  for (const d of row) {
+    if ((d.property === 'flex-wrap' || d.property === 'flex-flow') && /\bwrap(-reverse)?\b/.test(d.value)) problems.push(`${where}: \`${TABS_ROW}\` is given ${said(d)}: the row of the filing tabs never wraps, it scrolls`);
+    if (/^overflow(-x)?$/.test(d.property) && !/\b(auto|scroll)\b/.test(splitTop(d.value, ' ')[0])) problems.push(`${where}: \`${TABS_ROW}\` is given ${said(d)}: the row of the filing tabs scrolls across by itself`);
+    if (d.property === 'justify-content' && /\b(center|space-around|space-evenly|end|flex-end|right)\b/.test(d.value) && !/\bsafe\b/.test(d.value)) {
+      problems.push(`${where}: \`${TABS_ROW}\` is given ${said(d)}: once the row scrolls, its first tabs lie out of reach — the auto margins of its first and last tab centre it`);
+    }
+  }
+  const scrolls = row.filter((d) => !d.at.length && /^overflow(-x)?$/.test(d.property)).pop();
+  if (!scrolls || !/\b(auto|scroll)\b/.test(splitTop(scrolls.value, ' ')[0])) problems.push(`${where}: \`${TABS_ROW}\` has overflow-x ${JSON.stringify(scrolls?.value ?? null)}, expected auto or scroll: a row that does not hold scrolls across inside the band`);
+  for (const [selector, properties] of Object.entries(ROW_ENDS)) {
+    const margins = given(selector).filter((d) => properties.includes(d.property));
+    if (!margins.length || margins.some((d) => d.value !== 'auto')) problems.push(`${where}: \`${selector}\` has ${margins.length ? margins.map(said).join(', ') : `no ${properties[0]}`}, expected auto: the row centred while it holds`);
+  }
+  const tab = given(TAB);
+  const value = (property) => tab.filter((d) => !d.at.length && d.property === property).pop()?.value ?? null;
+  if (value('white-space') !== 'nowrap') problems.push(`${where}: \`${TAB}\` has white-space ${JSON.stringify(value('white-space'))}, expected nowrap: a tab never breaks inside`);
+  const flex = value('flex');
+  const shrink = value('flex-shrink') ?? (flex === 'none' ? '0' : flex ? (splitTop(flex, ' ')[1] ?? (/^\d/.test(flex) ? '1' : null)) : null);
+  if (shrink !== '0') problems.push(`${where}: \`${TAB}\` has flex ${JSON.stringify(flex)}${value('flex-shrink') ? `, flex-shrink ${value('flex-shrink')}` : ''}: a tab shrinks, expected flex: none (the row scrolls instead)`);
+  for (const d of tab) if (d.at.length && (d.property === 'white-space' || /^flex(-shrink)?$/.test(d.property))) problems.push(`${where}: \`${TAB}\` is given ${said(d)}: a tab is whole at every width`);
   return problems;
 }

@@ -645,6 +645,36 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79):
   assert.match(css('.lang-choices{position:fixed}'), /`\.lang-choices` gives the button of the languages the position fixed/);
 });
 
+test('14b. the band of a product page\'s filing tabs under the bar (ticket #81), computed from the CSS: the bar\'s height the CSS declares is the bar\'s at every width (95 px from 640 px, 97 px under), the band sticks right there, its height the one the anchors count, and the anchors land under both; the sources as written pass, each value off fails', () => {
+  const BAND =
+    'html:has(.shell-stick){--shell-bar-h:95px;scroll-padding-top:calc(var(--shell-bar-h) + var(--file-band-h,0px) + 16px)}@media (width<=639.98px){html:has(.shell-stick){--shell-bar-h:97px}}' +
+    'html:has(.file-band){--file-band-h:48px}.file-band[data-astro-cid-p]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h)}';
+  const base = CSS.replace('html:has(.shell-stick){scroll-padding-top:120px}', '');
+  const band = (more = '', b = BAND) => langButtonProblems(base + b + more, 'p').join('\n');
+  assert.equal(band(), '');
+  // The bar's height declared off the bar's: wide, narrow.
+  assert.match(band('', BAND.replace('--shell-bar-h:95px;', '--shell-bar-h:97px;')), /at 640 px the bar's height the CSS declares \(`html:has\(\.shell-stick\)` --shell-bar-h\) is "97px", the bar is 95 px high: the band of the filing tabs would leave a gap under it or slide under it — and so at 640–1600 px/);
+  assert.match(band('', BAND.replace('{--shell-bar-h:97px}', '{--shell-bar-h:95px}')), /at 320 px the bar's height the CSS declares .* is "95px", the bar is 97 px high/);
+  assert.match(band('', BAND.replace('@media (width<=639.98px){html:has(.shell-stick){--shell-bar-h:97px}}', '@media (width<=599.98px){html:has(.shell-stick){--shell-bar-h:97px}}')), /at 600 px the bar's height the CSS declares .* is "95px", the bar is 97 px high: .* — and so at 600–639 px/, 'one width of the query off');
+  // The band: sticky, right under the bar, its height counted.
+  assert.match(band('.file-band[data-astro-cid-p]{position:relative}'), /the band of the filing tabs \(`\.file-band` position\) is "relative", expected sticky/);
+  assert.match(band('.file-band[data-astro-cid-p]{top:95px}'), /at 320 px the band of the filing tabs sticks at 95 px \(`\.file-band` top\), the bar is 97 px high: expected right under it, no gap, no overlap — and so at 320–639 px/, 'a fixed height the narrow bar contradicts');
+  assert.match(band('.file-band[data-astro-cid-p]{top:113px}'), /sticks at 113 px .* the bar is 97 px high: expected right under it, no gap, no overlap — and so at 320–1600 px/, 'a gap under the bar, whatever its height');
+  assert.match(band('.file-band[data-astro-cid-p]{height:56px}'), /the band of the filing tabs \(`\.file-band` height\) is "56px", the height the anchors count \(`html:has\(\.file-band\)` --file-band-h\) "48px"/);
+  // The anchors: under the bar and the band.
+  assert.match(band('', BAND.replace(' + var(--file-band-h,0px)', '')), /at 320 px a product page's sections would land behind the bar and the band of the filing tabs: `html:has\(\.shell-stick\)` scroll-padding-top is 113 px, the bar 97 px high at least, the band 48 px/);
+  assert.match(band('html:has(.shell-stick){scroll-padding-top:120px}'), /would land behind the bar and the band of the filing tabs: .* is 120 px, the bar 97 px high at least, the band 48 px/, 'the margin of before the band');
+  // Without the band in the CSS, the bar alone, as before.
+  assert.equal(langButtonProblems(base + BAND.slice(0, BAND.indexOf('html:has(.file-band)')), 'p').join('\n'), '');
+  // The sources as written: SiteHeader.astro and the product page.
+  const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const source = ['src/components/v2/SiteHeader.astro', 'src/pages/[slug]/index.astro']
+    .map((f) => [...readFileSync(resolve(ROOT_DIR, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
+    .join('\n');
+  const read = langButtonProblems(source, 'src').filter((p) => /band|anchor|land|declares/.test(p));
+  assert.deepEqual(read, []);
+});
+
 test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #76): the tile at its size under the veil, the grain of the setting in overlay, the frame less saturated and darker, fully opaque — each read in the CSS, each mutation fails', () => {
   assert.equal(css(), '');
   // The setting itself.

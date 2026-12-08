@@ -739,9 +739,13 @@ norme est signalé au build, jamais corrigé en silence.
 Chaque onglet que le projet écrit est **un bloc de la page du produit**, numéroté comme les sections
 de sa fiche (« Measurements », « File status ») et titré par le site. Les blocs se suivent dans
 l'ordre du vocabulaire (ci-dessous) : le premier onglet d'abord — ce qu'est le produit —, puis les
-mesures de la fiche, puis les autres onglets, puis l'état du dossier. Tout le manuel se lit d'un
-trait, sans onglet qui bascule, sans JavaScript (seul le choix de la langue en demande, plus bas) ;
-les onglets de classement en haut de la page mènent à chaque bloc.
+mesures de la fiche, puis les autres onglets, puis l'état du dossier. **La page montre un bloc à la
+fois** : chaque bloc a son onglet de classement, dans une bande qui reste collée sous la barre du
+site pendant la lecture, et l'onglet ouvert est celui du bloc affiché. Le bloc affiché est celui que
+nomme l'ancre de l'adresse (plus bas), ou celui qui contient la cible de l'ancre ; à défaut, le
+premier bloc de la page. Le choix marche sans JavaScript (seul le choix de la langue en demande, plus
+bas) ; les autres blocs restent dans la page, masqués, et la recherche du navigateur ne trouve que le
+texte du bloc affiché.
 
 ### Les fichiers
 
@@ -798,7 +802,7 @@ de chacun sont servies.
 - **Pas de HTML** : une balise écrite dans un manuel s'affiche en texte, elle n'est pas interprétée.
   Tout ce qui se met en forme passe par le Markdown.
 - **Les liens** : un lien vers un autre fichier du manuel (`[Setup](setup.en.md)`) mène au bloc de
-  son onglet, sur la même page ; un lien relatif vers un autre fichier du dépôt
+  son onglet, sur la même page, et l'affiche ; un lien relatif vers un autre fichier du dépôt
   (`[schéma](../../1_Board/…pdf)`, relatif au fichier `.md`), ou vers un fichier du manuel que la
   page ne montre pas, mène à ce fichier sur GitHub ; un lien absolu (`https://…`) est inchangé.
 
@@ -817,7 +821,8 @@ de chacun sont servies.
 ### Les ancres
 
 Chaque onglet a son ancre, stable, son nom de fichier sans la langue : {{#manualTabs}}`{{{siteUrl}}}/<slug>/#{{{id}}}`{{^last}}, {{/last}}{{/manualTabs}}.
-Elle mène à son bloc sur la page du produit, quand le produit écrit cet onglet. Un produit qui a
+Elle mène à son bloc sur la page du produit et l'affiche, quand le produit écrit cet onglet ; une
+ancre posée dans un bloc (`#conditions`, la phrase des conditions de mesure) affiche ce bloc. Un produit qui a
 quelque chose à installer (§ 6) n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en
 fait un.
 

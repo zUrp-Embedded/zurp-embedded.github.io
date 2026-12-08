@@ -27,7 +27,9 @@
 //     of that language, else the one shown without JavaScript), the block holding the file that
 //     reader reads (src/lib/manual.mjs, manualFileIn); nothing of it hidden (`hidden`, a `display: none` or `visibility: hidden` of its own; `aria-hidden="true"`
 //     on the block or its text — the band's separator alone is a decoration hidden from a screen
-//     reader): the manual reads whole without a script; its headings under the block's <h2>, from
+//     reader): each block reads whole without a script once shown — the page shows one block at a
+//     time, the one its anchor chooses, by CSS alone (ticket #81, scripts/lib/check-tabs.mjs), never
+//     by an attribute of the block —; its headings under the block's <h2>, from
 //     an <h3>, never skipping a level; each in-page link of it to an id of the page;
 //   - THE manual/ FOLDER (dist/<slug>/manual/): exactly the images the site serves of the manual
 //     (manualImages: those the files it shows show, that the engine delivered), each a WebP — the
@@ -123,7 +125,7 @@ function blockProblems(html, product, want, lang) {
       ...hiddenTags(el.inner, { aria: false }),
       ...text.flatMap((t) => [...hiddenTags(openingOf(t), { shown: false }), ...hiddenTags(t.inner, { shown: false })]),
     ];
-    if (hidden.length) problems.push(`${at} hides ${hidden.length} element(s) (${hidden.join(', ')}): the manual reads whole, without a script`);
+    if (hidden.length) problems.push(`${at} hides ${hidden.length} element(s) (${hidden.join(', ')}): a block reads whole, without a script — the anchor shows it (the CSS of the tabs), nothing of its own hides it`);
     if (text.length !== 1) {
       problems.push(`${at} holds ${text.length} text(s) [data-manual-text], expected 1`);
       continue;

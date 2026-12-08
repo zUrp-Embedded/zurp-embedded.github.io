@@ -1,6 +1,7 @@
 // What the page of a product must show in dist/ after the build (the « Bureau of Measures » page,
 // ticket #10): its parts as the BUILT CATALOG carries the product — each present exactly when its
-// datum is, with what it says — and the product's repository link on the row of the filing tabs.
+// datum is, with what it says — the band of its filing tabs, and the product's repository link in
+// the head of the file.
 //
 // Pure checks, called by scripts/check-dist.mjs on every product of the built catalog and tested by
 // test/page.test.mjs against pages that pass and pages that do not. Each returns the list of its
@@ -60,13 +61,18 @@
 //     title [data-section-title], its number from 1 ([data-block="number"]), and its reference
 //     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals. What a block of
 //     the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
-//   - THE FILING TABS: exactly one [data-file-tabs] row; its anchors [data-file-tab], in order, one
-//     per block present, in the blocks' order, then « Conditions » with measurements, each to an id
-//     of the page;
-//   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10): exactly one <a data-repo-link>
-//     to the product's repository, in a new tab (target="_blank", rel="noopener"), saying
-//     content/site.yml `product.repoLink` then `product.newTabArrow`, no role, the last link of the
-//     row of the filing tabs.
+//   - THE FILING TABS (ticket #81): with one block or more, exactly one band [data-file-tabs] —
+//     none without a block —, after the head and before the first block; its tabs [data-file-tab],
+//     in order, one per block present, in the blocks' order (the model's), each to the anchor of a
+//     block of the page, as many tabs as blocks: no « Conditions » tab, no tab of a part that is no
+//     block; no other link in the band (the repository link left it); the product's name in it
+//     [data-file-band-name], once. Which block the anchor shows, and its open tab, is
+//     scripts/lib/check-tabs.mjs's;
+//   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10, then #81): exactly one
+//     <a data-repo-link> to the product's repository, in a new tab (target="_blank",
+//     rel="noopener"), saying content/site.yml `product.repoLink` then `product.newTabArrow`, no
+//     role, in the head of the file right after the sentence — after the name without one —, never
+//     in the band of the filing tabs.
 //
 // THE TOP OF THE PAGE (pageTopProblems, ticket #65: the layout « D · Mix » the human validated on
 // 2026-12-05), read in each language of the page:
@@ -84,10 +90,11 @@
 //     rules above), in the board, beside the poster, before the rule — nowhere else;
 //   - THE HEAD: in this order, the cartouche [data-cartouche], the name [data-product-name] — the
 //     page's only <h1>, saying the product's name —, the sentence [data-tagline] exactly when the
-//     sheet writes a tagline (saying it, in the reader's language), the licences [data-licences]
-//     exactly when the product has one, the install block [data-install-command] exactly when the
-//     sheet has a command, and the row of the filing tabs [data-file-tabs]; and nothing else said in
-//     the head — no label nor frame of a « chapô » around the sentence.
+//     sheet writes a tagline (saying it, in the reader's language), the repository link
+//     [data-repo-link], the licences [data-licences] exactly when the product has one, and the
+//     install block [data-install-command] exactly when the sheet has a command; and nothing else
+//     said in the head — no label nor frame of a « chapô » around the sentence, no filing tab (their
+//     band follows the head).
 
 // WHAT THE PAGE DOES NOT BUILD is not checked here: the page comes out of the site's code, so a part
 // only appears on it when a ticket writes it, and that ticket is judged. The install of a release (an
@@ -375,24 +382,38 @@ function pageProblems(html, product, options) {
   const capitals = product.name.toUpperCase();
   for (const ref of refs) if (!ref.includes(capitals)) problems.push(`${where}: the section reference ${show(ref)} does not carry the product's name in capitals (${show(capitals)})`);
 
-  // The filing tabs: an anchor per block present, then « Conditions », each to an id of the page.
-  const rows = elementsWith(html, 'data-file-tabs');
-  if (rows.length !== 1) problems.push(`${where}: ${rows.length} row(s) of filing tabs [data-file-tabs], expected 1`);
-  else {
-    const tabs = elementsWith(rows[0].inner, 'data-file-tab').map((el) => ({ href: el.attrs.href ?? null, text: text(el) }));
+  // The band of the filing tabs (ticket #81): a tab per block present, each to a block, nothing else.
+  const bands = elementsWith(html, 'data-file-tabs');
+  const blocks = elementsWith(html, 'data-block', 'block');
+  const banded = want.blocks.length ? 1 : 0;
+  if (bands.length !== banded) problems.push(`${where}: ${bands.length} band(s) of filing tabs [data-file-tabs], expected ${banded} (${banded ? `${want.blocks.length} block(s), a tab each` : 'no block: no tab'})`);
+  else if (banded) {
+    const [band] = bands;
+    const tabs = elementsWith(band.inner, 'data-file-tab').map((el) => ({ href: el.attrs.href ?? null, text: text(el) }));
     const wantTabs = want.tabs.anchors.map((a) => ({ href: a.href, text: textOf(a.text) }));
-    if (!same(tabs, wantTabs)) problems.push(`${where}: filing tabs ${show(tabs)}, expected ${show(wantTabs)} (one per section present)`);
+    if (!same(tabs, wantTabs)) problems.push(`${where}: filing tabs ${show(tabs)}, expected ${show(wantTabs)} (one per block present)`);
+    // Read on the page itself, whatever the model says: a tab opens a block, one tab per block.
+    const blockIds = blocks.map((b) => b.attrs.id ?? null);
     for (const tab of tabs) {
-      const id = (tab.href ?? '').replace(/^#/, '');
-      if (!elementsWith(html, 'id', id).length) problems.push(`${where}: the filing tab ${show(tab.text)} points at #${id}, which is not on the page`);
+      const id = textOf((tab.href ?? '').replace(/^#/, ''));
+      if (!blockIds.includes(id)) problems.push(`${where}: the filing tab ${show(tab.text)} points at #${id}, which is no block of the page: a tab opens a block`);
     }
+    if (tabs.length !== blocks.length) problems.push(`${where}: ${tabs.length} filing tab(s) for ${blocks.length} block(s) [data-block="block"]: one tab per block`);
+    const others = [...band.inner.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => !('data-file-tab' in a));
+    if (others.length) problems.push(`${where}: ${others.length} link(s) in the band of the filing tabs besides its tabs (${others.map((a) => show(a.href ?? null)).join(', ')}): the band holds the tabs, the repository link is in the head`);
+    const names = elementsWith(band.inner, 'data-file-band-name');
+    if (names.length !== 1 || text(names[0]) !== textOf(product.name)) problems.push(`${where}: ${names.length} name(s) [data-file-band-name] in the band of the filing tabs, expected one saying ${show(product.name)}`);
+    const heads = elementsWith(html, 'data-page-head');
+    const headEnd = heads.length === 1 ? heads[0].at + outerOf(html, heads[0]).length : null;
+    if (headEnd === null || band.at < headEnd || (blocks.length && band.at > blocks[0].at)) problems.push(`${where}: the band of the filing tabs is not after the head of the file and before the first block`);
   }
   return problems;
 }
 
 /**
- * The problems of the repository link on the page of `product`: « Full file ↗ », the last link of
- * the row of the filing tabs — read in each language of the page, saying the site's words in it.
+ * The problems of the repository link on the page of `product`: « Full file ↗ », in the head of the
+ * file right after the sentence (after the name without one), never in the band of the filing tabs —
+ * read in each language of the page, saying the site's words in it.
  * @param {string} html the page, dist/<slug>/index.html
  * @param {{ slug: string, repo: string }} product from the built catalog
  * @param {any} options `{ texts }`, content/site.yml `product` — or a function of a language of the site giving it (optionsFor)
@@ -415,16 +436,28 @@ function repoLinkProblemsIn(html, product, { texts: t }) {
   if (link.attrs.target !== '_blank' || !/(^|\s)noopener(\s|$)/.test(link.attrs.rel ?? '')) problems.push(`${where}: the repository link does not open a new tab (target="_blank" rel="noopener")`);
   if (said !== expected) problems.push(`${where}: the repository link says ${show(said)}, expected ${show(expected)} (content/site.yml)`);
   if ('role' in link.attrs) problems.push(`${where}: the repository link has role=${show(link.attrs.role)}, it is a link`);
-  const row = elementsWith(html, 'data-file-tabs');
-  const lastLink = row.length === 1 ? [...row[0].inner.matchAll(/<a\b([^>]*)>/gi)].at(-1) : null;
-  if (!lastLink || !('data-repo-link' in attributesOf(lastLink[1]))) problems.push(`${where}: the repository link is not the last link of the row of the filing tabs`);
+  if (elementsWith(html, 'data-file-tabs').some((band) => elementsWith(band.inner, 'data-repo-link').length)) {
+    problems.push(`${where}: the repository link is in the band of the filing tabs: it is in the head of the file, under the sentence (ticket #81)`);
+  }
+  const heads = elementsWith(html, 'data-page-head');
+  const inHead = heads.length === 1 ? elementsWith(heads[0].inner, 'data-repo-link') : [];
+  if (inHead.length !== 1) problems.push(`${where}: the repository link is not in the head of the file [data-page-head]`);
+  else {
+    // Right after the sentence, else the name: nothing between them.
+    const head = heads[0].inner;
+    const before = elementsWith(head, 'data-tagline')[0] ?? elementsWith(head, 'data-product-name')[0];
+    const after = before ? before.at + outerOf(head, before).length : null;
+    if (after === null || after > inHead[0].at || textOf(head.slice(after, inHead[0].at).replace(/<[^>]*>/g, ' ')) !== '' || /<[a-z]/i.test(head.slice(after, inHead[0].at))) {
+      problems.push(`${where}: the repository link is not right after the ${before && 'data-tagline' in before.attrs ? 'sentence' : 'name'} in the head of the file`);
+    }
+  }
   return problems;
 }
 
 // --- The top of the page (ticket #65) ------------------------------------------------------------
 
 /** The parts of the head, in their order on the page: each its attribute. */
-export const HEAD_PARTS = Object.freeze(['data-cartouche', 'data-product-name', 'data-tagline', 'data-licences', 'data-install-command', 'data-file-tabs']);
+export const HEAD_PARTS = Object.freeze(['data-cartouche', 'data-product-name', 'data-tagline', 'data-repo-link', 'data-licences', 'data-install-command']);
 
 /** The element `el` of `html` (elementsWith) whole: its opening tag, its inner HTML, its closing tag. */
 const outerOf = (html, el) => {
@@ -492,9 +525,9 @@ function topProblems(html, product, options) {
     'data-cartouche': true,
     'data-product-name': true,
     'data-tagline': Boolean(want.tagline),
+    'data-repo-link': true,
     'data-licences': want.licences.length > 0,
     'data-install-command': Boolean(product.installCommand),
-    'data-file-tabs': true,
   };
   let rest = head.inner;
   let last = -1;

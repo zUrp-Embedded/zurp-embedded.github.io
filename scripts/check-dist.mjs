@@ -85,9 +85,10 @@
 //     once, in the slip, and the SPECIMEN stamp in the section, ticket #19 then #29), the « File
 //     status » section (its entries, their states), each present exactly when its datum is; the
 //     blocks' titles — the manual's among them, ticket #49 — numbered in order, each in its block's
-//     band; a filing tab per block present, then « Conditions »; and not exactly one repository
-//     link, « Full file ↗ »
-//     (content/site.yml) in a new tab, last on the row of the filing tabs;
+//     band; the band of the filing tabs (ticket #81) — exactly with a block, after the head, before
+//     the blocks — not a tab per block present, each to a block, nothing else in it but the product's
+//     name; and not exactly one repository link, « Full file ↗ » (content/site.yml) in a new tab, in
+//     the head right after the sentence (after the name without one), never in the band;
 //   - for EVERY product (ticket #65, scripts/lib/check-page.mjs, pageTopProblems), read in each
 //     language of its page: its top is not the board, then the brown rule, then the head; the board
 //     does not frame exactly one poster — its own when the catalog carries one, else the provisional
@@ -114,9 +115,19 @@
 //     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
 //   - (ticket #65, scripts/lib/check-style.mjs, topStyleProblems) on a product page, the CSS it is
-//     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`,
-//     `.file-tabs`) at every width, draw the rule as a brown line, or lay the poster's frame on the
-//     rusty brown around the poster;
+//     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`) at every
+//     width, draw the rule as a brown line, or lay the poster's frame on the rusty brown around the
+//     poster; (ticket #81, fileTabsRowProblems) the row of the filing tabs wraps, does not scroll
+//     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
+//     shrinks;
+//   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
+//     at every width of WIDTHS: arriving with any anchor — none, a block's, one inside a block (the
+//     conditions' sentence among them), one outside the blocks, one the page does not have —, not
+//     exactly one block shown (the one the anchor is or lies in, else the first; every block in the
+//     HTML), or not exactly its tab open (an orange line on its top, coming down under the others: a
+//     form, not a colour alone), or a link of the manual to no block; the product's name in the band
+//     not shown without JavaScript, or, with the page's script, shown before the band is stuck or
+//     hidden once it is;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -161,7 +172,9 @@
 //     the window's right edge (from the bar's 1240 px column's on a wider screen) from 640 px, or —
 //     computed from the CSS at every width from 320 to 1600 px — the full header's covers its worn
 //     frame, its plate or what lies under it, or the bar's lies out of the bar's brown or on its
-//     plate, title or verbs;
+//     plate, title or verbs; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
+//     the bar, or a product page's anchors would land behind the bar and the band;
 //   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks', the pieces of the
 //     measurement slip of ticket #29) is not served at texture/<id>.webp, at the size of its source in
 //     src/assets/matiere/ — the band at its declared crop, the one exception (ticket #35) —, with an
@@ -255,12 +268,13 @@ import { manualImages, manualTabs } from '../src/lib/manual.mjs';
 import { installArtifactProblems, installDistProblems } from './lib/check-install.mjs';
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
-import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
+import { fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { certificateStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
+import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
@@ -447,11 +461,11 @@ for (const f of pages) {
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
   if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
-  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileTabsRowProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
-console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster's frame on the rusty brown`);
+console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster's frame on the rusty brown —, and the row of their filing tabs, one row that scrolls`);
 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
@@ -624,6 +638,17 @@ for (const f of pages) {
   }
 }
 console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s), ${homeReflowTexts} of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
+
+// --- 8e. One block shown at a time, chosen by the anchor, without JavaScript (ticket #81) -----------
+let tabbed = 0;
+for (const f of pages) {
+  const product = productOf.get(f.rel);
+  if (!product) continue;
+  const html = readFileSync(f.abs, 'utf8');
+  errors.push(...tabsMechanismProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, product));
+  if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
+}
+console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, the name in the band once stuck; ${productOf.size - tabbed} page(s) without a block, without a band`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));

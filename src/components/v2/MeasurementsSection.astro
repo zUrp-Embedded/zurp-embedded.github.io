@@ -8,7 +8,8 @@
 //     the gap and who wins (« — » without a comparison) —, in a frame of --brown-light that scrolls
 //     across by itself on a narrow screen, the rows on the paper, the numbers in tabular figures
 //     aligned right; named by the section's title;
-//   - the sentence of the measurement conditions under it (the anchor of the « Conditions » tab);
+//   - the sentence of the measurement conditions under it, anchored `conditions` (an anchor to it
+//     opens this block: « Conditions » is no tab, ticket #81);
 //   - the stamp beside it: « MEASURED », with the date and the commit measured in its short form (its
 //     first 7 characters, the whole commit in the slip's COMMIT field, ticket #40), on measurements
 //     (`stamp`); « SPECIMEN », the word alone, on test data (`specimen`, the sheet's
@@ -52,7 +53,7 @@ interface Props {
     /** The « SPECIMEN » stamp; null for measurements. */
     specimen: { word: string } | null;
   };
-  /** The anchor of the conditions' sentence (the « Conditions » tab). */
+  /** The anchor of the conditions' sentence (`#conditions` opens this block). */
   conditionsId: string;
   /** The group of the versions per language, and each version with its attributes; null: written once. */
   group?: Record<string, string> | null;

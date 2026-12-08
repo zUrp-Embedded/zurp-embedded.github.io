@@ -136,15 +136,32 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   900 px) ; puis un filet brun
   sur toute la colonne ; puis le bloc de titre, centré : le cartouche (statut, dernière release,
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
-  (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), les licences (mono,
-  `--ink-soft`), le bloc INSTALL (la
-  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde), les
-  onglets de classeur (Archivo 800 en capitales, bord brun, coins de 4 px) et « Full file » (le
-  dépôt) ; puis les blocs du manuel et les sections
+  (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), « Full file ↗ » (le
+  dépôt, dans un nouvel onglet, rempli de brun : juste sous la phrase, sous le nom sans phrase), les
+  licences (mono, `--ink-soft`), le bloc INSTALL (la
+  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde) ; puis,
+  avec un bloc au moins, la bande des onglets de classeur (ticket #81, choix de l'humain du
+  2026-12-07 sur la maquette `design/onglets-fiche/` de l'atelier) : un onglet par bloc, dans leur
+  ordre, rien d'autre — ni « Conditions », dont la phrase reste dans Measurements, ancrée
+  `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins de 4 px ; une bande
+  de papier au bord brun, collée sous la barre (`top: var(--shell-bar-h)`, sa hauteur fixe
+  `--file-band-h`) du moment où elle l'atteint jusqu'au bas du bloc affiché, le nom du produit à sa
+  gauche une fois collée (avec JavaScript ; sans, toujours là) ; une seule rangée à toute largeur,
+  centrée tant qu'elle tient (marges auto du premier et du dernier onglet), qui défile en travers
+  dans la bande sinon, jamais à la ligne ; puis les blocs du manuel et les sections
   « Measurements » et « File status », chacun dans un bloc dont le bandeau dit « n / Titre » et la
   référence « <PRODUIT> / SECT. n », dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
   File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
-  sous `product` de `content/site.yml`), les onglets de classeur un par bloc, puis « Conditions ».
+  sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
+  l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
+  « THE MECHANISM » de `src/pages/[slug]/index.astro`), sans JavaScript ; les autres restent dans le
+  HTML, masqués ; l'onglet du bloc affiché est ouvert, une « chemise » qui descend sous le bord de la
+  bande, un trait orange en haut (sa forme le marque, pas sa couleur seule). Le script de la page
+  (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
+  ramené dans la rangée, le nom une fois collée ; celui de la coque mesure la barre
+  (`--shell-bar-h` : 95 px dès 640 px, 97 px dessous, 113 px quand son titre passe sur deux lignes,
+  qu'aucune media query ne distingue — sans JavaScript, 95 ou 97). `scripts/lib/check-tabs.mjs` joue
+  chaque ancre de chaque page contre le CSS servi, à chaque largeur et dans chaque langue.
   Un bloc du manuel (`src/components/v2/ManualSection.astro`) est un onglet du vocabulaire que le
   produit écrit, ancré `#<onglet>`, titré par le vocabulaire : son fichier rendu par
   `src/lib/manual.mjs` (`manualHtml` : sans HTML interprété, ses titres sous le `h2` du bloc, ses
@@ -152,8 +169,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   images servies par le site) ; un onglet écrit en deux langues ou plus porte un texte par langue,
   dans un groupe du mécanisme des langues, le lecteur en voit un ; un onglet écrit dans une seule
   langue autre que l'anglais est marqué d'une ligne (`product.manual.fallback.<langue>`, quand le
-  site a la phrase de cette langue) ; rien d'autre de caché, aucun script hors de celui des langues :
-  tout se lit sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
+  site a la phrase de cette langue) ; rien d'autre de caché que par les onglets : un bloc affiché se
+  lit en entier sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
   installer n'a pas de bloc Setup sans `setup.*.md`. La fiche de mesure (`MeasurementSlip.astro`)
   est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
   haut, la perforation répétée un nombre entier de fois, jamais coupée, la pièce du bas ; les deux
@@ -276,7 +293,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   et, sous lui, séparée par un filet crème, la devise, visible à partir de 640 px (640 compris) ;
   sous 640 px, la devise masquée et le titre sur une seconde rangée, sous la plaque —, sa droite
   laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
-  d'une page produit arrive sous elle (`scroll-padding-top`). Pendant le fondu, seuls la plaque,
+  d'une page produit arrive sous elle et sous la bande des onglets (`scroll-padding-top` : la hauteur
+  de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h`). Pendant le fondu, seuls la plaque,
   l'accroche et la plaque de service de l'en-tête plein s'effacent : son fond brun ne change jamais
   d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixe **dans l'en-tête**,
   jamais à la fenêtre au-dessus de la page (décision de l'humain du 2026-12-07, ticket #79) : chaque
@@ -369,11 +387,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   chaque langue (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
-  découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
+  découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
-  dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne —
+  `scripts/lib/check-style.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
+  ouvert, le nom dans la bande une fois collée — `scripts/lib/check-tabs.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
@@ -475,5 +495,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

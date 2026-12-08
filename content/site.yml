@@ -147,16 +147,14 @@ product:
   install:
     label: INSTALL
     prompt: $
-  # The filing tabs under the install block: each an anchor to its section, shown only with it
-  # (`conditions`: the measurement conditions, under the table of measurements); a block of the
-  # manual has its tab too, titled by the vocabulary (`manual.tabs[].title`). The last tab is
-  # `repoLink`, the product's repository: it opens a new tab, followed by `newTabArrow`. `label`
-  # names the row for screen readers.
+  # The filing tabs, in the band that sticks under the bar: each opens its block, shown only with it;
+  # a block of the manual has its tab too, titled by the vocabulary (`manual.tabs[].title`). `label`
+  # names the row for screen readers. `repoLink`, the product's repository, in the head of the file
+  # under the sentence: it opens a new tab, followed by `newTabArrow`.
   tabs:
     label: '{{product}} file'
     measurements: Measurements
     status: Status
-    conditions: Conditions
   repoLink: Full file
   # After a link that opens a new tab.
   newTabArrow: ↗

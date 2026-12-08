@@ -732,8 +732,8 @@ const builtCatalog = async () => {
 /** The blocks of a page, in its order: [anchor, number, title]. */
 const blocksOf = (html) =>
   elementsWith(html, 'data-block', 'block').map((b) => [b.attrs.id ?? null, elementsWith(b.inner, 'data-block', 'number').map((n) => textOf(n.inner)).join(''), textOf(elementsWith(b.inner, 'data-block', 'title')[0]?.inner ?? '')]);
-/** The filing tabs of a page: [href, text]. */
-const tabsOf = (html) => elementsWith(elementsWith(html, 'data-file-tabs')[0].inner, 'data-file-tab').map((a) => [a.attrs.href, textOf(a.inner)]);
+/** The filing tabs of a page: [href, text] (none without a band). */
+const tabsOf = (html) => elementsWith(elementsWith(html, 'data-file-tabs')[0]?.inner ?? '', 'data-file-tab').map((a) => [a.attrs.href, textOf(a.inner)]);
 /** The text of the manual of the block `id` of a page. */
 const manualTextOf = (html, id) => elementsWith(elementsWith(html, 'data-manual-block', id)[0].inner, 'data-manual-text')[0];
 const hrefsOf = (inner) => [...inner.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
@@ -762,7 +762,6 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
     ['#setup', 'Setup'],
     ['#usage', 'Usage'],
     ['#status', 'Status'],
-    ['#conditions', 'Conditions'],
   ]);
   const [overview, setup, usage] = ['overview', 'setup', 'usage'].map((id) => manualTextOf(html, id));
   assert.deepEqual([overview, setup, usage].map((t) => t.attrs.lang), ['en', 'fr', 'en'], 'each text in its language');
@@ -808,7 +807,7 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
 });
 
 // 17 ------------------------------------------------------------------------------------------------
-test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measurements and a file status — Overview, Measurements, Assembly, Setup, Usage, File status, numbered 1 to 6, a filing tab each, then Conditions; a page without a manual unchanged: Gremlin\'s Measurements and File status, Kraken\'s none; every heading of every product page one level at most under the one before it, one <h1>', { skip: !builtPages && 'no dist/chimera/index.html: run the build first' }, async () => {
+test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measurements and a file status — Overview, Measurements, Assembly, Setup, Usage, File status, numbered 1 to 6, a filing tab each and no other; a page without a manual unchanged: Gremlin\'s Measurements and File status, Kraken\'s none; every heading of every product page one level at most under the one before it, one <h1>', { skip: !builtPages && 'no dist/chimera/index.html: run the build first' }, async () => {
   const chimera = pageIn('chimera', 'en');
   assert.deepEqual(blocksOf(chimera), [
     ['overview', '1', 'Overview'],
@@ -825,10 +824,9 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
     ['#setup', 'Setup'],
     ['#usage', 'Usage'],
     ['#status', 'Status'],
-    ['#conditions', 'Conditions'],
   ]);
   assert.deepEqual(hrefsOf(manualTextOf(chimera, 'overview').inner), ['#setup', '#usage', 'https://github.com/zUrp-Embedded/chimera/blob/HEAD/9_Assets/zurp.yml']);
-  // Without a manual, the page is as it was: Gremlin's two sections and three tabs, Kraken's none.
+  // Without a manual, the page is as it was: Gremlin's two sections and their two tabs, Kraken's none.
   const gremlin = pageIn('gremlin', 'en');
   assert.deepEqual(blocksOf(gremlin), [
     ['measurements', '1', 'Measurements'],
@@ -837,7 +835,6 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
   assert.deepEqual(tabsOf(gremlin), [
     ['#measurements', 'Measurements'],
     ['#status', 'Status'],
-    ['#conditions', 'Conditions'],
   ]);
   for (const slug of ['gremlin', 'kraken', 'maelstrom']) {
     assert.equal(elementsWith(page(slug), 'data-manual-block').length, 0, `${slug}: no block of a manual`);
@@ -915,7 +912,7 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   fails(html.replace('href="#setup">Setup</a>', 'href="#nowhere">Setup</a>'), /the block "usage" of the manual links #nowhere, which is not on the page/);
   // The page's guard: a filing tab of a block, or its title, missing.
   const page5 = (h) => productPageProblems(h, b, OPTIONS_IN).join('\n');
-  assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[\s\S]*?<\/a>/, '')), /filing tabs .*, expected .*one per section present/);
+  assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[\s\S]*?<\/a>/, '')), /filing tabs .*, expected .*one per block present/);
   assert.match(page5(html.replace(setupHtml, '')), /section titles \["Overview","Measurements","Usage","File status"\]/);
   // The text of a manual is running text: no spread of the ink.
   const css = [...readFileSync(join(ROOT, 'src', 'components', 'v2', 'ManualSection.astro'), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');

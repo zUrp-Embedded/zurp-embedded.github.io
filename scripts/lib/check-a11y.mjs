@@ -34,10 +34,26 @@
 //     the two tiles' alignment. THE LIMIT: the texts and rings that lie on a brown of their own —
 //     the pills of the file status, the choices of the button of the languages, each on its own
 //     tile without veil nor grain — are still measured on the tile alone, at its lightest pixel;
-//   - THE FILING TABS (A11Y-02, focus visible): no rule clips a tab of a product page (`.file-tab`)
-//     or their row (`.file-tabs`) — a clip-path or a mask on the tab, an overflow cutting the row —
-//     since it would cut the tab's ring. (The tabs are no longer trapezoids clipped on their ::before:
-//     the mock-up « Bureau chaleureux » draws them edged and rounded, ticket #29.);
+//   - THE FILING TABS (A11Y-02, focus visible): no rule clips a tab of a product page (`.file-tab`),
+//     their row (`.file-tabs`) or their band (`.file-band`) — a clip-path or a mask, an overflow
+//     cutting the band —, since it would cut the tab's ring. (The tabs are no longer trapezoids
+//     clipped on their ::before: the mock-up « Bureau chaleureux » draws them edged and rounded, ticket
+//     #29.) THE ROW SCROLLS (ticket #81: one row at every width, scrolling across inside the band when
+//     it does not hold), so it clips what passes its box, on every side: the ring of a tab must lie
+//     inside it. The ring's REACH is read from the light grounds' rule (`a:focus-visible`: the farther
+//     of the outline's outer edge, its offset plus its width, and the spread of its ink shadow — 4 px
+//     today); then (fileTabClipProblems):
+//       - the row scrolls across (its `overflow-x`, or `overflow`, auto or scroll), never cuts
+//         without scrolling (hidden, clip);
+//       - its padding, on each side and under every media query, is the reach at least, and so is
+//         its scroll padding on its sides (`scroll-padding-inline`, `-left`, `-right` or the
+//         shorthand): a tab focused is scrolled to with its ring in view;
+//       - every state of a tab — the rules naming exactly `.file-tab`, and over them each rule whose
+//         subject is a tab, out of a user's state (the open tab of the block shown among them) — has
+//         a fixed height, margins of 0 or more over and under it, no offset (`top`, `bottom`,
+//         `inset`, `translate`, `transform`), and holds, its margins with it, in the row's height
+//         less its padding (the row's height a length, or 100 % of the band's, the custom properties
+//         of the root resolved): the tab's box, and so its ring, inside the row's box;
 //   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
 //     ticket #29), each read alike: the effective colour of each text of the stamp — its
 //     colour, its opacity and its ancestors', a color-mix() resolved — over the ground it lies on is
@@ -302,29 +318,169 @@ function subject(selector) {
 const hasClass = (compound, name) => new RegExp(`\\.${name}(?![-\\w])`).test(compound);
 const CLIPS = /^(-webkit-)?(clip-path|mask|mask-image|mask-border|mask-border-source)$|^clip$/;
 
+/** The row of the filing tabs, its band, a tab (src/pages/[slug]/index.astro, ticket #81). */
+export const TABS_ROW = '.file-tabs';
+export const TABS_BAND = '.file-band';
+export const TAB = '.file-tab';
+
+/** A selector's subject, the tab: `.file-tab` among its classes (`.file-tabs` is the row). */
+const isTab = (compound) => hasClass(compound, 'file-tab');
+/** The user's states: a rule of one is not a state of the tab at rest. */
+const USER_STATE = /:(hover|active|focus|focus-visible|focus-within|visited)(?![-\w])/;
+
 /**
- * The problems of the filing tabs' styles in the CSS a product page is served with (THE FILING TABS, above).
+ * The reach of the focus ring of the light grounds, px from the element's edge: the farther of the
+ * outline's outer edge (its offset plus its width) and the spread of its shadow — from the rules
+ * naming exactly a selector of FOCUS_SELECTORS, outside any at-rule; null when none draws it.
+ * @param {ReturnType<typeof cssRules>} rules
+ */
+function ringReach(rules) {
+  const decls = rules.filter((r) => !r.at.length && r.selectors.some((sel) => FOCUS_SELECTORS.includes(unscoped(sel)))).flatMap((r) => r.declarations);
+  if (!decls.length) return null;
+  const o = outlineOf(decls);
+  const outline = o.style && o.style !== 'none' ? (o.offset ?? 0) + (o.width ?? 0) : 0;
+  const shadow = decls.filter((d) => d.property === 'box-shadow').map((d) => shadowLayers(d.value)).pop() ?? [];
+  const spread = Math.max(0, ...shadow.filter((l) => !l.inset).map((l) => l.spread + Math.max(Math.abs(l.x), Math.abs(l.y)) + l.blur));
+  return Math.max(outline, spread);
+}
+
+/** The four sides of a padding-like shorthand's value, px each (null when unreadable). */
+function sides(value) {
+  const t = splitTop(value, ' ').map((x) => px(x));
+  return { top: t[0], right: t[1] ?? t[0], bottom: t[2] ?? t[0], left: t[3] ?? t[1] ?? t[0] };
+}
+
+/** The custom properties of the root (rules of :root or of html, however qualified): their last value. */
+function rootProperties(rules) {
+  const out = {};
+  for (const r of rules) {
+    if (!r.selectors.some((sel) => /^(:root|html)\b/.test(unscoped(sel)))) continue;
+    for (const d of r.declarations) if (d.property.startsWith('--')) out[d.property] = d.value;
+  }
+  return out;
+}
+const resolveVars = (value, props, depth = 0) => {
+  const next = String(value).replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g, (m, name, fallback) => props[name] ?? fallback ?? m);
+  return next === value || depth > 10 ? next.trim() : resolveVars(next, props, depth + 1);
+};
+
+/**
+ * The problems of the filing tabs' styles in the CSS a product page is served with (THE FILING TABS,
+ * above): nothing clips a tab, the row scrolls with room for the ring of every tab in every state.
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
 export function fileTabClipProblems(css, where) {
   const problems = [];
-  for (const { selectors, declarations } of cssRules(css)) {
-    for (const s of selectors.map(unscoped)) {
+  const rules = cssRules(css);
+  const said = (r, d) => `${d.property}: ${d.value}${r.at.length ? `, ${r.at.join(' ')}` : ''}`;
+  for (const r of rules) {
+    for (const s of r.selectors.map(unscoped)) {
       const { compound, pseudo } = subject(s);
-      const tab = /\.file-tab(-[-\w]+)?(?![-\w])/.test(compound); // a tab, `.file-tab-repo` included
+      if (pseudo) continue;
+      const tab = isTab(compound);
       const row = hasClass(compound, 'file-tabs');
-      if (!tab && !row) continue;
-      for (const { property, value } of declarations) {
-        if (pseudo) continue;
-        if (CLIPS.test(property) && !WIDE.test(value) && !/^auto$/i.test(value)) {
-          problems.push(`${where}: \`${s}\` clips ${tab ? 'a filing tab' : 'the row of the filing tabs'} (${property}: ${value}): it cuts the tab's focus ring`);
-        }
-        if (row && /^overflow(-x|-y|-block|-inline)?$/.test(property) && /\b(hidden|clip|auto|scroll)\b/.test(value)) {
-          problems.push(`${where}: \`${s}\` cuts what passes the row of the filing tabs (${property}: ${value}): the focus ring of a tab passes it`);
+      const band = hasClass(compound, 'file-band');
+      if (!tab && !row && !band) continue;
+      const what = tab ? 'a filing tab' : row ? 'the row of the filing tabs' : 'the band of the filing tabs';
+      for (const d of r.declarations) {
+        if (CLIPS.test(d.property) && !WIDE.test(d.value) && !/^auto$/i.test(d.value)) problems.push(`${where}: \`${s}\` clips ${what} (${said(r, d)}): it cuts the tab's focus ring`);
+        if (/^overflow(-x|-y|-block|-inline)?$/.test(d.property) && /\b(hidden|clip|auto|scroll)\b/.test(d.value)) {
+          if (band) problems.push(`${where}: \`${s}\` cuts what passes the band of the filing tabs (${said(r, d)}): the focus ring of a tab passes it`);
+          if (row && (/^overflow(-x|-inline)?$/.test(d.property) && /^(hidden|clip)$/.test(splitTop(d.value, ' ')[0]))) problems.push(`${where}: \`${s}\` cuts the row of the filing tabs without scrolling it (${said(r, d)}): a tab out of its box, and its ring, could never be seen`);
         }
       }
+    }
+  }
+
+  // The row: its scroll, its room for the ring.
+  const exact = (selector) => rules.filter((r) => r.selectors.some((sel) => unscoped(sel) === selector));
+  const rowRules = exact(TABS_ROW);
+  if (!rowRules.length) return [...problems, `${where}: no rule styles the row of the filing tabs (\`${TABS_ROW}\`)`];
+  const reach = ringReach(rules);
+  if (reach === null) return [...problems, `${where}: no rule draws the focus ring of \`${FOCUS_SELECTORS[0]}\`: the room of a tab's ring in the row cannot be read`];
+  const lastOf = (rs, properties) => rs.filter((r) => !r.at.length).flatMap((r) => r.declarations).filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+  const overflow = lastOf(rowRules, ['overflow', 'overflow-x']);
+  if (!overflow || !/^(auto|scroll)$/.test(splitTop(overflow, ' ')[0])) problems.push(`${where}: \`${TABS_ROW}\` has overflow-x ${JSON.stringify(overflow)}, expected auto or scroll: the row scrolls across, it never cuts a tab`);
+  // Its padding and its scroll padding: the reach on each side, under every media query.
+  const pad = { top: null, right: null, bottom: null, left: null };
+  const scrollPad = { left: null, right: null };
+  for (const r of rowRules) {
+    for (const d of r.declarations) {
+      const at = r.at.length ? ` (${r.at.join(' ')})` : '';
+      const check = (side, value, what) => {
+        if (value === null || value < reach) problems.push(`${where}: \`${TABS_ROW}\` has ${what} ${JSON.stringify(d.value)}${at}, under the ${reach} px the focus ring reaches past a tab: its ring is cut`);
+      };
+      if (d.property === 'padding') {
+        const v = sides(d.value);
+        for (const side of Object.keys(pad)) {
+          check(side, v[side], `padding-${side}`);
+          if (!r.at.length) pad[side] = v[side];
+        }
+      } else if (/^padding-(top|right|bottom|left)$/.test(d.property)) {
+        const side = d.property.slice(8);
+        check(side, px(d.value), d.property);
+        if (!r.at.length) pad[side] = px(d.value);
+      } else if (d.property === 'padding-inline' || d.property === 'padding-block') {
+        const t = splitTop(d.value, ' ').map((x) => px(x));
+        const [a, b] = d.property === 'padding-inline' ? ['left', 'right'] : ['top', 'bottom'];
+        check(a, t[0], d.property);
+        check(b, t[1] ?? t[0], d.property);
+        if (!r.at.length) [pad[a], pad[b]] = [t[0], t[1] ?? t[0]];
+      } else if (/^scroll-padding(-inline|-left|-right)?$/.test(d.property)) {
+        const t = d.property === 'scroll-padding' ? (() => { const v = sides(d.value); return [v.left, v.right]; })() : splitTop(d.value, ' ').map((x) => px(x));
+        const [left, right] = d.property === 'scroll-padding-left' ? [t[0], undefined] : d.property === 'scroll-padding-right' ? [undefined, t[0]] : [t[0], t[1] ?? t[0]];
+        if (left !== undefined) check('left', left, d.property);
+        if (right !== undefined) check('right', right, d.property);
+        if (!r.at.length) {
+          if (left !== undefined) scrollPad.left = left;
+          if (right !== undefined) scrollPad.right = right;
+        }
+      }
+    }
+  }
+  for (const side of Object.keys(pad)) if (pad[side] === null) problems.push(`${where}: \`${TABS_ROW}\` has no padding-${side}: the ${reach} px the focus ring reaches past a tab lie outside the row, which cuts them`);
+  for (const side of Object.keys(scrollPad)) if (scrollPad[side] === null) problems.push(`${where}: \`${TABS_ROW}\` has no scroll padding on its ${side} side: a tab focused is scrolled to its edge, its ring cut`);
+
+  // The row's height, less its padding: the room of a tab.
+  const props = rootProperties(rules);
+  const heightOf = (rs) => {
+    const v = lastOf(rs, ['height', 'block-size']);
+    return v === null ? null : resolveVars(v, props);
+  };
+  let rowHeight = heightOf(rowRules);
+  if (rowHeight === '100%') rowHeight = heightOf(exact(TABS_BAND));
+  const room = rowHeight === null || px(rowHeight) === null || pad.top === null || pad.bottom === null ? null : px(rowHeight) - pad.top - pad.bottom;
+  if (room === null) problems.push(`${where}: the height of the row of the filing tabs (\`${TABS_ROW}\`, or 100 % of \`${TABS_BAND}\`) is ${JSON.stringify(rowHeight)}: a fixed length is expected, so that a tab's box, and its ring, can be read inside it`);
+
+  // Each state of a tab: the base, and over it each rule whose subject is a tab, out of a user's state.
+  const base = rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === TAB)).flatMap((r) => r.declarations);
+  const states = [{ name: TAB, declarations: base }];
+  for (const r of rules) {
+    const sel = r.selectors.map(unscoped).find((x) => {
+      const { compound, pseudo } = subject(x);
+      return !pseudo && isTab(compound) && x !== TAB && !USER_STATE.test(x);
+    });
+    if (sel) states.push({ name: `${sel}${r.at.length ? ` (${r.at.join(' ')})` : ''}`, declarations: [...base, ...r.declarations] });
+  }
+  for (const state of states) {
+    const value = (properties) => state.declarations.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+    const margin = sides(value(['margin']) ?? '0');
+    const marginTop = value(['margin-top', 'margin-block-start']);
+    const marginBottom = value(['margin-bottom', 'margin-block-end']);
+    const top = marginTop !== null ? px(marginTop) : margin.top;
+    const bottom = marginBottom !== null ? px(marginBottom) : margin.bottom;
+    const height = px(resolveVars(value(['height', 'block-size']) ?? 'auto', props));
+    if (height === null) problems.push(`${where}: a filing tab (\`${state.name}\`) has no fixed height: its box, and its ring, cannot be read inside the row`);
+    if (top === null || bottom === null || top < 0 || bottom < 0) problems.push(`${where}: a filing tab (\`${state.name}\`) has the margins ${JSON.stringify([marginTop ?? value(['margin']), marginBottom ?? value(['margin'])])} over and under it: a negative margin pushes the tab, and its ring, out of the row`);
+    for (const d of state.declarations) {
+      if ((/^(top|bottom|inset|inset-block|inset-block-start|inset-block-end)$/.test(d.property) && !/^(auto|0|0px)$/i.test(d.value)) || (/^(translate|transform)$/.test(d.property) && !WIDE.test(d.value))) {
+        problems.push(`${where}: a filing tab (\`${state.name}\`) is moved (${d.property}: ${d.value}): it, and its ring, may leave the row`);
+      }
+    }
+    if (room !== null && height !== null && top !== null && bottom !== null && height + top + bottom > room + 0.01) {
+      problems.push(`${where}: a filing tab (\`${state.name}\`) takes ${+(height + top + bottom).toFixed(2)} px of height, its margins with it, in a row that gives ${+room.toFixed(2)} px inside its padding: it, and its ring, are cut`);
     }
   }
   return problems;

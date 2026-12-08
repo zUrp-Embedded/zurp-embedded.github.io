@@ -15,9 +15,10 @@
 // THE PAGE SHOWS THE MANUAL (the human's decision of 2026-12-02: the README of a repository is its
 // developers' documentation, the page of the site its users'): each tab of the vocabulary the product
 // writes is a numbered block of the « Bureau of Measures » page, as « Measurements » and « File
-// status » are, anchored by its id (`#overview`); no tab that toggles, no script — the whole manual
-// reads without JavaScript. Where the blocks stand among the sections of the sheet is
-// src/lib/sheet-page.mjs's.
+// status » are, anchored by its id (`#overview`), and has its filing tab; the page shows one block at a
+// time, the one the anchor of the address chooses — CSS alone, without JavaScript (ticket #81,
+// src/pages/[slug]/index.astro) —, so a link to another file of the manual opens its block. Where the
+// blocks stand among the sections of the sheet is src/lib/sheet-page.mjs's.
 //
 // THE NAMES (the vocabulary of the tabs, content/site.yml `product.manual.tabs`): a file the engine
 // delivers under a name that is no tab of the vocabulary (`api.en.md`, `notes.en.md`) is no file of
