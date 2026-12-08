@@ -31,10 +31,11 @@
 // its page's og:image. ⚠ A README and a repository may link these URLs: once published, an id is
 // never renamed (the rule of every stable URL of src/lib/brand-images.ts).
 //
-// THE FIRST FIVE ARE FROZEN. The human reworks the drawings by hand from their renders (the first
-// five have their retouched versions): the sheet, the helpers and the first five drawings do not
-// change, not even to tidy them, so that their renders stay the same to the byte. A drawing is added
-// with its own function, and new helpers next to it.
+// THE DRAWINGS ARE FROZEN. The human reworks the drawings by hand from their renders (all thirteen
+// have their retouched versions): the sheet, the helpers and the drawings do not change, not even to
+// tidy them, so that their renders stay the same to the byte — the render is still what an id
+// without its retouched file serves. A drawing is added with its own function, and new helpers next
+// to it.
 //
 // WHAT IS WHERE. The drawings are this code; every word written on them comes from
 // content/placeholders.yml (the slogan, the title block, the notes, the stamp, and each drawing's

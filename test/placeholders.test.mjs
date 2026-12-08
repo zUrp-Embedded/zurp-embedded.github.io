@@ -4,18 +4,18 @@
 // at their stable URLs, and scripts/check-dist.mjs fails when one is missing from dist/; a product
 // without a poster gets one of them by its slug (test 6, placeholderFor); the thirteen ids, in their
 // order, each render deterministic (test 7). The human's retouched versions (src/assets/placeholders/,
-// ticket #92): the five sources to the byte (test 8); each served at its id's URL, reduced whole, not
-// the drawing (test 9); the eight ids without one served as the drawing, to the byte (test 10); the
-// same poster on a product page and in a social card (test 11); a file named by no drawing, or not a
-// square, fails, naming it (test 12).
-// Run with `npm test`. Tests 4, 5, 9, 10 and 11 read the dist/ the build wrote (the `## Test` sequence
-// of CLAUDE.md builds first): without dist/, they are skipped and say so.
+// tickets #92 and #98): the thirteen sources to the byte (test 8); each served at its id's URL,
+// reduced whole, not the drawing (test 9); an id without one served as the drawing, to the byte, each
+// id in turn on a root that lacks only its file (test 10); the same poster on a product page and in a
+// social card (test 11); a file named by no drawing, or not a square, fails, naming it (test 12).
+// Run with `npm test`. Tests 4, 5, 9 and 11 read the dist/ the build wrote (the `## Test` sequence of
+// CLAUDE.md builds first): without dist/, they are skipped and say so.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -192,16 +192,25 @@ test('7. thirteen drawings in their order; every render is deterministic: the sa
   assert.equal(new Set(drawings).size, drawings.length, 'every drawing number is different');
 });
 
-// --- The retouched versions (ticket #92) ----------------------------------------------------------
+// --- The retouched versions (tickets #92 and #98) -------------------------------------------------
 
-// Written by hand: the sha256 of the five PNGs the human retouched (the lot affiches-retouchees-v1 of
-// the workshop, design/affiches-retouchees/<id>.png), copied to the byte.
+// Written by hand: the sha256 of the thirteen PNGs the human retouched (the workshop's
+// design/affiches-retouchees/<id>.png), copied to the byte — the five first ones (ticket #92), then
+// the eight of the drawings of ticket #91 (ticket #98).
 const RETOUCHED = {
   'half-bridge': 'ddd8a3c8106f2546dab2ac7d791ca1668e51d1978d19f560218112f956059927',
   'locked-gear-train': '57d063429f59de0db3d6209d8269459dbbde35e9af80c55335852e9b8c095b21',
   'self-fed-pipe': '3cb65cd79fe6b1acd5c62e9f47f80c7233a42379feac4354392cd6776eda2103',
   'square-wheel-bicycle': '6729d07675d8a532ba3272377a041599774e716fe9460267e0b2bdc9eafc7cf2',
   'upside-down-rocket': '923f07b77a28f2419b95095c418e5b9349cb5568fcb1cb92d609edf295658c25',
+  'insulated-heat-sink': 'b05b8ad699474bc61d816c732ca19e0a528d2f4a6d243fa0ba6426b14da8663c',
+  'shielded-antenna': '358da909722cc28b5bfec060dfacf0183c5e58cb361e56b51b1c926c3eaa99c8',
+  'night-sundial': '9e57ca53db48d2c3f4e0bed9e661b4b48bdcd8c4b67333dbaf5966b08d189f32',
+  'rigid-robot-arm': '612d3383db8c41395d8e8b655984397758ca01d344321f4b663572d93d4d5d39',
+  'welded-fuse': 'd5324872201fcb93107c89e5df769165194a34ecd6f4fbbe5f4b7c4f96efba46',
+  'double-headed-screw': '5692490f4e92222c6528bfae03047749925a2b834b8eeb8f39db36d886693b90',
+  'one-rung-ladder': '54fe4e45e1e0235dbc63a151b64706a97de7534ab4ef8a22e9d557065ce93b04',
+  'reversible-connector': '994391f668f61bee8ce6b89af7735212554af7a00d4bc4ec7736ecfb97aa3437',
 };
 const S = PLACEHOLDER_SIZE;
 
@@ -216,9 +225,10 @@ function meanGap(a, b) {
   return sum / a.length;
 }
 
-test('8. the five retouched versions are in src/assets/placeholders/, to the byte (sha256 written by hand), outside src/assets/matiere/, and nothing else is there', () => {
+test('8. the thirteen retouched versions, one per id, are in src/assets/placeholders/, to the byte (sha256 written by hand), outside src/assets/matiere/, and nothing else is there', () => {
   assert.equal(RETOUCHED_DIR, 'src/assets/placeholders');
   assert.ok(!RETOUCHED_DIR.startsWith('src/assets/matiere'), 'not the matter of the shell');
+  assert.deepEqual(Object.keys(RETOUCHED).sort(), [...PLACEHOLDER_IDS].sort(), 'one per id');
   assert.deepEqual(readdirSync(join(ROOT, RETOUCHED_DIR)).sort(), Object.keys(RETOUCHED).map((id) => `${id}.png`).sort());
   for (const [id, sha] of Object.entries(RETOUCHED)) {
     assert.equal(createHash('sha256').update(readFileSync(join(ROOT, RETOUCHED_DIR, `${id}.png`))).digest('hex'), sha, id);
@@ -248,14 +258,25 @@ test('9. dist/brand/placeholders/<id>.webp of each retouched id is its retouched
   }
 });
 
-test('10. the eight ids without a retouched version are served as the drawing, to the byte', { skip: !built && 'no dist/: run the build first' }, async () => {
-  const drawn = PLACEHOLDER_IDS.filter((id) => !(id in RETOUCHED));
-  assert.equal(drawn.length, 8);
-  for (const id of drawn) {
-    assert.equal(retouchedPlaceholders(ROOT).has(id), false, id);
-    const served = readFileSync(join(DIST, placeholderPath(id)));
-    assert.ok(served.equals(await drawnPlaceholderWebp(id, content)), `${id}: dist/${placeholderPath(id)} is the drawing's render`);
-    assert.ok(served.equals(await placeholderWebp(id, content, ROOT)), id);
+// Every id has its retouched version in the repository: the fallback is proved on a temporary root
+// whose folder holds the twelve other files (links to the repository's) and not this id's.
+test('10. an id without a retouched file is served as its drawing, to the byte: each id in turn, on a root that holds every other retouched version but its own', async () => {
+  assert.equal(PLACEHOLDER_IDS.length, 13);
+  for (const id of PLACEHOLDER_IDS) {
+    const root = mkdtempSync(join(tmpdir(), 'zurp-fallback-'));
+    mkdirSync(join(root, RETOUCHED_DIR), { recursive: true });
+    for (const other of PLACEHOLDER_IDS.filter((o) => o !== id)) {
+      symlinkSync(join(ROOT, RETOUCHED_DIR, `${other}.png`), join(root, RETOUCHED_DIR, `${other}.png`));
+    }
+    const found = retouchedPlaceholders(root);
+    assert.equal(found.size, PLACEHOLDER_IDS.length - 1, `${id}: the twelve others are there`);
+    assert.equal(found.has(id), false, id);
+    const drawing = await drawnPlaceholderWebp(id, content);
+    const served = await placeholderWebp(id, content, root);
+    assert.ok(served.equals(drawing), `${id}: served as the drawing's render, to the byte (${served.length} bytes, the drawing ${drawing.length})`);
+    // What the repository serves for it is not the drawing: the case above is not the case of the site.
+    if (built) assert.ok(!readFileSync(join(DIST, placeholderPath(id))).equals(drawing), `${id}: dist/${placeholderPath(id)} is its retouched version`);
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

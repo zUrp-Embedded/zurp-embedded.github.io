@@ -388,8 +388,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   haute qualité de 90 à 60 qui tient sous le plafond de `scripts/check-dist.mjs` (aucune : le build
   échoue) ; un fichier de ce dossier qui ne porte l'id d'aucun dessin fait échouer le build, nommé
   (`retouchedPlaceholders`). Le dessin reste la source : ses textes restent exigés et contrôlés, le
-  guide en tire le titre. Les cinq premiers ids ont la leur (empreintes dans
-  `test/placeholders.test.mjs`). Un produit publié
+  guide en tire le titre. Les treize ids ont la leur (empreintes dans
+  `test/placeholders.test.mjs`) ; le repli sur le dessin reste éprouvé sur une racine sans elles. Un produit publié
   sans affiche en montre une à sa place, choisie par son slug (`placeholderFor`, toujours la même),
   sur sa tuile de l'accueil, en haut de sa page et dans sa carte de partage `brand/social/<slug>.jpg`,
   l'`og:image` de sa page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas
