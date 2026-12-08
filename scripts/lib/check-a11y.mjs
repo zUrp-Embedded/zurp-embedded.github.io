@@ -51,9 +51,16 @@
 //       - every state of a tab — the rules naming exactly `.file-tab`, and over them each rule whose
 //         subject is a tab, out of a user's state (the open tab of the block shown among them) — has
 //         a fixed height, margins of 0 or more over and under it, no offset (`top`, `bottom`,
-//         `inset`, `translate`, `transform`), and holds, its margins with it, in the row's height
-//         less its padding (the row's height a length, or 100 % of the band's, the custom properties
-//         of the root resolved): the tab's box, and so its ring, inside the row's box;
+//         `inset`, `translate`, `transform`): a tab is placed by its margins alone; and holds, its
+//         margins with it, in the row's height less its padding (the row's height a length, or 100 %
+//         of the band's, the custom properties of the root resolved) — on the band it stands on
+//         (ticket #111, the folders in a staircase): the band's height is a page's, set by its pile
+//         (`--file-band-h` on `html:has(.file-band)`, and on `html:has(.file-band[data-file-pile="n"])`
+//         for a band of n folders behind); a state standing on the top edge of the slice of depth d
+//         (the row's bottom padding and its margin under it) is on a band of d folders behind at
+//         least, and holds in each of those bands the CSS draws slices for; a state standing on no
+//         slice holds in every band: the tab's box, and so its ring, inside the row's box at every
+//         depth;
 //   - THE GROUND OF THE BAND (ticket #96, then #102, fileBandGroundProblems): the band of the filing
 //     tabs sticks over the block that scrolls under it; the tabs, and the open one's orange line, are
 //     read on its ground, never on the text passing behind. Every line of the band, from its top to
@@ -71,7 +78,8 @@
 //     sheet in a manila folder, the open tab the folder's, one with it. The open tab (a state of a tab
 //     with an orange line on its top) lies on the folder's ground (`.file-sheets`: its colour, its
 //     texture and its blending), its sides are the folder's edge, its bottom border is not drawn;
-//     under it, its join — an ::after or a ::before of each of its selectors, and of no closed tab's —
+//     under it, its join — an ::after or a ::before of each of its selectors, over the join every tab
+//     has with its folder (`.file-tab::after`, ticket #111), and of no other closed tab's —
 //     carries the same ground and the same sides, no line across, from the tab's bottom down to the
 //     row's at least: the row's bottom padding (the room of the ring, which keeps the tab's box over
 //     it) and the tab's margin, crossed. The row's bottom is the band's, and nothing lies between the
@@ -79,13 +87,19 @@
 //     read from the CSS (`top`, `bottom`, `height`, `left`, `right`, against the tab's padding box).
 //     The join is read with the band in the page's flow, over the folder; stuck, it opens on the
 //     folder's top that covers the sheet's band (THE FOLDER);
-//   - THE PILE (tickets #102, #104, filePileProblems): the folders behind the one shown show the top of
-//     their edges at the band's bottom, a slice each (`.file-slice`, its depth `[data-file-slice]`): each
-//     on the band's bottom, on the closed tabs' ground (a paper texture over an opaque colour), its top
-//     edge drawn; each farther one higher and no wider; all in from the band's sides by the card's
-//     corner at least. The closed tabs stand on the highest slice of their band's pile
-//     (`[data-file-pile]`): their bottom on its top edge — the closed tabs and the pile are the sheets
-//     behind, where the folder's dark strip and the edge the tabs stood on were (ticket #96);
+//   - THE FOLDERS BEHIND, IN A STAIRCASE (tickets #102, #104, then #111, filePileProblems): a folder
+//     per block behind the one shown, its top a slice at the band's bottom (`.file-slice` depth 1,
+//     `[data-file-slice="d"]` the depth d): each on the band's bottom, on the closed tabs' ground (a
+//     paper texture over an opaque colour), its top edge drawn, its bottom not; its top edge PILE_STEP
+//     × d px over the band's bottom, the top of the folder in front — 4 px over it at depth 1, 4 px
+//     higher at each depth back (the human's step), never two at one level —, no wider than the one
+//     before it, in from the band's sides by the card's corner at least, the depths written from 1
+//     without a gap. Every closed state of a tab (the open one aside) stands on the top edge of a
+//     slice: its bottom (the row's bottom padding and its margin) at the height of one; which slice,
+//     by the tab open, is scripts/lib/check-tabs.mjs's. And each closed tab is one with its folder:
+//     its bottom border not drawn, its join (the ::after of `.file-tab`, with a content) on its
+//     ground, its brown sides on the tab's, no top nor bottom border, from its bottom (no gap) down
+//     over the slice's top edge (no line) and short of the nearer folder's edge, PILE_STEP px lower;
 //   - THE FOLDER (ticket #104, fileFolderProblems), at every width from 320 to 1600 px: the folder
 //     (`.file-sheets`) manila under the paper's tiles multiplied, the sheet's card on its paper; a gap
 //     of manila around the sheet on its four sides, 12 px at least from 640 px, smaller and never none
@@ -138,7 +152,7 @@
 import { cssRules, splitTop } from './check-style.mjs';
 import { PALETTE, colourMix, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
-import { SHELL_MATTER, lengthAt } from './check-shell.mjs';
+import { FILE_BAND_HEIGHT, SHELL_MATTER, filePileOf, lengthAt } from './check-shell.mjs';
 import { preludeMeets } from './check-tabs.mjs';
 
 /** The light grounds' focus rule, by its selectors. */
@@ -393,12 +407,30 @@ function sides(value) {
   return { top: t[0], right: t[1] ?? t[0], bottom: t[2] ?? t[0], left: t[3] ?? t[1] ?? t[0] };
 }
 
-/** The custom properties of the root (rules of :root or of html, however qualified): their last value. */
+/**
+ * The custom properties of the root (rules of :root or of html, however qualified): their last value —
+ * but those of the root of a page whose band holds n folders behind (filePileOf, ticket #111): the
+ * band of every page, its pile aside (pileProperties).
+ */
 function rootProperties(rules) {
   const out = {};
   for (const r of rules) {
-    if (!r.selectors.some((sel) => /^(:root|html)\b/.test(unscoped(sel)))) continue;
+    if (!r.selectors.some((sel) => /^(:root|html)\b/.test(unscoped(sel)) && filePileOf(unscoped(sel)) === null)) continue;
     for (const d of r.declarations) if (d.property.startsWith('--')) out[d.property] = d.value;
+  }
+  return out;
+}
+/** The custom properties of the root of a page whose band holds n folders behind, by n (outside any at-rule): Map n → { property: value }. */
+function pileProperties(rules) {
+  const out = new Map();
+  for (const r of rules) {
+    if (r.at.length) continue;
+    for (const sel of r.selectors) {
+      const n = filePileOf(unscoped(sel));
+      if (n === null) continue;
+      if (!out.has(n)) out.set(n, {});
+      for (const d of r.declarations) if (d.property.startsWith('--')) out.get(n)[d.property] = d.value;
+    }
   }
   return out;
 }
@@ -486,16 +518,34 @@ export function fileTabClipProblems(css, where) {
   for (const side of Object.keys(pad)) if (pad[side] === null) problems.push(`${where}: \`${TABS_ROW}\` has no padding-${side}: the ${reach} px the focus ring reaches past a tab lie outside the row, which cuts them`);
   for (const side of Object.keys(scrollPad)) if (scrollPad[side] === null) problems.push(`${where}: \`${TABS_ROW}\` has no scroll padding on its ${side} side: a tab focused is scrolled to its edge, its ring cut`);
 
-  // The row's height, less its padding: the room of a tab.
+  // The row's height, less its padding: the room of a tab — on each band (ticket #111): the band of
+  // every page, and the band of n folders behind where the root of such a page sets its own height.
   const props = rootProperties(rules);
-  const heightOf = (rs) => {
-    const v = lastOf(rs, ['height', 'block-size']);
-    return v === null ? null : resolveVars(v, props);
+  const piles = pileProperties(rules);
+  const heightWith = (p) => {
+    let v = lastOf(rowRules, ['height', 'block-size']);
+    v = v === null ? null : resolveVars(v, p);
+    if (v === '100%') {
+      const b = lastOf(exact(TABS_BAND), ['height', 'block-size']);
+      v = b === null ? null : resolveVars(b, p);
+    }
+    return v;
   };
-  let rowHeight = heightOf(rowRules);
-  if (rowHeight === '100%') rowHeight = heightOf(exact(TABS_BAND));
-  const room = rowHeight === null || px(rowHeight) === null || pad.top === null || pad.bottom === null ? null : px(rowHeight) - pad.top - pad.bottom;
+  const roomOf = (h) => (h === null || px(h) === null || pad.top === null || pad.bottom === null ? null : px(h) - pad.top - pad.bottom);
+  const rowHeight = heightWith(props);
+  const room = roomOf(rowHeight);
   if (room === null) problems.push(`${where}: the height of the row of the filing tabs (\`${TABS_ROW}\`, or 100 % of \`${TABS_BAND}\`) is ${JSON.stringify(rowHeight)}: a fixed length is expected, so that a tab's box, and its ring, can be read inside it`);
+  // The band of n folders behind: its height, said.
+  const bandOf = (n) => {
+    const own = piles.has(n);
+    const h = own ? heightWith({ ...props, ...piles.get(n) }) : rowHeight;
+    return { n, height: h, room: roomOf(h), said: `the band of ${n} folder(s) behind (${own ? `\`html:has(.file-band[data-file-pile="${n}"])\` ` : ''}${FILE_BAND_HEIGHT} ${JSON.stringify(h)})` };
+  };
+  for (const n of piles.keys()) if (bandOf(n).room === null) problems.push(`${where}: the height of ${bandOf(n).said} cannot be read as a fixed length: a tab's box, and its ring, cannot be read inside it`);
+  // The slices the CSS draws, by depth: the top edge a state stands on tells the bands it may be on.
+  const slices = sliceRules(rules, props);
+  const tops = slices === null ? [] : [...slices].map(([d, decls]) => [d, px(decls.filter((x) => x.property === 'height' || x.property === 'block-size').pop()?.value ?? 'auto')]).filter(([, h]) => h !== null);
+  const deepest = Math.max(0, ...tops.map(([d]) => d), ...piles.keys());
 
   // Each state of a tab: the base, and over it each rule whose subject is a tab, out of a user's state.
   const base = rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === TAB)).flatMap((r) => r.declarations);
@@ -522,8 +572,16 @@ export function fileTabClipProblems(css, where) {
         problems.push(`${where}: a filing tab (\`${state.name}\`) is moved (${d.property}: ${d.value}): it, and its ring, may leave the row`);
       }
     }
-    if (room !== null && height !== null && top !== null && bottom !== null && height + top + bottom > room + 0.01) {
-      problems.push(`${where}: a filing tab (\`${state.name}\`) takes ${+(height + top + bottom).toFixed(2)} px of height, its margins with it, in a row that gives ${+room.toFixed(2)} px inside its padding: it, and its ring, are cut`);
+    if (room === null || height === null || top === null || bottom === null) continue;
+    // The bands it may stand on: standing on the slice of depth d, those of d folders behind or more
+    // the CSS draws slices for; standing on none, every band.
+    const stands = pad.bottom + bottom;
+    const depth = tops.find(([, h]) => Math.abs(h - stands) < 0.01)?.[0] ?? null;
+    const bands = (depth === null ? [0, ...Array.from({ length: deepest }, (_, i) => i + 1)] : Array.from({ length: Math.max(deepest, depth) - depth + 1 }, (_, i) => depth + i)).map(bandOf);
+    const cut = bands.find((b) => b.room !== null && height + top + bottom > b.room + 0.01);
+    if (cut) {
+      const on = depth === null ? 'on no slice' : `on the slice of depth ${depth}`;
+      problems.push(`${where}: a filing tab (\`${state.name}\`) takes ${+(height + top + bottom).toFixed(2)} px of height, its margins with it, in a row that gives ${+cut.room.toFixed(2)} px inside its padding — standing ${on}, on ${cut.said}: it, and its ring, are cut`);
     }
   }
   return problems;
@@ -933,7 +991,8 @@ const sameGround = (a, b) => a.color === b.color && a.image === b.image && a.ble
  * subject is a tab, out of a user's state, that draws an orange line on its top) lies on the folder's
  * ground — the colour, the texture and the blending of `.file-sheets` —, its side borders are the
  * folder's edge, its bottom border is not drawn; its join (an ::after or a ::before of each of its
- * selectors, and of no other tab's) carries the same ground and the same sides, no top nor bottom
+ * selectors, over the join of every tab with its folder, `.file-tab::after` (ticket #111, filePileProblems), and of no other
+ * tab's) carries the same ground and the same sides, no top nor bottom
  * border, its sides on the tab's, from the tab's bottom (no gap) down to the bottom of the row, which
  * is the band's (its height 100 %, the band without bottom padding), at least; and between the band
  * and the folder nothing: the sheets without gap, the band without margin under it, the folder without
@@ -1022,8 +1081,11 @@ export function fileTabJoinProblems(css, where) {
     if (!/^(relative|absolute|sticky|fixed)$/i.test(position ?? '') || z === null || !/^\d+$/.test(z.trim()) || Number(z) <= 0) problems.push(`${where}: the folder's top edge (\`${FILE_SHEETS}\`, ${folderTop} px) lies under the band, which has the position ${JSON.stringify(position)} and the z-index ${JSON.stringify(z)}: expected the band positioned over it (a positive z-index), or its edge shows across, under the open tab`);
   }
 
-  // The joins: on the open tab's selectors, and on no other tab's.
+  // The joins: on the open tab's selectors — over the join every tab has with its folder (ticket
+  // #111: the ::after of \`.file-tab\` itself, a closed tab's, filePileProblems'), which they replace —,
+  // and on no other tab's.
   const joins = new Map();
+  const tabJoin = [];
   for (const r of rules) {
     for (const s of r.selectors.map(unscoped)) {
       const { compound, pseudo } = subject(s);
@@ -1031,14 +1093,19 @@ export function fileTabJoinProblems(css, where) {
       const content = lastOf(r.declarations, ['content']);
       if (content === null || /^(none|normal)$/i.test(content.trim())) continue;
       const of = s.replace(/::?(before|after)$/i, '');
+      if (of === TAB && !r.at.length) {
+        tabJoin.push(...resolved(r.declarations));
+        continue;
+      }
       if (!openSelectors.has(of)) {
-        problems.push(`${where}: \`${s}\`${r.at.length ? ` (${r.at.join(' ')})` : ''} draws on a filing tab that is not open: only the open tab is one with the folder in front, a closed tab is a folder behind`);
+        problems.push(`${where}: \`${s}\`${r.at.length ? ` (${r.at.join(' ')})` : ''} draws on a filing tab that is not open: only the open tab is one with the folder in front; a closed tab is a folder behind, its join with its folder the one of every tab (\`${TAB}::after\`)`);
         continue;
       }
       if (!joins.has(of)) joins.set(of, []);
       joins.get(of).push(...resolved(r.declarations));
     }
   }
+  for (const [of, decls] of joins) joins.set(of, [...tabJoin, ...decls]);
   const said = new Set();
   const say = (text) => {
     if (!said.has(text)) {
@@ -1109,22 +1176,63 @@ export function fileTabJoinProblems(css, where) {
   return problems;
 }
 
-// --- The pile of the sheets behind (ticket #102) -----------------------------------------------------
+// --- The folders behind, in a staircase (tickets #102, #104, then #111) ------------------------------
 
-/** A slice of the pile, and the most a band draws (src/lib/sheet-page.mjs, PILE_MAX: the page writes them). */
+/** A slice: the top of a folder behind the one shown (`[data-file-slice="d"]` its depth, 1 the nearest; src/pages/[slug]/index.astro). */
 export const SLICE = '.file-slice';
-export const PILE_MAX = 3;
+/**
+ * The step of the staircase of the folders behind, px (the human's, 2026-12-08, ticket #111): the top
+ * edge of the slice of depth d is PILE_STEP × d px over the top of the folder in front — 4 px over it
+ * at depth 1, 4 px higher at each depth back.
+ */
+export const PILE_STEP = 4;
+
+/** A selector as the slices' rules are read: scope aside, attribute values in double quotes, a pseudo-element with two colons. */
+const sliceBare = (sel) => unscoped(sel).replace(/(\[[\w-]+=)'([^']*)'\]/g, '$1"$2"]').replace(/(\[[\w-]+=)([\w-]+)\]/g, '$1"$2"]').replace(/(?<!:):(before|after)\b/g, '::$1');
 
 /**
- * The problems of the pile of the sheets behind the one shown in the CSS a product page is served with
- * (THE PILE, above; ticket #102): each slice (`.file-slice`, its depth `[data-file-slice="k"]`, 1 the
- * nearest) stands on the band's bottom, absolute, a paper texture over an opaque colour — the closed
- * tabs' ground —, its top edge drawn, its bottom not; each farther one higher and no wider than the one
- * before it; every one at least the card's corner (`.block` border-radius) in from the band's sides,
- * past the card's rounded corners; and on the band of a pile of n slices (`[data-file-pile="n"]`) the
- * closed tabs stand on its highest slice: their bottom (the row's bottom padding and their margin over
- * the band's bottom) on that slice's top edge, between its top and its bottom, never floating over it
- * nor sunk under it. What cannot be read is said, never passed.
+ * The slices the CSS draws, by depth (ticket #111): `.file-slice` is the depth 1, and over it
+ * `.file-slice[data-file-slice="d"]` the depth d — the rules outside any at-rule, the root's custom
+ * properties resolved. A Map depth → declarations, in the order of the depths; null when no rule
+ * styles a slice.
+ */
+function sliceRules(rules, props) {
+  const of = (test) => rules.filter((r) => !r.at.length && r.selectors.some((sel) => test(sliceBare(sel)))).flatMap((r) => r.declarations).map((d) => ({ ...d, value: resolveVars(d.value, props) }));
+  const base = of((sel) => sel === SLICE);
+  if (!base.length) return null;
+  const depths = new Set([1]);
+  for (const r of rules) {
+    if (r.at.length) continue;
+    for (const sel of r.selectors) {
+      const m = sliceBare(sel).match(/^\.file-slice\[data-file-slice="(\d+)"\]$/);
+      if (m && Number(m[1]) > 0) depths.add(Number(m[1]));
+    }
+  }
+  return new Map([...depths].sort((a, b) => a - b).map((d) => [d, [...base, ...of((sel) => sel === `${SLICE}[data-file-slice="${d}"]`)]]));
+}
+
+/**
+ * The problems of the folders behind the one shown in the CSS a product page is served with (THE
+ * FOLDERS BEHIND, IN A STAIRCASE, above; tickets #102, #104, then #111, the human's decisions of
+ * 2026-12-08: a real folder per block, each tab on its own folder, a staircase, a step of 4 px):
+ *   - THE SLICES, each the top of a folder (sliceRules: the depth 1 and each depth the CSS writes,
+ *     from 1 without a gap): absolute on the band's bottom, a paper texture over an opaque colour —
+ *     the closed tabs' ground —, its top edge drawn, its bottom not; in from the band's sides by the
+ *     card's corner (`.block` border-radius) at least, past the card's rounded corners, and no wider
+ *     than the nearer one; its height — its top edge over the band's bottom, the top of the folder in
+ *     front — PILE_STEP × d px: the staircase, another step or two slices at one level fail;
+ *   - THE CLOSED TABS ON THEM: every state of a tab that is not the open one (no orange line on its
+ *     top) stands on the top edge of a slice — its bottom, the row's bottom padding and its margin
+ *     over the band's bottom, at the height of a slice: neither floating over its folder nor sunk
+ *     into it (which slice, by the tab open, is scripts/lib/check-tabs.mjs's);
+ *   - EACH CLOSED TAB ONE WITH ITS FOLDER: its bottom border not drawn; its join — the ::after (or
+ *     ::before) of `.file-tab` itself, with a content: no closed tab without it — absolute, on the
+ *     closed tab's ground, written in long hand, its sides the tab's edge (the slices' edge, which
+ *     turns into them) laid on the tab's (left and right minus its side borders), no top nor bottom
+ *     border; from the tab's bottom (its `top`, `bottom`, `height` against the tab's padding box: no
+ *     gap) down over the slice's top edge at least (no line under the tab) and PILE_STEP px at most
+ *     (short of the nearer folder's edge, which it would cut).
+ * What cannot be read is said, never passed.
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -1134,11 +1242,10 @@ export function filePileProblems(css, where) {
   const rules = cssRules(css);
   const props = rootProperties(rules);
   const resolved = (decls) => decls.map((d) => ({ ...d, value: resolveVars(d.value, props) }));
-  const bare = (sel) => unscoped(sel).replace(/(\[[\w-]+=)'([^']*)'\]/g, '$1"$2"]');
-  const of = (selector) => resolved(rules.filter((r) => !r.at.length && r.selectors.some((sel) => bare(sel) === selector)).flatMap((r) => r.declarations));
+  const of = (selector) => resolved(rules.filter((r) => !r.at.length && r.selectors.some((sel) => sliceBare(sel) === selector)).flatMap((r) => r.declarations));
   const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
-  const base = of(SLICE);
-  if (!base.length) return [`${where}: no rule styles a slice of the pile (\`${SLICE}\`)`];
+  const slices = sliceRules(rules, props);
+  if (!slices) return [`${where}: no rule styles a slice of the pile (\`${SLICE}\`)`];
   const corner = px(String(lastOf(of('.block'), ['border-radius']) ?? '').split(/\s+/)[0] || 'none');
   if (corner === null) problems.push(`${where}: the corner of the card (\`.block\` border-radius) cannot be read: how far in a slice must stand from the card's sides is not known`);
   const tabGround = (decls) => ['background-color', 'background-image', 'background-blend-mode'].map((p) => norm(lastOf(decls, [p]))).join(' | ');
@@ -1151,10 +1258,21 @@ export function filePileProblems(css, where) {
     if (v.property === 'padding-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
     return px(v.value);
   })();
-  const slices = [];
-  for (let k = 1; k <= PILE_MAX; k++) {
-    const decls = [...base, ...of(`${SLICE}[data-file-slice="${k}"]`)];
-    const what = `the slice ${k} of the pile (\`${SLICE}${k > 1 ? `[data-file-slice="${k}"]` : ''}\`)`;
+  const marginUnder = (decls) => {
+    const v = decls.filter((d) => ['margin', 'margin-bottom', 'margin-block', 'margin-block-end'].includes(d.property)).pop();
+    if (!v) return 0;
+    if (v.property === 'margin') return sides(v.value).bottom;
+    if (v.property === 'margin-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+    return px(v.value);
+  };
+
+  // The slices: the staircase.
+  const deepest = Math.max(...slices.keys());
+  for (let d = 1; d <= deepest; d++) if (!slices.has(d)) problems.push(`${where}: no rule writes the slice of depth ${d} (\`${SLICE}[data-file-slice="${d}"]\`), the CSS writing ${deepest}: it stands at the level of the nearest one — the folders behind written from 1 without a gap`);
+  const read = [];
+  for (const [d, decls] of slices) {
+    const sel = `${SLICE}${d > 1 ? `[data-file-slice="${d}"]` : ''}`;
+    const what = `the slice ${d} of the pile (\`${sel}\`)`;
     const height = px(lastOf(decls, ['height', 'block-size']) ?? 'auto');
     const bottom = lastOf(decls, ['bottom', 'inset-block-end']);
     const left = px(lastOf(decls, ['left', 'inset-inline-start']) ?? 'auto');
@@ -1163,42 +1281,99 @@ export function filePileProblems(css, where) {
     if (bottom === null || px(bottom) !== 0) problems.push(`${where}: ${what} has bottom ${JSON.stringify(bottom)}, expected 0: it stands on the band's bottom, the top of the folder in front`);
     if (height === null || left === null || right === null) {
       problems.push(`${where}: ${what} has the height ${JSON.stringify(lastOf(decls, ['height', 'block-size']))}, left ${JSON.stringify(lastOf(decls, ['left']))} and right ${JSON.stringify(lastOf(decls, ['right']))}: fixed lengths are expected`);
-      slices.push(null);
       continue;
     }
     if (corner !== null && (left < corner - 0.01 || right < corner - 0.01)) problems.push(`${where}: ${what} stands ${left} px and ${right} px in from the band's sides, under the card's corner (${corner} px): it hangs over the card's rounded corner, on the page`);
     const background = backgroundOf(decls);
     const colour = background.color === null ? null : colourOf(background.color);
     const layers = background.layers.map((l) => urlOf(l.image));
-    if (!colour || colour.a !== 1 || !layers.length || layers.some((u) => !Object.keys(FILE_BAND_GROUNDS).includes(u))) problems.push(`${where}: ${what} lies on ${JSON.stringify(background.color)} under ${JSON.stringify(background.layers.map((l) => l.image).join(', ') || 'none')}: expected a paper texture over an opaque colour, the sheet behind`);
-    else if (tabGround(decls) !== tabGround(closed)) problems.push(`${where}: ${what} lies on ${tabGround(decls)}, the closed tabs on ${tabGround(closed)}: a closed tab and the pile are the sheets behind, on one ground`);
+    if (!colour || colour.a !== 1 || !layers.length || layers.some((u) => !Object.keys(FILE_BAND_GROUNDS).includes(u))) problems.push(`${where}: ${what} lies on ${JSON.stringify(background.color)} under ${JSON.stringify(background.layers.map((l) => l.image).join(', ') || 'none')}: expected a paper texture over an opaque colour, the folder behind`);
+    else if (tabGround(decls) !== tabGround(closed)) problems.push(`${where}: ${what} lies on ${tabGround(decls)}, the closed tabs on ${tabGround(closed)}: a closed tab and its folder are one, on one ground`);
     const edge = bordersOf(decls);
-    if (!drawn(edge.top)) problems.push(`${where}: ${what} draws no top edge: the slices of the pile read as one`);
+    if (!drawn(edge.top)) problems.push(`${where}: ${what} draws no top edge: the folders behind read as one`);
     if (drawn(edge.bottom)) problems.push(`${where}: ${what} draws its bottom border (${sideSaid(edge.bottom)}): a line on the top of the folder in front`);
-    const prev = slices[k - 2];
-    if (prev && !(height > prev.height + 0.01 && left >= prev.left - 0.01 && right >= prev.right - 0.01)) problems.push(`${where}: ${what} is ${height} px high, ${left} and ${right} px in, the slice ${k - 1} ${prev.height} px, ${prev.left} and ${prev.right} px: a sheet farther behind stands higher, and no wider`);
-    slices.push({ height, left, right, edge: drawn(edge.top) ? edge.top.width : 0 });
+    // The staircase: its top edge PILE_STEP × d px over the folder in front's top.
+    const want = PILE_STEP * d;
+    const prev = read[read.length - 1];
+    if (prev && Math.abs(height - prev.height) < 0.01) problems.push(`${where}: ${what} is ${height} px high, the slice ${prev.d} too: two folders at one level — the staircase, ${PILE_STEP} px higher at each depth back`);
+    else if (Math.abs(height - want) > 0.01) problems.push(`${where}: ${what} has its top edge ${height} px over the top of the folder in front (its height), expected ${want} px: the staircase — ${PILE_STEP} px over it at depth 1, ${PILE_STEP} px higher at each depth back`);
+    if (prev && !(left >= prev.left - 0.01 && right >= prev.right - 0.01)) problems.push(`${where}: ${what} stands ${left} and ${right} px in, the slice ${prev.d} ${prev.left} and ${prev.right} px: a folder farther behind is no wider`);
+    read.push({ d, height, left, right, edge: drawn(edge.top) ? edge.top : null });
   }
-  // The closed tabs on the highest slice of each pile.
-  for (let n = 1; n <= PILE_MAX; n++) {
-    const top = slices[n - 1];
-    if (!top || padBottom === null) continue;
-    const decls = [...closed, ...of(`${TABS_BAND}[data-file-pile="${n}"] ${TAB}`)];
-    const margin = (() => {
-      const v = decls.filter((d) => ['margin', 'margin-bottom', 'margin-block', 'margin-block-end'].includes(d.property)).pop();
-      if (!v) return 0;
-      if (v.property === 'margin') return sides(v.value).bottom;
-      if (v.property === 'margin-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
-      return px(v.value);
-    })();
-    const sel = `${TABS_BAND}[data-file-pile="${n}"] ${TAB}`;
-    if (margin === null) {
-      problems.push(`${where}: the margin under a closed tab on a pile of ${n} (\`${sel}\`) cannot be read`);
-      continue;
+
+  // Every closed state of a tab on a slice's top edge.
+  if (padBottom === null) problems.push(`${where}: the bottom padding of the row of the filing tabs (\`${TABS_ROW}\`) cannot be read: where the closed tabs stand is not known`);
+  else {
+    const levels = read.map((s) => s.height);
+    for (const state of tabStates(rules)) {
+      if (state.rule && orangeTop(state.rule.declarations)) continue;
+      const margin = marginUnder(resolved(state.declarations));
+      if (margin === null) {
+        problems.push(`${where}: the margin under a closed tab (\`${state.name}\`) cannot be read`);
+        continue;
+      }
+      const stands = padBottom + margin;
+      if (!levels.some((h) => Math.abs(h - stands) < 0.01)) problems.push(`${where}: a closed tab (\`${state.name}\`) stands ${+stands.toFixed(2)} px over the band's bottom (the row's ${padBottom} px and its margin, ${margin} px), on no slice's top edge (${levels.map((h) => `${h} px`).join(', ')}): it ${read.length && stands > Math.max(...levels) ? 'floats over the folders behind' : 'floats over its folder or sinks into it'} — expected standing on its own`);
     }
-    const stands = padBottom + margin;
-    if (stands > top.height + 0.01 || stands < top.height - top.edge - 0.01) problems.push(`${where}: on a pile of ${n} (\`${sel}\`), the closed tabs stand ${+stands.toFixed(2)} px over the band's bottom (the row's ${padBottom} px and their margin, ${margin} px), the pile's top edge from ${+(top.height - top.edge).toFixed(2)} to ${top.height} px: expected them standing on it — the tabs of the sheets behind, on their sheet`);
   }
+
+  // Each closed tab one with its folder: its join over the slice's top edge.
+  const sliceEdge = read.find((s) => s.edge)?.edge ?? null;
+  const tab = closed;
+  const tEdge = bordersOf(tab);
+  const what = `a closed filing tab (\`${TAB}\`)`;
+  if (drawn(tEdge.bottom)) problems.push(`${where}: ${what} draws its bottom border (${sideSaid(tEdge.bottom)}): a line between the tab and its folder, expected its bottom open`);
+  const joinOf = (pseudo) => of(`${TAB}::${pseudo}`);
+  const join = [...joinOf('before'), ...joinOf('after')];
+  const content = lastOf(join, ['content']);
+  const jwhat = `the join of a closed filing tab with its folder (\`${TAB}::after\`)`;
+  if (!join.length || content === null || /^(none|normal)$/i.test(content.trim())) {
+    problems.push(`${where}: ${what} has no join (an ::after or a ::before of its own, with a content): the slice's top edge runs under the tab — a line between the tab and its folder`);
+    return problems;
+  }
+  if (!/^absolute$/i.test(lastOf(join, ['position']) ?? '')) problems.push(`${where}: ${jwhat} has the position ${JSON.stringify(lastOf(join, ['position']))}, expected absolute: laid under the tab`);
+  const g = groundOf(join);
+  const tg = groundOf(tab);
+  if (!sameGround(g, tg)) problems.push(`${where}: ${jwhat} lies on ${groundSaid(g)}, expected the closed tab's ground (${groundSaid(tg)}): the tab and its folder are one`);
+  if (join.some((d) => d.property === 'background')) problems.push(`${where}: ${jwhat} writes its ground with the shorthand \`background\`: expected background-color and background-image, as the tab's`);
+  const jEdge = bordersOf(join);
+  for (const side of ['left', 'right']) {
+    if (!sameSide(jEdge[side], tEdge[side]) || (sliceEdge && !sameSide(jEdge[side], sliceEdge))) problems.push(`${where}: ${jwhat} has the ${side} border ${sideSaid(jEdge[side])}, expected the tab's edge (${sideSaid(tEdge[side])}), the slice's${sliceEdge ? ` (${sideSaid(sliceEdge)})` : ''}: the tab's brown flanks carried down to the slice's edge`);
+    const v = lastOf(join, [side, side === 'left' ? 'inset-inline-start' : 'inset-inline-end']);
+    const wantSide = drawn(tEdge[side]) ? -tEdge[side].width : 0;
+    if (v === null || px(v) === null || Math.abs(px(v) - wantSide) > 0.01) problems.push(`${where}: ${jwhat} has ${side} ${JSON.stringify(v)}, expected ${wantSide}px: its brown sides on the tab's`);
+  }
+  for (const side of ['top', 'bottom']) if (drawn(jEdge[side])) problems.push(`${where}: ${jwhat} draws its ${side} border (${sideSaid(jEdge[side])}): a line between the tab and its folder`);
+  // Down: from the tab's bottom, over the slice's top edge, short of the nearer folder's.
+  const height = px(lastOf(tab, ['height', 'block-size']) ?? 'auto');
+  if (height === null) {
+    problems.push(`${where}: ${what} has the height ${JSON.stringify(lastOf(tab, ['height', 'block-size']))}: its join cannot be read`);
+    return problems;
+  }
+  const bottomWidth = /^(none|hidden)$/.test(tEdge.bottom.style) ? 0 : tEdge.bottom.width;
+  const topWidth = /^(none|hidden)$/.test(tEdge.top.style) ? 0 : tEdge.top.width;
+  const padTop = -height + topWidth;
+  const padBottomEdge = -bottomWidth;
+  const padHeight = padBottomEdge - padTop;
+  const jTop = lastOf(join, ['top', 'inset-block-start']);
+  const jBottom = lastOf(join, ['bottom', 'inset-block-end']);
+  const jHeight = lastOf(join, ['height', 'block-size']);
+  const vertical = ['top', 'bottom'].reduce((sum, side) => sum + (/^(none|hidden)$/.test(jEdge[side].style) ? 0 : jEdge[side].width), 0);
+  const hgt = jHeight === null || /^auto$/i.test(jHeight) ? null : along(jHeight, padHeight);
+  let top = jTop === null || /^auto$/i.test(jTop) ? null : along(jTop, padHeight);
+  let bottom = jBottom === null || /^auto$/i.test(jBottom) ? null : along(jBottom, padHeight);
+  top = top === null ? null : padTop + top;
+  bottom = bottom === null ? null : padBottomEdge - bottom;
+  if (top === null && bottom !== null && hgt !== null) top = bottom - hgt - vertical;
+  if (bottom === null && top !== null && hgt !== null) bottom = top + hgt + vertical;
+  if (top === null || bottom === null) {
+    problems.push(`${where}: ${jwhat} is laid at top ${JSON.stringify(jTop)}, bottom ${JSON.stringify(jBottom)}, height ${JSON.stringify(jHeight)}: its place under the tab cannot be read`);
+    return problems;
+  }
+  if (top > 0.01) problems.push(`${where}: ${jwhat} starts ${+top.toFixed(2)} px under the tab: a gap between the tab and its folder`);
+  const edgeWidth = sliceEdge ? sliceEdge.width : null;
+  if (edgeWidth !== null && bottom < edgeWidth - 0.01) problems.push(`${where}: ${jwhat} comes down ${+bottom.toFixed(2)} px under the tab, the slice's top edge is ${edgeWidth} px: a line under the tab — the edge of its folder runs on under it`);
+  if (bottom > PILE_STEP + 0.01) problems.push(`${where}: ${jwhat} comes down ${+bottom.toFixed(2)} px under the tab, past the ${PILE_STEP} px of its folder's step: it cuts the edge of the nearer folder`);
   return problems;
 }
 

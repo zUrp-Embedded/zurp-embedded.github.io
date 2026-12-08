@@ -166,13 +166,27 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de `scripts/lib/check-a11y.mjs`) ; la feuille (le bloc, sa carte
   papier et son bandeau rouille tels quels, `Block.astro` intact) y est posée, plus étroite, un écart
   de manille tout autour (`--sheet-gap` : 16 px dès 640 px, 8 px dessous ; `fileFolderProblems` de
-  `scripts/lib/check-a11y.mjs`) ; au bas de la bande, la pile : une tranche (`[data-file-slice]`)
-  par autre bloc, trois au plus, aucune pour un bloc seul, chacune plus haute et plus étroite que la
-  précédente, sur le fond des onglets fermés (`--manila` sous `papier-creme` et `papier-carte`
-  multipliées, un ton en retrait de la chemise ouverte), où posent les onglets fermés, les chemises
-  de derrière (`filePileProblems` ; leur nombre, `productPageProblems` de
-  `scripts/lib/check-page.mjs`) ; collée sous la barre
-  (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
+  `scripts/lib/check-a11y.mjs`) ; au bas de la bande, les dossiers de derrière, rangés en escalier
+  (ticket #111, décisions de l'humain du 2026-12-08 : de vrais dossiers, un par section, chaque
+  onglet sur sa tranche, l'escalier, un pas de 4 px) : une tranche (`[data-file-slice]`, sa
+  profondeur, 1 la plus proche) par autre bloc, sans plafond — N − 1 pour N blocs, aucune pour un
+  bloc seul (leur nombre, `productPageProblems` de `scripts/lib/check-page.mjs`) —, le bord haut de
+  la tranche de profondeur d à 4 × d px au-dessus du haut de la chemise ouverte (le bas de la
+  bande), chacune 2 px plus étroite de chaque côté que la précédente, sur le fond des onglets
+  fermés (`--manila` sous `papier-creme` et `papier-carte` multipliées, un ton en retrait de la
+  chemise ouverte) ; chaque onglet fermé posé sur la tranche de son dossier, d'un seul tenant avec
+  elle — sa jonction (son `::after`, celle de `.file-tab`) porte son fond et ses flancs bruns sur le
+  bord haut de la tranche, qui s'interrompt sous lui, ni trait ni vide, sans toucher le bord du
+  dossier plus proche (`filePileProblems` de `scripts/lib/check-a11y.mjs`, avec l'escalier) ; le
+  dossier de l'onglet ouvert passe devant, les autres derrière dans l'ordre des sections — l'onglet
+  k ouvert, l'onglet i à la profondeur i si i < k, i − 1 si i > k ; sans ancre, le premier ouvert —,
+  par le CSS seul (« THE FOLDERS BEHIND » du MÉCANISME : la marge sous chaque onglet, par sa place
+  et, avant l'onglet ouvert, par `:nth-child(i) ~ :target`), écrit jusqu'à huit onglets, le plus
+  que compte le mécanisme (six blocs au plus aujourd'hui) ; collée sous la barre (`top:
+  var(--shell-bar-h)`, sa hauteur fixe pour une page, `--file-band-h` : 54 px, plus quand l'onglet
+  le plus profond le demande — 58, 62, 66 px pour cinq, six, sept dossiers de derrière, posée sur
+  `html:has(.file-band[data-file-pile="n"])`, que lisent la marge de défilement de la coque et le
+  bandeau figé ; jamais selon l'onglet ouvert) du moment où elle l'atteint jusqu'au
   bas de la chemise, une seule disposition, collée ou non, avec JavaScript ou sans (ticket #100,
   décision de l'humain du 2026-12-08 : rien ne bouge quand elle se colle ; la page ne marque plus
   l'état de la bande) ; aucune étiquette du nom du produit (ticket #109, décision de l'humain du
@@ -200,7 +214,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   et d'un seul tenant avec elle — sa jonction (son `::after`) porte ce fond et ses côtés bruns
   jusqu'au haut de la chemise, ni vide ni trait (`fileTabJoinProblems` de
   `scripts/lib/check-a11y.mjs`) ; les onglets fermés ont un fond plus sombre (`groundBehind` de
-  `scripts/lib/check-tabs.mjs`) et aucune jonction (sa forme le marque, pas sa couleur seule). Dès
+  `scripts/lib/check-tabs.mjs`), sont moins hauts et ne descendent pas sous l'ouvert, leur
+  jonction ne couvrant que le bord de leur tranche (sa forme le marque, pas sa couleur seule). Dès
   640 px, le bandeau rouille de la feuille affichée (`.block-band`) se fige sous la bande collée,
   le haut de la chemise entre eux, jusqu'au bas de la feuille (« THE SHEET'S BAND » de la page,
   ticket #104) : figé là où il est quand la bande se colle (`top` : la barre, la bande et l'écart),
@@ -479,7 +494,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
   opaque sur sa texture de papier et chaque onglet sur une texture multipliée sur le manille, l'onglet
-  ouvert d'un seul tenant avec la chemise, les onglets fermés sur la pile, la chemise manille autour
+  ouvert d'un seul tenant avec la chemise, les dossiers de derrière en escalier (le bord haut de la
+  tranche d à 4 × d px, jamais deux au même niveau) et chaque onglet fermé posé sur le bord d'une
+  tranche, d'un seul tenant avec elle (sa jonction sur le bord, ni trait ni vide), les anneaux de
+  chaque profondeur dans la bande de chaque nombre de dossiers, la chemise manille autour
   de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous), détourée et ses
   coins du haut arrondis comme les tranches, dans le flux et collée — le haut dessiné par la bande
   sous la jonction de l'onglet ouvert, le papier de la page hors des coins — et le bandeau figé
@@ -493,9 +511,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-style.mjs` ; le nom du produit à part dans la référence du bandeau, plus grand
   ou plus gras, « / SECT. n » à 12 px en 500 — `scripts/lib/check-block.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
   ouvert, aucune étiquette du nom dans la bande et sa disposition la même dans chaque état de la bande (sans
-  JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert —
+  JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert, chacun
+  sur la tranche de sa profondeur pour chaque ancre (l'onglet k ouvert : i avant lui, i − 1 après) —
   `scripts/lib/check-tabs.mjs` ; le bandeau de la feuille figé dès 640 px là où il est quand la
-  bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur, sur la bande de chaque nombre de dossiers — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour

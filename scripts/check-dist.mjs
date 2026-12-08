@@ -127,8 +127,10 @@
 //     at every width of WIDTHS: arriving with any anchor — none, a block's, one inside a block (the
 //     conditions' sentence among them), one outside the blocks, one the page does not have —, not
 //     exactly one block shown (the one the anchor is or lies in, else the first; every block in the
-//     HTML), or not exactly its tab open (an orange line on its top, coming down under the others: a
-//     form, not a colour alone), or a link of the manual to no block; a label of the product's name
+//     HTML), or not exactly its tab open (an orange line on its top, taller than the others and down
+//     as low as the nearest: a form, not a colour alone), or a closed tab off the slice of its depth
+//     (ticket #111: with the tab k open, the tab i at the depth i before it, i − 1 after it), a depth
+//     with no slice, two slices at one level, or a link of the manual to no block; a label of the product's name
 //     back in the band (ticket #109: the sheet's band says it), or a rule on the band's states
 //     (without JavaScript; with a script, the band not stuck; stuck) that changes the layout of the
 //     band or of anything in it — the room on the row's left among them (ticket #100: one layout,
@@ -276,8 +278,10 @@
 //     its top to its bottom, or its ground is not the paper laid on as a texture, or a tab lies on a
 //     flat colour or off the manila (tickets #96, #102, #104, fileBandGroundProblems), or the open
 //     tab is not one with the folder in front — its ground, its sides, its join down to the folder,
-//     no gap, no line —, or a closed tab has a join (tickets #102, #104, fileTabJoinProblems), or the
-//     slices of the pile, or the closed tabs on its highest one, are out of their place (ticket #102,
+//     no gap, no line —, or a closed tab has a join of its own besides every tab's (tickets #102, #104,
+//     #111, fileTabJoinProblems), or the folders behind are out of their staircase — a slice off its
+//     depth's 4 px step, two at one level —, or a closed tab stands on no slice's top edge, or is not
+//     one with its folder — no join over the slice's edge, a line, a gap (tickets #102, #111,
 //     filePileProblems), or the folder is not manila under its paper, the sheet off its paper, the
 //     gap around it under 12 px from 640 px or not smaller under, or the sheet's band stuck lets the
 //     text scrolling under it show — through it, over it, under the band of the tabs (ticket #104,
@@ -693,7 +697,7 @@ for (const f of pages) {
   errors.push(...tabsMechanismProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
 }
-console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, no label of the name in the band, its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
+console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, each closed tab on the folder of its depth, no label of the name in the band, its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
@@ -750,7 +754,7 @@ for (const f of pages) {
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 if (brownGround && !shellGround) errors.push(`the grain of the shell's brown (SHELL_MATTER of scripts/lib/check-shell.mjs) cannot be read: the shell's texts and rings cannot be measured on its brown as rendered`);
 const creamOn = (ground) => contrast(parseColour(PALETTE.cream), ground).toFixed(2);
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the closed tabs on the pile, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the folders behind in a staircase and each closed tab one with its folder, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;

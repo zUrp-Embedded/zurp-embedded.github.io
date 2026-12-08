@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, FILE_BAND_GROUNDS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_GROUNDS, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
@@ -104,6 +104,16 @@ const FOLDER_CORNERS = `.file-band[data-astro-cid-x]:after{content:"";z-index:-1
 const BEHIND = 'background-color:var(--manila);background-image:url(/texture/papier-creme.webp),url(/texture/papier-carte.webp);background-blend-mode:multiply';
 /** The palette as the build writes it (src/layouts/V2Layout.astro, `:root`). */
 const ROOT_CSS = `:root{${Object.entries(PALETTE).map(([name, value]) => `--${name}:${value}`).join(';')}}`;
+/**
+ * The folders behind as the build writes them (ticket #111): the slices of depths 2 to 5 over the
+ * depth 1 of `.file-slice` (4 px higher at each depth); the depth of the closed tabs — behind the open
+ * one by their place, before it one deeper —; each closed tab's join with its folder.
+ */
+const PILE = '.file-slice[data-file-slice="2"]{left:12px;right:12px;height:8px}.file-slice[data-file-slice="3"]{left:14px;right:14px;height:12px}.file-slice[data-file-slice="4"]{left:16px;right:16px;height:16px}.file-slice[data-file-slice="5"]{left:18px;right:18px;height:20px}';
+const DEPTHS =
+  '.file .file-tab:nth-child(3){margin-bottom:4px}.file .file-tab:nth-child(4){margin-bottom:8px}.file .file-tab:nth-child(5){margin-bottom:12px}.file .file-tab:nth-child(6){margin-bottom:16px}' +
+  '.file:has(.file-sheets>:nth-child(2)~:target,.file-sheets>:nth-child(2)~* :target) .file-tab:nth-child(2){margin-bottom:4px}.file:has(.file-sheets>:nth-child(5)~:target,.file-sheets>:nth-child(5)~* :target) .file-tab:nth-child(5){margin-bottom:16px}';
+const CLOSED_JOIN = `.file-tab[data-astro-cid-x]:after{content:"";position:absolute;top:100%;left:-1.5px;right:-1.5px;height:1.5px;border-left:1.5px solid var(--brown);border-right:1.5px solid var(--brown);${BEHIND}}`;
 const TABS =
   RING +
   ROOT_CSS +
@@ -114,13 +124,15 @@ const TABS =
   `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;padding:0 6px;${BAND_GROUND}}` +
   FOLDER_EDGE +
   FOLDER_CORNERS +
-  `.file-slice[data-astro-cid-x]{position:absolute;z-index:-1;bottom:0;left:10px;right:10px;height:7px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}` +
+  `.file-slice[data-astro-cid-x]{position:absolute;z-index:-1;bottom:0;left:10px;right:10px;height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}` +
+  PILE +
   '.file-tabs[data-astro-cid-x]{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:6px;scrollbar-width:none}' +
-  `.file-tab[data-astro-cid-x]{position:relative;flex:none;display:block;height:32px;margin-bottom:1.5px;padding:6px 12px;border:1.5px solid var(--brown);border-bottom-color:transparent;border-radius:4px 4px 0 0;${BEHIND};color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}` +
+  `.file-tab[data-astro-cid-x]{position:relative;flex:none;display:block;height:32px;margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;border-radius:4px 4px 0 0;${BEHIND};color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}` +
+  CLOSED_JOIN +
   '.file-tab[data-astro-cid-x]:first-child{margin-left:auto}.file-tab[data-astro-cid-x]:last-child{margin-right:auto}' +
   '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}' +
-  '.file-band[data-file-pile="2"] .file-tab{margin-bottom:5.5px}.file-band[data-file-pile="3"] .file-tab{margin-bottom:9.5px}' +
-  `@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom:0;${FOLDER_GROUND};color:var(--ink)}${OPEN_JOIN}}`;
+  'html:has(.file-band[data-file-pile="5"]){--file-band-h:58px}' +
+  `@supports selector(:has(*)){${DEPTHS}.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom:0;${FOLDER_GROUND};color:var(--ink)}${OPEN_JOIN}}`;
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
 test('4. the filing tabs: never clipped, and in the row that scrolls the ring of every tab in every state lies inside the row — its padding and its scroll padding the ring\'s reach, every tab, the open one too, held in its height', () => {
@@ -145,10 +157,16 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   assert.match(tabs(TABS.replace('scroll-padding-inline:6px', 'scroll-padding-inline:2px')), /scroll-padding-inline "2px"/);
   // The open tab coming down out of the row, or longer than it: its ring cut.
   assert.match(tabs(TABS.replace('height:44px;margin-bottom:0;', 'height:44px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
-  assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding: it, and its ring, are cut/);
-  assert.match(tabs(TABS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px/);
-  // The closed tabs on a pile of three (ticket #102): 9.5 px over the row's bottom, held in it too.
-  assert.match(tabs(TABS.replace('margin-bottom:9.5px', 'margin-bottom:14px')), /a filing tab \(`\.file-band\[data-file-pile="3"\] \.file-tab`\) takes 46 px/);
+  assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 1, on the band of 1 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/);
+  assert.match(tabs(TABS.replace('height:32px;margin-bottom:0;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
+  // The folders behind in a staircase (ticket #111): every depth held on the band of its page — the
+  // deepest closed tab on the band of five folders behind, taller; on a band of the common height, or
+  // standing higher than its slice, its ring is cut.
+  assert.match(tabs(TABS.replace('html:has(.file-band[data-file-pile="5"]){--file-band-h:58px}', '')), /a filing tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) takes 48 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/, 'the band of before: one height for every page');
+  assert.match(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:56px}')), /\.file-tab:nth-child\(5\) \(@supports selector\(:has\(\*\)\)\)`\) takes 48 px .* in a row that gives 46 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(`html:has\(\.file-band\[data-file-pile="5"\]\)` --file-band-h "56px"\)/, 'the tab before the open one, one depth deeper');
+  assert.match(tabs(TABS.replace('.file-tab:nth-child(6){margin-bottom:16px}', '.file-tab:nth-child(6){margin-bottom:20px}')), /nth-child\(6\) .* takes 52 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
+  assert.equal(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:64px}')), '', 'a band taller than it needs: every ring held');
+  assert.match(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:auto}')), /the height of the band of 5 folder\(s\) behind .* cannot be read as a fixed length/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){position:relative;top:8px}'), /is moved \(top: 8px\)/);
   assert.match(tabs(TABS.replace('height:32px;', '')), /a filing tab \(`\.file-tab`\) has no fixed height/);
   assert.match(tabs(TABS.replace('--file-band-h:54px;', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
@@ -217,31 +235,31 @@ test('4c. the open tab one with the folder in front (tickets #102, #104): on the
   assert.equal(join(TABS), '');
   assert.equal(join(TABS.replace(/:after/g, '::after')), '', 'the pseudo-element as CSS 3 writes it');
   assert.equal(join(TABS.replace('top:100%;left:-1.5px;right:-1.5px;height:4px;', 'bottom:-4px;left:-1.5px;right:-1.5px;height:4px;')), '', 'laid by its bottom');
-  assert.equal(join(TABS.replace('height:4px;', 'height:6px;')), '', 'longer: the row clips it at the folder');
+  assert.equal(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('height:4px;', 'height:6px;'))), '', 'longer: the row clips it at the folder');
   assert.equal(join(TABS.replace('padding:var(--sheet-gap);', 'padding:30px;')), '', 'the gap around the sheet is inside the folder: the open tab still comes down onto it');
   // A gap: between the band and the folder, under the tab, between the tab and its join.
   assert.match(join(TABS.replace('gap:0}', 'gap:16px}')), /the gap of the sheets \(`\.sheets`\) is 16 px: expected nothing between the band and the folder in front/, 'the 16 px of the drawer');
   assert.match(join(TABS + '.file-sheets[data-astro-cid-x]{margin-top:2px}'), /the folder \(`\.file-sheets`\) has 2 px of margin over it and a top edge of 1\.5 px: expected its top on the band's bottom .* else a line or a gap across, under the open tab/);
   assert.match(join(TABS.replace('padding:0 6px;background', 'padding:0 6px 4px;background')), /has 4 px of padding under the row: a gap the open tab's join cannot cross/);
-  assert.match(join(TABS.replace('height:4px;', 'height:2px;')), /comes down 2 px under the tab, the folder is 4 px under it \(its margin 0 px, the row's bottom padding 4 px\): a gap of 2 px between the open tab and the folder/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('height:4px;', 'height:2px;'))), /comes down 2 px under the tab, the folder is 4 px under it \(its margin 0 px, the row's bottom padding 4 px\): a gap of 2 px between the open tab and the folder/);
   assert.match(join(TABS.replace('height:44px;margin-bottom:0;', 'height:40px;margin-bottom:4px;')), /comes down 4 px under the tab, the folder is 8 px under it \(its margin 4 px/, 'the open tab standing off the row\'s bottom');
-  assert.match(join(TABS.replace('top:100%;left:-1.5px;', 'top:calc(100% + 2px);left:-1.5px;')), /starts 2 px under the tab: a gap between the tab and its join/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('top:100%;left:-1.5px;', 'top:calc(100% + 2px);left:-1.5px;'))), /starts 2 px under the tab: a gap between the tab and its join/);
   assert.match(join(TABS.replace('height:100%;display:flex;flex-wrap', 'height:40px;display:flex;flex-wrap')), /the row of the filing tabs \(`\.file-tabs`\) has the height "40px": expected the band's/);
   assert.match(join(TABS.replace(OPEN_JOIN, '')), /has no join \(an ::after or a ::before of its own, with a content\): between its bottom and the folder, the row's 4 px and its margin are left open/);
-  assert.match(join(TABS.replace('content:"";position:absolute;top', 'content:none;position:absolute;top')), /has no join/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('content:"";position:absolute;top', 'content:none;position:absolute;top'))), /has no join/);
   // A ground other than the folder's: flat, the card's paper of ticket #102, unblended (the opaque tile alone, no manila).
   assert.match(join(TABS.replace(`${FOLDER_GROUND};color:var(--ink)`, 'background-color:var(--manila);background-image:none;background-blend-mode:multiply;color:var(--ink)')), /the open filing tab .* lies on #e3c98f under none, multiply, expected the folder's ground \(#e3c98f under url\(\/texture\/papier-carte\.webp\), multiply\)/);
   assert.match(join(TABS.replace(`${FOLDER_GROUND};color:var(--ink)`, 'background-color:var(--paper);background-image:url(/texture/papier-carte.webp);background-blend-mode:normal;color:var(--ink)')), /the open filing tab .* lies on #f4ecd8 under url\(\/texture\/papier-carte\.webp\), expected the folder's ground/, 'the open tab of ticket #102, on the card');
   assert.match(join(TABS.replace(`${FOLDER_GROUND};color:var(--ink)`, `${FOLDER_GROUND.replace('multiply', 'normal')};color:var(--ink)`)), /the open filing tab .* lies on #e3c98f under url\(\/texture\/papier-carte\.webp\), expected the folder's ground .*multiply/, 'unblended: the tile alone seen');
-  assert.match(join(TABS.replace('border-right:1.5px solid var(--brown);background-color:var(--manila);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply}', 'border-right:1.5px solid var(--brown);background-color:var(--manila)}')), /the join of the open filing tab .* lies on #e3c98f under null, expected the folder's ground/);
+  assert.match(join(TABS.replace('border-right:1.5px solid var(--brown);background-color:var(--manila);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply}', 'border-right:1.5px solid var(--brown);background-color:var(--manila)}')), /the join of the open filing tab .* lies on #e3c98f under url\(\/texture\/papier-creme\.webp\),url\(\/texture\/papier-carte\.webp\), multiply, expected the folder's ground/, 'its paper left to the closed tab\'s join, which it replaces (ticket #111): the folders behind\'s ground');
   assert.match(join(TABS.replace(FOLDER_CSS, FOLDER_CSS.replace('var(--manila)', 'var(--paper)'))), /the open filing tab .* lies on #e3c98f under url\(\/texture\/papier-carte\.webp\), multiply, expected the folder's ground \(#f4ecd8 under/, 'a folder of another ground than its tab');
   assert.match(join(TABS.replace(`${FOLDER_GROUND};color:var(--ink)`, 'background:var(--manila) url(/texture/papier-carte.webp);background-blend-mode:multiply;color:var(--ink)')), /writes its ground with the shorthand `background`/);
   // A line between the tab and the folder, or sides that are not the folder's edge.
   assert.match(join(TABS.replace('border-top:3px solid var(--orange);border-bottom:0;', 'border-top:3px solid var(--orange);border-bottom:1.5px solid var(--brown);')), /draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and the folder/);
-  assert.match(join(TABS.replace('border-top:3px solid var(--orange);border-bottom:0;', 'border-top:3px solid var(--orange);')), /comes down 2\.5 px under the tab, the folder is 4 px under it/, 'its transparent bottom border kept: the join laid from its padding box');
-  assert.match(join(TABS.replace('border-right:1.5px solid var(--brown);background-color:var(--manila)', 'border-right:1.5px solid var(--brown);border-bottom:1.5px solid var(--brown);background-color:var(--manila)')), /the join of the open filing tab .* draws its bottom border \(1\.5px solid #4a2e1b\)/);
-  assert.match(join(TABS.replace('border-left:1.5px solid var(--brown);border-right', 'border-left:0;border-right')), /the join of the open filing tab .* has the left border none, expected the folder's edge \(1\.5px solid #4a2e1b\)/);
-  assert.match(join(TABS.replace('left:-1.5px;', 'left:0;')), /has left "0", expected -1\.5px: its brown sides on the tab's/);
+  assert.match(join(TABS.replace('border-top:3px solid var(--orange);border-bottom:0;', 'border-top:3px solid var(--orange);border-bottom:1.5px solid transparent;')), /comes down 2\.5 px under the tab, the folder is 4 px under it/, 'a transparent bottom border: the join laid from its padding box');
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('border-right:1.5px solid var(--brown);background-color:var(--manila)', 'border-right:1.5px solid var(--brown);border-bottom:1.5px solid var(--brown);background-color:var(--manila)'))), /the join of the open filing tab .* draws its bottom border \(1\.5px solid #4a2e1b\)/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('border-left:1.5px solid var(--brown);border-right', 'border-left:0;border-right'))), /the join of the open filing tab .* has the left border none, expected the folder's edge \(1\.5px solid #4a2e1b\)/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('left:-1.5px;', 'left:0;'))), /has left "0", expected -1\.5px: its brown sides on the tab's/);
   assert.match(join(TABS.replace(`border-bottom:0;${FOLDER_GROUND}`, `border-bottom:0;border-left-color:var(--orange);${FOLDER_GROUND}`)), /the open filing tab .* has the left border 1\.5px solid #e8641b, expected the folder's edge/);
   // The folder's top edge (ticket #109): slid under the band by its width, the band over it — else it
   // shows across, under the open tab, whose join cannot pass the band's bottom.
@@ -249,37 +267,55 @@ test('4c. the open tab one with the folder in front (tickets #102, #104): on the
   assert.match(join(TABS.replace('{margin-top:-1.5px;padding:var(--sheet-gap)', '{margin-top:-4px;padding:var(--sheet-gap)')), /has -4 px of margin over it and a top edge of 1\.5 px: .* else the folder runs under the band/);
   assert.equal(join(TABS.replace('{margin-top:-1.5px;padding:var(--sheet-gap);border:1.5px solid var(--brown);', '{padding:var(--sheet-gap);border:1.5px solid var(--brown);border-top:0;')), '', 'no top edge and no margin: the folder of ticket #104');
   assert.match(join(TABS.replace('position:sticky;top:var(--shell-bar-h,95px);z-index:40;', 'position:sticky;top:var(--shell-bar-h,95px);')), /the folder's top edge \(`\.file-sheets`, 1\.5 px\) lies under the band, which has the position "sticky" and the z-index null: expected the band positioned over it/);
-  // A closed tab with a join of its own: it would be one with the folder in front.
-  assert.match(join(TABS + '.file-tab[data-astro-cid-x]:after{content:"";position:absolute;top:100%;left:0;right:0;height:4px}'), /`\.file-tab:after` draws on a filing tab that is not open: only the open tab is one with the folder in front, a closed tab is a folder behind/);
+  // A closed tab with a join of its own, other than every tab's join with its folder (ticket #111,
+  // filePileProblems'): it would be one with the folder in front.
+  assert.ok(TABS.includes(CLOSED_JOIN), 'every tab\'s join with its folder, which the open one replaces');
+  assert.match(join(TABS + '.file-tab[data-astro-cid-x]:nth-child(2):after{content:"";position:absolute;top:100%;left:0;right:0;height:4px}'), /`\.file-tab:nth-child\(2\):after` draws on a filing tab that is not open: only the open tab is one with the folder in front; a closed tab is a folder behind, its join with its folder the one of every tab \(`\.file-tab::after`\)/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('height:4px;', ''))), /the join of the open filing tab .* comes down 1\.5 px under the tab, the folder is 4 px under it .*: a gap of 2\.5 px between the open tab and the folder/, 'the closed tab\'s join left under the open tab: short of the folder');
   assert.equal(join(TABS + '.file-tab[data-astro-cid-x]:hover:after{content:""}'), '', 'a user\'s state is no join');
   // What cannot be read is said.
   assert.match(join(TABS.replace('border-top:3px solid var(--orange)', 'border-top:3px solid var(--brown)')), /no rule opens a filing tab/);
   assert.match(join(TABS.replace(FOLDER_CSS, '')), /the folder \(`\.file-sheets`\) has the ground \[null,null\]/);
-  assert.match(join(TABS.replace('top:100%;left:-1.5px;', 'left:-1.5px;')), /is laid at top null, bottom null, height "4px": its place under the tab cannot be read/);
+  assert.match(join(TABS.replace(OPEN_JOIN, OPEN_JOIN.replace('top:100%;left:-1.5px;', 'top:auto;left:-1.5px;'))), /is laid at top "auto", bottom null, height "4px": its place under the tab cannot be read/);
 });
 
-// The pile as the build writes it (ticket #102): the slices of the three depths over the TABS above.
-const PILE = '.file-slice[data-file-slice="2"]{left:13px;right:13px;height:11px}.file-slice[data-file-slice="3"]{left:16px;right:16px;height:15px}';
 const pile = (css) => filePileProblems(css, 'p').join('\n');
 
-test('4d. the pile of the folders behind (tickets #102, #104): each slice on the band\'s bottom, on the closed tabs\' ground — the manila drawn back —, its top edge drawn, each farther one higher and no wider, past the card\'s corners; the closed tabs standing on the highest slice of their pile — where the dark strip and the edge of ticket #96 were', () => {
-  const CSS = `${TABS}.block[data-astro-cid-b]{position:relative;isolation:isolate;min-width:0;border-radius:10px}${PILE}`;
+test('4d. the folders behind in a staircase (tickets #102, #104, then #111): each slice on the band\'s bottom, on the closed tabs\' ground — the manila drawn back —, its top edge drawn 4 px over the folder in front at depth 1 and 4 px higher at each depth back, no wider, past the card\'s corners; every closed tab standing on a slice\'s top edge, one with its folder — its join over the slice\'s edge, no line, no gap, short of the nearer folder', () => {
+  const CSS = `${TABS}.block[data-astro-cid-b]{position:relative;isolation:isolate;min-width:0;border-radius:10px}`;
+  assert.equal(PILE_STEP, 4, 'the human\'s step (2026-12-08)');
   assert.equal(pile(SITE_CSS), '', 'the styles of src/ as written');
   assert.equal(pile(CSS), '');
-  // The closed tabs off the pile: floating over it, as on the edge of ticket #96, or sunk under its edge.
-  assert.match(pile(CSS.replace('margin-bottom:9.5px', 'margin-bottom:12px')), /on a pile of 3 \(`\.file-band\[data-file-pile="3"\] \.file-tab`\), the closed tabs stand 16 px over the band's bottom \(the row's 4 px and their margin, 12 px\), the pile's top edge from 13\.5 to 15 px: expected them standing on it/);
-  assert.match(pile(CSS.replace('.file-band[data-file-pile="2"] .file-tab{margin-bottom:5.5px}', '')), /on a pile of 2 .*the closed tabs stand 5\.5 px over the band's bottom .* the pile's top edge from 9\.5 to 11 px/, 'the pile of two without its rule');
-  assert.match(pile(CSS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:0;')), /on a pile of 1 .*the closed tabs stand 4 px over the band's bottom .* the pile's top edge from 5\.5 to 7 px/);
-  // A slice out of its place, flat, edgeless, or of another ground than the closed tabs'.
-  assert.match(pile(CSS.replace('{left:13px;right:13px;height:11px}', '{left:13px;right:13px;height:5px}')), /the slice 2 of the pile .* is 5 px high, 13 and 13 px in, the slice 1 7 px, 10 and 10 px: a sheet farther behind stands higher, and no wider/);
-  assert.match(pile(CSS.replace('{left:16px;right:16px;height:15px}', '{left:8px;right:16px;height:15px}')), /the slice 3 of the pile .* stands 8 px and 16 px in from the band's sides, under the card's corner \(10 px\)[\s\S]*the slice 3 .* a sheet farther behind stands higher, and no wider/);
+  assert.equal(pile(CSS.replace(/data-file-slice="(\d)"/g, "data-file-slice='$1'")), '', 'the depths as the source quotes them');
+  // The staircase: another step, two folders at one level, the depth 1 off the folder in front, a depth missing.
+  assert.match(pile(CSS.replace('{left:14px;right:14px;height:12px}', '{left:14px;right:14px;height:13px}')), /the slice 3 of the pile \(`\.file-slice\[data-file-slice="3"\]`\) has its top edge 13 px over the top of the folder in front \(its height\), expected 12 px: the staircase — 4 px over it at depth 1, 4 px higher at each depth back/);
+  assert.match(pile(CSS.replace('{left:14px;right:14px;height:12px}', '{left:14px;right:14px;height:8px}')), /the slice 3 of the pile .* is 8 px high, the slice 2 too: two folders at one level — the staircase, 4 px higher at each depth back/);
+  assert.match(pile(CSS.replace('right:10px;height:4px;', 'right:10px;height:7px;')), /the slice 1 of the pile \(`\.file-slice`\) has its top edge 7 px over the top of the folder in front \(its height\), expected 4 px/, 'the pile of before: 7 px');
+  const spread = CSS.replace(/height:(\d+)px\}/g, (m, h) => (/^(8|12|16|20)$/.test(h) ? `height:${Number(h) * 2 - 4}px}` : m));
+  assert.notEqual(spread, CSS);
+  assert.match(pile(spread), /the slice 2 .* has its top edge 12 px .* expected 8 px[\s\S]*the slice 5 .* has its top edge 36 px .* expected 20 px/, 'a step of 8 px');
+  assert.match(pile(CSS.replace('.file-slice[data-file-slice="3"]{left:14px;right:14px;height:12px}', '')), /no rule writes the slice of depth 3 \(`\.file-slice\[data-file-slice="3"\]`\), the CSS writing 5: it stands at the level of the nearest one/);
+  // A slice out of its place, flat, edgeless, wider, or of another ground than the closed tabs'.
+  assert.match(pile(CSS.replace('{left:12px;right:12px;height:8px}', '{left:8px;right:12px;height:8px}')), /the slice 2 of the pile .* stands 8 px and 12 px in from the band's sides, under the card's corner \(10 px\)[\s\S]*the slice 2 .* stands 8 and 12 px in, the slice 1 10 and 10 px: a folder farther behind is no wider/);
   assert.match(pile(CSS.replace('position:absolute;z-index:-1;bottom:0;left:10px', 'position:absolute;z-index:-1;bottom:4px;left:10px')), /the slice 1 of the pile \(`\.file-slice`\) has bottom "4px", expected 0/);
-  assert.match(pile(CSS.replace(`${BEHIND}}`, 'background-color:var(--manila)}')), /the slice 1 of the pile \(`\.file-slice`\) lies on "#e3c98f" under "none": expected a paper texture over an opaque colour/);
-  assert.match(pile(CSS.replace(`${BEHIND}}`, 'background-color:var(--paper);background-image:url(/texture/papier-carte.webp)}')), /the slice 1 of the pile .* lies on #f4ecd8 \| url\(\/texture\/papier-carte\.webp\) \| , the closed tabs on #e3c98f \| url\(\/texture\/papier-creme\.webp\),url\(\/texture\/papier-carte\.webp\) \| multiply: a closed tab and the pile are the sheets behind, on one ground/, 'the card\'s paper of ticket #102');
-  assert.match(pile(CSS.replace(`${BEHIND}}`, `${FOLDER_GROUND}}`)), /the slice 1 of the pile .* lies on #e3c98f \| url\(\/texture\/papier-carte\.webp\) \| multiply, the closed tabs on #e3c98f \| url\(\/texture\/papier-creme\.webp\),url\(\/texture\/papier-carte\.webp\) \| multiply: a closed tab and the pile are the sheets behind, on one ground/, 'the folder in front\'s manila, not drawn back (ticket #104)');
-  assert.match(pile(CSS.replace('height:7px;border:1.5px solid var(--brown);border-bottom:0', 'height:7px;border:0')), /the slice 1 of the pile .* draws no top edge/);
-  assert.match(pile(CSS.replace('height:7px;border:1.5px solid var(--brown);border-bottom:0', 'height:7px;border:1.5px solid var(--brown)')), /the slice 1 of the pile .* draws its bottom border \(1\.5px solid #4a2e1b\): a line on the top of the folder in front/);
+  assert.match(pile(CSS.replace(`height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}`, 'height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;background-color:var(--manila)}')), /the slice 1 of the pile \(`\.file-slice`\) lies on "#e3c98f" under "none": expected a paper texture over an opaque colour/);
+  assert.match(pile(CSS.replace(`border-radius:6px 6px 0 0;${BEHIND}}`, `border-radius:6px 6px 0 0;${FOLDER_GROUND}}`)), /the slice 1 of the pile .* lies on #e3c98f \| url\(\/texture\/papier-carte\.webp\) \| multiply, the closed tabs on #e3c98f \| url\(\/texture\/papier-creme\.webp\),url\(\/texture\/papier-carte\.webp\) \| multiply: a closed tab and its folder are one, on one ground/, 'the folder in front\'s manila, not drawn back (ticket #104)');
+  assert.match(pile(CSS.replace('height:4px;border:1.5px solid var(--brown);border-bottom:0', 'height:4px;border:0')), /the slice 1 of the pile .* draws no top edge/);
+  assert.match(pile(CSS.replace('height:4px;border:1.5px solid var(--brown);border-bottom:0', 'height:4px;border:1.5px solid var(--brown)')), /the slice 1 of the pile .* draws its bottom border \(1\.5px solid #4a2e1b\): a line on the top of the folder in front/);
   assert.match(pile(CSS.replace(/\.file-slice\[data-astro-cid-x\]\{[^}]*\}/, '')), /no rule styles a slice of the pile/);
+  // The closed tabs on the slices' top edges: floating over their folder, or sunk into it.
+  assert.match(pile(CSS.replace('height:32px;margin-bottom:0;', 'height:32px;margin-bottom:1.5px;')), /a closed tab \(`\.file-tab`\) stands 5\.5 px over the band's bottom \(the row's 4 px and its margin, 1\.5 px\), on no slice's top edge \(4 px, 8 px, 12 px, 16 px, 20 px\): it floats over its folder or sinks into it — expected standing on its own/, 'the closed tabs of before, 1.5 px into the pile');
+  assert.match(pile(CSS.replace('.file-tab:nth-child(6){margin-bottom:16px}', '.file-tab:nth-child(6){margin-bottom:20px}')), /a closed tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) stands 24 px over the band's bottom .* on no slice's top edge .*: it floats over the folders behind/);
+  // Each closed tab one with its folder: a line under it, a gap, sides off the slice's edge, too long.
+  assert.match(pile(CSS.replace(CLOSED_JOIN, '')), /a closed filing tab \(`\.file-tab`\) has no join \(an ::after or a ::before of its own, with a content\): the slice's top edge runs under the tab — a line between the tab and its folder/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('height:1.5px;', 'height:1px;'))), /the join of a closed filing tab with its folder \(`\.file-tab::after`\) comes down 1 px under the tab, the slice's top edge is 1\.5 px: a line under the tab — the edge of its folder runs on under it/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('top:100%;', 'top:calc(100% + 1px);'))), /the join of a closed filing tab .* starts 1 px under the tab: a gap between the tab and its folder/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('height:1.5px;', 'height:6px;'))), /comes down 6 px under the tab, past the 4 px of its folder's step: it cuts the edge of the nearer folder/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('border-left:1.5px solid var(--brown);', 'border-left:0;'))), /the join of a closed filing tab .* has the left border none, expected the tab's edge \(1\.5px solid #4a2e1b\), the slice's \(1\.5px solid #4a2e1b\): the tab's brown flanks carried down to the slice's edge/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('left:-1.5px;', 'left:0;'))), /the join of a closed filing tab .* has left "0", expected -1\.5px: its brown sides on the tab's/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace(BEHIND, FOLDER_GROUND))), /the join of a closed filing tab .* lies on #e3c98f under url\(\/texture\/papier-carte\.webp\), multiply, expected the closed tab's ground .*: the tab and its folder are one/);
+  assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('border-right:1.5px solid var(--brown);', 'border-right:1.5px solid var(--brown);border-bottom:1.5px solid var(--brown);'))), /the join of a closed filing tab .* draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and its folder/);
+  assert.match(pile(CSS.replace('margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;', 'margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);')), /a closed filing tab \(`\.file-tab`\) draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and its folder, expected its bottom open/);
 });
 
 // The folder and the loose sheet as the build writes them (ticket #104): the band of a block

@@ -664,6 +664,16 @@ test('14b. the band of a product page\'s filing tabs under the bar (ticket #81),
   // The anchors: under the bar and the band.
   assert.match(band('', BAND.replace(' + var(--file-band-h,0px)', '')), /at 320 px a product page's sections would land behind the bar and the band of the filing tabs: `html:has\(\.shell-stick\)` scroll-padding-top is 113 px, the bar 97 px high at least, the band 48 px/);
   assert.match(band('html:has(.shell-stick){scroll-padding-top:120px}'), /would land behind the bar and the band of the filing tabs: .* is 120 px, the bar 97 px high at least, the band 48 px/, 'the margin of before the band');
+  // The band of n folders behind (ticket #111): its root sets the band's height for its page — the
+  // anchors count it, the band takes it; a margin written for the band of every page, a height of its
+  // own, or one that cannot be read, fail on that band.
+  const PILED = BAND + 'html:has(.file-band[data-file-pile="5"]){--file-band-h:52px}';
+  assert.equal(band('', PILED), '');
+  assert.match(band('', PILED.replace(' + var(--file-band-h,0px) + 16px', ' + 48px')), /at 320 px on the band of 5 folder\(s\) behind \(`html:has\(\.file-band\[data-file-pile="5"\]\)`\) a product page's sections would land behind the bar and the band of the filing tabs: `html:has\(\.shell-stick\)` scroll-padding-top is 145 px, the bar 97 px high at least, the band 52 px — and so at 320–1600 px/);
+  assert.doesNotMatch(band('', PILED.replace(' + var(--file-band-h,0px) + 16px', ' + 48px')), /at 320 px a product page's sections/, 'the band of every page holds');
+  assert.match(band('', PILED.replace('height:var(--file-band-h)}', 'height:48px}')), /at 320 px on the band of 5 folder\(s\) behind .* the band of the filing tabs \(`\.file-band` height\) is "48px", the height the anchors count \(`html:has\(\.file-band\[data-file-pile="5"\]\)` --file-band-h\) "52px": expected one length, the same/);
+  assert.match(band('', PILED.replace('{--file-band-h:52px}', "{--file-band-h:auto}")), /on the band of 5 folder\(s\) behind .* the height the anchors count .* "auto"/);
+  assert.equal(band('', BAND + "html:has(.file-band[data-file-pile='5']){--file-band-h:52px}"), '', 'the root as the source writes it');
   // Without the band in the CSS, the bar alone, as before.
   assert.equal(langButtonProblems(base + BAND.slice(0, BAND.indexOf('html:has(.file-band)')), 'p').join('\n'), '');
   // The sources as written: SiteHeader.astro and the product page.
@@ -692,6 +702,10 @@ test('14c. the rusty band of the sheet shown under the band of the filing tabs (
   assert.match(sheet('', SHEET.replace('+ var(--file-band-h) + var(--sheet-gap));z-index:2', '+ var(--file-band-h));z-index:2')), /at 640 px the sheet's band sticks at 149 px \(`\.file-sheets>\.block>\.block-band` top\), where it lies when the band of the tabs sticks is 165 px \(the bar 95 px, the band 54 px, the folder's gap 16 px\): it would jump when they stick — and so at 640–1600 px/);
   assert.match(sheet('', SHEET.replace('top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap))', 'top:165px')), /^$/, 'a length that is the place at every width it sticks');
   assert.match(sheet('', SHEET.replace('.file-sheets[data-astro-cid-p]{padding:var(--sheet-gap)}', '.file-sheets[data-astro-cid-p]{padding:24px}')), /sticks at 165 px .* is 173 px \(the bar 95 px, the band 54 px, the folder's gap 24 px\): it would jump/, 'the folder\'s gap is the sheet\'s place');
+  // On the band of five folders behind (ticket #111), taller: the sheet's band sticks under it.
+  const PILED = SHEET + 'html:has(.file-band[data-file-pile="5"]){--file-band-h:58px}';
+  assert.equal(sheet('', PILED), '');
+  assert.match(sheet('', PILED.replace('top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap))', 'top:calc(var(--shell-bar-h,95px) + 54px + var(--sheet-gap))')), /at 640 px on the band of 5 folder\(s\) behind \(`html:has\(\.file-band\[data-file-pile="5"\]\)`\) the sheet's band sticks at 165 px .* is 169 px \(the bar 95 px, the band 58 px, the folder's gap 16 px\): it would jump when they stick/, 'the band of every page\'s height written in');
   // The anchors in the sheet's body: under the sheet's band, its height counted.
   assert.match(sheet('', SHEET.replace('scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))', 'scroll-margin-top:80px')), /at 640 px an anchor in the sheet's body would land behind the sheet's band stuck: its scroll margin \(`\.file-sheets>\.block>\.block-body \[id\]` scroll-margin-top\) is 80 px with the sheet's band 68 px high \(--sheet-band-h\), expected the folder's gap \(16 px\) and the band's height at least/);
   assert.match(sheet('', SHEET.replace('scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))', 'scroll-margin-top:100px')), /scroll margin .* is 100 px with the sheet's band 168 px high/, 'a fixed margin, enough for the CSS\'s value, not for a band measured taller');

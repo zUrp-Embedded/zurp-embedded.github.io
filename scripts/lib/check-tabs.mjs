@@ -18,14 +18,23 @@
 //      block the anchor is, or lies in; else, with no anchor or an anchor of no block, the first;
 //      every other block hidden, in the HTML still;
 //   2. exactly ONE TAB IS OPEN, the shown block's: its top an orange line (`--orange`, #e8641b), and
-//      it comes down lower than the others and is longer than they are (its margin under it smaller,
-//      its height larger) — a form, never a colour alone —; the other tabs all alike, closed, none
+//      it is taller than every other and comes down at least as low as the nearest of them (its
+//      height larger, its margin under it no larger) — a form, never a colour alone —; the other tabs
+//      alike but for their depth (2b), closed, none
 //      orange on top, and on a ground of their own, a tone back from the open tab's (ticket #102, then
 //      #104, the folder with a loose sheet: the tabs of the folders behind, drawn back — their
 //      background's colour, image or blending not the open tab's, and darker: both papers multiplied
 //      over their colour, the closed tab's colour darker, or the same with one more paper multiplied
 //      over it, groundBehind); the open tab's join with the folder is scripts/lib/check-a11y.mjs's
 //      (fileTabJoinProblems);
+//   2b. THE FOLDERS BEHIND (ticket #111, the human's decisions of 2026-12-08): the folder of the tab
+//      open in front, the others behind it in the order of the blocks — with the tab k open, the tab
+//      i (from 1) at the depth i when i < k, i − 1 when i > k —, each closed tab standing on the slice
+//      of its depth ([data-file-slice], 1 the nearest): its bottom (the row's bottom padding and its
+//      margin, cascaded) at the slice's height (cascaded); a tab on another slice than its own, or on
+//      none, or a depth the band has no slice for, fails; and the slices of the page each higher than
+//      the nearer one — never two folders at one level (their step is scripts/lib/check-a11y.mjs's,
+//      filePileProblems);
 //   3. the same at every width, and in every state of the button of the languages (the root marked by
 //      the engine's script, `data-lang-shown`, in each language of the page): changing the language
 //      never changes the block shown;
@@ -538,8 +547,11 @@ function displayed(rules, el, top, ctx) {
 
 /** The form of a tab, from its cascaded values: its top line orange, the room under it, its height. */
 const TAB_FORM = ['border-top-color', 'margin-bottom', 'height', 'background-color', 'background-image', 'background-blend-mode', 'color'];
-/** What the mechanism reads: the display of the blocks, the form of the tabs. */
-const READ = ['display', ...TAB_FORM];
+/** What the mechanism reads: the display of the blocks, the form of the tabs, the height of the slices and the row's bottom padding (where a tab stands, ticket #111). */
+const READ = ['display', ...TAB_FORM, 'padding-bottom'];
+/** The attributes of the folders behind (ticket #111): a slice, its depth (1 the nearest), and the row of the tabs. */
+const SLICE_DEPTH = 'data-file-slice';
+const ROW = 'data-file-tabs-row';
 const px = (v) => (v === undefined || v === null ? 0 : /^-?[\d.]+px$/.test(v.trim()) ? parseFloat(v) : v.trim() === '0' ? 0 : NaN);
 function formOf(values) {
   return { orange: ORANGE.test((values['border-top-color'] ?? '').trim()), under: px(values['margin-bottom']), height: px(values.height), values };
@@ -694,7 +706,18 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
     if (!failing.has(key)) failing.set(key, { text, widths: [] });
     failing.get(key).widths.push(...widths);
   };
+  // The folders behind (ticket #111): the slices of the band, each at the height of its depth.
+  const sliceEls = descendants(bands[0]).filter((el) => SLICE_DEPTH in el.attrs);
+  const rowEl = descendants(bands[0]).find((el) => ROW in el.attrs) ?? null;
   for (const [rules, width] of groups) {
+    const levels = new Map(sliceEls.map((el) => [Number(el.attrs[SLICE_DEPTH]), px(cascaded(rules, el, ['height'], {}).height)]));
+    const staircase = [...levels].sort((a, b) => a[0] - b[0]);
+    staircase.forEach(([d, h], k) => {
+      const prev = staircase[k - 1];
+      if (Number.isNaN(h) || (prev && !(h > prev[1] + 0.01))) fail(`slice ${d}`, `${where}: the slice of depth ${d} [${SLICE_DEPTH}="${d}"] is ${Number.isNaN(h) ? 'of a height that cannot be read' : `${h} px high`}${prev ? `, the slice of depth ${prev[0]} ${prev[1]} px` : ''}: each folder farther behind stands higher — never two at one level (ticket #111)`, width);
+    });
+    const rowPad = rowEl ? px(cascaded(rules, rowEl, ['padding-bottom'], {})['padding-bottom']) : null;
+    if (rowEl && Number.isNaN(rowPad)) fail('row pad', `${where}: the bottom padding of the row of the tabs [${ROW}] cannot be read: where the tabs stand is not known`, width);
     for (const [label, target, want] of arrivals) {
       const ctx = { target };
       const shown = blocks.map((b) => displayed(rules, b, main, ctx));
@@ -707,11 +730,29 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
       const open = forms[want];
       const reference = closed[0];
       const ground = (f) => ['background-color', 'background-image', 'background-blend-mode'].map((p) => (f.values[p] ?? '').replace(/\s+/g, ' ').trim()).join(' | ');
-      const alike = closed.every((f) => f.under === reference.under && f.height === reference.height && f.values['border-top-color'] === reference.values['border-top-color'] && ground(f) === ground(reference));
+      // The closed tabs alike but for their depth (ticket #111: each stands on its own folder, so the
+      // room under it is its depth's — THE FOLDERS BEHIND, below).
+      const alike = closed.every((f) => f.height === reference.height && f.values['border-top-color'] === reference.values['border-top-color'] && ground(f) === ground(reference));
       if (!open.orange) fail(`orange ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) has no orange line on its top (border-top-color ${JSON.stringify(open.values['border-top-color'] ?? null)})`, width);
       if (closed.some((f) => f.orange)) fail(`closed ${label}`, `${where}: arriving with ${label}, ${closed.filter((f) => f.orange).length} tab(s) other than the open one (${hrefs[want]}) have the orange line: one tab is open, the shown block's`, width);
-      if (reference && !(open.under < reference.under && open.height > reference.height)) {
-        fail(`form ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) does not come down under the others: ${open.height} px high, ${open.under} px over the row's bottom, the others ${reference.height} px and ${reference.under} px — its form marks it, not a colour alone`, width);
+      if (reference && !(open.height > Math.max(...closed.map((f) => f.height)) && open.under <= Math.min(...closed.map((f) => f.under)))) {
+        fail(`form ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) does not stand out of the others: ${open.height} px high, ${open.under} px over the row's bottom, the others ${Math.max(...closed.map((f) => f.height))} px high at most and ${Math.min(...closed.map((f) => f.under))} px over it at least — taller, and down to the folder at least as low as the nearest of them: its form marks it, not a colour alone`, width);
+      }
+      // THE FOLDERS BEHIND (ticket #111): the folder of the tab open in front, the others behind it in
+      // the order of the blocks — the tab i (from 1) at the depth i before the open one, i − 1 after
+      // it —, each standing on the top edge of the slice of its depth: its bottom, the row's bottom
+      // padding and its margin over the band's bottom, at the slice's height.
+      if (rowPad !== null && reference) {
+        tabs.forEach((t, i) => {
+          if (i === want) return;
+          const depth = i < want ? i + 1 : i;
+          const stands = rowPad + forms[i].under;
+          const level = levels.get(depth);
+          const on = [...levels].find(([, h]) => Math.abs(h - stands) < 0.01)?.[0] ?? null;
+          const said = on === null ? 'on no slice' : `on the slice of depth ${on}`;
+          if (level === undefined) fail(`depth ${label} ${i}`, `${where}: arriving with ${label}, the tab ${hrefs[i]} is at the depth ${depth}, and the band has no slice of that depth [${SLICE_DEPTH}="${depth}"] (${levels.size} folder(s) behind): its folder is missing`, width);
+          else if (Number.isNaN(stands) || Math.abs(stands - level) > 0.01) fail(`depth ${label} ${i}`, `${where}: arriving with ${label}, the tab ${hrefs[i]} stands ${Number.isNaN(stands) ? '?' : +stands.toFixed(2)} px over the band's bottom, ${said}, expected on the slice of depth ${depth} (its top edge ${level} px over it): with ${hrefs[want]} open, the tabs before it at their own depth, those after it one depth nearer — each on its own folder (ticket #111)`, width);
+        });
       }
       if (reference && ground(reference) === ground(open)) {
         fail(`ground ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) lie on its ground (${ground(open)}): a closed tab is a folder behind, drawn back (tickets #102, #104)`, width);

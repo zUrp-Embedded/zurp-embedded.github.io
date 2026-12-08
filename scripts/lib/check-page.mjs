@@ -69,11 +69,12 @@
 //     block of the page, as many tabs as blocks: no « Conditions » tab, no tab of a part that is no
 //     block; no other link in the band (the repository link left it); no label of the product's name
 //     in it ([data-file-band-name], ticket #109: the sheet's band says the name, in its reference —
-//     the label is gone, and a label coming back fails); the pile of the sheets behind the one shown (ticket #102): one
-//     slice [data-file-slice] per other block, PILE_MAX at most (src/lib/sheet-page.mjs), none for a
-//     block alone, the farthest first (their depths n … 1), and the band saying their number
-//     ([data-file-pile]). Which block the anchor shows, and its open tab, is
-//     scripts/lib/check-tabs.mjs's; where the slices and the tabs lie, scripts/lib/check-a11y.mjs's;
+//     the label is gone, and a label coming back fails); the folders behind the one shown (ticket #111: a real folder per
+//     other block): one slice [data-file-slice] per other block, no cap — N − 1 for N blocks, none
+//     for a block alone —, the farthest first (their depths N − 1 … 1), and the band saying their
+//     number ([data-file-pile]). Which block the anchor shows, its open tab and the depth of each
+//     closed one, is scripts/lib/check-tabs.mjs's; the staircase of the slices,
+//     scripts/lib/check-a11y.mjs's;
 //   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10, then #81): exactly one
 //     <a data-repo-link> to the product's repository, in a new tab (target="_blank",
 //     rel="noopener"), saying content/site.yml `product.repoLink` then `product.newTabArrow`, no
@@ -111,7 +112,7 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { PILE_MAX, SHORT_COMMIT, pagePoster, productPage } from '../../src/lib/sheet-page.mjs';
+import { SHORT_COMMIT, pagePoster, productPage } from '../../src/lib/sheet-page.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf } from '../../src/lib/languages.mjs';
 import { SHEET_DATA } from '../../src/lib/sheet-data.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
@@ -413,12 +414,12 @@ function pageProblems(html, product, options) {
     if (tabs.length !== blocks.length) problems.push(`${where}: ${tabs.length} filing tab(s) for ${blocks.length} block(s) [data-block="block"]: one tab per block`);
     const others = [...band.inner.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => !('data-file-tab' in a));
     if (others.length) problems.push(`${where}: ${others.length} link(s) in the band of the filing tabs besides its tabs (${others.map((a) => show(a.href ?? null)).join(', ')}): the band holds the tabs, the repository link is in the head`);
-    // The pile (ticket #102): one slice per other block, PILE_MAX at most, the farthest first.
-    const pile = Math.min(Math.max(blocks.length - 1, 0), PILE_MAX);
+    // The folders behind (ticket #111): one slice per other block, no cap, the farthest first.
+    const pile = Math.max(blocks.length - 1, 0);
     const depths = elementsWith(band.inner, 'data-file-slice').map((el) => el.attrs['data-file-slice'] ?? null);
     const wantDepths = Array.from({ length: pile }, (_, i) => String(pile - i));
     if (!same(depths, wantDepths) || band.attrs['data-file-pile'] !== String(pile)) {
-      problems.push(`${where}: the pile of the band of the filing tabs holds the slices ${show(depths)} [data-file-slice], the band says ${show(band.attrs['data-file-pile'] ?? null)} [data-file-pile]: expected ${show(wantDepths)} and ${show(String(pile))} — one slice per block behind the one shown (${blocks.length} block(s)), ${PILE_MAX} at most, the farthest first`);
+      problems.push(`${where}: the pile of the band of the filing tabs holds the slices ${show(depths)} [data-file-slice], the band says ${show(band.attrs['data-file-pile'] ?? null)} [data-file-pile]: expected ${show(wantDepths)} and ${show(String(pile))} — one folder behind the one shown per other block (${blocks.length} block(s)), the farthest first`);
     }
     // The label of the product's name is gone (ticket #109): the reference of the sheet's band says it.
     const names = elementsWith(band.inner, 'data-file-band-name');
