@@ -124,9 +124,15 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   const colourAlone = PAGE_CSS.replace('      height: 44px;\n      margin-bottom: 0;\n', '');
   assert.notEqual(colourAlone, PAGE_CSS);
   assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not come down under the others: 32 px high, 9.5 px over the row's bottom, the others 32 px and 9.5 px — its form marks it, not a colour alone/, 'on the band of a pile of three, its closed tabs 9.5 px over the row\'s bottom');
-  // The closed tabs on the open tab's ground: the sheets behind not drawn back (ticket #102).
-  const sameGround = problems(page(), `${PAGE_CSS}.file-tab{background-color:var(--paper);background-blend-mode:normal}`);
-  assert.match(sameGround, /arriving with #setup, the tabs other than the open one \(#setup\) lie on its ground \(var\(--paper\) \| url\(\/texture\/papier-carte\.webp\) \| normal\): a closed tab is a sheet behind, drawn back \(ticket #102\)/);
+  // The closed tabs on the open tab's ground: the folders behind not drawn back (tickets #102, #104).
+  const sameGround = problems(page(), `${PAGE_CSS}.file-tab{background-image:url(/texture/papier-carte.webp)}`);
+  assert.match(sameGround, /arriving with #setup, the tabs other than the open one \(#setup\) lie on its ground \(var\(--manila\) \| url\(\/texture\/papier-carte\.webp\) \| multiply\): a closed tab is a folder behind, drawn back \(tickets #102, #104\)/);
+  // On a ground of their own, but no tone back from the open tab's (ticket #104): a lighter colour,
+  // the papers in a normal blend (the tile alone seen), the open tab's paper not under theirs.
+  assert.match(problems(page(), `${PAGE_CSS}.file-tab{background-color:var(--paper)}`), /arriving with #setup, the tabs other than the open one \(#setup\) lie on var\(--paper\) \| url\(\/texture\/papier-creme\.webp\), url\(\/texture\/papier-carte\.webp\) \| multiply, the open one on var\(--manila\) \| url\(\/texture\/papier-carte\.webp\) \| multiply: expected a tone back from it/);
+  assert.match(problems(page(), `${PAGE_CSS}.file-tab{background-blend-mode:normal}`), /arriving with #setup, the tabs other than the open one \(#setup\) lie on .* \| normal, the open one on .*: expected a tone back from it/);
+  assert.match(problems(page(), `${PAGE_CSS}.file-tab{background-image:url(/texture/papier-creme.webp)}`), /arriving with no anchor, the tabs other than the open one \(#overview\) lie on var\(--manila\) \| url\(\/texture\/papier-creme\.webp\) \| multiply, .*: expected a tone back from it/, 'another paper, as many: no darker');
+  assert.equal(problems(page(), `${PAGE_CSS}.file-tab{background-color:var(--mustard);background-image:url(/texture/papier-carte.webp)}`), '', 'a darker colour under the open tab\'s paper: a tone back');
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{background-blend-mode:normal}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/, 'one closed tab on another ground');
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:nth-child(2){border-top-color:var(--orange)}`), /arriving with no anchor, 1 tab\(s\) other than the open one \(#overview\) have the orange line/);
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{height:40px}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/);

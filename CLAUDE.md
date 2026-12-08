@@ -144,18 +144,24 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   2026-12-07 sur la maquette `design/onglets-fiche/` de l'atelier) : un onglet par bloc, dans leur
   ordre, rien d'autre — ni « Conditions », dont la phrase reste dans Measurements, ancrée
   `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins du haut de 4 px ;
-  les blocs se lisent en classeur à intercalaires (ticket #102, choix de l'humain du 2026-12-08,
-  à la place du tiroir de dossiers de #81 et #96 : plus de bande sombre ni de bord où posent les
-  onglets) : la bande, sans aucun aplat, porte le papier de la page en texture (`papier-creme` sur
-  `--cream`), opaque du haut en bas, et chaque onglet une texture de papier sur une couleur opaque
-  (`fileBandGroundProblems` de `scripts/lib/check-a11y.mjs`) ; les blocs suivent la bande sans
-  intervalle ; au bas de la bande, la pile : une tranche (`[data-file-slice]`) par autre bloc, trois
-  au plus, aucune pour un bloc seul, chacune plus haute et plus étroite que la précédente, sur le fond
-  des onglets fermés (la tuile `papier-carte` multipliée par `--row`), où posent les onglets fermés,
-  les feuilles de derrière (`filePileProblems` ; leur nombre, `productPageProblems` de
+  le bloc affiché se lit en feuille volante dans une chemise manille ouverte (ticket #104, choix de
+  l'humain du 2026-12-08, après le classeur à intercalaires de #102 et le tiroir de dossiers de #81
+  et #96 : la feuille n'est plus attachée au dossier) : la bande, sans aucun aplat, porte le papier
+  de la page en texture (`papier-creme` sur `--cream`), opaque du haut en bas, et chaque onglet des
+  textures de papier multipliées sur `--manila` (`fileBandGroundProblems` de
+  `scripts/lib/check-a11y.mjs`) ; la chemise (`.file-sheets`) suit la bande sans intervalle, aussi
+  large qu'elle : `--manila` sous la tuile `papier-carte` multipliée (jamais la tuile seule, opaque,
+  qui cacherait le manille), bord brun sur ses côtés et en bas ; la feuille (le bloc, sa carte
+  papier et son bandeau rouille tels quels, `Block.astro` intact) y est posée, plus étroite, un écart
+  de manille tout autour (`--sheet-gap` : 16 px dès 640 px, 8 px dessous ; `fileFolderProblems` de
+  `scripts/lib/check-a11y.mjs`) ; au bas de la bande, la pile : une tranche (`[data-file-slice]`)
+  par autre bloc, trois au plus, aucune pour un bloc seul, chacune plus haute et plus étroite que la
+  précédente, sur le fond des onglets fermés (`--manila` sous `papier-creme` et `papier-carte`
+  multipliées, un ton en retrait de la chemise ouverte), où posent les onglets fermés, les chemises
+  de derrière (`filePileProblems` ; leur nombre, `productPageProblems` de
   `scripts/lib/check-page.mjs`) ; collée sous la barre
   (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
-  bas du bloc affiché, le nom du produit toujours à sa gauche, collée ou non, avec JavaScript ou
+  bas de la chemise, le nom du produit toujours à sa gauche, collée ou non, avec JavaScript ou
   sans (ticket #100, décision de l'humain du 2026-12-08 : une seule disposition, rien ne bouge
   quand elle se colle ; la page ne marque plus l'état de la bande), dans un porte-étiquette de tiroir de classeur (une carte crème dans un cadre brun
   fin, un rivet brun à chaque bout, en CSS seul, sans filet qui le sépare des onglets) ; une seule rangée à toute largeur,
@@ -167,14 +173,27 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
   « THE MECHANISM » de `src/pages/[slug]/index.astro`), sans JavaScript ; les autres restent dans le
-  HTML, masqués ; l'onglet du bloc affiché est ouvert, l'intercalaire de la feuille de devant : plus
-  haut, un trait orange en haut, le fond de la carte (`--paper` sous `papier-carte`), et d'un seul
-  tenant avec elle — sa jonction (son `::after`) porte ce fond et ses côtés bruns jusqu'au haut de
-  la carte, ni vide ni trait (`fileTabJoinProblems` de `scripts/lib/check-a11y.mjs`, quand la bande
-  est dans le flux ; collée, la carte défile dessous) ; les onglets fermés ont un autre fond et
-  aucune jonction (sa forme le marque, pas sa couleur seule). Le script de la page
+  HTML, masqués ; l'onglet du bloc affiché est ouvert, l'onglet de la chemise de devant : plus
+  haut, un trait orange en haut, le fond de la chemise (`--manila` sous `papier-carte` multipliée),
+  et d'un seul tenant avec elle — sa jonction (son `::after`) porte ce fond et ses côtés bruns
+  jusqu'au haut de la chemise, ni vide ni trait (`fileTabJoinProblems` de
+  `scripts/lib/check-a11y.mjs`) ; les onglets fermés ont un fond plus sombre (`groundBehind` de
+  `scripts/lib/check-tabs.mjs`) et aucune jonction (sa forme le marque, pas sa couleur seule). Dès
+  640 px, le bandeau rouille de la feuille affichée (`.block-band`) se fige sous la bande collée,
+  le haut de la chemise entre eux, jusqu'au bas de la feuille (« THE SHEET'S BAND » de la page,
+  ticket #104) : figé là où il est quand la bande se colle (`top` : la barre, la bande et l'écart),
+  rien ne saute ; le corps de la feuille défile sous son bord découpé, et rien de lui ne se voit —
+  ni à travers le bandeau (un brun opaque sous son image, presque opaque ; son `z-index` au-dessus
+  des pastilles et du tampon), ni au-dessus (son `::after`, le haut de la chemise, de la bande au
+  bandeau, sous son image) ; sous 640 px il ne se fige pas : à 320 × 568, barre, bande, écart et
+  bandeau prendraient 224 à 262 px, 39 à 46 % de l'écran, au-delà des 40 % admis. Une ancre du corps
+  de la feuille (la phrase des conditions, un titre du manuel) arrive sous le bandeau figé
+  (`scroll-margin-top` : l'écart et `--sheet-band-h`, la hauteur du bandeau, 68 px sans JavaScript —
+  une ligne de titre, la référence sur sa ligne) ; une ancre de bloc ou de titre de bloc arrive sous
+  la bande, le bandeau montré entier. Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
-  ramené dans la rangée ; celui de la coque mesure la barre
+  ramené dans la rangée, et une mesure, la hauteur du bandeau de la feuille affichée
+  (`--sheet-band-h`) ; celui de la coque mesure la barre
   (`--shell-bar-h` : 95 px dès 640 px, 97 px dessous, 113 px quand son titre passe sur deux lignes,
   qu'aucune media query ne distingue — sans JavaScript, 95 ou 97). `scripts/lib/check-tabs.mjs` joue
   chaque ancre de chaque page contre le CSS servi, à chaque largeur et dans chaque langue.
@@ -311,7 +330,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sous 640 px, la devise masquée et le titre sur une seconde rangée, sous la plaque —, sa droite
   laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
   d'une page produit arrive sous elle et sous la bande des onglets (`scroll-padding-top` : la hauteur
-  de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h`). Pendant le fondu, seuls la plaque,
+  de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h` ; une ancre du corps de la
+  feuille, dès 640 px, sous le bandeau figé aussi, par son `scroll-margin-top`). Pendant le fondu, seuls la plaque,
   l'accroche et la plaque de service de l'en-tête plein s'effacent : son fond brun ne change jamais
   d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixe **dans l'en-tête**,
   jamais à la fenêtre au-dessus de la page (décision de l'humain du 2026-12-07, ticket #79) : chaque
@@ -434,15 +454,19 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
-  opaque sur sa texture de papier et chaque onglet sur une texture, l'onglet ouvert d'un seul tenant
-  avec la carte affichée, les onglets fermés sur la pile, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
+  opaque sur sa texture de papier et chaque onglet sur une texture multipliée sur le manille, l'onglet
+  ouvert d'un seul tenant avec la chemise, les onglets fermés sur la pile, la chemise manille autour
+  de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous) et le bandeau figé
+  opaque sur le corps qui défile — sans rien au-dessus de lui —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne —
   `scripts/lib/check-style.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
   ouvert, le nom dans la bande et sa disposition les mêmes dans chaque état de la bande (sans
-  JavaScript, avant et après le collage) — `scripts/lib/check-tabs.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert —
+  `scripts/lib/check-tabs.mjs` ; le bandeau de la feuille figé dès 640 px là où il est quand la
+  bande se colle, les ancres du corps de la feuille sous lui — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour

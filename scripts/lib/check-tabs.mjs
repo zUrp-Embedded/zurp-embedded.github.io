@@ -20,9 +20,11 @@
 //   2. exactly ONE TAB IS OPEN, the shown block's: its top an orange line (`--orange`, #e8641b), and
 //      it comes down lower than the others and is longer than they are (its margin under it smaller,
 //      its height larger) — a form, never a colour alone —; the other tabs all alike, closed, none
-//      orange on top, and on a ground of their own (ticket #102, the binder with dividers: the tabs of
-//      the sheets behind, drawn back — their background's colour, image or blending not the open
-//      tab's); the open tab's join with the card is scripts/lib/check-a11y.mjs's
+//      orange on top, and on a ground of their own, a tone back from the open tab's (ticket #102, then
+//      #104, the folder with a loose sheet: the tabs of the folders behind, drawn back — their
+//      background's colour, image or blending not the open tab's, and darker: both papers multiplied
+//      over their colour, the closed tab's colour darker, or the same with one more paper multiplied
+//      over it, groundBehind); the open tab's join with the folder is scripts/lib/check-a11y.mjs's
 //      (fileTabJoinProblems);
 //   3. the same at every width, and in every state of the button of the languages (the root marked by
 //      the engine's script, `data-lang-shown`, in each language of the page): changing the language
@@ -46,6 +48,7 @@
 // (said by the result: the block or the tab it would have shown is missing).
 
 import { cssRules, splitTop } from './check-style.mjs';
+import { PALETTE, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { problemsInEachLanguage } from './check-languages.mjs';
 import { LANG_ATTRIBUTES } from '../../zurp-o-matic/lang/page.mjs';
@@ -539,6 +542,38 @@ function formOf(values) {
   return { orange: ORANGE.test((values['border-top-color'] ?? '').trim()), under: px(values['margin-bottom']), height: px(values.height), values };
 }
 
+/** The relative luminance of a colour the CSS writes (a token's variable or a literal), opaque; null otherwise. */
+function luminanceOf(value) {
+  const t = String(value ?? '').trim().toLowerCase();
+  const variable = t.match(/^var\(\s*--([\w-]+)\s*\)$/);
+  const c = parseColour(variable ? PALETTE[variable[1]] ?? '' : t);
+  if (!c || c.a !== 1) return null;
+  const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+}
+
+/**
+ * Whether the ground of a closed tab is a tone back from the open tab's (ticket #104: the folders
+ * behind, a darker manila), from their cascaded background-color, -image and -blend-mode: both lay
+ * their images multiplied over their colour (in a normal blend the opaque tile alone shows, and the
+ * colour says nothing), the closed tab's images are the open tab's and more, and its colour is darker
+ * than the open tab's — or the same, with at least one more image multiplied over it: a paper's tile
+ * multiplied never lightens.
+ */
+export function groundBehind(closed, open) {
+  const layers = (v) => (!v || /^none$/i.test(v.trim()) ? [] : splitTop(v, ',').map((x) => x.replace(/\s+/g, '').replace(/["']/g, '')));
+  const multiplied = (f) => splitTop(f['background-blend-mode'] ?? 'normal', ',').every((b) => /^multiply$/i.test(b.trim()));
+  const [c, o] = [luminanceOf(closed['background-color']), luminanceOf(open['background-color'])];
+  if (c === null || o === null || !multiplied(closed) || !multiplied(open)) return false;
+  const rest = layers(closed['background-image']);
+  for (const l of layers(open['background-image'])) {
+    const k = rest.indexOf(l);
+    if (k < 0) return false;
+    rest.splice(k, 1);
+  }
+  return c < o - 1e-6 || (Math.abs(c - o) <= 1e-6 && rest.length > 0);
+}
+
 // --- The check -----------------------------------------------------------------------------------
 
 /**
@@ -675,7 +710,9 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
         fail(`form ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) does not come down under the others: ${open.height} px high, ${open.under} px over the row's bottom, the others ${reference.height} px and ${reference.under} px — its form marks it, not a colour alone`, width);
       }
       if (reference && ground(reference) === ground(open)) {
-        fail(`ground ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) lie on its ground (${ground(open)}): a closed tab is a sheet behind, drawn back (ticket #102)`, width);
+        fail(`ground ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) lie on its ground (${ground(open)}): a closed tab is a folder behind, drawn back (tickets #102, #104)`, width);
+      } else if (reference && !groundBehind(reference.values, open.values)) {
+        fail(`behind ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) lie on ${ground(reference)}, the open one on ${ground(open)}: expected a tone back from it — a darker colour, or the same with one more paper multiplied over it (ticket #104: the folders behind, a darker manila)`, width);
       }
       if (reference && !alike) fail(`alike ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) are not all alike: one is marked besides the open one`, width);
     }

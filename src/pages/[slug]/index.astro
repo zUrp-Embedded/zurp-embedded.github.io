@@ -57,22 +57,26 @@
 //     name without one), the licences (mono, --ink-soft) and the install block (the sheet's install
 //     command, only when it has one: cream mono on the rusty brown, the prompt in mustard, a long
 //     command wrapping);
-//   - then, with one block or more, the blocks as a binder with dividers (ticket #102, the human's
-//     choice of 2026-12-08, after the drawer of folders of tickets #81 and #96): the band of the
+//   - then, with one block or more, the blocks as a manila folder holding a loose sheet (ticket #104,
+//     the human's choice of 2026-12-08, after the binder with dividers of ticket #102): the band of the
 //     filing tabs — Archivo 800 capitals, a brown edge, their top corners rounded 4 px, one tab per
 //     block present, in their order, nothing else —, on the page's paper laid on as a texture, which
-//     sticks under the bar from the moment it reaches it to the bottom of the block shown, the
-//     product's name always on its left, stuck or not, with JavaScript or without (ticket #100:
-//     nothing moves when the band sticks); one row at every width, scrolling across inside the band
-//     when it does not hold;
+//     sticks under the bar from the moment it reaches it to the bottom of the folder, the product's
+//     name always on its left, stuck or not, with JavaScript or without (ticket #100: nothing moves
+//     when the band sticks); one row at every width, scrolling across inside the band when it does not
+//     hold;
 //   - the blocks, ONE SHOWN AT A TIME — the block the anchor of the address names, or holds, else the
-//     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript. Each block
-//     is a sheet, its tab its top. The sheet shown is in front, right under the band: its tab open,
-//     taller, an orange line on its top, the card's paper, and one with the card — its join carries
-//     its ground and its brown sides down to the card's top, no gap and no line between them. The
-//     other blocks are the sheets behind: their tabs closed, the card's paper drawn back, standing on
-//     the pile — the slices of the sheets behind, at the band's bottom, one per other block, three at
-//     most, none for a block alone.
+//     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript. The block
+//     shown is a loose sheet in an open folder: the folder (`.file-sheets`) is manila, as wide as the
+//     band, right under it, and its open tab — taller, an orange line on its top — is one with it: the
+//     same manila ground, its join carrying it and its brown sides down to the folder's top, no gap and
+//     no line between them. The sheet (the block, its paper card and its rusty band untouched) lies in
+//     the folder, narrower, a gap of manila all around it (16 px from 640 px, 8 px under). The other
+//     blocks are the folders behind: their tabs closed, on a darker manila, standing on the pile — the
+//     slices of the folders behind, at the band's bottom, one per other block, three at most, none for
+//     a block alone. From 640 px, once the band sticks, the sheet's rusty band sticks under it, the top
+//     of the folder between them, to the bottom of the sheet: the sheet's body scrolls under its torn
+//     edge, and nothing of it shows over the band (THE SHEET'S BAND, in the styles below).
 //     The blocks not shown stay in the page, hidden. Each block only when its datum exists, numbered
 //     in their order, each a block of the mock-up (src/components/v2/Block.astro: the paper card
 //     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / SECT. n »): the manual's (ticket #49, the human's
@@ -87,10 +91,12 @@
 // said) —, the poster to the catalog, its alt text to the sheet or the site's words in each language;
 // productPageProblems the band (its tabs, nothing else on it, its slices, after the head, before the
 // blocks); scripts/lib/check-tabs.mjs plays every anchor of the page against THE MECHANISM (the block
-// shown, the tab open, the closed tabs on another ground); scripts/lib/check-style.mjs the row,
-// scripts/lib/check-a11y.mjs the rings in it, the band's ground and the tabs' (fileBandGroundProblems)
-// and the open tab's join with the card (fileTabJoinProblems), scripts/lib/check-shell.mjs the band
-// under the bar and the anchors under the band;
+// shown, the tab open, the closed tabs on a darker ground); scripts/lib/check-style.mjs the row,
+// scripts/lib/check-a11y.mjs the rings in it, the band's ground and the tabs' (fileBandGroundProblems),
+// the open tab's join with the folder (fileTabJoinProblems), the pile (filePileProblems), the folder
+// around the sheet and the sheet's band stuck over its body (fileFolderProblems);
+// scripts/lib/check-shell.mjs the band under the bar, the sheet's band under the band, and the anchors
+// under them;
 // scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
 // (brand/posters/<slug>.webp); scripts/lib/check-style.mjs (topStyleProblems) holds the head centred,
 // the rule brown, the frame on the rusty brown.
@@ -617,15 +623,16 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     text-decoration: underline;
   }
 
-  /* THE BLOCKS AND THEIR TABS: a binder with dividers (ticket #102, the human's choice of 2026-12-08,
-     after the drawer of folders of tickets #81 and #96). Each block is a sheet, its filing tab its
-     top: the sheet shown is in front, its tab open and one with it; the other blocks are the sheets
-     behind it — their tabs drawn back, a few of their top edges showing as a pile. Choosing a tab
-     brings its sheet to the front (THE MECHANISM, below: which block is shown is the anchor's, in CSS
-     alone). The band of the tabs, then the blocks, nothing between them: the band's bottom is the top
-     of the card shown. The band sticks under the bar of the page (SiteHeader.astro: its height is
-     `--shell-bar-h`, 95 or 97 px by the CSS, measured by its script when its title takes two lines)
-     from the moment it reaches it to the bottom of the block shown, the end of `.sheets`, its
+  /* THE BLOCKS AND THEIR TABS: a manila folder holding a loose sheet (ticket #104, the human's choice
+     of 2026-12-08, after the binder with dividers of ticket #102 and the drawer of folders of tickets
+     #81 and #96). Each block is a sheet in its folder, the folder's tab indexing it: the folder in
+     front is open, its tab open and one with it, the sheet shown lying loose in it; the other blocks
+     are the folders behind — their tabs drawn back, a few of their top edges showing as a pile.
+     Choosing a tab brings its folder to the front (THE MECHANISM, below: which block is shown is the
+     anchor's, in CSS alone). The band of the tabs, then the folder, nothing between them: the band's
+     bottom is the folder's top. The band sticks under the bar of the page (SiteHeader.astro: its
+     height is `--shell-bar-h`, 95 or 97 px by the CSS, measured by its script when its title takes
+     two lines) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
      containing block. Its own height is fixed, `--file-band-h` (THE MECHANISM's styles, global: the
      root holds it), which the shell counts in the scroll margin of the page: an anchor lands under the
      band (scripts/lib/check-shell.mjs). */
@@ -635,11 +642,28 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     gap: 0;
   }
 
+  /* The folder: manila — the card's tile multiplied by --manila, never the tile in a normal blend,
+     which is opaque and would hide the manila —, as wide as the band, its brown edge on its sides and
+     its bottom; its top is the band's bottom, where its open tab comes down (no line across it). The
+     sheet lies in it, `--sheet-gap` from each of its sides (16 px from 640 px, 8 px under: THE
+     MECHANISM's styles), the manila seen all around; the sheet keeps its paper card
+     (Block.astro). scripts/lib/check-a11y.mjs, fileFolderProblems. */
+  .file-sheets {
+    padding: var(--sheet-gap);
+    border: 1.5px solid var(--brown);
+    border-top: 0;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    background-color: var(--manila);
+    background-image: url(/texture/papier-carte.webp);
+    background-blend-mode: multiply;
+  }
+
   /* The band: the page's paper as a texture laid on, the cream tile on the cream (the precedent of
      zurp-astro the human validated: its grain need not meet the page's) — never a flat colour, and
      opaque: once the band is stuck, nothing of the block scrolling under it shows through
-     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). No dark strip, no edge the tabs stand on
-     any more: the top of the pile is the ground of the closed tabs. */
+     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). No dark strip, no edge the tabs stand on:
+     the top of the pile is the ground of the closed tabs. */
   .file-band {
     position: sticky;
     top: var(--shell-bar-h, 95px);
@@ -653,13 +677,13 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-image: url(/texture/papier-creme.webp);
   }
 
-  /* The pile: the slices of the sheets behind the one shown, one per other block, three at most
+  /* The pile: the slices of the folders behind the one shown, one per other block, three at most
      (src/lib/sheet-page.mjs, PILE_MAX), the farthest first in the band, so that each nearer one lies
-     over it. Each is the top of a sheet: the card's paper drawn back (the card's tile multiplied by
-     --row, the closed tabs' ground), a brown edge, its top corners rounded; standing on the band's
-     bottom, the top of the card shown, 4 px higher and 3 px narrower on each side than the one before
-     it — and 10 px in from the card's sides at least, past the card's rounded corners, so that no slice
-     ever hangs over the page. They sit under the row, which paints over them. */
+     over it. Each is the top of a folder: the manila drawn back, a tone darker than the folder in front
+     (--manila under two paper tiles multiplied, the closed tabs' ground), a brown edge, its top corners
+     rounded; standing on the band's bottom, the top of the folder in front, 4 px higher and 3 px
+     narrower on each side than the one before it — and 10 px in from the band's sides at least, so
+     that no slice ever hangs over the page. They sit under the row, which paints over them. */
   .file-slice {
     position: absolute;
     bottom: 0;
@@ -671,8 +695,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     border-radius: 6px;
     border-bottom-left-radius: 0px;
     border-bottom-right-radius: 0px;
-    background-color: var(--row);
-    background-image: url(/texture/papier-carte.webp);
+    background-color: var(--manila);
+    background-image: url(/texture/papier-creme.webp), url(/texture/papier-carte.webp);
     background-blend-mode: multiply;
   }
 
@@ -741,7 +765,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      the scroll container: 6 px of padding above and on its sides, 4 px under the open tab, the reach of
      the focus ring (V2Layout.astro: its ink 4 px from the tab's edge) — and a tab focused is scrolled
      to with those 6 px on its side (scripts/lib/check-a11y.mjs, fileTabClipProblems). Those 4 px under
-     the open tab are its join with the card (THE MECHANISM). */
+     the open tab are its join with the folder (THE MECHANISM). */
   .file-tabs {
     position: relative;
     flex: 1 1 0;
@@ -759,10 +783,11 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* A tab: Archivo 800 capitals, a brown edge, its top corners rounded 4 px, its height fixed, never
-     breaking inside nor shrinking. Closed, it is the tab of a sheet behind: the card's tile drawn back
-     (multiplied by --row, the slices' ground: a texture, never a flat colour), its bottom open on the
-     top of the pile: it comes down 1.5 px over the highest slice, onto its brown edge, which the tab's
-     ground covers — the tab and the top of the pile are one sheet. The margin under it is the pile's
+     breaking inside nor shrinking. Closed, it is the tab of a folder behind: the manila drawn back, a
+     tone darker than the folder in front (--manila under the cream's and the card's tiles, both
+     multiplied: one multiplied layer more than the open tab's; the slices' ground, never a flat
+     colour), its bottom open on the top of the pile: it comes down 1.5 px over the highest slice, onto
+     its brown edge, which the tab's ground covers — the tab and the top of the pile are one folder. The margin under it is the pile's
      height less the row's 4 px and those 1.5 px: 1.5 px over one slice, and on the band of a taller
      pile (`data-file-pile`, THE MECHANISM's styles) 5.5 or 9.5 px. */
   .file-tab {
@@ -777,8 +802,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     border-radius: 4px;
     border-bottom-left-radius: 0px;
     border-bottom-right-radius: 0px;
-    background-color: var(--row);
-    background-image: url(/texture/papier-carte.webp);
+    background-color: var(--manila);
+    background-image: url(/texture/papier-creme.webp), url(/texture/papier-carte.webp);
     background-blend-mode: multiply;
     color: var(--brown);
     font-family: var(--font-display);
@@ -815,16 +840,16 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *     « Measurements », a heading of the manual, a block's title): that block alone;
    *   - no anchor, or an anchor that is no block's nor in one: the first block.
    * The open tab is the tab of the block shown, by its place (tab n opens block n: one tab per block,
-   * in their order, src/lib/sheet-page.mjs): the divider of the sheet in front (ticket #102). It is
-   * one with that sheet: the card's ground — the paper under the card's tile, as the block's card
-   * (src/components/v2/Block.astro, `.block::before`) —, an orange line on its top, taller than the
-   * closed tabs and coming down to the row's bottom, its own bottom edge open; under it, its join
-   * (its ::after) carries its ground and its two brown sides through the row's last 4 px, down to the
-   * band's bottom, the top of the card: no gap, no line between the tab and the sheet, over the
-   * slices of the pile. A form, not a colour alone: the join and the orange line, which no closed
-   * tab has (scripts/lib/check-a11y.mjs, fileTabJoinProblems; scripts/lib/check-tabs.mjs). The join
-   * holds while the band is in the page's flow, over the card; once the band is stuck, the card
-   * scrolls under it and the join opens on what passes there — the band's layout never changes.
+   * in their order, src/lib/sheet-page.mjs): the tab of the folder in front (ticket #104). It is one
+   * with that folder: the folder's ground — --manila under the card's tile, multiplied, as
+   * `.file-sheets` —, an orange line on its top, taller than the closed tabs and coming down to the
+   * row's bottom, its own bottom edge open; under it, its join (its ::after) carries its ground and its
+   * two brown sides through the row's last 4 px, down to the band's bottom, the top of the folder: no
+   * gap, no line between the tab and the folder, over the slices of the pile. A form, not a colour
+   * alone: the join and the orange line, which no closed tab has (scripts/lib/check-a11y.mjs,
+   * fileTabJoinProblems; scripts/lib/check-tabs.mjs). Once the band is stuck, the folder's top under
+   * it is the cover over the sheet's band (THE SHEET'S BAND, below): the join still opens on the
+   * folder's manila — the band's layout never changes.
    * The tabs counted here are the most blocks a page can have (the four tabs of the vocabulary,
    * « Measurements », « File status ») and two more; scripts/lib/check-tabs.mjs plays every anchor
    * of every page against these rules, so a page with more blocks fails the build.
@@ -834,6 +859,15 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    */
   html:has(.file-band) {
     --file-band-h: 54px;
+    --sheet-gap: 16px;
+    --sheet-band-h: 68px;
+  }
+
+  /* The gap between the folder and the sheet: smaller on a narrow screen, where it would eat the text. */
+  @media (max-width: 639.98px) {
+    html:has(.file-band) {
+      --sheet-gap: 8px;
+    }
   }
 
   /* The closed tabs on a taller pile (the band's `data-file-pile`, its slices: the page writes them,
@@ -866,9 +900,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
       padding-top: 4.5px;
       border-top: 3px solid var(--orange);
       border-bottom: 0;
-      background-color: var(--paper);
+      background-color: var(--manila);
       background-image: url(/texture/papier-carte.webp);
-      background-blend-mode: normal;
+      background-blend-mode: multiply;
       color: var(--ink);
     }
 
@@ -889,8 +923,66 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
       height: 4px;
       border-left: 1.5px solid var(--brown);
       border-right: 1.5px solid var(--brown);
-      background-color: var(--paper);
+      background-color: var(--manila);
       background-image: url(/texture/papier-carte.webp);
+      background-blend-mode: multiply;
+    }
+  }
+
+  /*
+   * THE SHEET'S BAND (ticket #104, the human's request of 2026-12-08: scrolling, the sheet keeps its
+   * heading). From 640 px, the rusty band of the sheet shown (Block.astro's `.block-band`, its drawing
+   * untouched) sticks under the band of the filing tabs, `--sheet-gap` under it — the top of the
+   * folder between them —, to the bottom of the sheet; the sheet's body scrolls under its torn edge.
+   * It sticks at the bar's height, the band's and the gap: the place it has in the page's flow when
+   * the band reaches the bar, so that the two stick at the same moment and nothing jumps (ticket #100).
+   * Over the text scrolling under it, nothing lets it through:
+   *   - the band: a brown under its picture (its ::before), whose middle is all but opaque (alpha
+   *     251 to 253 of 255) — the colour makes it opaque —, over every positioned part of the body (the
+   *     pills of « File status », the stamp: its z-index);
+   *   - the top of the folder over it, from the band of the tabs down: its ::after, the folder's
+   *     manila as `.file-sheets` lays it, as wide as the folder inside its edge, under the picture
+   *     (z-index -2, its ::before being -1): it covers the gap over the sheet, and through the band's
+   *     transparent top corners the folder shows, as it does in the page's flow.
+   * Under 640 px the band does not stick: at 320 × 568, the bar (97 px, 113 with its title on two
+   * lines), the band of the tabs (54 px), the gap (8 px) and the sheet's band (two lines at least,
+   * 65 px; three with a title on two lines, 88 px) would take 224 to 262 px, 39 to 46 % of the screen
+   * — past the 40 % the brief allows. The cover and the brown are laid at every width: they only
+   * paint.
+   * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under
+   * the sheet's band stuck: its scroll margin, the gap and `--sheet-band-h`, the height of the sheet's
+   * band — measured by the page's script on the sheet shown, its CSS value without JavaScript the band
+   * with one line of title and its reference on a line of its own. An anchor of a block, or of its
+   * title, lands under the band of the tabs (the shell's scroll padding): the sheet's band is then
+   * shown whole, in its place in the flow or stuck. scripts/lib/check-a11y.mjs (fileFolderProblems)
+   * reads the cover; scripts/lib/check-shell.mjs the places and the anchors, at every width.
+   */
+  .file-sheets > .block > .block-band {
+    background-color: var(--brown);
+  }
+
+  .file-sheets > .block > .block-band::after {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    top: calc(-1 * var(--sheet-gap));
+    left: calc(-1 * var(--sheet-gap));
+    right: calc(-1 * var(--sheet-gap));
+    height: calc(var(--sheet-gap) + 14px);
+    background-color: var(--manila);
+    background-image: url(/texture/papier-carte.webp);
+    background-blend-mode: multiply;
+  }
+
+  @media (min-width: 640px) {
+    .file-sheets > .block > .block-band {
+      position: sticky;
+      top: calc(var(--shell-bar-h, 95px) + var(--file-band-h) + var(--sheet-gap));
+      z-index: 2;
+    }
+
+    .file-sheets > .block > .block-body [id] {
+      scroll-margin-top: calc(var(--sheet-gap) + var(--sheet-band-h));
     }
   }
 </style>
@@ -901,6 +993,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   // page, so that the script and the rules never disagree —, at load and at every change of the
   // anchor. It marks nothing on the band: the band has one layout, stuck or not, with JavaScript or
   // without, the product's name always in it (ticket #100). src/lib/file-tabs.mjs computes.
+  // And a measure (ticket #104): the height of the rusty band of the sheet shown, `--sheet-band-h` on
+  // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
+  // its title on two lines, its reference on a line of its own; without JavaScript the CSS's value
+  // stands. It shows nothing and moves nothing.
   import { TAB_ROOM, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
 
   const band = document.querySelector<HTMLElement>('[data-file-tabs]');
@@ -908,12 +1004,20 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   if (band && row) {
     const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
     const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
+    const heads = blocks.map((block) => block.querySelector<HTMLElement>(':scope > [data-block="band"]'));
+    const measure = () => {
+      const head = heads[shownIndex(blocks.map((block) => getComputedStyle(block).display))];
+      if (head) document.documentElement.style.setProperty('--sheet-band-h', `${head.getBoundingClientRect().height}px`);
+    };
     const mark = () => {
       const shown = shownIndex(blocks.map((block) => getComputedStyle(block).display));
       tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
       const tab = tabs[shown];
       if (tab) row.scrollLeft = scrollLeftShowing({ scrollLeft: row.scrollLeft, width: row.clientWidth, left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth, room: TAB_ROOM });
+      measure();
     };
+    const resized = new ResizeObserver(measure);
+    heads.forEach((head) => head && resized.observe(head));
     window.addEventListener('hashchange', mark);
     mark();
   }

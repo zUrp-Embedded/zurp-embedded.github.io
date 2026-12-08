@@ -16,7 +16,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { readFileSync } from 'node:fs';
@@ -673,6 +673,40 @@ test('14b. the band of a product page\'s filing tabs under the bar (ticket #81),
     .join('\n');
   const read = langButtonProblems(source, 'src').filter((p) => /band|anchor|land|declares/.test(p));
   assert.deepEqual(read, []);
+});
+
+test('14c. the rusty band of the sheet shown under the band of the filing tabs (ticket #104), computed from the CSS: from 640 px it sticks right where it lies when the band sticks — the bar, the band, the folder\'s gap —, nothing jumps; the anchors in the sheet\'s body land under it, the height the CSS declares at least its smallest, the height measured counted whatever it is; the sources as written pass, each value off fails', () => {
+  assert.equal(SHEET_STICKS_FROM, 640);
+  const SHEET =
+    'html:has(.shell-stick){--shell-bar-h:95px;scroll-padding-top:calc(var(--shell-bar-h) + var(--file-band-h,0px) + 16px)}@media (width<=639.98px){html:has(.shell-stick){--shell-bar-h:97px}}' +
+    'html:has(.file-band){--file-band-h:54px;--sheet-gap:16px;--sheet-band-h:68px}@media (width<=639.98px){html:has(.file-band){--sheet-gap:8px}}' +
+    '.file-band[data-astro-cid-p]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h)}.file-sheets[data-astro-cid-p]{padding:var(--sheet-gap)}' +
+    '.block-band[data-astro-cid-b]{position:relative;gap:4px 10px;padding:10px 22px 15px}.block-title[data-astro-cid-b]{font-size:19px;line-height:1.2}.block-n[data-astro-cid-b]{font-size:20px;line-height:1.2}.block-ref[data-astro-cid-b]{font-size:12px;line-height:1}@media (width<=640px){.block-band[data-astro-cid-b]{padding:10px 16px 15px}}' +
+    '@media (width>=640px){.file-sheets>.block>.block-band{position:sticky;top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap));z-index:2}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}';
+  const base = CSS.replace('html:has(.shell-stick){scroll-padding-top:120px}', '');
+  const sheet = (more = '', b = SHEET) => langButtonProblems(base + b + more, 'p').join('\n');
+  assert.equal(sheet(), '');
+  // Not stuck from 640 px: the media query of another width, or none.
+  assert.match(sheet('', SHEET.replace('@media (width>=640px){.file-sheets>.block>.block-band{position:sticky;', '@media (width>=900px){.file-sheets>.block>.block-band{position:sticky;')), /at 640 px the sheet's band \(`\.file-sheets>\.block>\.block-band` position\) is "relative", expected sticky from 640 px: it stays under the band of the filing tabs to the bottom of the sheet — and so at 640–899 px/);
+  // Stuck where it does not lie when the band sticks: it jumps.
+  assert.match(sheet('', SHEET.replace('+ var(--file-band-h) + var(--sheet-gap));z-index:2', '+ var(--file-band-h));z-index:2')), /at 640 px the sheet's band sticks at 149 px \(`\.file-sheets>\.block>\.block-band` top\), where it lies when the band of the tabs sticks is 165 px \(the bar 95 px, the band 54 px, the folder's gap 16 px\): it would jump when they stick — and so at 640–1600 px/);
+  assert.match(sheet('', SHEET.replace('top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap))', 'top:165px')), /^$/, 'a length that is the place at every width it sticks');
+  assert.match(sheet('', SHEET.replace('.file-sheets[data-astro-cid-p]{padding:var(--sheet-gap)}', '.file-sheets[data-astro-cid-p]{padding:24px}')), /sticks at 165 px .* is 173 px \(the bar 95 px, the band 54 px, the folder's gap 24 px\): it would jump/, 'the folder\'s gap is the sheet\'s place');
+  // The anchors in the sheet's body: under the sheet's band, its height counted.
+  assert.match(sheet('', SHEET.replace('scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))', 'scroll-margin-top:80px')), /at 640 px an anchor in the sheet's body would land behind the sheet's band stuck: its scroll margin \(`\.file-sheets>\.block>\.block-body \[id\]` scroll-margin-top\) is 80 px with the sheet's band 68 px high \(--sheet-band-h\), expected the folder's gap \(16 px\) and the band's height at least/);
+  assert.match(sheet('', SHEET.replace('scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))', 'scroll-margin-top:100px')), /scroll margin .* is 100 px with the sheet's band 168 px high/, 'a fixed margin, enough for the CSS\'s value, not for a band measured taller');
+  assert.match(sheet('', SHEET.replace('.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}', '')), /scroll margin .* is null with the sheet's band 68 px high/);
+  assert.match(sheet('', SHEET.replace('--sheet-band-h:68px', '--sheet-band-h:48px')), /at 640 px the height of the sheet's band the CSS declares \(`html:has\(\.file-band\)` --sheet-band-h\) is "48px", under the 65 px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it — and so at 640–1600 px/);
+  assert.match(sheet('', SHEET.replace('{position:relative;gap:4px 10px;padding:10px 22px 15px}', '{position:relative;gap:4px 10px;padding:10px 22px 30px}')), /the height of the sheet's band the CSS declares .* is "68px", under the 80 px/, 'its smallest read from the band\'s own CSS');
+  // Under 640 px it does not stick: no place, no margin asked.
+  assert.equal(sheet('', SHEET.replace(/@media \(width>=640px\)\{\.file-sheets>.*$/, '@media (width>=640px){.file-sheets>.block>.block-band{position:sticky;top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap));z-index:2}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}')), '');
+  // The sources as written: SiteHeader.astro, Block.astro and the product page.
+  const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const source = ['src/components/v2/SiteHeader.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro']
+    .map((f) => [...readFileSync(resolve(ROOT_DIR, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
+    .join('\n') + readFileSync(resolve(ROOT_DIR, 'src/components/v2/LangHead.astro'), 'utf8').match(/const LOOK = `([\s\S]*?)`;/)[1];
+  assert.deepEqual(langButtonProblems(source, 'src').filter((p) => /sheet|band|anchor|land|declares/.test(p)), []);
+  assert.match(langButtonProblems(source.replace('top: calc(var(--shell-bar-h, 95px) + var(--file-band-h) + var(--sheet-gap));', 'top: calc(var(--shell-bar-h, 95px) + var(--file-band-h));'), 'src').join('\n'), /it would jump when they stick/, 'the page\'s rule read in the source');
 });
 
 test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #76): the tile at its size under the veil, the grain of the setting in overlay, the frame less saturated and darker, fully opaque — each read in the CSS, each mutation fails', () => {

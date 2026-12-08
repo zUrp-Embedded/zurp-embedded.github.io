@@ -128,7 +128,8 @@
 //     header —, the bar's within its brown and off its plate, title and verbs, a product page's
 //     anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
 //     right under the bar, at the bar's height the CSS declares (the page's script writes the
-//     measured one over it).
+//     measured one over it); and, from 640 px, under the rusty band of the sheet shown (ticket #104),
+//     which sticks under the band where it lies when the band sticks — nothing jumps.
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
@@ -1124,6 +1125,20 @@ export const BAR_HEIGHT = '--shell-bar-h';
 export const FILE_BAND = '.file-band';
 export const FILE_BAND_ROOT = 'html:has(.file-band)';
 export const FILE_BAND_HEIGHT = '--file-band-h';
+/**
+ * The folder of a product page (ticket #104), the rusty band of its sheet shown, which sticks under the
+ * band of the filing tabs from SHEET_STICKS_FROM px up (under it, at 320 × 568, the bar, the band and
+ * the sheet's band would take more than 40 % of the screen: it does not stick), the anchors in the
+ * sheet's body, and the custom property of the sheet's band's height they count (its CSS value, which
+ * the page's script overwrites with the band measured), as the minifier writes their selectors.
+ */
+export const FOLDER = '.file-sheets';
+export const SHEET_BAND = '.file-sheets>.block>.block-band';
+export const SHEET_ANCHORS = '.file-sheets>.block>.block-body [id]';
+export const SHEET_BAND_HEIGHT = '--sheet-band-h';
+export const SHEET_STICKS_FROM = 640;
+/** The parts of the sheet's band whose CSS gives its smallest height (src/components/v2/Block.astro): its box, its number, its title, its reference. */
+const SHEET_BAND_PARTS = { band: '.block-band', number: '.block-n', title: '.block-title', ref: '.block-ref' };
 
 /**
  * The value of a CSS length for a screen `width` px wide, in px: `<n>px`, `0`, a percentage of
@@ -1260,7 +1275,16 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     measured one over it, 113 px when the title takes two lines, a case no media query tells;
  *   - the band of the filing tabs (FILE_BAND, when the CSS has it) is sticky, its `top` the bar's height at
  *     every width (no gap under the bar, no overlap), and its height the one the anchors count
- *     (FILE_BAND_HEIGHT on FILE_BAND_ROOT).
+ *     (FILE_BAND_HEIGHT on FILE_BAND_ROOT);
+ *   - the rusty band of the sheet shown (SHEET_BAND, when the CSS has the page's rule of it, ticket
+ *     #104) is sticky from SHEET_STICKS_FROM px, its `top` the place it has when the band of the tabs
+ *     sticks — the bar's height, the band's and the folder's padding-top (FOLDER) —, so that nothing
+ *     jumps; where it sticks, the anchors in the sheet's body (SHEET_ANCHORS) land under it: their
+ *     scroll margin the folder's gap and the sheet's band's height, the height measured
+ *     (SHEET_BAND_HEIGHT, which the page's script overwrites: played at its CSS value and 100 px over)
+ *     counted, the CSS value at least the band's smallest — its padding, one line of its title (its
+ *     number's and its title's font-size × line-height), its row gap and its reference's line: the
+ *     reference on a line of its own, as a long product name puts it at any width.
  * The text's own width is not computed: the bureau is held in the room the bar leaves it, its title
  * wrapping (the styles let it), so the bureau's box is that room.
  * @param {string} css every stylesheet of the page, concatenated
@@ -1283,10 +1307,14 @@ export function langButtonProblems(css, where) {
   const all = cssRules(css);
   const props = customProperties(all);
   // Only the rules naming what is measured: read at every width, the rest of the CSS would be read for nothing.
-  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', STICK_ROOT, FILE_BAND_ROOT, FILE_BAND, BUTTON_IN.full, BUTTON_IN.bar]);
-  const rules = all.filter((r) => r.selectors.some((s) => read.has(bare(s)))).map((r) => ({ ...r, bare: new Set(r.selectors.map(bare)) }));
-  // The band of a product page's filing tabs (ticket #81): only when the CSS has it.
+  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-office', '.shell-full-inner', '.shell-framed::after', STICK_ROOT, FILE_BAND_ROOT, FILE_BAND, BUTTON_IN.full, BUTTON_IN.bar, FOLDER, SHEET_BAND, SHEET_ANCHORS, ...Object.values(SHEET_BAND_PARTS)]);
+  // A selector as read: bare, its child combinators without spaces (as the minifier writes them).
+  const tight = (s) => bare(s).replace(/\s*>\s*/g, '>');
+  const rules = all.filter((r) => r.selectors.some((s) => read.has(tight(s)))).map((r) => ({ ...r, bare: new Set(r.selectors.map(tight)) }));
+  // The band of a product page's filing tabs (ticket #81): only when the CSS has it; the sheet's band
+  // stuck under it (ticket #104): only when the CSS has the page's rule of it.
   const banded = rules.some((r) => r.bare.has(FILE_BAND));
+  const sheeted = banded && rules.some((r) => r.bare.has(SHEET_BAND));
   // The rules a screen meets, by width: the same set for a run of widths, its values read once.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
   const signatures = new Map();
@@ -1306,20 +1334,24 @@ export function langButtonProblems(css, where) {
     }
     return out;
   };
-  const valueAt = (selector, properties, width) => {
+  const rawAt = (selector, properties, width) => {
     let found = null;
     for (const r of rules) {
       if (!r.bare.has(selector) || !metAt(r, width)) continue;
-      for (const d of r.declarations) if (properties.includes(d.property)) found = resolve(d.value, propsAt(width));
+      for (const d of r.declarations) if (properties.includes(d.property)) found = d.value;
     }
     return found;
+  };
+  const valueAt = (selector, properties, width) => {
+    const raw = rawAt(selector, properties, width);
+    return raw === null ? null : resolve(raw, propsAt(width));
   };
   const sidesAt = (selector, property, width) => {
     const out = {};
     for (const r of rules) {
       if (!r.bare.has(selector) || !metAt(r, width)) continue;
       for (const d of r.declarations) {
-        const v = splitTop(resolve(d.value, props), ' ');
+        const v = splitTop(resolve(d.value, propsAt(width)), ' ');
         if (d.property === property) [out.top, out.right, out.bottom, out.left] = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
         else if (SIDES.some((side) => d.property === `${property}-${side}`)) out[d.property.slice(property.length + 1)] = v[0];
       }
@@ -1351,6 +1383,15 @@ export function langButtonProblems(css, where) {
         bandPosition: valueAt(FILE_BAND, ['position'], width),
         bandTop: valueAt(FILE_BAND, ['top', 'inset-block-start'], width),
         bandHeight: valueAt(FILE_BAND, ['height', 'block-size'], width),
+        folderPad: sidesAt(FOLDER, 'padding', width),
+        sheetPosition: valueAt(SHEET_BAND, ['position'], width) ?? valueAt(SHEET_BAND_PARTS.band, ['position'], width),
+        sheetTop: valueAt(SHEET_BAND, ['top', 'inset-block-start'], width),
+        sheetVar: valueAt(FILE_BAND_ROOT, [SHEET_BAND_HEIGHT], width),
+        sheetMargin: rawAt(SHEET_ANCHORS, ['scroll-margin-top', 'scroll-margin-block-start'], width),
+        sheetPad: sidesAt(SHEET_BAND_PARTS.band, 'padding', width),
+        sheetGap: valueAt(SHEET_BAND_PARTS.band, ['gap', 'row-gap'], width),
+        lines: Object.fromEntries(['number', 'title', 'ref'].map((part) => [part, [valueAt(SHEET_BAND_PARTS[part], ['font-size'], width), valueAt(SHEET_BAND_PARTS[part], ['line-height'], width)]])),
+        propsAt: propsAt(width),
       });
     }
     return bySignature.get(signature);
@@ -1489,6 +1530,42 @@ export function langButtonProblems(css, where) {
     }
     if (padding === null || padding < barHeight + band) {
       fail('anchor', width, `${where}: ${at} a product page's sections would land behind the bar${banded ? ' and the band of the filing tabs' : ''}: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${+padding.toFixed(2)} px`}, the bar ${+barHeight.toFixed(1)} px high at least${banded ? `, the band ${band} px` : ''}`);
+    }
+    // The sheet's band (ticket #104): stuck from SHEET_STICKS_FROM px up, right where it lies when the
+    // band of the tabs sticks — the bar, the band, the folder's gap over the sheet —, so that the two
+    // stick at once; the anchors in the sheet's body land under it, its height counted — the CSS's
+    // value at least its smallest (one line of title, the reference on a line of its own), and the
+    // height measured whatever it is.
+    if (sheeted) {
+      const gap = lengthOf(v.folderPad.top ?? null, width, 0);
+      const sticky = v.sheetPosition === 'sticky';
+      if (width >= SHEET_STICKS_FROM && !sticky) fail('sheetsticky', width, `${where}: ${at} the sheet's band (\`${SHEET_BAND}\` position) is ${JSON.stringify(v.sheetPosition)}, expected sticky from ${SHEET_STICKS_FROM} px: it stays under the band of the filing tabs to the bottom of the sheet`);
+      if (sticky) {
+        const top = lengthOf(v.sheetTop, width, 0);
+        if (gap === null) fail('sheetgap', width, `${where}: ${at} the folder's padding-top (\`${FOLDER}\`) is ${JSON.stringify(v.folderPad.top ?? null)}, which cannot be read as a length: where the sheet's band lies under the band of the tabs is not known`);
+        else if (top === null || Math.abs(top - (barHeight + band + gap)) > 0.01) fail('sheettop', width, `${where}: ${at} the sheet's band sticks at ${top === null ? JSON.stringify(v.sheetTop) : `${+top.toFixed(2)} px`} (\`${SHEET_BAND}\` top), where it lies when the band of the tabs sticks is ${+(barHeight + band + gap).toFixed(2)} px (the bar ${+barHeight.toFixed(1)} px, the band ${band} px, the folder's gap ${gap} px): it would jump when they stick`);
+        const [padTop, padBottom] = ['top', 'bottom'].map((side) => lengthOf(v.sheetPad[side] ?? null, width, 0));
+        const lineOf = ([size, height]) => {
+          const fs = lengthOf(size, width, 0);
+          if (fs === null || height === null) return null;
+          return /^[\d.]+$/.test(height.trim()) ? fs * Number(height) : lengthOf(height, width, 0);
+        };
+        const [number, title, ref] = ['number', 'title', 'ref'].map((part) => lineOf(v.lines[part]));
+        const rowGap = lengthOf(splitTop(v.sheetGap ?? '0', ' ')[0], width, 0);
+        const smallest = [padTop, padBottom, number, title, ref, rowGap].some((x) => x === null) ? null : padTop + padBottom + Math.max(number, title) + rowGap + ref;
+        const declared = lengthOf(v.sheetVar, width, 0);
+        if (smallest === null) fail('sheetread', width, `${where}: ${at} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`)`);
+        else if (declared === null || declared < smallest - 0.01) fail('sheetvar', width, `${where}: ${at} the height of the sheet's band the CSS declares (\`${FILE_BAND_ROOT}\` ${SHEET_BAND_HEIGHT}) is ${JSON.stringify(v.sheetVar)}, under the ${+smallest.toFixed(2)} px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it`);
+        if (declared !== null && gap !== null) {
+          for (const measured of [declared, declared + 100]) {
+            const margin = v.sheetMargin === null ? null : lengthAt(resolve(v.sheetMargin, { ...v.propsAt, [SHEET_BAND_HEIGHT]: `${measured}px` }), width, 0);
+            if (margin === null || margin < gap + measured - 0.01) {
+              fail('sheetanchor', width, `${where}: ${at} an anchor in the sheet's body would land behind the sheet's band stuck: its scroll margin (\`${SHEET_ANCHORS}\` scroll-margin-top) is ${margin === null ? JSON.stringify(v.sheetMargin) : `${+margin.toFixed(2)} px`} with the sheet's band ${measured} px high (${SHEET_BAND_HEIGHT}), expected the folder's gap (${gap} px) and the band's height at least`);
+              break;
+            }
+          }
+        }
+      }
     }
   }
   for (const { text, widths } of failing.values()) problems.push(widths.length > 1 ? `${text} — and so at ${spans(widths)} px` : text);
