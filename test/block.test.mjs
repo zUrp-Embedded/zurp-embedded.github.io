@@ -36,7 +36,8 @@ const SOURCE_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.
 const BAND = '<div class="block-band" data-astro-cid-b data-block="band"><h2 id="catalog-title" class="block-title" data-astro-cid-b data-block="title">Catalog</h2></div>';
 const BODY = '<div class="block-body" data-astro-cid-b data-block="body"><div class="shelves" data-astro-cid-j><section class="shelf" aria-labelledby="shelf-libraries"><h3 id="shelf-libraries" class="shelf-title">Libraries</h3></section></div></div>';
 const block = ({ band = BAND, body = BODY, open = '<section class="block" aria-labelledby="catalog-title" data-astro-cid-b data-block="block">' } = {}) => `${open}${band}${body}</section>`;
-const page = (blocks = block()) => `<!DOCTYPE html><html lang="en"><body><header data-shell="header"></header><main class="home" data-astro-cid-j><p class="pitch" data-home="pitch">Pitch</p>${blocks}</main></body></html>`;
+const EXHIBIT = '<div class="exhibit" data-astro-cid-j data-home="exhibit"><dl class="registry" data-astro-cid-j data-home="registry"><div class="registry-box registry-object" data-astro-cid-j data-registry="object"><dt class="registry-label" data-astro-cid-j>OBJECT</dt><dd class="pitch" data-astro-cid-j data-home="pitch">Pitch</dd></div></dl></div>';
+const page = (blocks = block()) => `<!DOCTYPE html><html lang="en"><body><header data-shell="header"></header><main class="home" data-astro-cid-j>${EXHIBIT}${blocks}</main></body></html>`;
 const pageProblems = (html, titles = ['Catalog']) => blockPageProblems(html, 'p', { titles }).join('\n');
 
 test('1. the block on the page: its band first, its <h2> title in its band, its body; named by its title', () => {
@@ -80,6 +81,8 @@ const CSS =
   '.tile[data-astro-cid-t]{display:grid;gap:8px;color:var(--ink);text-decoration:none}' +
   '.tile-name[data-astro-cid-t]{display:block;font-family:var(--font-display);font-stretch:125%;font-size:24px;font-weight:900;color:var(--ink);text-shadow:0 0 .45px;mix-blend-mode:multiply}' +
   '.tile-tagline[data-astro-cid-t]{display:block;font-size:15px;color:var(--ink-softer)}' +
+  '.registry-label[data-astro-cid-j]{position:relative;color:var(--cream);font-family:var(--font-display);font-weight:800;font-size:12px;text-shadow:0 0 .25px currentColor}' +
+  '.registry-value[data-astro-cid-j]{font-family:var(--font-mono);font-size:14px;color:var(--ink-soft)}' +
   '.shell-full .shell-title{background-image:url(/texture/usure-lettres.webp);filter:drop-shadow(0 0 .8px var(--cream)) drop-shadow(2px 2px 0 var(--ink))}';
 const blockCss = (css) => blockStyleProblems(css, 'p').join('\n');
 const without = (from, to = '') => {
@@ -115,9 +118,9 @@ test('2. the CSS of a block: the band drawn with its asset, filled, its middle r
 
 const ink = (css, title = true) => inkProblems(css, 'p', { title }).join('\n');
 
-test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px, a tile\'s name 0.45 px, a shelf\'s title and the reference 0.25 px, the full header\'s title its 0.8 px drop-shadow; none on the pitch nor the taglines', () => {
-  assert.deepEqual(INK, { '.block-title': 0.5, '.block-ref': 0.25, '.shelf-title': 0.25, '.tile-name': 0.45 });
-  assert.deepEqual(NO_INK, ['.pitch', '.tile-tagline']);
+test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px, a tile\'s name 0.45 px, a shelf\'s title, the reference and the registration slip\'s labels 0.25 px, the full header\'s title its 0.8 px drop-shadow; none on the pitch, the slip\'s values nor the taglines', () => {
+  assert.deepEqual(INK, { '.block-title': 0.5, '.block-ref': 0.25, '.shelf-title': 0.25, '.tile-name': 0.45, '.registry-label': 0.25 });
+  assert.deepEqual(NO_INK, ['.pitch', '.tile-tagline', '.registry-value']);
   assert.equal(ink(CSS), '');
   assert.equal(ink(SOURCE_CSS), '', 'the styles of src/ as written');
   // The layer read in any order, its colour currentColor.
@@ -134,8 +137,10 @@ test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px,
   assert.match(ink(without('0 0 .45px', '0 0 .5px')), /`\.tile-name` spreads its ink 0\.5px .* expected a layer 0 0 0\.45px/);
   assert.match(ink(without(';text-shadow:0 0 .25px}.tile[', '}.tile[')), /`\.shelf-title` spreads its ink not at all/);
   assert.match(ink(without('color:var(--manila);text-shadow:0 0 .25px', 'color:var(--manila)')), /`\.block-ref` spreads its ink not at all/);
+  assert.match(ink(without(';text-shadow:0 0 .25px currentColor}', '}')), /`\.registry-label` spreads its ink not at all/);
   // Running text: none, under any media query.
   assert.match(ink(CSS + '.pitch[data-astro-cid-j]{text-shadow:0 0 .3px}'), /`\.pitch` spreads the ink of running text/);
+  assert.match(ink(CSS + '.registry-value[data-astro-cid-j]{text-shadow:0 0 .25px}'), /`\.registry-value` spreads the ink of running text/);
   assert.match(ink(CSS + '@media (max-width:640px){.tile .tile-tagline[data-astro-cid-t]{text-shadow:0 0 .25px currentColor}}'), /`\.tile \.tile-tagline` spreads the ink of running text/);
   assert.equal(ink(CSS + '.pitch[data-astro-cid-j]{text-shadow:1px 1px 0 var(--ink)}'), '', 'an offset print is not a spread');
   // The full header's title: its drop-shadow of 0.8 px, first; not read on a page without it.
@@ -158,11 +163,14 @@ test('4. the pitch in vermilion, and nothing else, whatever the media query', ()
   assert.match(pitch(CSS + '.home .pitch:hover{color:var(--ink)}'), /`\.home \.pitch:hover`\) is var\(--ink\)/);
 });
 
-test('5. the sources: the home page lays its catalog in a block, the pitch in <main>, the tiles on their grid', () => {
+test('5. the sources: the home page lays its catalog in a block, the pitch in <main> in the box OBJECT of the registration slip, before the block, the tiles on their grid', () => {
   const index = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
   assert.match(index, /<Block id="catalog-title" title=\{texts\.catalogTitle\}>/);
   assert.match(index, /catalogTitle: siteContent\(undefined, lang\)\.home\.catalogTitle/, 'its title, `site.home.catalogTitle`, in each language of the site');
   assert.ok(index.indexOf('<main') < index.indexOf('class="pitch"') && index.indexOf('class="pitch"') < index.indexOf('<Block '), 'the pitch in <main>, before the block');
+  const slip = index.indexOf('<dl class="registry" data-home="registry">');
+  assert.ok(slip > index.indexOf('<main') && slip < index.indexOf('class="pitch"') && index.indexOf('class="pitch"') < index.indexOf('</dl>'), 'the pitch in the registration slip');
+  assert.match(index, /id === 'object' \? \(\s*<dd class="pitch" data-home="pitch">/, 'the pitch, the value of the box OBJECT');
   assert.match(styles('src/pages/index.astro'), /grid-template-columns: repeat\(auto-fill, minmax\(280px, 1fr\)\);\s*gap: 18px;/);
   const tile = styles('src/components/v2/PosterTile.astro');
   assert.match(tile, /\.tile-poster \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 6px;/);

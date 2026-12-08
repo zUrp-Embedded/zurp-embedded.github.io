@@ -34,6 +34,22 @@ languages:
     fr: FR
 
 home:
+  certificateAlt: 'Certificat d’homologation du Bureau des mesures pour le Nyan Cat Low-Tech & DIY, pièce LT-DIY-NC-01 : un chat en pixels sur un arc-en-ciel, frappé du tampon APPROVED.'
+  registry:
+    item:
+      label: PIÈCE
+      value: LT-DIY-NC-01
+    class:
+      label: CLASSE
+      value: Dispositif de propulsion mémétique
+    object:
+      label: OBJET
+    medium:
+      label: TECHNIQUE
+      value: Encre, rouille et arc-en-ciel sur manille
+    provenance:
+      label: PROVENANCE
+      value: Collection zUrp Embedded, en prêt permanent au lecteur
   catalogTitle: Catalogue
   placeholderAlt: 'Affiche provisoire, en attendant la sienne : {{title}}'
 

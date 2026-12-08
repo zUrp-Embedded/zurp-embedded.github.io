@@ -12,9 +12,25 @@
 // under the shell's full header (V2Layout with `home`, src/components/v2/SiteHeader.astro: the zUrp
 // Embedded plate on the brown, the page's one h1, its alt text the site's name, then the title, the
 // motto and the bands; scripts/check-dist.mjs checks it, scripts/lib/check-home.mjs). In <main>, in
-// the content's column, left-aligned:
-//   - THE PITCH, content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30;
-//     the mock-up had it orange), at most 40ch wide, no spread of the ink (running text);
+// the content's column:
+//   - THE EXHIBIT (ticket #84, the human's choice of 2026-12-07: the org's poster), in the register of
+//     the Bureau of Measures — a meme homologated with the utmost seriousness, filed and registered,
+//     never taped nor pinned (zurp-astro's gestures), nothing tilted:
+//       · THE CERTIFICATE of homologation of the Nyan Cat (src/assets/home/nyan-cat-certificate.png,
+//         the human's file, byte for byte), whole — no crop, no `object-fit`, its own proportions —,
+//         re-encoded in WebP by the build, on a CLIPBOARD (the rusty brown edged with ink then
+//         orange, the product pages' poster mount), a brass clip at its top edge, on the quiet manila
+//         rays of a drawing table; its alt text `home.certificateAlt`;
+//       · its REGISTRATION SLIP, straight, on paper: boxes of a label over its value (the family of a
+//         product page's cartouche: the label a cream tag on the rusty brown), in this order — ITEM,
+//         CLASS, OBJECT, MEDIUM, PROVENANCE (`home.registry`); the OBJECT box holds THE PITCH,
+//         content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30), larger
+//         than the other values, which are quiet mono; no spread of the ink on a value.
+//     On a wide screen (from 880 px) the certificate on the left, its column about 5/12, the slip on
+//     the right, about 7/12, centred in height against the certificate; narrower, the certificate
+//     first, never wider than 440 px (never the whole width of a tablet), then the slip under it.
+//     Every column has a minimum of 0 and every value breaks inside a word: no text widens the page
+//     past 320 px (scripts/lib/check-reflow.mjs, run on this page by scripts/check-dist.mjs);
 //   - THE CATALOG, a block (src/components/v2/Block.astro: the paper card capped by the brown wavy
 //     band, its title `site.home.catalogTitle`). In its body, one shelf per section (Libraries, Tools,
 //     Future), sections and their order read from content/catalog.yml (`sections`, each product's
@@ -27,19 +43,23 @@
 //     name — zurp-o-matic/catalog/assemble.mjs). A product published without a poster shows on its
 //     tile the provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor).
 // The texts live in content/ (src/lib/content.mjs): this page only places them, each in every language
-// of the site (content/fr/: the pitch content/fr/home/pitch.md, the titles, the alt texts —
-// src/lib/languages.mjs, inSiteLangs), in a group of the engine's mechanism
-// (src/components/v2/Lang.astro): the reader sees one, chosen with the button at the top of the window. The catalog comes
-// from src/data/catalog.ts (the product repositories). No manifesto: the engine's was astro copy, the
-// old site's is about LCARS. scripts/check-dist.mjs checks the pitch's colour and the spread of the
-// ink (scripts/lib/check-home.mjs), and the block (scripts/lib/check-block.mjs).
+// of the site (content/fr/: the pitch content/fr/home/pitch.md, the slip's labels and values, the
+// titles, the alt texts — src/lib/languages.mjs, inSiteLangs), in a group of the engine's mechanism
+// (src/components/v2/Lang.astro), an alt text by `data-lang-attrs`: the reader sees one, chosen with
+// the button of the header. The catalog comes from src/data/catalog.ts (the product repositories). No
+// manifesto: the engine's was astro copy, the old site's is about LCARS. scripts/check-dist.mjs checks
+// the exhibit in each language and the certificate's files and style (scripts/lib/check-home.mjs), the
+// pitch's colour and the spread of the ink (check-home.mjs, check-block.mjs), and the block
+// (scripts/lib/check-block.mjs).
 //
 // The social card is the layout's default: the whole plate on the page's cream (/brand/site-card.jpg).
+import { Image } from 'astro:assets';
 import V2Layout from '../layouts/V2Layout.astro';
 import Lang from '../components/v2/Lang.astro';
 import Block from '../components/v2/Block.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
-import { TILE_FIELDS, inSiteLangs, pageLangs, withSiteLangs } from '../lib/languages.mjs';
+import certificate from '../assets/home/nyan-cat-certificate.png';
+import { TILE_FIELDS, attributesOf, inSiteLangs, pageLangs, withSiteLangs } from '../lib/languages.mjs';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent } from '../lib/content.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from '../lib/placeholder-posters.mjs';
@@ -51,8 +71,16 @@ const { sections } = catalogContent();
 // The site's texts of the page, in every language of the site.
 const texts = inSiteLangs((lang) => ({
   pitch: inlineMarkdown(readMarkdown('home/pitch.md', undefined, lang)),
+  certificateAlt: siteContent(undefined, lang).home.certificateAlt,
+  registry: siteContent(undefined, lang).home.registry,
   catalogTitle: siteContent(undefined, lang).home.catalogTitle,
 }));
+// The boxes of the registration slip, in their order; the OBJECT box holds the pitch.
+const BOXES = ['item', 'class', 'object', 'medium', 'provenance'];
+// The certificate's files: shown up to 412 px wide (its column, less the stage's and the clipboard's
+// paddings, 72 px), 368 px at most when stacked; every width at double density as well. Its height
+// follows its own proportions (1089 × 1444).
+const shown = { widths: [368, 412, 736, 824], width: 412, sizes: '(min-width: 1240px) 412px, (min-width: 880px) calc((100vw - 80px) * 5 / 12 - 72px), min(calc(100vw - 104px), 368px)' };
 // The title of a shelf, in every language: a section out of content/catalog.yml, its value as written.
 const shelfTitle = (id: string) => inSiteLangs((lang) => sectionTitle(catalogContent(undefined, lang).sections, id));
 
@@ -87,7 +115,34 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
 <V2Layout title={site.name} home langs={langs}>
   <main class="home">
-    <p class="pitch" data-home="pitch"><Lang value={texts.pitch} html /></p>
+    <div class="exhibit" data-home="exhibit">
+      <div class="stage">
+        <div class="clipboard" data-home-clipboard>
+          <span class="clipboard-clip" aria-hidden="true" data-home-clip></span>
+          <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
+        </div>
+      </div>
+      <dl class="registry" data-home="registry">
+        {
+          BOXES.map((id) => (
+            <div class={`registry-box registry-${id}`} data-registry={id}>
+              <dt class="registry-label">
+                <Lang value={texts.registry[id].label} />
+              </dt>
+              {id === 'object' ? (
+                <dd class="pitch" data-home="pitch">
+                  <Lang value={texts.pitch} html />
+                </dd>
+              ) : (
+                <dd class="registry-value">
+                  <Lang value={texts.registry[id].value} />
+                </dd>
+              )}
+            </div>
+          ))
+        }
+      </dl>
+    </div>
     <Block id="catalog-title" title={texts.catalogTitle}>
       <div class="shelves">
         {
@@ -110,7 +165,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 </V2Layout>
 
 <style>
-  /* The content's column, the full header's width: the pitch, then the blocks. */
+  /* The content's column, the full header's width: the exhibit, then the blocks. */
   .home {
     display: grid;
     gap: 22px;
@@ -120,17 +175,207 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     padding: 24px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px));
   }
 
-  /* The pitch: running text set large, in vermilion, left-aligned; no spread of the ink. */
+  /* THE EXHIBIT: the certificate on its clipboard, then its registration slip — stacked and centred on
+     a narrow screen, side by side from 880 px. Nothing tilts, nothing moves. Every column has a
+     minimum of 0: no text gives a column its width (scripts/lib/check-reflow.mjs). */
+  .exhibit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: center;
+    gap: 26px;
+    min-width: 0;
+    padding: 4px 0 12px;
+  }
+
+  /* The stage: the drawing table's rays around the clipboard, never wider than 440 px stacked. */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 440px);
+    min-width: 0;
+    padding: 28px 24px;
+  }
+
+  /* The rays, in manila, quiet: a sunburst faded out from its centre (the mask's colour is its opacity
+     only; the layer's opacity, not a translucent colour) — the product pages' board. */
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: repeating-conic-gradient(from 3deg at 50% 50%, var(--manila) 0deg 6deg, transparent 6deg 24deg);
+    -webkit-mask-image: radial-gradient(closest-side, var(--ink) 45%, transparent 100%);
+    mask-image: radial-gradient(closest-side, var(--ink) 45%, transparent 100%);
+    opacity: 0.55;
+  }
+
+  /* The clipboard: the rusty brown, edged with ink then orange (the product pages' poster mount), room
+     at its top for the clip. */
+  .clipboard {
+    position: relative;
+    padding: 30px 12px 12px;
+    border-radius: 6px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      0 0 0 5px var(--orange);
+  }
+
+  /* The brass clip, straight, at the certificate's top edge: its jaw lies 6 px over the certificate's
+     worn border, above any of its text. */
+  .clipboard-clip {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    left: calc(50% - 46px);
+    width: 92px;
+    height: 28px;
+    border: 3px solid var(--brown-light);
+    border-bottom: 0;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    background-image: linear-gradient(var(--manila), var(--mustard));
+    box-shadow: inset 0 -4px 0 var(--brown-light);
+  }
+
+  .clipboard-clip::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: calc(50% - 14px);
+    width: 28px;
+    height: 7px;
+    border-radius: 4px;
+    background-color: var(--brown);
+  }
+
+  /* The certificate, whole: its width, its height from its own proportions, never cropped. Its
+     rounded corners only round off the dark ground outside the document. */
+  .certificate {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+
+  /* THE REGISTRATION SLIP: straight, on paper, edged in brown; boxes of a label over its value, ruled
+     in brown — one column, two from 560 px (the OBJECT box across both). */
+  .registry {
+    width: 100%;
+    max-width: 640px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1.5px solid var(--brown);
+    border-radius: 6px;
+    background-color: var(--paper);
+    background-image: url(/texture/papier-carte.webp);
+    box-shadow: 4px 4px 0 var(--brown-light);
+  }
+
+  .registry-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px 20px 16px;
+  }
+
+  .registry-box + .registry-box {
+    border-top: 1.5px solid var(--brown);
+  }
+
+  /* A label: a cream tag on the rusty brown (a product page's cartouche), the ink spread 0.25 px. */
+  .registry-label {
+    position: relative;
+    isolation: isolate;
+    padding: 3px 9px;
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 0.25px currentColor;
+  }
+
+  .registry-label::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 3px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+  }
+
+  /* A value: quiet mono; a word longer than its box breaks. */
+  .registry-value {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  /* The pitch, the OBJECT box's value: larger than the others, in vermilion, Archivo 800; no spread
+     of the ink. */
   .pitch {
+    min-width: 0;
     max-width: 40ch;
     font-family: var(--font-display);
     font-stretch: 112%;
     font-weight: 800;
-    font-size: clamp(22px, 2.6vw, 30px);
-    line-height: 1.15;
+    font-size: clamp(21px, 2.3vw, 28px);
+    line-height: 1.18;
     text-align: left;
     text-wrap: balance;
     color: var(--vermilion);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 560px) {
+    .registry {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .registry-object {
+      grid-column: 1 / -1;
+    }
+
+    .registry-class,
+    .registry-provenance {
+      border-left: 1.5px solid var(--brown);
+    }
+
+    .registry-box.registry-class {
+      border-top: 0;
+    }
+  }
+
+  /* A wide screen: the certificate on the left, about 5/12, the slip on the right, about 7/12, centred
+     in height against it. */
+  @media (min-width: 880px) {
+    .exhibit {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      justify-items: stretch;
+      column-gap: 48px;
+    }
+
+    .stage {
+      width: 100%;
+    }
+
+    .registry {
+      max-width: none;
+    }
   }
 
   .shelves {

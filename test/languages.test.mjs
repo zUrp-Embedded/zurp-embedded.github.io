@@ -36,6 +36,7 @@ import { PAGE_FIELDS, elementsWith, pageTopProblems, productPageProblems } from 
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { shellPageProblems } from '../scripts/lib/check-shell.mjs';
 import { blockPageProblems } from '../scripts/lib/check-block.mjs';
+import { homeExhibitProblems } from '../scripts/lib/check-home.mjs';
 import { SITE_LANG, SITE_LANGS, fixedOf, inLanguage, inSiteLangs, pageLangsOf, siteLangOf, versionsOf, withSiteLangs } from '../src/lib/languages.mjs';
 import { sheetDataOf, withInterpretation } from '../src/lib/interpretation.mjs';
 import { groupsKept, langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
@@ -499,7 +500,8 @@ const builtProducts = async () => Object.fromEntries((await loadBuiltCatalog({ r
 
 /**
  * The problems of `seen`, a page as its reader sees it, against the site's texts in `lang`: its shell
- * (header, footer), on the home page its pitch, the title of its catalog and its shelves, on a
+ * (header, footer), on the home page its exhibit (the certificate's alt text, the registration slip and
+ * its pitch), the title of its catalog and its shelves, on a
  * product page every part of it — the cartouche and the status, the titles of the blocks — as the
  * guards of check-dist read them, each in that language.
  */
@@ -527,6 +529,8 @@ function readerProblems(seen, lang, product) {
     const pitch = textOf(elementsWith(seen, 'data-home', 'pitch')[0]?.inner ?? '');
     const want = textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang)));
     if (pitch !== want) problems.push(`${where}: the pitch says ${JSON.stringify(pitch)}, expected ${JSON.stringify(want)}`);
+    // The exhibit (ticket #84): the certificate's alt text and the registration slip's boxes, in the reader's words.
+    problems.push(...homeExhibitProblems(seen, where, { alt: site.home.certificateAlt, registry: site.home.registry, pitch: want }));
     const shelves = [...seen.matchAll(/<h3 id="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => [textOf(m[2]), sectionTitle(sections, m[1])]);
     for (const [said, title] of shelves) if (said !== title) problems.push(`${where}: a shelf is titled ${JSON.stringify(said)}, expected ${JSON.stringify(title)}`);
     if (!shelves.length) problems.push(`${where}: no shelf`);
@@ -539,7 +543,7 @@ function readerProblems(seen, lang, product) {
   return problems;
 }
 
-test('11. a French reader sees the site in French (the script of the built page played, the style it writes applied): on the home page the header, the footer, the pitch, the catalog\'s title and its shelves; on a product page — Kraken, its sheet written once; Basilisk, written by language; Gremlin — the shell, the cartouche, its labels and the status, the titles of the blocks; without JavaScript, all in English; a choice with the button primes over the browser and is kept from page to page; a French version taken out of the page is caught', { skip: built }, async () => {
+test('11. a French reader sees the site in French (the script of the built page played, the style it writes applied): on the home page the header, the footer, the exhibit — the certificate\'s alt text, the registration slip, its pitch —, the catalog\'s title and its shelves; on a product page — Kraken, its sheet written once; Basilisk, written by language; Gremlin — the shell, the cartouche, its labels and the status, the titles of the blocks; without JavaScript, all in English; a choice with the button primes over the browser and is kept from page to page; a French version taken out of the page is caught', { skip: built }, async () => {
   const products = await builtProducts();
   // Wyvern, its own poster without `posterAlt`, and Berserker, without a poster: the alt text of the
   // poster on top is the site's words, in each language (ticket #65).
@@ -557,7 +561,11 @@ test('11. a French reader sees the site in French (the script of the built page 
   const seen = browse(homePage(), { languages: ['fr'] }).view();
   for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Bureau des mesures', 'Mesuré.', 'Une filiale de zUrp Industries', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
   // (The English motto stays in the home page's meta description, the site's `tagline`, the same words: not a seen text.)
-  for (const words of ['Bureau of Measures', 'A zUrp Industries subsidiary', 'Libraries', 'We build embedded systems']) assert.ok(!seen.includes(words), `no ${words}`);
+  // The certificate's alt text in French (ticket #84); its English one stays in the store of the
+  // mechanism (`data-lang-attrs`), which no reader sees: left out of the words that must not show.
+  assert.match(seen, /<img [^>]*alt="Certificat d’homologation du Bureau des mesures/, 'the French alt text of the certificate');
+  const shown = seen.replace(/\sdata-lang-attrs="[^"]*"/g, '');
+  for (const words of ['Bureau of Measures', 'A zUrp Industries subsidiary', 'Libraries', 'We build embedded systems', 'Memetic propulsion device', 'Homologation certificate']) assert.ok(!shown.includes(words), `no ${words}`);
   const kraken = browse(page('kraken'), { languages: ['fr'] }).view();
   for (const words of ['>STATUT<', '>RÉVISION<', '>CLASSE<', '>En chantier<', '>Aucune version<']) assert.ok(kraken.includes(words), words);
   // No filing line in the footer any more, nor the site's motto, in either language (ticket #75).

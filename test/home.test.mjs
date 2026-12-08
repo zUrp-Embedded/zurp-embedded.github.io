@@ -7,6 +7,11 @@
 // build wrote (the `## Test` sequence of CLAUDE.md builds first): without dist/, they are skipped
 // and say so. Tests 10 and 11: a section and a status out of content/catalog.yml, shown under their
 // value (src/lib/shelves.mjs, src/lib/content.mjs), and in dist/ the simulator's Sphinx and Golem.
+// Tests 12 to 17 (ticket #84): the home page's exhibit — the certificate of the Nyan Cat on its
+// clipboard, its registration slip beside it, the pitch in its OBJECT box — as the guard reads it
+// (scripts/lib/check-home.mjs: homeExhibitProblems, certificateStyleProblems), the reflow of its
+// texts (scripts/lib/check-reflow.mjs, textsReflowCheck), the certificate's source and the texts of
+// content/; tests 16 and 17 read dist/.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -16,16 +21,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { HOME_PLATE, homePlateProblems } from '../scripts/lib/check-home.mjs';
+import { HOME_CERTIFICATE, HOME_PLATE, REGISTRY_BOXES, certificateStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
+import { TILTED } from '../scripts/lib/check-style.mjs';
+import { textOf } from '../scripts/lib/check-shell.mjs';
 import { FULL_PLATE_MAX } from '../scripts/lib/check-shell.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
-import { badgeStatus, catalogContent, fill, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
+import { badgeStatus, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
 import { shelvesOf } from '../src/lib/shelves.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
@@ -48,7 +56,7 @@ const IMG = `<img src="${v(840)}" srcset="${v(420)} 420w, ${v(840)} 840w, ${v(12
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
   `<!DOCTYPE html><html lang="en"><body><header class="shell-bar shell-full" data-shell="header"><div class="shell-full-inner">${before}${h1}<p class="shell-motto" data-shell="motto">Motto</p></div></header>` +
-  `<div class="hero"><div class="z2-container"><p class="pitch">Pitch</p></div></div><main class="z2-container"><h2 id="catalog-title">Catalog</h2></main>${after}</body></html>`;
+  `<main class="home"><div class="exhibit" data-home="exhibit"><dl class="registry" data-home="registry"><div class="registry-box" data-registry="object"><dt class="registry-label">OBJECT</dt><dd class="pitch" data-home="pitch">Pitch</dd></div></dl></div><h2 id="catalog-title">Catalog</h2></main>${after}</body></html>`;
 const problems = (html, name = NAME) => homePlateProblems(html, 'p', { name }).join('\n');
 
 test('1. the home page as the site builds it: no problem', () => {
@@ -79,7 +87,7 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   // The widths of the three columns' plate, and the charter's widest: the stacked plate is never shown at them.
   for (const width of [440, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 420px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
   assert.equal(FULL_PLATE_MAX, 420, 'the narrow form\'s plate, the only form since 2026-12-05');
-  const moved = page({ h1: '' }).replace('<main class="z2-container">', `<main class="z2-container">${H1}`);
+  const moved = page({ h1: '' }).replace('<main class="home">', `<main class="home">${H1}`);
   assert.match(problems(moved), /comes after <main>/);
 });
 
@@ -354,4 +362,225 @@ test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `r
   for (const html of [sphinx, golem]) assert.doesNotMatch(html, />\s*(undefined|null)\s*<|="(undefined|null)"/);
   const { statusBadge } = catalogContent(ROOT);
   assert.deepEqual(JSON.parse(readFileSync(join(DIST, 'brand', 'status', 'golem.json'), 'utf8')), { schemaVersion: 1, label: statusBadge.label, message: 'retired', color: statusBadge.otherColor });
+});
+
+// --- The exhibit of the home page (ticket #84) ----------------------------------------------------------
+
+const CERTIFICATE_SOURCE = join(ROOT, 'src', 'assets', 'home', `${HOME_CERTIFICATE.name}.png`);
+// The certificate the human chose on 2026-12-07 (ready-room/Certificat_rétro_du_Nyan_Cat_DIY_homologué.png of the workshop), byte for byte.
+const CERTIFICATE_SHA256 = 'f62c5263f333c81ff060acbd203f3acacf03baff3070024e2cd78ec5f32c8f29';
+// The texts of the registration slip, the human's (ticket #84, criterion 3), written here by hand.
+const REGISTRY = {
+  en: {
+    item: { label: 'ITEM', value: 'LT-DIY-NC-01' },
+    class: { label: 'CLASS', value: 'Memetic propulsion device' },
+    object: { label: 'OBJECT' },
+    medium: { label: 'MEDIUM', value: 'Ink, rust and rainbow on manila' },
+    provenance: { label: 'PROVENANCE', value: 'zUrp Embedded collection, on permanent loan to the reader' },
+  },
+  fr: {
+    item: { label: 'PIÈCE', value: 'LT-DIY-NC-01' },
+    class: { label: 'CLASSE', value: 'Dispositif de propulsion mémétique' },
+    object: { label: 'OBJET' },
+    medium: { label: 'TECHNIQUE', value: 'Encre, rouille et arc-en-ciel sur manille' },
+    provenance: { label: 'PROVENANCE', value: 'Collection zUrp Embedded, en prêt permanent au lecteur' },
+  },
+};
+const ALT = 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.';
+const PITCH = 'We build embedded systems with the discipline of a space agency and the headcount of one developer. Low-tech by conviction, over-engineered by principle.';
+const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH };
+
+// The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
+const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
+const CERT_IMG = `<img src="${cert(412)}" srcset="${cert(368)} 368w, ${cert(412)} 412w, ${cert(736)} 736w, ${cert(824)} 824w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="(min-width: 1240px) 412px, (min-width: 880px) calc((100vw - 80px) * 5 / 12 - 72px), min(calc(100vw - 104px), 368px)" loading="eager" width="412" height="546" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
+const box = (id, { label, value } = REGISTRY.en[id], dd = `<dd class="registry-value" data-astro-cid-j>${value}</dd>`) =>
+  `<div class="registry-box registry-${id}" data-astro-cid-j data-registry="${id}"><dt class="registry-label" data-astro-cid-j>${label}</dt> ${dd}</div>`;
+const PITCH_DD = `<dd class="pitch" data-astro-cid-j data-home="pitch">${PITCH}</dd>`;
+const BOXES = (ids = REGISTRY_BOXES) => ids.map((id) => (id === 'object' ? box(id, REGISTRY.en.object, PITCH_DD) : box(id))).join('');
+const CLIPBOARD = (img = CERT_IMG, clip = '<span class="clipboard-clip" aria-hidden="true" data-astro-cid-j data-home-clip></span>') =>
+  `<div class="stage" data-astro-cid-j><div class="clipboard" data-astro-cid-j data-home-clipboard>${clip}${img}</div></div>`;
+const SLIP = (boxes = BOXES()) => `<dl class="registry" data-astro-cid-j data-home="registry">${boxes}</dl>`;
+const EXHIBIT = ({ clipboard = CLIPBOARD(), slip = SLIP() } = {}) => `<div class="exhibit" data-astro-cid-j data-home="exhibit">${clipboard}${slip}</div>`;
+const CATALOG = '<section class="block" aria-labelledby="catalog-title" data-astro-cid-b data-block="block"><div class="block-band" data-block="band"><h2 id="catalog-title" class="block-title" data-block="title">Catalog</h2></div><div class="block-body" data-block="body"></div></section>';
+const homePage = ({ before = '', exhibit = EXHIBIT(), after = CATALOG } = {}) => page().replace(/<main\b[\s\S]*<\/main>/, `<main class="home" data-astro-cid-j>${before}${exhibit}${after}</main>`);
+const exhibitProblems = (html, want = WANT_EXHIBIT) => homeExhibitProblems(html, 'p', want).join('\n');
+
+test('12. the certificate of the home page is the human\'s file, byte for byte: 1089 × 1444, out of src/assets/matiere/; the texts of its registration slip and its alt text are the human\'s, in English and in French (content/site.yml, content/fr/site.yml); the pitch\'s files are the README\'s', async () => {
+  assert.equal(createHash('sha256').update(readFileSync(CERTIFICATE_SOURCE)).digest('hex'), CERTIFICATE_SHA256);
+  const meta = await sharp(CERTIFICATE_SOURCE).metadata();
+  assert.deepEqual([meta.format, meta.width, meta.height], ['png', HOME_CERTIFICATE.width, HOME_CERTIFICATE.height]);
+  assert.deepEqual([HOME_CERTIFICATE.width, HOME_CERTIFICATE.height], [1089, 1444]);
+  assert.deepEqual(REGISTRY_BOXES, ['item', 'class', 'object', 'medium', 'provenance']);
+  for (const lang of SITE_LANGS) {
+    const { home } = siteContent(ROOT, lang);
+    assert.deepEqual(home.registry, REGISTRY[lang], `home.registry (${lang})`);
+    assert.ok(home.certificateAlt.includes('LT-DIY-NC-01') && home.certificateAlt.includes('Nyan Cat'), `home.certificateAlt (${lang}) describes the certificate: ${home.certificateAlt}`);
+  }
+  assert.equal(siteContent(ROOT, 'en').home.certificateAlt, ALT);
+  assert.notEqual(siteContent(ROOT, 'fr').home.certificateAlt, ALT, 'the French alt text is French');
+  // The pitch the slip shows is the one of content/home/pitch.md, the README's, unchanged.
+  assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT))), PITCH);
+  // Nothing of the exhibit may tilt: TILTED gains none of its classes (and keeps none of zurp-astro's for it).
+  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip']);
+});
+
+test('13. the exhibit as the site builds it: no problem; a box missing, another order, a label or a value not the reader\'s, the pitch elsewhere, a certificate not on its clipboard, not a WebP of its source, not in its proportions, without its alt text, the exhibit after the catalog or out of <main>: each fails', () => {
+  assert.equal(exhibitProblems(homePage()), '');
+  // Each box missing, one at a time: the slip's boxes said.
+  for (const id of REGISTRY_BOXES) {
+    const missing = exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== id))) }) }));
+    assert.match(missing, new RegExp(`the registration slip's boxes are \\[${REGISTRY_BOXES.filter((x) => x !== id).map((x) => `"${x}"`).join(',')}\\], expected \\["item","class","object","medium","provenance"\\], in that order`), id);
+  }
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(['class', 'item', 'object', 'medium', 'provenance'])) }) })), /boxes are \["class","item","object","medium","provenance"\]/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES([...REGISTRY_BOXES, 'item'])) }) })), /boxes are \["item","class","object","medium","provenance","item"\]/);
+  // A label, a value: the reader's words.
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, registry: REGISTRY.fr }), /the box item is labelled "ITEM", expected "PIÈCE"[\s\S]*the box class says "Memetic propulsion device", expected "Dispositif de propulsion mémétique"/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace('>MEDIUM<', '><')) }) })), /the box medium is labelled "", expected "MEDIUM"/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace(/<dd class="registry-value"[^>]*>zUrp[^<]*<\/dd>/, '')) }) })), /the box provenance is not a label \(<dt>\) over its value \(<dd>\)/);
+  // The pitch: in the box OBJECT, the reader's.
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, pitch: 'Another pitch.' }), /the pitch says "We build[^"]*", expected "Another pitch\."/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace(' data-home="pitch"', '')) }) })), /the value of the box object is not the pitch[\s\S]*0 pitch\(es\)/);
+  assert.match(exhibitProblems(homePage({ before: '<p class="pitch" data-home="pitch">Pitch</p>' })), /2 pitch\(es\)/);
+  // The certificate.
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD('') }) })), /0 image\(s\) marked data-home-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG + CERT_IMG) }) })), /2 image\(s\) marked data-home-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(undefined, '') }) })), /the clipboard has no clip/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: `${CLIPBOARD('')}${CERT_IMG}` }) })), /the certificate is not on its clipboard/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: '' }) })), /0 clipboard\(s\)/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(), slip: '' }) })), /0 registration slip\(s\)/);
+  assert.match(exhibitProblems(homePage({ exhibit: `<div class="exhibit" data-home="exhibit">${SLIP()}${CLIPBOARD()}</div>` })), /the registration slip comes before the certificate's clipboard/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(`src="${cert(412)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`)) }) })), /"\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(`${cert(736)} 736w`, '/_astro/other.Bq3x.webp 736w')) }) })), /"\/_astro\/other\.Bq3x\.webp" is not a WebP re-encoded/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace('height="546"', 'height="412"')) }) })), /the certificate is 412 × 412, expected the proportions of its source, 1089 × 1444 \(546\.3 high at 412\)/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(' width="412" height="546"', '')) }) })), /the certificate is \? × \?/);
+  assert.equal(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace('height="546"', 'height="547"')) }) })), '', 'Astro rounds the height to the pixel');
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(CERT_IMG.replace(/ alt="[^"]*"/, ' alt=""')) }) })), /the certificate's alt text is "", expected "Homologation certificate/);
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, alt: 'Certificat' }), /the certificate's alt text is "Homologation[^"]*", expected "Certificat"/);
+  // Its place: in <main>, before the catalog.
+  assert.match(exhibitProblems(homePage({ before: CATALOG, after: '' })), /the exhibit comes after the catalog's block, expected before it/);
+  assert.match(exhibitProblems(homePage({ exhibit: '' }).replace('</main>', `</main>${EXHIBIT()}`)), /the exhibit is not in <main>/);
+  assert.match(exhibitProblems(homePage({ exhibit: '' })), /0 exhibit\(s\)/);
+});
+
+/** The <style> blocks of a source file of src/, as written. */
+const stylesOf = (file) => [...readFileSync(join(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const HOME_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/components/v2/PosterTile.astro', 'src/pages/index.astro'].map(stylesOf).join('\n');
+const certificateCss = (css) => certificateStyleProblems(css, 'p').join('\n');
+
+test('14. the certificate whole: the styles of src/ crop it by no rule; an object-fit that crops, a clip, a mask, an object-position, a fixed height, a max-height, another aspect ratio — under any media query — each fails', () => {
+  assert.equal(certificateCss(HOME_CSS), '');
+  assert.match(stylesOf('src/pages/index.astro'), /\.certificate \{[^}]*width: 100%;[^}]*height: auto;/, 'its width, its height from its proportions');
+  assert.equal(certificateCss('.certificate[data-astro-cid-j]{object-fit:contain;aspect-ratio:1089/1444}'), '', 'whole, in its own proportions');
+  assert.equal(certificateCss('.certificate{aspect-ratio:auto 1089 / 1444}'), '');
+  assert.match(certificateCss('.certificate[data-astro-cid-j]{object-fit:cover}'), /the certificate \(`\.certificate`\) has object-fit: cover, which may crop it/);
+  assert.match(certificateCss('@media (max-width:640px){.stage .certificate{object-fit:none}}'), /`\.stage \.certificate` @media \(max-width:640px\)\) has object-fit: none/);
+  assert.match(certificateCss('.certificate{clip-path:inset(10px)}'), /clip-path: inset\(10px\): it is cropped/);
+  assert.match(certificateCss('.certificate{object-position:top}'), /object-position: top: it is cropped/);
+  assert.match(certificateCss('.certificate{-webkit-mask-image:linear-gradient(var(--ink),transparent)}'), /-webkit-mask-image/);
+  assert.match(certificateCss('.certificate{height:400px}'), /height: 400px, expected auto/);
+  assert.match(certificateCss('.certificate{max-height:60vh}'), /max-height: 60vh/);
+  assert.match(certificateCss('.certificate{aspect-ratio:1/1}'), /aspect-ratio: 1\/1, expected its own, 1089 \/ 1444/);
+  assert.match(certificateCss('.certificate{aspect-ratio:3/4}'), /aspect-ratio: 3\/4/);
+  assert.equal(certificateCss('.certificate-frame{object-fit:cover}'), '', 'another element');
+});
+
+test('15. no text of the registration slip widens the home page past 320 px (scripts/lib/check-reflow.mjs, textsReflowCheck): the styles of src/ hold, at every width the media queries tell apart; each value breaks inside a word, every column of the exhibit has a minimum of 0 — without one of them, it fails', () => {
+  const long = { item: { label: 'ITEM', value: 'LT-DIY-NC-01-Loremipsumdolorsitametconsectetur' }, class: { label: 'CLASS', value: 'Loremipsumdolorsitametconsecteturadipiscing' }, object: { label: 'OBJECT' }, medium: { label: 'MEDIUM', value: 'Ink' }, provenance: { label: 'PROVENANCE', value: 'zUrpEmbeddedcollectiononpermanentloantothereader' } };
+  const longPitch = 'Wewouldbuildembeddedsystemswiththedisciplineofaspaceagency, low-tech.';
+  const html = homePage({ exhibit: EXHIBIT({ slip: SLIP(REGISTRY_BOXES.map((id) => (id === 'object' ? box(id, long.object, PITCH_DD.replace(PITCH, longPitch)) : box(id, long[id]))).join('')) }) });
+  const texts = homeTexts({ registry: long, pitch: longPitch });
+  assert.deepEqual(texts, [long.item.value, long.class.value, long.provenance.value, longPitch], 'every value of 8 characters at least, and the pitch');
+  const check = (css) => textsReflowCheck(html, css, texts, 'p', 'a text of the registration slip');
+  const { problems, texts: read, widths } = check(HOME_CSS);
+  assert.deepEqual(problems, []);
+  assert.equal(read, 4, 'the three values and the pitch found');
+  for (const w of [320, 559, 560, 879, 880]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
+  // Each declaration that holds it, taken out alone.
+  const drop = (css, selector, declaration) => {
+    const at = css.indexOf(`${selector} {`);
+    assert.ok(at >= 0, selector);
+    const end = css.indexOf('}', at);
+    const body = css.slice(at, end);
+    assert.ok(body.includes(declaration), `${selector} holds ${declaration}`);
+    return css.slice(0, at) + body.replace(declaration, '') + css.slice(end);
+  };
+  const fails = (css, re) => assert.match(check(css).problems.join('\n'), re);
+  fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« LT-DIY-NC-01-Loremipsum[^»]*» \(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/);
+  fails(drop(HOME_CSS, '  .pitch', 'overflow-wrap: anywhere;'), /\(<dd\.pitch\[data-home="pitch"\]>\), a text of the registration slip, does not break inside a word/);
+  fails(drop(HOME_CSS, '  .exhibit', 'min-width: 0;'), /<div\.exhibit\[data-home="exhibit"\]>, holding .* is an item of the grid <main\.home>/);
+  // A column whose minimum is its content's, with an item of no minimum of its own: from the width it applies at.
+  const wide = drop(HOME_CSS.replace('grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);', 'grid-template-columns: 5fr 7fr;'), '  .registry', 'min-width: 0;');
+  fails(wide, /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the grid <div\.exhibit\[data-home="exhibit"\]>, which has `grid-template-columns: 5fr 7fr`/);
+  assert.match(check(wide).problems.join('\n'), /— at 880, 881( px|,)/, 'from 880 px, where the two columns apply; not under it, where one column of minimum 0 holds it');
+  fails(drop(HOME_CSS.replace('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);', 'grid-template-columns: 1fr 1fr;'), '  .registry-box', 'min-width: 0;'), /<div\.registry-box\.registry-[a-z]+\[data-registry="[a-z]+"\]>, holding .* is an item of the grid <dl\.registry\[data-home="registry"\]>/);
+});
+
+test('16. the built home page: its exhibit in each language of the site, the reader\'s words (content/site.yml, content/fr/site.yml, the pitch of content/<lang>/home/pitch.md); every file of the certificate a WebP of its proportions under the ceiling; its CSS crops it by no rule, inks the slip as the human doses it, sets the pitch in vermilion', { skip: !built && 'no dist/: run the build first' }, async (t) => {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const want = (lang) => ({ alt: siteContent(ROOT, lang).home.certificateAlt, registry: siteContent(ROOT, lang).home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang))) });
+  for (const lang of SITE_LANGS) assert.equal(exhibitProblems(pageInLanguage(html, lang), want(lang)), '', lang);
+  // In French, the French words: the labels and values of the human's table, written here by hand.
+  const fr = pageInLanguage(html, 'fr');
+  for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués']) assert.ok(fr.includes(words), words);
+  assert.ok(!fr.includes('Memetic propulsion device'), 'no English value for the French reader');
+  // The certificate's files.
+  const img = html.match(/<img\b[^>]*data-home-certificate[^>]*>/)[0];
+  const files = [img.match(/\ssrc="([^"]*)"/)[1], ...img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => c.trim().split(/\s+/)[0])];
+  assert.ok(files.length >= 3, `the certificate is served at several sizes: ${files.join(', ')}`);
+  for (const url of new Set(files)) {
+    const size = statSync(join(DIST, url)).size;
+    const meta = await sharp(join(DIST, url)).metadata();
+    assert.equal(meta.format, 'webp', url);
+    assert.ok(size <= MAX_BYTES, `dist${url}: ${size} bytes > ${MAX_BYTES}`);
+    assert.ok(Math.abs(meta.height - (meta.width * 1444) / 1089) <= 1, `dist${url}: ${meta.width} × ${meta.height}, not 1089:1444`);
+    t.diagnostic(`dist${url}: ${meta.width} × ${meta.height}, ${size} bytes`);
+  }
+  // The original is not served.
+  assert.ok(!readdirSync(join(DIST, '_astro')).some((f) => f.startsWith(`${HOME_CERTIFICATE.name}.`) && f.endsWith('.png')), 'no PNG of the certificate in dist/');
+  const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
+  assert.equal(certificateCss(css), '');
+  assert.equal(pitchProblems(css, 'p').join('\n'), '');
+});
+
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label, when the certificate is cropped, or when a value of the slip stops breaking', { skip: !built && 'no dist/: run the build first' }, () => {
+  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
+  try {
+    cpSync(DIST, copy, { recursive: true });
+    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
+    const index = join(copy, 'index.html');
+    const html = readFileSync(index, 'utf8');
+    // The box ITEM taken out.
+    const noItem = html.replace(/<div class="registry-box registry-item"[^>]*>[\s\S]*?<\/dd>\s*<\/div>/, '');
+    assert.notEqual(noItem, html, 'the box ITEM found');
+    writeFileSync(index, noItem);
+    let r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('dist/index.html: the registration slip\'s boxes are ["class","object","medium","provenance"], expected ["item","class","object","medium","provenance"], in that order (read in en)'), r.stderr);
+    assert.ok(r.stderr.includes('(read in fr)'), r.stderr);
+    // The French label of the box CLASS taken out: the French reader reads CLASS.
+    const english = html.replace(/<span class="lang-version" lang="fr" data-lang-off>CLASSE<\/span>/, '');
+    assert.notEqual(english, html, 'the French label CLASSE found');
+    writeFileSync(index, english);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the box class is labelled "CLASS", expected "CLASSE" (read in fr)'), r.stderr);
+    writeFileSync(index, html);
+    // The certificate cropped, then a value that no longer breaks: in the stylesheet that styles it.
+    const sheets = readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f));
+    const file = [...sheets, index].find((f) => /\.certificate\[data-astro-cid-[\w-]+\]\{/.test(readFileSync(f, 'utf8')));
+    assert.ok(file, 'the certificate\'s rule found in the built CSS');
+    const sheet = readFileSync(file, 'utf8');
+    writeFileSync(file, sheet.replace(/(\.certificate\[data-astro-cid-[\w-]+\]\{)/, '$1object-fit:cover;'));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(/the certificate \(`\.certificate`\) has object-fit: cover/.test(r.stderr), r.stderr);
+    const unbroken = sheet.replace(/(\.registry-value\[data-astro-cid-[\w-]+\]\{[^}]*?)overflow-wrap:anywhere;?/, '$1');
+    assert.notEqual(unbroken, sheet, 'the values\' overflow-wrap found');
+    writeFileSync(file, unbroken);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(/\(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/.test(r.stderr), r.stderr);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
 });

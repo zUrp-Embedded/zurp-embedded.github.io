@@ -209,7 +209,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
-  de la coque, aux blocs (10 px), aux affiches des tuiles (6 px) et, sur la page produit, aux
+  de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (la
+  planchette, le certificat, la pince, la fiche d'enregistrement et ses étiquettes : 6 px au plus)
+  et, sur la page produit, aux
   petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, cadre de l'affiche : 6 px
   au plus). Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
@@ -296,8 +298,25 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   celui de l'en-tête plein ne couvre ni le cadre, ni la plaque, ni ce qui est sous elle (l'accroche,
   la plaque de service), et que celui de la barre reste dans son brun, hors de sa plaque, de son
   titre et de sa devise.
-- Sous la coque, l'accueil est celui de la maquette : l'accroche (`content/home/pitch.md`, Archivo
-  800, en vermillon, choix de l'humain), puis le Catalogue dans un **bloc**
+- Sous la coque, l'accueil a son affiche (ticket #84, choix de l'humain du 2026-12-07, dans le
+  registre du Bureau des mesures : un mème homologué avec le plus grand sérieux, classé et
+  enregistré, jamais scotché ni punaisé — les gestes de zurp-astro —, rien ne penche, rien ne bouge au
+  survol) : à gauche, le certificat d'homologation du Nyan Cat
+  (`src/assets/home/nyan-cat-certificate.png`, le fichier de l'humain à l'octet près, 1089 × 1444,
+  hors de `src/assets/matiere/` ; servi en WebP par le build, jamais son PNG, entier — ni
+  `object-fit` qui rogne, ni recadrage, ses proportions —, son texte alternatif
+  `home.certificateAlt`), sur une planchette (le brun rouille bordé d'encre puis d'orange, le cadre de
+  l'affiche d'une page produit), une pince laiton droite à son bord haut, sur les rayons manille
+  discrets d'une table à dessin ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
+  de brun : des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
+  d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
+  PROVENANCE (`home.registry` de `content/site.yml`, en français dans `content/fr/site.yml`) ; la
+  case OBJECT porte l'accroche (`content/home/pitch.md`, Archivo 800, en vermillon, choix de
+  l'humain, plus grande que les autres valeurs). À partir de 880 px, côte à côte, le certificat sur
+  environ 5/12, la fiche sur 7/12, centrée en hauteur face à lui ; en dessous, le certificat d'abord,
+  440 px de large au plus avec ses rayons (jamais toute la largeur d'une tablette), puis la fiche.
+  `homeExhibitProblems` et `certificateStyleProblems` de `scripts/lib/check-home.mjs` la tiennent
+  (lue une fois par langue), `scripts/lib/check-reflow.mjs` ses textes. Puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
   papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
@@ -306,11 +325,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`PosterTile.astro` : l'affiche entière bordée de brun — pour un produit sans affiche, l'affiche
   provisoire que son slug choisit —, le nom, la phrase). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
-  0,45 px, titres d'étagère et référence 0,25 px, titre de l'en-tête plein 0,8 px (son
-  `drop-shadow`), aucune sur le texte courant ; sur une page produit, titres et numéros de bandeau
+  0,45 px, titres d'étagère, référence et étiquettes de la fiche d'enregistrement 0,25 px, titre de
+  l'en-tête plein 0,8 px (son `drop-shadow`), aucune sur le texte courant ni sur les valeurs de la
+  fiche ; sur une page produit, titres et numéros de bandeau
   0,5 px, nom du produit, chiffre de la fiche et mot du tampon 0,45 px, étiquettes, libellés de fiche,
   licences et références 0,25 px, aucune sur le corps et les valeurs (`PRODUCT_INK`). `scripts/check-dist.mjs` contrôle les blocs, la
-  diffusion et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
+  diffusion, l'affiche et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
   que dessine
   le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
@@ -344,7 +364,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), textures
-  servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, cartes de partage, palette et
+  servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
+  certificat entier sur sa planchette, en WebP, la fiche d'enregistrement et ses cinq cases dans
+  chaque langue (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
@@ -352,7 +374,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre — `scripts/lib/check-style.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
-  une page produit au-delà de 320 px : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
+  une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
   minimum, à chaque largeur que distinguent les media queries — `scripts/lib/check-reflow.mjs`, éprouvé

@@ -200,7 +200,17 @@
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
-//     from src/assets/brand/zurp-embedded-plaque.png, shown 440 to 760 px wide on a wide screen.
+//     from src/assets/brand/zurp-embedded-plaque.png, shown 440 to 760 px wide on a wide screen;
+//   - (ticket #84, scripts/lib/check-home.mjs, homeExhibitProblems) the home page, read in each
+//     language of the site, has not in <main>, before its catalog's block, its one exhibit: the
+//     clipboard with its clip and the certificate — the page's one image marked
+//     data-home-certificate, every file of it a WebP re-encoded from
+//     src/assets/home/nyan-cat-certificate.png, its width and height the source's proportions, its alt
+//     text `home.certificateAlt` of the reader's language —, then the registration slip, its boxes
+//     ITEM, CLASS, OBJECT, MEDIUM, PROVENANCE in that order, each a label over its value in the reader's
+//     words (`home.registry`), the OBJECT's value the pitch of the reader's language; or a rule crops
+//     the certificate or changes its proportions (certificateStyleProblems); or (check-reflow.mjs,
+//     textsReflowCheck) a value of the slip or the pitch can widen the page past 320 px;
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -247,17 +257,18 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileTableProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { homePlateProblems, pitchProblems } from './lib/check-home.mjs';
+import { certificateStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
-import { reflowCheck } from './lib/check-reflow.mjs';
+import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
 import { brownRingProblems, contrast, fileTabClipProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
-import { LICENSE_KINDS, fill, siteContent } from '../src/lib/content.mjs';
+import { LICENSE_KINDS, fill, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
+import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
@@ -578,8 +589,26 @@ for (const f of pages) {
 console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedFrame.toFixed(0)} px² of the frame at least`);
 
 // --- 8d. No text of a sheet widens a product page past 320 px (ticket #40) --------------------------
+// Nor a text of the home page's registration slip, its pitch among them (ticket #84).
+/** What the home page's exhibit says to a reader of `lang`, a language of the site (content/ and content/fr/). */
+const homeWant = (lang) => {
+  const s = siteContent(repoRoot, lang);
+  return { alt: s.home.certificateAlt, registry: s.home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', repoRoot, lang))) };
+};
 let reflowTexts = 0;
 let reflowWidths = [];
+let homeReflowTexts = 0;
+if (found.has(HOME_PAGE)) {
+  const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
+  const langs = pageLanguages(html);
+  for (const lang of langs.length ? langs : [null]) {
+    const page = lang === null ? html : pageInLanguage(html, lang);
+    const { problems, texts } = textsReflowCheck(page, `${sheetsCss}\n${inlineStyles(html)}`, homeTexts(homeWant(siteLangOf(lang))), `dist/${HOME_PAGE}`, 'a text of the registration slip');
+    errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
+    homeReflowTexts += texts;
+  }
+  if (!homeReflowTexts) errors.push(`dist/${HOME_PAGE}: no text of the registration slip found in <main>: its reflow cannot be read`);
+}
 for (const f of pages) {
   const product = productOf.get(f.rel);
   if (!product) continue;
@@ -594,11 +623,17 @@ for (const f of pages) {
     reflowWidths = widths;
   }
 }
-console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s) — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
+console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s), ${homeReflowTexts} of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
-console.log('Home page: its title, the plate, checked');
+// --- 9b. Under it, the exhibit: the certificate on its clipboard, its registration slip, in each language (ticket #84) --
+if (found.has(HOME_PAGE)) {
+  const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
+  errors.push(...problemsInEachLanguage(html, (page, lang) => homeExhibitProblems(page, `dist/${HOME_PAGE}`, homeWant(siteLangOf(lang)))));
+  errors.push(...certificateStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
+}
+console.log('Home page: its title, the plate; its exhibit — the certificate whole on its clipboard, its registration slip and the pitch, in each language — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

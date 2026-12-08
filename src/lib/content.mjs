@@ -143,6 +143,8 @@ export const SHOWN_TEXTS = Object.freeze({
     'shell.footer.stamp.line',
     'languages.label',
     'languages.names.*',
+    'home.certificateAlt',
+    'home.registry.*.*',
     'home.catalogTitle',
     'home.placeholderAlt',
     'product.poster.*',

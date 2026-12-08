@@ -91,8 +91,30 @@ languages:
     en: EN
     fr: FR
 
-# Home page: the title of the catalog, under the header and the pitch (content/home/pitch.md).
+# Home page: under the header, its poster — the homologation certificate of the Nyan Cat on its
+# clipboard, beside it its registration slip, which carries the pitch (content/home/pitch.md) —, then
+# the catalog.
 home:
+  # The alt text of the certificate (src/assets/home/nyan-cat-certificate.png): what it shows, not its
+  # boxes one by one.
+  certificateAlt: 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.'
+  # The registration slip beside the certificate, its boxes in the page's order, each a label over
+  # its value. The OBJECT box has no value here: it is the pitch (content/home/pitch.md).
+  registry:
+    item:
+      label: ITEM
+      value: LT-DIY-NC-01
+    class:
+      label: CLASS
+      value: Memetic propulsion device
+    object:
+      label: OBJECT
+    medium:
+      label: MEDIUM
+      value: Ink, rust and rainbow on manila
+    provenance:
+      label: PROVENANCE
+      value: zUrp Embedded collection, on permanent loan to the reader
   catalogTitle: Catalog
   # The alt text of the provisional poster a product without its own shows on its tile
   # (src/lib/placeholder-posters.mjs): {{title}} the title drawn on it (content/placeholders.yml).

@@ -97,7 +97,7 @@ const footer = ({ filed = '', devise = '', stamp = STAMP_LINK } = {}) =>
   devise +
   '<p data-shell="owner" data-astro-cid-x7k2m>A zUrp Industries subsidiary</p><p data-astro-cid-x7k2m><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-x7k2m>GitHub · @zUrp-Embedded</a></p></div> ' +
   `${stamp} </div> </footer>`;
-const MAIN = '<div class="hero"><p class="pitch">Pitch</p></div><main class="z2-container"><div class="x"><span>Catalog</span></div></main>';
+const MAIN = '<main class="home"><div class="exhibit" data-home="exhibit"><dl class="registry" data-home="registry"><div class="registry-box" data-registry="object"><dt class="registry-label">OBJECT</dt> <dd class="pitch" data-home="pitch">Pitch</dd></div></dl></div><div class="x"><span>Catalog</span></div></main>';
 const PRODUCT_MAIN = '<main class="z2-container"><h1>Basilisk</h1></main>';
 const page = ({ header = FULL, bar = BAR, nav = '', main = MAIN, footBands = FOOT_BANDS, foot = footer() } = {}) =>
   `<!DOCTYPE html><html lang="en"><head><title>zUrp Embedded</title></head><body> ${header} ${bar} <script type="module">1</script> ${nav} ${main} ${footBands} ${foot} <script type="module">1</script> </body></html>`;
@@ -212,7 +212,7 @@ test('3d. the button of the languages, part of the header (ticket #79): one <nav
   // Its words are its own: the header says nothing but its texts and the button's.
   assert.match(problems(page({ header: full(undefined, `${NAV}<span>Choose</span>`) })), /full header: it says "Talent optional\. Quitting isn’t\. Bureau of Measures Measured\. Stamped\. Filed\. Choose", expected nothing but/);
   // Anywhere else: in the page's <main>, the placement before ticket #75.
-  assert.match(problems(page({ main: MAIN.replace('<main class="z2-container">', `<main class="z2-container">${NAV}`) })), /1 button\(s\) of the languages <nav data-langs> outside the shell's header and its compact bar/);
+  assert.match(problems(page({ main: MAIN.replace('<main class="home">', `<main class="home">${NAV}`) })), /1 button\(s\) of the languages <nav data-langs> outside the shell's header and its compact bar/);
   assert.match(productProblems(productPage({ main: PRODUCT_MAIN.replace('<h1>', `${NAV}<h1>`) })), /1 button\(s\) of the languages <nav data-langs> outside the shell's header:/);
 });
 

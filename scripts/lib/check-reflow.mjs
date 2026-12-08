@@ -3,7 +3,9 @@
 // served.
 //
 // Pure checks, called by scripts/check-dist.mjs on every product page and tested by
-// test/reflow.test.mjs. They return the list of their problems, empty when the page holds.
+// test/reflow.test.mjs. They return the list of their problems, empty when the page holds. The same
+// rule reads the home page (ticket #84, textsReflowCheck): the texts of its registration slip and its
+// pitch, in the reader's language (homeTexts; test/home.test.mjs).
 //
 // THE CASE (the linbench audit of 9b0d9f0, 2026-12-02): /zurp-o-matic/ was 87 px wider than a 320 px
 // screen. Its sheet writes its commit whole, 40 characters, which the contract allows; the MEASURED
@@ -238,7 +240,32 @@ const short = (text) => (text.length > 48 ? `${text.slice(0, 45)}…` : text);
  * @returns {{ problems: string[], texts: number, widths: number[] }} `texts`: the elements checked
  */
 export function reflowCheck(html, css, product, where) {
-  const values = sheetTexts(product).map((v) => v.toLowerCase());
+  return textsReflowCheck(html, css, sheetTexts(product), where);
+}
+
+/**
+ * The texts of the home page's exhibit the rule reads (ticket #84): each value of its registration
+ * slip and its pitch, as the reader of one language reads them, each of SHEET_WORD characters at least.
+ * @param {{ registry: Record<string, { label: string, value?: string }>, pitch: string }} want the site's words in that language
+ * @returns {string[]}
+ */
+export function homeTexts({ registry, pitch }) {
+  const values = [...Object.values(registry ?? {}).map((box) => box?.value), pitch];
+  return [...new Set(values.filter((v) => typeof v === 'string').map(textOf).filter((v) => v.length >= SHEET_WORD))];
+}
+
+/**
+ * The problems of a page whose texts `texts` (each looked for, case aside, in the own text of an
+ * element of <main>) must not widen it (THE RULE, above), with its CSS; the texts of a manual too.
+ * @param {string} html a page of dist/
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string[]} texts the texts to read
+ * @param {string} where the page, for the messages
+ * @param {string} [kind] what such a text is, for the messages
+ * @returns {{ problems: string[], texts: number, widths: number[] }} `texts`: the elements checked
+ */
+export function textsReflowCheck(html, css, texts, where, kind = 'a text of the sheet') {
+  const values = texts.map((v) => v.toLowerCase());
   const nodes = elementsOf(html);
   const inMain = (node) => pathOf(node).some((n) => n.tag === 'main');
   const manualText = (node) => pathOf(node).findLastIndex((n) => MANUAL_TEXT in n.attrs);
@@ -301,7 +328,7 @@ export function reflowCheck(html, css, product, where) {
     for (const node of carriers) {
       const path = pathOf(node);
       const main = path.findIndex((n) => n.tag === 'main');
-      const what = `« ${short(node.text)} » (${nameOf(node)}), ${manualText(node) >= 0 ? 'a text of the manual' : 'a text of the sheet'},`;
+      const what = `« ${short(node.text)} » (${nameOf(node)}), ${manualText(node) >= 0 ? 'a text of the manual' : kind},`;
       // 1. It breaks, or scrolls in a frame.
       let frame = -1;
       for (let i = path.length - 1; i > main && frame < 0; i--) if (scrolls(path[i], width)) frame = i;

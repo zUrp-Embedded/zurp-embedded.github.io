@@ -336,7 +336,7 @@ test('7. scripts/check-dist.mjs fails when a column of a product page takes its 
     const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
     const whole = run();
     assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-    assert.match(whole.stdout, /Reflow: \d+ text\(s\) of the sheets read on 14 product page\(s\) — each to break or scroll in a frame, no flex or grid track to take its width — at 320, 390, /);
+    assert.match(whole.stdout, /Reflow: \d+ text\(s\) of the sheets read on 14 product page\(s\), [1-9]\d* of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at 320, (\d+, )*390, /);
     // The CSS of the page, wherever the build put it: its stylesheets and the pages' <style>.
     const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), ...readdirSync(copy).filter((d) => existsSync(join(copy, d, 'index.html'))).map((d) => join(copy, d, 'index.html'))];
     let changed = 0;

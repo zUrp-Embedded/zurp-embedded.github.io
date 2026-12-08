@@ -96,10 +96,12 @@ export const INK = {
   '.block-ref': 0.25,
   '.shelf-title': 0.25,
   '.tile-name': 0.45,
+  // The labels of the registration slip (ticket #84), a product page's cartouche labels' dosage.
+  '.registry-label': 0.25,
 };
 
-/** Running text and values: no spread of the ink. */
-export const NO_INK = ['.pitch', '.tile-tagline'];
+/** Running text and values: no spread of the ink — the pitch and the registration slip's values among them. */
+export const NO_INK = ['.pitch', '.tile-tagline', '.registry-value'];
 
 /**
  * The spread of the ink on a product page (src/pages/[slug]/index.astro, Block.astro,
