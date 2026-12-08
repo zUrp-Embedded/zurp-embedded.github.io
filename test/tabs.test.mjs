@@ -123,7 +123,7 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page(), noOrange), /arriving with #setup, the open tab \(#setup\) has no orange line on its top/);
   const colourAlone = PAGE_CSS.replace('      height: 44px;\n      margin-bottom: 0;\n', '');
   assert.notEqual(colourAlone, PAGE_CSS);
-  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not stand out of the others: 32 px high, 4 px over the row's bottom, the others 32 px high at most and 0 px over it at least — taller, and down to the folder at least as low as the nearest of them: its form marks it, not a colour alone/, 'the third tab, its margin the one of its place');
+  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not stand out of the others: 32 px high, 5\.5 px over the row's bottom, the others 32 px high at most and 1\.5 px over it at least — taller, and down to the folder at least as low as the nearest of them: its form marks it, not a colour alone/, 'the third tab, its margin the one of its place');
   // The closed tabs on the open tab's ground: the folders behind not drawn back (tickets #102, #104).
   const sameGround = problems(page(), `${PAGE_CSS}.file-tab{background-image:url(/texture/papier-carte.webp)}`);
   assert.match(sameGround, /arriving with #setup, the tabs other than the open one \(#setup\) lie on its ground \(var\(--manila\) \| url\(\/texture\/papier-carte\.webp\) \| multiply\): a closed tab is a folder behind, drawn back \(tickets #102, #104\)/);
@@ -143,20 +143,20 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.equal(problems(page({ ids: [...SIX, 'more', 'most'] })), '', 'eight, the most THE MECHANISM counts');
   // The order of the depths false: the tabs before the open one left at the depth of their place
   // (one nearer), or all on the nearest folder — a tab on another folder than its own.
-  const noBefore = PAGE_CSS.replace(/\.file:has\(\.file-sheets > :nth-child\((\d)\) ~ :target, \.file-sheets > :nth-child\(\d\) ~ \* :target\) \.file-tab:nth-child\(\d\) \{\s*margin-bottom: \d+px;\s*\}/g, '');
+  const noBefore = PAGE_CSS.replace(/\.file:has\(\.file-sheets > :nth-child\((\d)\) ~ :target, \.file-sheets > :nth-child\(\d\) ~ \* :target\) \.file-tab:nth-child\(\d\) \{\s*margin-bottom: [\d.]+px;\s*\}/g, '');
   assert.notEqual(noBefore, PAGE_CSS);
   const before = problems(page({ ids: SIX }), noBefore);
-  assert.match(before, /arriving with #setup, the tab #measurements stands 4 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 8 px over it\): with #setup open, the tabs before it at their own depth, those after it one depth nearer — each on its own folder \(ticket #111\)/);
+  assert.match(before, /arriving with #setup, the tab #measurements stands 5\.5 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 9\.5 px over it\): with #setup open, the tabs before it at their own depth, those after it one depth nearer — each on its own folder \(ticket #111\)/);
   assert.doesNotMatch(before, /arriving with no anchor, the tab/, 'without an anchor no tab is before the open one');
-  const flat = PAGE_CSS.replace(/(\.file(?::has\([^{]*\))? \.file-tab:nth-child\(\d\) \{\s*)margin-bottom: \d+px;/g, '$1margin-bottom: 0;');
+  const flat = PAGE_CSS.replace(/(\.file(?::has\([^{]*\))? \.file-tab:nth-child\(\d\) \{\s*)margin-bottom: [\d.]+px;/g, '$1margin-bottom: 1.5px;');
   assert.notEqual(flat, PAGE_CSS);
-  assert.match(problems(page({ ids: SIX }), flat), /arriving with no anchor, the tab #assembly stands 4 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 8 px over it\)/, 'all on the nearest folder: the pile of before');
-  const shiftedDepth = PAGE_CSS.replace('.file .file-tab:nth-child(4) {\n      margin-bottom: 8px;', '.file .file-tab:nth-child(4) {\n      margin-bottom: 9.5px;');
+  assert.match(problems(page({ ids: SIX }), flat), /arriving with no anchor, the tab #assembly stands 5\.5 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 9\.5 px over it\)/, 'all on the nearest folder: the pile of before');
+  const shiftedDepth = PAGE_CSS.replace('.file .file-tab:nth-child(4) {\n      margin-bottom: 9.5px;', '.file .file-tab:nth-child(4) {\n      margin-bottom: 11px;');
   assert.notEqual(shiftedDepth, PAGE_CSS);
-  assert.match(problems(page({ ids: SIX }), shiftedDepth), /arriving with no anchor, the tab #setup stands 13\.5 px over the band's bottom, on no slice, expected on the slice of depth 3/, 'floating over its folder');
+  assert.match(problems(page({ ids: SIX }), shiftedDepth), /arriving with no anchor, the tab #setup stands 15 px over the band's bottom, on no slice, expected on the slice of depth 3/, 'floating over its folder');
   // The slices of a page: one folder missing, two at one level.
   assert.match(problems(page({ ids: SIX }).replace('<span class="file-slice" aria-hidden="true" data-file-slice="5"></span>', '')), /arriving with no anchor, the tab #status is at the depth 5, and the band has no slice of that depth \[data-file-slice="5"\] \(4 folder\(s\) behind\): its folder is missing/);
-  assert.match(problems(page({ ids: SIX }), `${PAGE_CSS}.file-slice[data-file-slice='3']{height:8px}`), /the slice of depth 3 \[data-file-slice="3"\] is 8 px high, the slice of depth 2 8 px: each folder farther behind stands higher — never two at one level \(ticket #111\)/);
+  assert.match(problems(page({ ids: SIX }), `${PAGE_CSS}.file-slice[data-file-slice='3']{height:9.5px}`), /the slice of depth 3 \[data-file-slice="3"\] is 9\.5 px high, the slice of depth 2 9\.5 px: each folder farther behind stands higher — never two at one level \(ticket #111\)/);
   // The tab of the block shown, not another: rules that mark by the wrong place.
   const shifted = PAGE_CSS.replace(/\.file-tab:nth-child\((\d)\)/g, (m, n) => `.file-tab:nth-child(${Number(n) + 1})`);
   assert.match(problems(page(), shifted), /arriving with #setup, the open tab \(#setup\) has no orange line[\s\S]*1 tab\(s\) other than the open one \(#setup\) have the orange line/);

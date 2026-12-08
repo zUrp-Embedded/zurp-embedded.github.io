@@ -91,8 +91,9 @@
 //     per block behind the one shown, its top a slice at the band's bottom (`.file-slice` depth 1,
 //     `[data-file-slice="d"]` the depth d): each on the band's bottom, on the closed tabs' ground (a
 //     paper texture over an opaque colour), its top edge drawn, its bottom not; its top edge PILE_STEP
-//     × d px over the band's bottom, the top of the folder in front — 4 px over it at depth 1, 4 px
-//     higher at each depth back (the human's step), never two at one level —, no wider than the one
+//     × d px over the top edge of the folder in front as the band draws it (FOLDER_EDGE, the band's
+//     last 1.5 px; ticket #113: from edge to edge, never from the band's bottom) — 4 px over it at
+//     depth 1, 4 px higher at each depth back (the human's step), never two at one level —, no wider than the one
 //     before it, in from the band's sides by the card's corner at least, the depths written from 1
 //     without a gap. Every closed state of a tab (the open one aside) stands on the top edge of a
 //     slice: its bottom (the row's bottom padding and its margin) at the height of one; which slice,
@@ -1182,8 +1183,8 @@ export function fileTabJoinProblems(css, where) {
 export const SLICE = '.file-slice';
 /**
  * The step of the staircase of the folders behind, px (the human's, 2026-12-08, ticket #111): the top
- * edge of the slice of depth d is PILE_STEP × d px over the top of the folder in front — 4 px over it
- * at depth 1, 4 px higher at each depth back.
+ * edge of the slice of depth d is PILE_STEP × d px over the top edge of the folder in front, from edge
+ * to edge as they are drawn (ticket #113) — 4 px over it at depth 1, 4 px higher at each depth back.
  */
 export const PILE_STEP = 4;
 
@@ -1219,8 +1220,10 @@ function sliceRules(rules, props) {
  *     from 1 without a gap): absolute on the band's bottom, a paper texture over an opaque colour —
  *     the closed tabs' ground —, its top edge drawn, its bottom not; in from the band's sides by the
  *     card's corner (`.block` border-radius) at least, past the card's rounded corners, and no wider
- *     than the nearer one; its height — its top edge over the band's bottom, the top of the folder in
- *     front — PILE_STEP × d px: the staircase, another step or two slices at one level fail;
+ *     than the nearer one; its height — its top edge over the band's bottom — less the height the
+ *     band draws the top edge of the folder in front at (FOLDER_EDGE, its `top` against the band's
+ *     height, read at a fixed distance over its bottom, else said), PILE_STEP × d px: the staircase
+ *     from edge to edge as they are seen (ticket #113), another step or two slices at one level fail;
  *   - THE CLOSED TABS ON THEM: every state of a tab that is not the open one (no orange line on its
  *     top) stands on the top edge of a slice — its bottom, the row's bottom padding and its margin
  *     over the band's bottom, at the height of a slice: neither floating over its folder nor sunk
@@ -1266,6 +1269,28 @@ export function filePileProblems(css, where) {
     return px(v.value);
   };
 
+  // Where the staircase starts (ticket #113): the top edge of the folder in front as the band draws it
+  // (FOLDER_EDGE, its top line over the band's bottom), never the band's bottom itself — the steps are
+  // measured from edge to edge, as they are seen.
+  const edgeDecls = of(FOLDER_EDGE);
+  const edgeTop = lastOf(edgeDecls, ['top', 'inset-block-start']);
+  const folderTop = (() => {
+    const content = lastOf(edgeDecls, ['content']);
+    if (!edgeDecls.length || content === null || /^(none|normal)$/i.test(content.trim()) || edgeTop === null || !drawn(bordersOf(edgeDecls).top)) return null;
+    // Its top against the band's height: the same distance over the band's bottom whatever that height.
+    const over = (h) => {
+      try {
+        const v = lengthAt(edgeTop, 1280, h);
+        return typeof v === 'number' ? h - v : null;
+      } catch {
+        return null;
+      }
+    };
+    const [a, b] = [over(54), over(108)];
+    return a === null || b === null || Math.abs(a - b) > 0.01 ? null : a;
+  })();
+  if (folderTop === null) problems.push(`${where}: the top edge of the folder in front, drawn by the band (\`${FOLDER_EDGE}\`: content ${JSON.stringify(lastOf(edgeDecls, ['content']))}, top ${JSON.stringify(edgeTop)}, its top border drawn or not), cannot be read at a fixed distance over the band's bottom: where the staircase starts is not known`);
+
   // The slices: the staircase.
   const deepest = Math.max(...slices.keys());
   for (let d = 1; d <= deepest; d++) if (!slices.has(d)) problems.push(`${where}: no rule writes the slice of depth ${d} (\`${SLICE}[data-file-slice="${d}"]\`), the CSS writing ${deepest}: it stands at the level of the nearest one — the folders behind written from 1 without a gap`);
@@ -1292,11 +1317,10 @@ export function filePileProblems(css, where) {
     const edge = bordersOf(decls);
     if (!drawn(edge.top)) problems.push(`${where}: ${what} draws no top edge: the folders behind read as one`);
     if (drawn(edge.bottom)) problems.push(`${where}: ${what} draws its bottom border (${sideSaid(edge.bottom)}): a line on the top of the folder in front`);
-    // The staircase: its top edge PILE_STEP × d px over the folder in front's top.
-    const want = PILE_STEP * d;
+    // The staircase: its top edge PILE_STEP × d px over the folder in front's top edge, as drawn.
     const prev = read[read.length - 1];
     if (prev && Math.abs(height - prev.height) < 0.01) problems.push(`${where}: ${what} is ${height} px high, the slice ${prev.d} too: two folders at one level — the staircase, ${PILE_STEP} px higher at each depth back`);
-    else if (Math.abs(height - want) > 0.01) problems.push(`${where}: ${what} has its top edge ${height} px over the top of the folder in front (its height), expected ${want} px: the staircase — ${PILE_STEP} px over it at depth 1, ${PILE_STEP} px higher at each depth back`);
+    else if (folderTop !== null && Math.abs(height - folderTop - PILE_STEP * d) > 0.01) problems.push(`${where}: ${what} has its top edge ${+(height - folderTop).toFixed(2)} px over the top edge of the folder in front (its height, ${height} px over the band's bottom, less the ${folderTop} px the band draws that edge over it, \`${FOLDER_EDGE}\`), expected ${PILE_STEP * d} px: the staircase, from edge to edge — ${PILE_STEP} px over it at depth 1, ${PILE_STEP} px higher at each depth back`);
     if (prev && !(left >= prev.left - 0.01 && right >= prev.right - 0.01)) problems.push(`${where}: ${what} stands ${left} and ${right} px in, the slice ${prev.d} ${prev.left} and ${prev.right} px: a folder farther behind is no wider`);
     read.push({ d, height, left, right, edge: drawn(edge.top) ? edge.top : null });
   }

@@ -109,10 +109,10 @@ const ROOT_CSS = `:root{${Object.entries(PALETTE).map(([name, value]) => `--${na
  * depth 1 of `.file-slice` (4 px higher at each depth); the depth of the closed tabs — behind the open
  * one by their place, before it one deeper —; each closed tab's join with its folder.
  */
-const PILE = '.file-slice[data-file-slice="2"]{left:12px;right:12px;height:8px}.file-slice[data-file-slice="3"]{left:14px;right:14px;height:12px}.file-slice[data-file-slice="4"]{left:16px;right:16px;height:16px}.file-slice[data-file-slice="5"]{left:18px;right:18px;height:20px}';
+const PILE = '.file-slice[data-file-slice="2"]{left:12px;right:12px;height:9.5px}.file-slice[data-file-slice="3"]{left:14px;right:14px;height:13.5px}.file-slice[data-file-slice="4"]{left:16px;right:16px;height:17.5px}.file-slice[data-file-slice="5"]{left:18px;right:18px;height:21.5px}';
 const DEPTHS =
-  '.file .file-tab:nth-child(3){margin-bottom:4px}.file .file-tab:nth-child(4){margin-bottom:8px}.file .file-tab:nth-child(5){margin-bottom:12px}.file .file-tab:nth-child(6){margin-bottom:16px}' +
-  '.file:has(.file-sheets>:nth-child(2)~:target,.file-sheets>:nth-child(2)~* :target) .file-tab:nth-child(2){margin-bottom:4px}.file:has(.file-sheets>:nth-child(5)~:target,.file-sheets>:nth-child(5)~* :target) .file-tab:nth-child(5){margin-bottom:16px}';
+  '.file .file-tab:nth-child(3){margin-bottom:5.5px}.file .file-tab:nth-child(4){margin-bottom:9.5px}.file .file-tab:nth-child(5){margin-bottom:13.5px}.file .file-tab:nth-child(6){margin-bottom:17.5px}' +
+  '.file:has(.file-sheets>:nth-child(2)~:target,.file-sheets>:nth-child(2)~* :target) .file-tab:nth-child(2){margin-bottom:5.5px}.file:has(.file-sheets>:nth-child(5)~:target,.file-sheets>:nth-child(5)~* :target) .file-tab:nth-child(5){margin-bottom:17.5px}';
 const CLOSED_JOIN = `.file-tab[data-astro-cid-x]:after{content:"";position:absolute;top:100%;left:-1.5px;right:-1.5px;height:1.5px;border-left:1.5px solid var(--brown);border-right:1.5px solid var(--brown);${BEHIND}}`;
 const TABS =
   RING +
@@ -124,14 +124,14 @@ const TABS =
   `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;padding:0 6px;${BAND_GROUND}}` +
   FOLDER_EDGE +
   FOLDER_CORNERS +
-  `.file-slice[data-astro-cid-x]{position:absolute;z-index:-1;bottom:0;left:10px;right:10px;height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}` +
+  `.file-slice[data-astro-cid-x]{position:absolute;z-index:-1;bottom:0;left:10px;right:10px;height:5.5px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}` +
   PILE +
   '.file-tabs[data-astro-cid-x]{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:6px;scrollbar-width:none}' +
-  `.file-tab[data-astro-cid-x]{position:relative;flex:none;display:block;height:32px;margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;border-radius:4px 4px 0 0;${BEHIND};color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}` +
+  `.file-tab[data-astro-cid-x]{position:relative;flex:none;display:block;height:32px;margin-bottom:1.5px;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;border-radius:4px 4px 0 0;${BEHIND};color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}` +
   CLOSED_JOIN +
   '.file-tab[data-astro-cid-x]:first-child{margin-left:auto}.file-tab[data-astro-cid-x]:last-child{margin-right:auto}' +
   '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}' +
-  'html:has(.file-band[data-file-pile="5"]){--file-band-h:58px}' +
+  'html:has(.file-band[data-file-pile="4"]){--file-band-h:55.5px}html:has(.file-band[data-file-pile="5"]){--file-band-h:59.5px}' +
   `@supports selector(:has(*)){${DEPTHS}.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom:0;${FOLDER_GROUND};color:var(--ink)}${OPEN_JOIN}}`;
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
@@ -157,16 +157,17 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   assert.match(tabs(TABS.replace('scroll-padding-inline:6px', 'scroll-padding-inline:2px')), /scroll-padding-inline "2px"/);
   // The open tab coming down out of the row, or longer than it: its ring cut.
   assert.match(tabs(TABS.replace('height:44px;margin-bottom:0;', 'height:44px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
-  assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 1, on the band of 1 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/);
-  assert.match(tabs(TABS.replace('height:32px;margin-bottom:0;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
+  assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/);
+  assert.match(tabs(TABS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
   // The folders behind in a staircase (ticket #111): every depth held on the band of its page — the
   // deepest closed tab on the band of five folders behind, taller; on a band of the common height, or
   // standing higher than its slice, its ring is cut.
-  assert.match(tabs(TABS.replace('html:has(.file-band[data-file-pile="5"]){--file-band-h:58px}', '')), /a filing tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) takes 48 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/, 'the band of before: one height for every page');
-  assert.match(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:56px}')), /\.file-tab:nth-child\(5\) \(@supports selector\(:has\(\*\)\)\)`\) takes 48 px .* in a row that gives 46 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(`html:has\(\.file-band\[data-file-pile="5"\]\)` --file-band-h "56px"\)/, 'the tab before the open one, one depth deeper');
-  assert.match(tabs(TABS.replace('.file-tab:nth-child(6){margin-bottom:16px}', '.file-tab:nth-child(6){margin-bottom:20px}')), /nth-child\(6\) .* takes 52 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
-  assert.equal(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:64px}')), '', 'a band taller than it needs: every ring held');
-  assert.match(tabs(TABS.replace('{--file-band-h:58px}', '{--file-band-h:auto}')), /the height of the band of 5 folder\(s\) behind .* cannot be read as a fixed length/);
+  assert.match(tabs(TABS.replace('html:has(.file-band[data-file-pile="5"]){--file-band-h:59.5px}', '')), /a filing tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) takes 49\.5 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/, 'the band of before: one height for every page');
+  assert.match(tabs(TABS.replace('{--file-band-h:59.5px}', '{--file-band-h:56px}')), /\.file-tab:nth-child\(5\) \(@supports selector\(:has\(\*\)\)\)`\) takes 49\.5 px .* in a row that gives 46 px inside its padding — standing on the slice of depth 5, on the band of 5 folder\(s\) behind \(`html:has\(\.file-band\[data-file-pile="5"\]\)` --file-band-h "56px"\)/, 'the tab before the open one, one depth deeper');
+  assert.match(tabs(TABS.replace('.file-tab:nth-child(6){margin-bottom:17.5px}', '.file-tab:nth-child(6){margin-bottom:21.5px}')), /nth-child\(6\) .* takes 53\.5 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on no slice, on the band of 0 folder\(s\) behind/);
+  assert.match(tabs(TABS.replace('html:has(.file-band[data-file-pile="4"]){--file-band-h:55.5px}', '')), /a filing tab \(`\.file \.file-tab:nth-child\(5\) \(@supports selector\(:has\(\*\)\)\)`\) takes 45\.5 px of height, its margins with it, in a row that gives 44 px inside its padding — standing on the slice of depth 4, on the band of 4 folder\(s\) behind \(--file-band-h "54px"\): it, and its ring, are cut/, 'ticket #113: the slices 1.5 px higher, the band of four folders behind grows too');
+  assert.equal(tabs(TABS.replace('{--file-band-h:59.5px}', '{--file-band-h:64px}')), '', 'a band taller than it needs: every ring held');
+  assert.match(tabs(TABS.replace('{--file-band-h:59.5px}', '{--file-band-h:auto}')), /the height of the band of 5 folder\(s\) behind .* cannot be read as a fixed length/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){position:relative;top:8px}'), /is moved \(top: 8px\)/);
   assert.match(tabs(TABS.replace('height:32px;', '')), /a filing tab \(`\.file-tab`\) has no fixed height/);
   assert.match(tabs(TABS.replace('--file-band-h:54px;', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
@@ -288,24 +289,38 @@ test('4d. the folders behind in a staircase (tickets #102, #104, then #111): eac
   assert.equal(pile(CSS), '');
   assert.equal(pile(CSS.replace(/data-file-slice="(\d)"/g, "data-file-slice='$1'")), '', 'the depths as the source quotes them');
   // The staircase: another step, two folders at one level, the depth 1 off the folder in front, a depth missing.
-  assert.match(pile(CSS.replace('{left:14px;right:14px;height:12px}', '{left:14px;right:14px;height:13px}')), /the slice 3 of the pile \(`\.file-slice\[data-file-slice="3"\]`\) has its top edge 13 px over the top of the folder in front \(its height\), expected 12 px: the staircase — 4 px over it at depth 1, 4 px higher at each depth back/);
-  assert.match(pile(CSS.replace('{left:14px;right:14px;height:12px}', '{left:14px;right:14px;height:8px}')), /the slice 3 of the pile .* is 8 px high, the slice 2 too: two folders at one level — the staircase, 4 px higher at each depth back/);
-  assert.match(pile(CSS.replace('right:10px;height:4px;', 'right:10px;height:7px;')), /the slice 1 of the pile \(`\.file-slice`\) has its top edge 7 px over the top of the folder in front \(its height\), expected 4 px/, 'the pile of before: 7 px');
-  const spread = CSS.replace(/height:(\d+)px\}/g, (m, h) => (/^(8|12|16|20)$/.test(h) ? `height:${Number(h) * 2 - 4}px}` : m));
+  assert.match(pile(CSS.replace('{left:14px;right:14px;height:13.5px}', '{left:14px;right:14px;height:14.5px}')), /the slice 3 of the pile \(`\.file-slice\[data-file-slice="3"\]`\) has its top edge 13 px over the top edge of the folder in front \(its height, 14\.5 px over the band's bottom, less the 1\.5 px the band draws that edge over it, `\.file-band::before`\), expected 12 px: the staircase, from edge to edge — 4 px over it at depth 1, 4 px higher at each depth back/);
+  assert.match(pile(CSS.replace('{left:14px;right:14px;height:13.5px}', '{left:14px;right:14px;height:9.5px}')), /the slice 3 of the pile .* is 9\.5 px high, the slice 2 too: two folders at one level — the staircase, 4 px higher at each depth back/);
+  assert.match(pile(CSS.replace('right:10px;height:5.5px;', 'right:10px;height:7px;')), /the slice 1 of the pile \(`\.file-slice`\) has its top edge 5\.5 px over the top edge of the folder in front .*, expected 4 px/, 'the pile of #109: 7 px');
+  // The staircase of ticket #111, counted from the band's bottom: every slice 1.5 px lower, each
+  // closed tab on its slice — the first step, from the folder's edge as drawn, 2.5 px (ticket #113).
+  const fromBottom = CSS.replace(/height:(\d+\.5)px\}/g, (m, h) => `height:${Number(h) - 1.5}px}`)
+    .replace('right:10px;height:5.5px;', 'right:10px;height:4px;')
+    .replace(/margin-bottom:(\d+\.5)px/g, (m, h) => `margin-bottom:${Number(h) - 1.5}px`);
+  assert.notEqual(fromBottom, CSS);
+  const before = pile(fromBottom);
+  assert.match(before, /the slice 1 of the pile \(`\.file-slice`\) has its top edge 2\.5 px over the top edge of the folder in front \(its height, 4 px over the band's bottom, less the 1\.5 px the band draws that edge over it, `\.file-band::before`\), expected 4 px/, 'the first step of #111: 2.5 px');
+  assert.match(before, /the slice 5 of the pile .* has its top edge 18\.5 px over the top edge of the folder in front .*, expected 20 px/);
+  assert.doesNotMatch(before, /a closed tab/, 'each closed tab on its slice: the steps alone are off');
+  // The start of the staircase is the folder's edge as the band draws it: moved, the steps follow it; unreadable, it is said.
+  assert.match(pile(CSS.replace(FOLDER_EDGE, FOLDER_EDGE.replace('top:calc(100% - 1.5px)', 'top:calc(100% - 3px)'))), /the slice 1 of the pile \(`\.file-slice`\) has its top edge 2\.5 px over the top edge of the folder in front \(its height, 5\.5 px over the band's bottom, less the 3 px the band draws that edge over it/);
+  assert.match(pile(CSS.replace(FOLDER_EDGE, '')), /the top edge of the folder in front, drawn by the band \(`\.file-band::before`: content null, top null, its top border drawn or not\), cannot be read at a fixed distance over the band's bottom: where the staircase starts is not known/);
+  assert.match(pile(CSS.replace(FOLDER_EDGE, FOLDER_EDGE.replace('top:calc(100% - 1.5px)', 'top:20px'))), /cannot be read at a fixed distance over the band's bottom/, 'an edge that does not follow the band\'s bottom');
+  const spread = CSS.replace(/height:([\d.]+)px\}/g, (m, h) => (/^(9|13|17|21)\.5$/.test(h) ? `height:${(Number(h) - 1.5) * 2 - 4 + 1.5}px}` : m));
   assert.notEqual(spread, CSS);
   assert.match(pile(spread), /the slice 2 .* has its top edge 12 px .* expected 8 px[\s\S]*the slice 5 .* has its top edge 36 px .* expected 20 px/, 'a step of 8 px');
-  assert.match(pile(CSS.replace('.file-slice[data-file-slice="3"]{left:14px;right:14px;height:12px}', '')), /no rule writes the slice of depth 3 \(`\.file-slice\[data-file-slice="3"\]`\), the CSS writing 5: it stands at the level of the nearest one/);
+  assert.match(pile(CSS.replace('.file-slice[data-file-slice="3"]{left:14px;right:14px;height:13.5px}', '')), /no rule writes the slice of depth 3 \(`\.file-slice\[data-file-slice="3"\]`\), the CSS writing 5: it stands at the level of the nearest one/);
   // A slice out of its place, flat, edgeless, wider, or of another ground than the closed tabs'.
-  assert.match(pile(CSS.replace('{left:12px;right:12px;height:8px}', '{left:8px;right:12px;height:8px}')), /the slice 2 of the pile .* stands 8 px and 12 px in from the band's sides, under the card's corner \(10 px\)[\s\S]*the slice 2 .* stands 8 and 12 px in, the slice 1 10 and 10 px: a folder farther behind is no wider/);
+  assert.match(pile(CSS.replace('{left:12px;right:12px;height:9.5px}', '{left:8px;right:12px;height:9.5px}')), /the slice 2 of the pile .* stands 8 px and 12 px in from the band's sides, under the card's corner \(10 px\)[\s\S]*the slice 2 .* stands 8 and 12 px in, the slice 1 10 and 10 px: a folder farther behind is no wider/);
   assert.match(pile(CSS.replace('position:absolute;z-index:-1;bottom:0;left:10px', 'position:absolute;z-index:-1;bottom:4px;left:10px')), /the slice 1 of the pile \(`\.file-slice`\) has bottom "4px", expected 0/);
-  assert.match(pile(CSS.replace(`height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}`, 'height:4px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;background-color:var(--manila)}')), /the slice 1 of the pile \(`\.file-slice`\) lies on "#e3c98f" under "none": expected a paper texture over an opaque colour/);
+  assert.match(pile(CSS.replace(`height:5.5px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}`, 'height:5.5px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;background-color:var(--manila)}')), /the slice 1 of the pile \(`\.file-slice`\) lies on "#e3c98f" under "none": expected a paper texture over an opaque colour/);
   assert.match(pile(CSS.replace(`border-radius:6px 6px 0 0;${BEHIND}}`, `border-radius:6px 6px 0 0;${FOLDER_GROUND}}`)), /the slice 1 of the pile .* lies on #e3c98f \| url\(\/texture\/papier-carte\.webp\) \| multiply, the closed tabs on #e3c98f \| url\(\/texture\/papier-creme\.webp\),url\(\/texture\/papier-carte\.webp\) \| multiply: a closed tab and its folder are one, on one ground/, 'the folder in front\'s manila, not drawn back (ticket #104)');
-  assert.match(pile(CSS.replace('height:4px;border:1.5px solid var(--brown);border-bottom:0', 'height:4px;border:0')), /the slice 1 of the pile .* draws no top edge/);
-  assert.match(pile(CSS.replace('height:4px;border:1.5px solid var(--brown);border-bottom:0', 'height:4px;border:1.5px solid var(--brown)')), /the slice 1 of the pile .* draws its bottom border \(1\.5px solid #4a2e1b\): a line on the top of the folder in front/);
+  assert.match(pile(CSS.replace('height:5.5px;border:1.5px solid var(--brown);border-bottom:0', 'height:5.5px;border:0')), /the slice 1 of the pile .* draws no top edge/);
+  assert.match(pile(CSS.replace('height:5.5px;border:1.5px solid var(--brown);border-bottom:0', 'height:5.5px;border:1.5px solid var(--brown)')), /the slice 1 of the pile .* draws its bottom border \(1\.5px solid #4a2e1b\): a line on the top of the folder in front/);
   assert.match(pile(CSS.replace(/\.file-slice\[data-astro-cid-x\]\{[^}]*\}/, '')), /no rule styles a slice of the pile/);
   // The closed tabs on the slices' top edges: floating over their folder, or sunk into it.
-  assert.match(pile(CSS.replace('height:32px;margin-bottom:0;', 'height:32px;margin-bottom:1.5px;')), /a closed tab \(`\.file-tab`\) stands 5\.5 px over the band's bottom \(the row's 4 px and its margin, 1\.5 px\), on no slice's top edge \(4 px, 8 px, 12 px, 16 px, 20 px\): it floats over its folder or sinks into it — expected standing on its own/, 'the closed tabs of before, 1.5 px into the pile');
-  assert.match(pile(CSS.replace('.file-tab:nth-child(6){margin-bottom:16px}', '.file-tab:nth-child(6){margin-bottom:20px}')), /a closed tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) stands 24 px over the band's bottom .* on no slice's top edge .*: it floats over the folders behind/);
+  assert.match(pile(CSS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:0;')), /a closed tab \(`\.file-tab`\) stands 4 px over the band's bottom \(the row's 4 px and its margin, 0 px\), on no slice's top edge \(5\.5 px, 9\.5 px, 13\.5 px, 17\.5 px, 21\.5 px\): it floats over its folder or sinks into it — expected standing on its own/, 'the closed tabs of #111, under their slice\'s edge');
+  assert.match(pile(CSS.replace('.file-tab:nth-child(6){margin-bottom:17.5px}', '.file-tab:nth-child(6){margin-bottom:21.5px}')), /a closed tab \(`\.file \.file-tab:nth-child\(6\) \(@supports selector\(:has\(\*\)\)\)`\) stands 25\.5 px over the band's bottom .* on no slice's top edge .*: it floats over the folders behind/);
   // Each closed tab one with its folder: a line under it, a gap, sides off the slice's edge, too long.
   assert.match(pile(CSS.replace(CLOSED_JOIN, '')), /a closed filing tab \(`\.file-tab`\) has no join \(an ::after or a ::before of its own, with a content\): the slice's top edge runs under the tab — a line between the tab and its folder/);
   assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('height:1.5px;', 'height:1px;'))), /the join of a closed filing tab with its folder \(`\.file-tab::after`\) comes down 1 px under the tab, the slice's top edge is 1\.5 px: a line under the tab — the edge of its folder runs on under it/);
@@ -315,7 +330,7 @@ test('4d. the folders behind in a staircase (tickets #102, #104, then #111): eac
   assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('left:-1.5px;', 'left:0;'))), /the join of a closed filing tab .* has left "0", expected -1\.5px: its brown sides on the tab's/);
   assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace(BEHIND, FOLDER_GROUND))), /the join of a closed filing tab .* lies on #e3c98f under url\(\/texture\/papier-carte\.webp\), multiply, expected the closed tab's ground .*: the tab and its folder are one/);
   assert.match(pile(CSS.replace(CLOSED_JOIN, CLOSED_JOIN.replace('border-right:1.5px solid var(--brown);', 'border-right:1.5px solid var(--brown);border-bottom:1.5px solid var(--brown);'))), /the join of a closed filing tab .* draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and its folder/);
-  assert.match(pile(CSS.replace('margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;', 'margin-bottom:0;padding:6px 12px;border:1.5px solid var(--brown);')), /a closed filing tab \(`\.file-tab`\) draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and its folder, expected its bottom open/);
+  assert.match(pile(CSS.replace('margin-bottom:1.5px;padding:6px 12px;border:1.5px solid var(--brown);border-bottom:0;', 'margin-bottom:1.5px;padding:6px 12px;border:1.5px solid var(--brown);')), /a closed filing tab \(`\.file-tab`\) draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and its folder, expected its bottom open/);
 });
 
 // The folder and the loose sheet as the build writes them (ticket #104): the band of a block

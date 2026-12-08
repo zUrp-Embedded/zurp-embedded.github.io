@@ -728,10 +728,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      `[data-file-slice]` — 1 the nearest —, the farthest first in the band, so that each nearer one
      lies over it. A slice is the top of a folder: the manila drawn back, a tone darker than the folder
      in front (--manila under two paper tiles multiplied, the closed tabs' ground), a brown edge, its
-     top corners rounded; standing on the band's bottom, the top of the folder in front, its top edge
-     4 px over it at depth 1 and 4 px higher at each depth back — the staircase: each folder shows a
-     strip of 4 px over the one before it —, 2 px narrower on each side than the one before it, and
-     10 px in from the band's sides at least, so that no slice ever hangs over the page. The depths are
+     top corners rounded; standing on the band's bottom, its top edge 4 px over the top edge of the
+     folder in front at depth 1 and 4 px higher at each depth back — the staircase, measured from edge
+     to edge as they are drawn (ticket #113): the folder in front's edge is the band's last 1.5 px (its
+     ::before), so the slice of depth d is 4d + 1.5 px high (5.5, 9.5, 13.5 … px), each folder showing
+     a strip of 4 px over the one before it, the first too —, 2 px narrower on each side than the one
+     before it, and 10 px in from the band's sides at least, so that no slice ever hangs over the page. The depths are
      written to 7, the most THE MECHANISM counts (its eight tabs: one open, seven behind). They sit
      under the row, which paints over them, and under the top edge of the folder in front (the band's
      ::before), which crosses their bottoms: its z-index, under the band's own layers, over its ground.
@@ -743,7 +745,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     bottom: 0;
     left: 10px;
     right: 10px;
-    height: 4px;
+    height: 5.5px;
     border: 1.5px solid var(--brown);
     border-bottom: 0;
     border-radius: 6px;
@@ -757,37 +759,37 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   .file-slice[data-file-slice='2'] {
     left: 12px;
     right: 12px;
-    height: 8px;
+    height: 9.5px;
   }
 
   .file-slice[data-file-slice='3'] {
     left: 14px;
     right: 14px;
-    height: 12px;
+    height: 13.5px;
   }
 
   .file-slice[data-file-slice='4'] {
     left: 16px;
     right: 16px;
-    height: 16px;
+    height: 17.5px;
   }
 
   .file-slice[data-file-slice='5'] {
     left: 18px;
     right: 18px;
-    height: 20px;
+    height: 21.5px;
   }
 
   .file-slice[data-file-slice='6'] {
     left: 20px;
     right: 20px;
-    height: 24px;
+    height: 25.5px;
   }
 
   .file-slice[data-file-slice='7'] {
     left: 22px;
     right: 22px;
-    height: 28px;
+    height: 29.5px;
   }
 
   /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
@@ -803,7 +805,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      edge) — and a tab focused is scrolled to with those 6 px on its side (scripts/lib/check-a11y.mjs,
      fileTabClipProblems): the band is as high as the deepest tab of its page needs, its ring 6 px
      under its top (THE MECHANISM's `--file-band-h`). Those 4 px under the open tab are its join with
-     the folder (THE MECHANISM); under a closed tab of depth 1, the slice of its folder. */
+     the folder (THE MECHANISM); under a closed tab of depth 1, its margin (1.5 px) and the slice of
+     its folder. */
   .file-tabs {
     position: relative;
     flex: 1 1 0;
@@ -827,13 +830,13 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      tiles, both multiplied: one multiplied layer more than the open tab's; its slice's ground, never a
      flat colour), its bottom open, standing on the top edge of the slice of its own folder — the slice
      of its depth (THE MECHANISM: the depth of each closed tab, by the tab open). The margin under it is
-     its slice's height less the row's 4 px: none at depth 1, 4 px more at each depth back. */
+     its slice's height less the row's 4 px: 1.5 px at depth 1, 4 px more at each depth back. */
   .file-tab {
     position: relative;
     flex: none;
     display: block;
     height: 32px;
-    margin-bottom: 0;
+    margin-bottom: 1.5px;
     padding: 6px 12px;
     border: 1.5px solid var(--brown);
     border-bottom: 0;
@@ -913,9 +916,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    * THE FOLDERS BEHIND (ticket #111): the folder of the tab open comes to the front, the others stay
    * behind it in the order of the blocks — with the tab k open, the tab i is at the depth i when
    * i < k, i − 1 when i > k; with no anchor of a block, the first open, the tab i at i − 1. Its depth
-   * is the slice it stands on: the margin under it, its slice's height less the row's 4 px (0, 4, 8 …
-   * px). A tab behind the one open (i > k) by its place, the default; a tab before it (i < k) when a
-   * later block is the anchor or holds it (`:nth-child(i) ~ :target`, `~ * :target`), one depth
+   * is the slice it stands on: the margin under it, its slice's height less the row's 4 px (1.5, 5.5,
+   * 9.5 … px: the slices' top edges 4 px apart, the first 4 px over the folder's, ticket #113). A
+   * tab behind the one open (i > k) by its place, the default; a tab before it (i < k) when a later
+   * block is the anchor or holds it (`:nth-child(i) ~ :target`, `~ * :target`), one depth
    * deeper. Without :has(), every closed tab stands on the nearest slice.
    * The tabs counted here are the most blocks a page can have — six today: the four tabs of the
    * vocabulary (zurp-o-matic.yml `manualTabs`), « Measurements », « File status » — and two more;
@@ -950,72 +954,78 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* The band's height (ticket #111): the open tab's 44 px over the row's 4 px, its ring's 6 px over it
-     — 54 px —, until the deepest closed tab needs more: at the depth d, its slice's 4d px, its 32 px
-     and the 6 px of its ring. A page of N blocks has N − 1 folders behind (the band's
-     `data-file-pile`, its slices: the page writes them, src/lib/sheet-page.mjs), its deepest tab at
-     N − 1: from five folders behind, 4 px more per folder. Fixed for a page, whichever tab is open;
-     read by the shell's scroll padding and the sheet's band stuck (THE SHEET'S BAND), on the root. */
+     — 54 px —, until the deepest closed tab needs more: at the depth d, its slice's 4d + 1.5 px, its
+     32 px and the 6 px of its ring, 4d + 39.5 px. A page of N blocks has N − 1 folders behind (the
+     band's `data-file-pile`, its slices: the page writes them, src/lib/sheet-page.mjs), its deepest tab
+     at N − 1: from four folders behind, 55.5 px, then 4 px more per folder (ticket #113: the slices
+     1.5 px higher, their steps measured from the folder's drawn edge). Fixed for a page, whichever tab
+     is open; read by the shell's scroll padding and the sheet's band stuck (THE SHEET'S BAND), on the
+     root. */
+  html:has(.file-band[data-file-pile='4']) {
+    --file-band-h: 55.5px;
+  }
+
   html:has(.file-band[data-file-pile='5']) {
-    --file-band-h: 58px;
+    --file-band-h: 59.5px;
   }
 
   html:has(.file-band[data-file-pile='6']) {
-    --file-band-h: 62px;
+    --file-band-h: 63.5px;
   }
 
   html:has(.file-band[data-file-pile='7']) {
-    --file-band-h: 66px;
+    --file-band-h: 67.5px;
   }
 
   @supports selector(:has(*)) {
     /* The depth of each closed tab (THE FOLDERS BEHIND, above): behind the tab open, by its place … */
     .file .file-tab:nth-child(3) {
-      margin-bottom: 4px;
+      margin-bottom: 5.5px;
     }
 
     .file .file-tab:nth-child(4) {
-      margin-bottom: 8px;
+      margin-bottom: 9.5px;
     }
 
     .file .file-tab:nth-child(5) {
-      margin-bottom: 12px;
+      margin-bottom: 13.5px;
     }
 
     .file .file-tab:nth-child(6) {
-      margin-bottom: 16px;
+      margin-bottom: 17.5px;
     }
 
     .file .file-tab:nth-child(7) {
-      margin-bottom: 20px;
+      margin-bottom: 21.5px;
     }
 
     .file .file-tab:nth-child(8) {
-      margin-bottom: 24px;
+      margin-bottom: 25.5px;
     }
 
     /* … and before it, when a later block is the anchor or holds it: one depth deeper. */
     .file:has(.file-sheets > :nth-child(2) ~ :target, .file-sheets > :nth-child(2) ~ * :target) .file-tab:nth-child(2) {
-      margin-bottom: 4px;
+      margin-bottom: 5.5px;
     }
 
     .file:has(.file-sheets > :nth-child(3) ~ :target, .file-sheets > :nth-child(3) ~ * :target) .file-tab:nth-child(3) {
-      margin-bottom: 8px;
+      margin-bottom: 9.5px;
     }
 
     .file:has(.file-sheets > :nth-child(4) ~ :target, .file-sheets > :nth-child(4) ~ * :target) .file-tab:nth-child(4) {
-      margin-bottom: 12px;
+      margin-bottom: 13.5px;
     }
 
     .file:has(.file-sheets > :nth-child(5) ~ :target, .file-sheets > :nth-child(5) ~ * :target) .file-tab:nth-child(5) {
-      margin-bottom: 16px;
+      margin-bottom: 17.5px;
     }
 
     .file:has(.file-sheets > :nth-child(6) ~ :target, .file-sheets > :nth-child(6) ~ * :target) .file-tab:nth-child(6) {
-      margin-bottom: 20px;
+      margin-bottom: 21.5px;
     }
 
     .file:has(.file-sheets > :nth-child(7) ~ :target, .file-sheets > :nth-child(7) ~ * :target) .file-tab:nth-child(7) {
-      margin-bottom: 24px;
+      margin-bottom: 25.5px;
     }
 
     .file-sheets:has(:target) > :not(:target):not(:has(:target)),

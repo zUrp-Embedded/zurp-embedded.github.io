@@ -171,8 +171,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   onglet sur sa tranche, l'escalier, un pas de 4 px) : une tranche (`[data-file-slice]`, sa
   profondeur, 1 la plus proche) par autre bloc, sans plafond — N − 1 pour N blocs, aucune pour un
   bloc seul (leur nombre, `productPageProblems` de `scripts/lib/check-page.mjs`) —, le bord haut de
-  la tranche de profondeur d à 4 × d px au-dessus du haut de la chemise ouverte (le bas de la
-  bande), chacune 2 px plus étroite de chaque côté que la précédente, sur le fond des onglets
+  la tranche de profondeur d à 4 × d px au-dessus du bord haut de la chemise ouverte, de liseré à
+  liseré tels qu'ils sont dessinés (ticket #113, remarque de l'humain du 2026-12-09 : la première
+  marche paraissait plus courte ; le liseré de la chemise est la dernière ligne de 1,5 px de la
+  bande, la tranche d haute de 4 × d + 1,5 px depuis le bas de la bande), chacune 2 px plus étroite de chaque côté que la précédente, sur le fond des onglets
   fermés (`--manila` sous `papier-creme` et `papier-carte` multipliées, un ton en retrait de la
   chemise ouverte) ; chaque onglet fermé posé sur la tranche de son dossier, d'un seul tenant avec
   elle — sa jonction (son `::after`, celle de `.file-tab`) porte son fond et ses flancs bruns sur le
@@ -184,7 +186,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   et, avant l'onglet ouvert, par `:nth-child(i) ~ :target`), écrit jusqu'à huit onglets, le plus
   que compte le mécanisme (six blocs au plus aujourd'hui) ; collée sous la barre (`top:
   var(--shell-bar-h)`, sa hauteur fixe pour une page, `--file-band-h` : 54 px, plus quand l'onglet
-  le plus profond le demande — 58, 62, 66 px pour cinq, six, sept dossiers de derrière, posée sur
+  le plus profond le demande — 55,5, 59,5, 63,5, 67,5 px pour quatre, cinq, six, sept dossiers de
+  derrière, posée sur
   `html:has(.file-band[data-file-pile="n"])`, que lisent la marge de défilement de la coque et le
   bandeau figé ; jamais selon l'onglet ouvert) du moment où elle l'atteint jusqu'au
   bas de la chemise, une seule disposition, collée ou non, avec JavaScript ou sans (ticket #100,
@@ -495,7 +498,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
   opaque sur sa texture de papier et chaque onglet sur une texture multipliée sur le manille, l'onglet
   ouvert d'un seul tenant avec la chemise, les dossiers de derrière en escalier (le bord haut de la
-  tranche d à 4 × d px, jamais deux au même niveau) et chaque onglet fermé posé sur le bord d'une
+  tranche d à 4 × d px au-dessus du liseré de la chemise tel que la bande le dessine, la première
+  marche comprise, jamais deux au même niveau) et chaque onglet fermé posé sur le bord d'une
   tranche, d'un seul tenant avec elle (sa jonction sur le bord, ni trait ni vide), les anneaux de
   chaque profondeur dans la bande de chaque nombre de dossiers, la chemise manille autour
   de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous), détourée et ses
