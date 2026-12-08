@@ -13,6 +13,7 @@
 // it (scripts/lib/check-home.mjs: homeExhibitProblems, exhibitStyleProblems,
 // certificateStyleProblems), the reflow of its texts (scripts/lib/check-reflow.mjs,
 // textsReflowCheck), the certificate's source and the texts of content/; tests 16 and 17 read dist/.
+// Test 20 (ticket #105): the clipboard bare, its clip on the certificate (clipboardStyleProblems).
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -28,7 +29,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { CERTIFICATE_WIDE, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, certificateStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { CERTIFICATE_WIDE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { textOf } from '../scripts/lib/check-shell.mjs';
@@ -399,8 +400,8 @@ const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH, view: VIEW
 
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
 const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
-const SIZES = '(min-width: 1240px) 702px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 72px), min(calc(100vw - 104px), 680px)';
-const CERT_IMG = `<img src="${cert(702)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(702)} 702w, ${cert(900)} 900w, ${cert(1089)} 1089w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="702" height="931" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
+const SIZES = '(min-width: 1240px) 726px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 48px), min(calc(100vw - 80px), 680px)';
+const CERT_IMG = `<img src="${cert(726)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(726)} 726w, ${cert(900)} 900w, ${cert(1089)} 1089w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="726" height="963" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
 // The button the certificate is, its name in each language (the engine's data-lang-attrs).
 const OPEN = (img = CERT_IMG, attrs = `popovertarget="certificate-view" aria-label="${VIEW.en.open}" data-lang-attrs="{&quot;aria-label&quot;:{&quot;en&quot;:&quot;${VIEW.en.open}&quot;,&quot;fr&quot;:&quot;${VIEW.fr.open}&quot;}}"`) =>
   `<button type="button" class="certificate-open" ${attrs} data-astro-cid-j data-home-certificate-open>${img}</button>`;
@@ -485,11 +486,11 @@ test('13. the exhibit as the site builds it: no problem; a box missing, another 
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(), slip: '' }) })), /0 registration slip\(s\)/);
   assert.match(exhibitProblems(homePage({ exhibit: `<div class="exhibit" data-home="exhibit">${SLIP()}${CLIPBOARD()}</div>` })), /the registration slip comes before the certificate's clipboard/);
   const img = (from, to) => CLIPBOARD(OPEN(CERT_IMG.replace(from, to)));
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(`src="${cert(702)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`) }) })), /"\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(`src="${cert(726)}"`, `src="/_astro/${HOME_CERTIFICATE.name}.Bq3x.png"`) }) })), /"\/_astro\/nyan-cat-certificate\.Bq3x\.png" is not a WebP re-encoded from nyan-cat-certificate/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(`${cert(900)} 900w`, '/_astro/other.Bq3x.webp 900w') }) })), /"\/_astro\/other\.Bq3x\.webp" is not a WebP re-encoded/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="931"', 'height="702"') }) })), /the certificate is 702 × 702, expected the proportions of its source, 1089 × 1444 \(930\.8 high at 702\)/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(' width="702" height="931"', '') }) })), /the certificate is \? × \?/);
-  assert.equal(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="931"', 'height="930"') }) })), '', 'Astro rounds the height to the pixel');
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="963"', 'height="726"') }) })), /the certificate is 726 × 726, expected the proportions of its source, 1089 × 1444 \(962\.7 high at 726\)/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(' width="726" height="963"', '') }) })), /the certificate is \? × \?/);
+  assert.equal(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img('height="963"', 'height="962"') }) })), '', 'Astro rounds the height to the pixel');
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ clipboard: img(/ alt="[^"]*"/, ' alt=""') }) })), /the certificate's alt text is "", expected "Homologation certificate/);
   assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, alt: 'Certificat' }), /the certificate's alt text is "Homologation[^"]*", expected "Certificat"/);
   // Its place: in <main>, before the catalog.
@@ -569,9 +570,9 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   const full = html.match(/<img\b[^>]*\sdata-home-certificate-full\b[^>]*>/)[0];
   const files = [img.match(/\ssrc="([^"]*)"/)[1], ...img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => c.trim().split(/\s+/)[0]), full.match(/\ssrc="([^"]*)"/)[1]];
   assert.ok(files.length >= 3, `the certificate is served at several sizes: ${files.join(', ')}`);
-  // Densities 1 and 2: from a phone's to the native width, never past it; 702 px in the page on a wide screen.
+  // Densities 1 and 2: from a phone's to the native width, never past it; 726 px in the page on a wide screen.
   const widths = img.match(/\ssrcset="([^"]*)"/)[1].split(',').map((c) => Number(c.trim().split(/\s+/)[1].replace('w', '')));
-  assert.deepEqual([Math.max(...widths), img.match(/\swidth="(\d+)"/)[1], full.match(/\swidth="(\d+)"/)[1], full.match(/\sloading="(\w+)"/)[1]], [1089, '702', '1089', 'lazy']);
+  assert.deepEqual([Math.max(...widths), img.match(/\swidth="(\d+)"/)[1], full.match(/\swidth="(\d+)"/)[1], full.match(/\sloading="(\w+)"/)[1]], [1089, '726', '1089', 'lazy']);
   const served = new Map();
   for (const url of new Set(files)) {
     const size = statSync(join(DIST, url)).size;
@@ -590,9 +591,10 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(certificateCss(css), '');
   assert.equal(pitchProblems(css, 'p').join('\n'), '');
   assert.equal(exhibitStyleProblems(css, 'p', { sizes: img.match(/\ssizes="([^"]*)"/)[1] }).join('\n'), '');
+  assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, or when the pitch passes 22 px', { skip: !built && 'no dist/: run the build first' }, () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -672,6 +674,15 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
     r = run();
     assert.equal(r.status, 1, r.stdout);
     assert.ok(/the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\([^)]*\)\), expected 22 px at most/.test(r.stderr), r.stderr);
+    // The clipboard's frame back (the base of ticket #105): its rusty ground, its ring, its padding.
+    const framed = sheet.replace(/(\.clipboard\[data-astro-cid-[\w-]+\]\{)/, '$1padding:30px 12px 12px;background-image:url(/texture/brun-rouille.webp);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--orange);');
+    assert.notEqual(framed, sheet, 'the clipboard\'s rule found');
+    writeFileSync(file, framed);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the certificate\'s clipboard (`.clipboard`) is given background-image: url(/texture/brun-rouille.webp)'), r.stderr);
+    assert.ok(r.stderr.includes('the certificate\'s clipboard (`.clipboard`) is given box-shadow:'), r.stderr);
+    assert.ok(/the certificate's clip ends [\d.]+ px above the certificate at a window of 320 px: it no longer bites its top edge/.test(r.stderr), r.stderr);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
@@ -708,9 +719,9 @@ test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard re
   assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: undefined }), /the names of the enlarged view's buttons are missing/);
   // Large on a wide screen: its sizes at a window of 1280 px, its width.
   const sized = (from, to) => CLIPBOARD(OPEN(CERT_IMG.replace(from, to)));
-  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 702px', '(min-width: 1240px) 412px') })), /the certificate is served 412 px wide at a window of 1280 px \(its sizes\), expected 680 px at least/);
-  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 702px, ', '') })), /the certificate's sizes "[^"]*" give no length in px at a window of 1280 px, expected 680px at least/);
-  assert.match(exhibitProblems(page({ clipboard: sized('width="702" height="931"', 'width="412" height="546"') })), /the certificate's width is 412, expected 680 at least/);
+  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 726px', '(min-width: 1240px) 412px') })), /the certificate is served 412 px wide at a window of 1280 px \(its sizes\), expected 680 px at least/);
+  assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 726px, ', '') })), /the certificate's sizes "[^"]*" give no length in px at a window of 1280 px, expected 680px at least/);
+  assert.match(exhibitProblems(page({ clipboard: sized('width="726" height="963"', 'width="412" height="546"') })), /the certificate's width is 412, expected 680 at least/);
   // ON FILE AT: in its place, its link to org.url, the footer's text, in the same tab.
   assert.match(exhibitProblems(page({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== 'filed'))) })), /the registration slip's boxes are \["item","class","object","medium","provenance"\], expected \["item","class","object","medium","provenance","filed"\], in that order/);
   assert.match(exhibitProblems(page({ slip: SLIP(BOXES(['item', 'class', 'object', 'filed', 'medium', 'provenance'])) })), /boxes are \["item","class","object","filed","medium","provenance"\]/);
@@ -730,7 +741,7 @@ test('19. the exhibit\'s geometry (ticket #90, exhibitStyleProblems): the styles
   const ranged = HOME_CSS.replaceAll('@media (min-width: 1024px)', '@media (width>=1024px)');
   assert.notEqual(ranged, HOME_CSS);
   assert.equal(geometry(ranged), '');
-  assert.match(geometry(ranged.replace('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the CSS lays the certificate out 508\.0 px wide at a window of 1280 px/);
+  assert.match(geometry(ranged.replace('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the CSS lays the certificate out 532\.0 px wide at a window of 1280 px/);
   assert.match(stylesOf('src/pages/index.astro'), /@media \(min-width: 1024px\) \{\s*\.exhibit \{\s*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/, 'two thirds for the certificate from 1024 px');
   const swap = (from, to) => {
     assert.ok(HOME_CSS.includes(from), from);
@@ -738,22 +749,75 @@ test('19. the exhibit\'s geometry (ticket #90, exhibitStyleProblems): the styles
   };
   // The columns.
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 2fr)')), /the certificate's column is not the widest \(`\.exhibit` @media \(min-width: 1024px\): `minmax\(0, 1fr\) minmax\(0, 2fr\)`, 1fr for the certificate, 2fr for the slip\)/);
-  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 508\.0 px wide at a window of 1280 px, expected 680 px at least/);
-  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 5fr) minmax(0, 7fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 411\.3 px wide/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 532\.0 px wide at a window of 1280 px, expected 680 px at least/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 5fr) minmax(0, 7fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 435\.3 px wide/);
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr)')), /no rule lays the exhibit in two columns[\s\S]*the exhibit is not in two columns at a window of 1280 px/);
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', '400px 1fr')), /the exhibit's columns \(`\.exhibit` @media \(min-width: 1024px\)\) are `400px 1fr`: expected two, the certificate's and the slip's, each in fr/);
   // Its width at a wide window: a wider gap, a stage capped, sizes announcing another width.
-  assert.match(geometry(swap('column-gap: 48px;', 'column-gap: 160px;')), /the CSS lays the certificate out 626\.7 px wide at a window of 1280 px, expected 680 px at least[\s\S]*sizes announce 702 px at a window of 1280 px, where the CSS lays it out 626\.7 px wide/);
+  assert.match(geometry(swap('column-gap: 48px;', 'column-gap: 160px;')), /the CSS lays the certificate out 650\.7 px wide at a window of 1280 px, expected 680 px at least[\s\S]*sizes announce 726 px at a window of 1280 px, where the CSS lays it out 650\.7 px wide/);
   assert.match(geometry(swap(`    .stage {
       width: 100%;
     }`, `    .stage {
       width: min(100%, 600px);
-    }`)), /the CSS lays the certificate out 528\.0 px wide/);
-  assert.match(geometry(HOME_CSS, SIZES.replace('702px', '800px')), /the certificate's sizes announce 800 px at a window of 1280 px, where the CSS lays it out 701\.3 px wide/);
-  assert.equal(geometry(HOME_CSS, SIZES.replace('702px', '700px')), '', 'within 2 px');
+    }`)), /the CSS lays the certificate out 552\.0 px wide/);
+  assert.match(geometry(HOME_CSS, SIZES.replace('726px', '800px')), /the certificate's sizes announce 800 px at a window of 1280 px, where the CSS lays it out 725\.3 px wide/);
+  assert.equal(geometry(HOME_CSS, SIZES.replace('726px', '724px')), '', 'within 2 px');
   // The pitch: 22 px at most, the largest value.
   assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: clamp(21px, 2.3vw, 28px);')), /the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\(21px, 2\.3vw, 28px\)\), expected 22 px at most/);
   assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: 2.3vw;')), /the pitch's font-size \(`\.pitch`\) is 2\.3vw: its largest cannot be read, expected 22px at most/);
   assert.match(geometry(`${HOME_CSS}\n@media (min-width: 1400px) { .exhibit .pitch { font-size: 24px; } }`), /the pitch \(`\.exhibit \.pitch` @media \(min-width: 1400px\)\) is up to 24 px/);
   assert.match(geometry(swap('font-size: clamp(19px, 1.8vw, 22px);', 'font-size: clamp(14px, 1.8vw, 22px);')), /the pitch can be 14 px, a value of the slip 14 px: expected the pitch the largest value of the slip/);
+});
+
+test('20. the clipboard bare (ticket #105, the human\'s decision of 2026-12-08, clipboardStyleProblems): the styles of src/ hold — nothing drawn around the certificate, its clip biting its top edge by 6 px at most at every layout —; the frame of before ticket #105 back, a rusty ground, a ring, a padding, a border, a rivet, under a media query too, a clip that no longer reaches the certificate or bites it deeper, a clip not absolute: each fails', () => {
+  const clipboard = (css) => clipboardStyleProblems(css, 'p').join('\n');
+  assert.equal(CLIP_JAW, 6);
+  assert.deepEqual(CLIP_WIDTHS, [320, 560, 1024, 1280]);
+  assert.equal(clipboard(HOME_CSS), '');
+  // The clipboard as it was before ticket #105 (src/pages/index.astro at 6e6a357): framed, its clip 8 px down a padding of 30 px.
+  const BEFORE = `${HOME_CSS}
+  .clipboard {
+    position: relative;
+    padding: 30px 12px 12px;
+    border-radius: 6px;
+    background-color: var(--brown);
+    background-image: url(/texture/brun-rouille.webp);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      0 0 0 5px var(--orange);
+  }
+  .clipboard-clip { top: 8px; }`;
+  const before = clipboard(BEFORE);
+  assert.match(before, /the certificate's clipboard \(`\.clipboard`\) is given padding: 30px 12px 12px/);
+  assert.match(before, /is given background-color: var\(--brown\)/);
+  assert.match(before, /is given background-image: url\(\/texture\/brun-rouille\.webp\)/);
+  assert.match(before, /is given box-shadow: 0 0 0 3px var\(--ink\),\s*0 0 0 5px var\(--orange\)/);
+  assert.doesNotMatch(before, /border-radius/, 'its corners are free');
+  assert.doesNotMatch(before, /the certificate's clip (ends|bites|cannot)/, 'its clip, 6 px over the certificate then as now, holds');
+  // The frame alone, without the clip moved: the clip no longer reaches the certificate.
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard { padding: 30px 12px 12px; }`), /at a window of 320 px: it no longer bites its top edge/);
+  // Each piece of the frame alone, and under a media query.
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard { background: var(--brown); }`), /is given background: var\(--brown\)/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard { border: 2px solid var(--ink); }`), /is given border: 2px solid var\(--ink\)/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard { outline: 3px solid var(--orange); }`), /is given outline: 3px solid var\(--orange\)/);
+  assert.match(clipboard(`${HOME_CSS}\n@media (min-width: 1024px) { .clipboard { box-shadow: 0 0 0 5px var(--orange); } }`), /is given box-shadow: 0 0 0 5px var\(--orange\) \(`\.clipboard` \(@media \(min-width: 1024px\)\)\)/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard::before { content: ''; }`), /the certificate's clipboard \(`\.clipboard`\) draws on its ::before/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard[data-astro-cid-j]:after{content:''}`), /draws on its :after/, 'as Astro writes it');
+  // What draws nothing passes.
+  assert.equal(clipboard(`${HOME_CSS}\n.clipboard { background: none; box-shadow: none; padding: 0; border: 0; border-radius: 6px; }`), '');
+  // The clip: no longer on the certificate, deeper into it, not absolute, unreadable.
+  const clip = (from, to) => {
+    assert.ok(HOME_CSS.includes(from), from);
+    return clipboard(HOME_CSS.replace(from, to));
+  };
+  assert.match(clip('top: -22px;', 'top: -30px;'), /the certificate's clip ends 2\.0 px above the certificate at a window of 320 px: it no longer bites its top edge/);
+  assert.match(clip('top: -22px;', 'top: -10px;'), /the certificate's clip bites 18\.0 px into the certificate at a window of 320 px, expected 6 px at most/);
+  assert.equal(clip('top: -22px;', 'top: -23px;'), '', 'a bite of 5 px holds');
+  assert.match(clipboard(`${HOME_CSS}\n@media (max-width: 559px) { .clipboard-clip { top: -18px; } }`), /bites 10\.0 px into the certificate at a window of 320 px/);
+  assert.doesNotMatch(clipboard(`${HOME_CSS}\n@media (max-width: 559px) { .clipboard-clip { top: -18px; } }`), /at a window of (560|1024|1280) px/);
+  assert.match(clipboard(`${HOME_CSS}\n.certificate-open { padding: 12px 0 0; }`), /ends 6\.0 px above the certificate/, 'the button\'s padding moves the certificate down');
+  assert.match(clip('    position: absolute;\n    z-index: 1;\n    top: -22px;', '    z-index: 1;\n    top: -22px;'), /the certificate's clip \(`\.clipboard-clip`\) is position static at a window of 320 px, expected absolute/);
+  assert.match(clip('top: -22px;', 'top: -2vw;'), /the certificate's clip cannot be laid out at a window of 320 px/);
+  // Its height counts its border only in content-box.
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard-clip { box-sizing: content-box; }`), /bites 9\.0 px into the certificate/);
 });

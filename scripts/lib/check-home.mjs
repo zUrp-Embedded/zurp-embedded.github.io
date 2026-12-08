@@ -25,7 +25,7 @@
 // THE EXHIBIT (tickets #84 and #90, homeExhibitProblems), read as the reader of one language sees the
 // page (scripts/check-dist.mjs reads it once per language of the site): in <main>, before its first
 // block (the catalog), exactly one exhibit (`data-home="exhibit"`) holding, in this order, the
-// clipboard (`data-home-clipboard`) — its brass clip (`data-home-clip`) and the certificate — and the
+// clipboard (`data-home-clipboard`, bare since ticket #105: clipboardStyleProblems) — its brass clip (`data-home-clip`) and the certificate — and the
 // registration slip (`data-home="registry"`). The certificate is the page's one image marked
 // `data-home-certificate`; every file of it is a WebP the build re-encoded from HOME_CERTIFICATE's
 // source (`/_astro/nyan-cat-certificate.<hash>.webp`), its `width` and `height` the source's
@@ -50,11 +50,22 @@
 // in two columns (`.exhibit`, `grid-template-columns`) gives the certificate's, the first, more
 // `fr` than the slip's; one does; and at CERTIFICATE_WIDE.window px the cascade of the base rules
 // and of the media queries that window matches — `.home` (its max-width and paddings), `.exhibit`
-// (its columns, gaps, paddings), `.stage` (its width, its cap, its paddings), `.clipboard` and
-// `.certificate-open` (their paddings) — lays the certificate out CERTIFICATE_WIDE.min px wide at
+// (its columns, gaps, paddings), `.stage` (its width, its cap, its paddings), `.clipboard` (bare since
+// ticket #105: a padding given it would count all the same) and `.certificate-open` (their paddings) — lays the certificate out CERTIFICATE_WIDE.min px wide at
 // least, as its `sizes` announces it (within 2 px). The pitch (`.pitch`) is PITCH_MAX px at most —
 // the largest its `font-size` can be, a `clamp()`'s or a `min()`'s bound —, and at least as large
 // as every other value of the slip (`.registry-value`) can be.
+//
+// THE CLIPBOARD BARE (clipboardStyleProblems, ticket #105, the human's decision of 2026-12-08: the
+// rusty ground and its ring « ça sert à rien »): the clipboard (`.clipboard`) draws nothing around the
+// certificate — no ground, ring, padding, border nor outline, nothing on its ::before or ::after
+// (scripts/lib/check-style.mjs, bareProblems) —, and its brass clip (`.clipboard-clip`, absolute)
+// still bites the certificate's top edge, by CLIP_JAW px at most (its jaw over the certificate's worn
+// border, above any of its text, as before ticket #105) and more than none: at each width of
+// CLIP_WIDTHS, the cascade of the base rules and of the media queries that width matches gives the
+// clip's `top` and `height` (its top border added unless `box-sizing: border-box`, its own or `*`'s),
+// less the top paddings of the clipboard and of the certificate's button (`.certificate-open`) — the
+// certificate's top edge. A value it cannot read is a problem, never a guess.
 //
 // THE CERTIFICATE WHOLE (certificateStyleProblems): no rule whose subject is the certificate
 // (`.certificate`, under any media query or state) crops it or changes its proportions — no
@@ -63,7 +74,7 @@
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
 import { FULL_PLATE_MAX, inner, tags, textOf } from './check-shell.mjs';
-import { cssRules, splitTop } from './check-style.mjs';
+import { bareProblems, cssRules, splitTop } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 
 /** The name of the plate's source file, without its extension (src/assets/brand/). */
@@ -180,6 +191,12 @@ export const CERTIFICATE_WIDE = Object.freeze({ window: 1280, min: 680 });
 
 /** The largest the pitch may be, px (ticket #90). */
 export const PITCH_MAX = 22;
+
+/** The most the clip's jaw may cover of the certificate's top edge, px (ticket #105: as before, over its worn border only). */
+export const CLIP_JAW = 6;
+
+/** The widths of the window the clip's jaw is read at: each layout of the exhibit (stacked, the slip two by two, side by side). */
+export const CLIP_WIDTHS = Object.freeze([320, 560, 1024, 1280]);
 
 /** The `src` and every `srcset` candidate of an image's attributes. */
 const filesOf = (attrs) => [attrs.src ?? '', ...(attrs.srcset ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)];
@@ -536,6 +553,52 @@ function filedProblems(value, where, org) {
   const text = textOf(link.html);
   if (!org?.link || text !== textOf(org.link)) problems.push(`${where}: the box filed's link says ${JSON.stringify(text)}, expected ${JSON.stringify(org?.link ?? null)}`);
   if (link.attrs.target !== undefined) problems.push(`${where}: the box filed's link opens target="${link.attrs.target}", expected the same tab, as the footer's link to the organisation`);
+  return problems;
+}
+
+/**
+ * The problems of the certificate's clipboard (THE CLIPBOARD BARE, above): drawing anything around
+ * the certificate, or its clip not biting the certificate's top edge, or biting it more than CLIP_JAW px.
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function clipboardStyleProblems(css, where) {
+  const problems = [...bareProblems(css, '.clipboard', where, 'the certificate\'s clipboard (`.clipboard`)')];
+  const rules = cssRules(css);
+  // The value the cascade gives `property` (the last of `properties` set) on `subject` at `width`.
+  const valueOf = (subject, properties, width) => {
+    let got = null;
+    for (const { selectors, declarations, at } of rules) {
+      if (!appliesAt(at, width) || !selectors.some((x) => bare(x) === subject)) continue;
+      for (const d of declarations) if (properties.includes(d.property)) got = d;
+    }
+    return got;
+  };
+  // The top of a value: a padding's first length, a border's width (none: 0).
+  const topOf = (d) => (d === null ? 0 : d.property === 'border' ? pxOf(tokensOf(d.value).find((t) => pxOf(t) !== null) ?? '0') : pxOf(tokensOf(d.value)[0] ?? ''));
+  for (const width of CLIP_WIDTHS) {
+    const at = `at a window of ${width} px`;
+    const position = valueOf('.clipboard-clip', ['position'], width)?.value.trim();
+    if (position !== 'absolute') {
+      problems.push(`${where}: the certificate's clip (\`.clipboard-clip\`) is position ${position ?? 'static'} ${at}, expected absolute: on the certificate's top edge`);
+      continue;
+    }
+    const top = valueOf('.clipboard-clip', ['top'], width);
+    const height = valueOf('.clipboard-clip', ['height'], width);
+    const [t, h] = [top && pxOf(top.value), height && pxOf(height.value)];
+    const sizing = (valueOf('.clipboard-clip', ['box-sizing'], width) ?? valueOf('*', ['box-sizing'], width))?.value.trim();
+    const border = sizing === 'border-box' ? 0 : topOf(valueOf('.clipboard-clip', ['border', 'border-top', 'border-top-width'], width));
+    const boardPad = topOf(valueOf('.clipboard', ['padding', 'padding-top'], width));
+    const openPad = topOf(valueOf('.certificate-open', ['padding', 'padding-top'], width));
+    if ([t, h, border, boardPad, openPad].some((v) => v === null || v === undefined)) {
+      problems.push(`${where}: the certificate's clip cannot be laid out ${at}: its top, its height, or the top paddings of \`.clipboard\` and \`.certificate-open\` (in px)`);
+      continue;
+    }
+    const jaw = t + h + border - boardPad - openPad;
+    if (!(jaw > 0)) problems.push(`${where}: the certificate's clip ends ${(-jaw).toFixed(1)} px above the certificate ${at}: it no longer bites its top edge`);
+    else if (jaw > CLIP_JAW + 1e-6) problems.push(`${where}: the certificate's clip bites ${jaw.toFixed(1)} px into the certificate ${at}, expected ${CLIP_JAW} px at most (over its worn border, above its text)`);
+  }
   return problems;
 }
 

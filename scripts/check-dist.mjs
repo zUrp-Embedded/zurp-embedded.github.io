@@ -91,7 +91,7 @@
 //     the head right after the sentence (after the name without one), never in the band;
 //   - for EVERY product (ticket #65, scripts/lib/check-page.mjs, pageTopProblems), read in each
 //     language of its page: its top is not the board, then the brown rule, then the head; the board
-//     does not frame exactly one poster — its own when the catalog carries one, else the provisional
+//     does not hold exactly one poster, laid bare — its own when the catalog carries one, else the provisional
 //     poster its slug picks (brand/placeholders/<id>.webp), its alt text never empty, the sheet's
 //     `posterAlt` for its own, else the site's words of the reader's language — nor hold the slip
 //     exactly when the catalog holds measurements; the head does not hold the cartouche, the name (the
@@ -116,8 +116,9 @@
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
 //   - (ticket #65, scripts/lib/check-style.mjs, topStyleProblems) on a product page, the CSS it is
 //     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`) at every
-//     width, draw the rule as a brown line, or lay the poster's frame on the rusty brown around the
-//     poster; (ticket #81, fileTabsRowProblems) the row of the filing tabs wraps, does not scroll
+//     width, draw the rule as a brown line, or lay the poster bare — no ground, ring, padding, border
+//     nor rivet around it (`.mount`, ticket #105, bareProblems); (ticket #81, fileTabsRowProblems) the
+//     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
 //     shrinks;
 //   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
@@ -213,8 +214,9 @@
 //     the poster, laid out from the CSS at the widths of the ticket and at every width from 320 to
 //     1300 px (without and with a classic scrollbar), its height taken from 200 to 900 px, has a point
 //     of its body or its clip inside the poster's protected zone (the image less 44/1200 of its side
-//     on each edge, where the drawing's text lies), covers none of the frame, or is not tilted with
-//     its clip at its top;
+//     on each edge, where the drawing's text lies), touches none of the poster's image, or bites it
+//     deeper than before its frame left (ticket #105, MAX_BITE: before its tilt, 8 px side by side,
+//     6 px stacked), or is not tilted with its clip at its top;
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -231,7 +233,10 @@
 //     OBJECT, MEDIUM, PROVENANCE, ON FILE AT in that order, each a label over its value in the
 //     reader's words (`home.registry`), the OBJECT's value the pitch of the reader's language, the ON
 //     FILE AT's the link to `org.url`, its text `shell.footer.orgLink`; or a rule crops the
-//     certificate or changes its proportions (certificateStyleProblems); or (exhibitStyleProblems) the
+//     certificate or changes its proportions (certificateStyleProblems); or (clipboardStyleProblems,
+//     ticket #105) the clipboard draws anything around the certificate — a ground, a ring, a padding,
+//     a border —, or its clip no longer bites the certificate's top edge, or bites it more than 6 px;
+//     or (exhibitStyleProblems) the
 //     certificate's column is not the widest, the CSS lays it out under 680 px at a window of 1280 px,
 //     or the pitch can pass 22 px; or (check-reflow.mjs, textsReflowCheck) a value of the slip, the
 //     pitch or the link can widen the page past 320 px;
@@ -291,7 +296,7 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { certificateStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
+import { certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
@@ -486,7 +491,7 @@ for (const f of pages) {
   errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
-console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster's frame on the rusty brown —, and the row of their filing tabs, one row that scrolls`);
+console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster bare —, and the row of their filing tabs, one row that scrolls`);
 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
@@ -599,7 +604,8 @@ const stripPieces = { top: await piece(SLIP_PIECES.top), step: await piece(SLIP_
 let slipped = 0;
 let pinned = 0;
 let pinnedGap = Infinity;
-let pinnedFrame = Infinity;
+let pinnedTouch = Infinity;
+let pinnedDepth = 0;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   if (!/\bdata-slip\b/.test(html)) continue;
@@ -619,9 +625,10 @@ for (const f of pages) {
   errors.push(...pinnedCheck.problems);
   pinned++;
   pinnedGap = Math.min(pinnedGap, pinnedCheck.gap);
-  pinnedFrame = Math.min(pinnedFrame, pinnedCheck.onFrame);
+  pinnedTouch = Math.min(pinnedTouch, pinnedCheck.onImage);
+  pinnedDepth = Math.max(pinnedDepth, pinnedCheck.depth);
 }
-console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedFrame.toFixed(0)} px² of the frame at least`);
+console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedTouch.toFixed(0)} px² of the poster at least, ${pinnedDepth.toFixed(1)} px deep at most before its tilt`);
 
 // --- 8d. No text of a sheet widens a product page past 320 px (ticket #40) --------------------------
 // Nor a text of the home page's registration slip, its pitch among them (ticket #84).
@@ -684,10 +691,11 @@ if (found.has(HOME_PAGE)) {
   const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
   errors.push(...problemsInEachLanguage(html, (page, lang) => homeExhibitProblems(page, `dist/${HOME_PAGE}`, homeWant(siteLangOf(lang)))));
   errors.push(...certificateStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
+  errors.push(...clipboardStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
   const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
   errors.push(...exhibitStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, { sizes }));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole on its clipboard, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

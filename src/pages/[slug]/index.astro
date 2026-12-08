@@ -38,16 +38,16 @@
 // workshop, its product page). It shows the product's sheet as the built catalog carries it, and only
 // what the template shows:
 //   - on top (ticket #65, the layout « D · Mix » the human validated on 2026-12-05, the workshop's
-//     design/page-produit-affiche/), the board: the poster, large and centred, in a frame of the
-//     rusty brown edged with ink and orange, two rivets at its top, on the quiet manila rays of a
-//     drawing table — the product's own poster when the catalog carries one, else the provisional
+//     design/page-produit-affiche/), the board: the poster, large and centred, laid bare on the quiet
+//     manila rays of a drawing table — no frame, no rivet, no ring (ticket #105, the human's decision
+//     of 2026-12-08: the poster's own drawn border is enough) — the product's own poster when the catalog carries one, else the provisional
 //     poster its slug picks, the one of its tile and of its social card (src/lib/sheet-page.mjs,
 //     pagePoster); its alt text the sheet's `posterAlt`, else the site's words (content/site.yml
 //     `product.poster`) — and, only with measurements, the measurement slip
 //     (src/components/v2/MeasurementSlip.astro, recomposed from the pieces of the human's perforated
-//     panel) clipped onto the poster's right edge, which it overlaps, tilted 1.4°, a brass clip at its
-//     top; on a narrow screen the slip under the poster, overlapping it a little, still tilted. Without
-//     measurements, the poster alone;
+//     panel) clipped onto the poster's right edge, which it overlaps by 8 px, tilted 1.4°, a brass clip
+//     at its top; on a narrow screen the slip under the poster, its clip biting the poster's bottom
+//     edge by 6 px, still tilted. Without measurements, the poster alone;
 //   - then a brown rule across the column;
 //   - then the head of the file, centred: the cartouche — each label (STATUS, REVISION, CLASS) a cream
 //     tag on the rusty brown in Archivo 800, its value in mono: the status label of
@@ -99,7 +99,7 @@
 // under them;
 // scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
 // (brand/posters/<slug>.webp); scripts/lib/check-style.mjs (topStyleProblems) holds the head centred,
-// the rule brown, the frame on the rusty brown.
+// the rule brown, the poster bare (no ground, padding, ring, border nor rivet around it).
 // The ink spreads into the paper at the human's dosage (scripts/lib/check-block.mjs, PRODUCT_INK):
 // the bands' titles 0.5 px, the name, the slip's figure and the stamp's word 0.45 px, the labels, the
 // licences and the references 0.25 px, the running text and the values none.
@@ -232,7 +232,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
               {...attributesOf({ alt: posterAlt })}
               width={1200}
               widths={[480, 720, 960, 1200]}
-              sizes="(max-width: 860px) min(calc(100vw - 60px), 592px), 592px"
+              sizes="(max-width: 860px) min(calc(100vw - 32px), 620px), 620px"
               format="webp"
               quality={78}
               loading="eager"
@@ -326,17 +326,17 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* THE TOP (ticket #65, the layout « D · Mix » the human validated on 2026-12-05): the board — the
-     poster in its frame on the rays of a drawing table, the slip clipped onto its right edge when the
-     product has measurements —, the brown rule across the column, then the head of the file,
-     centred. */
+     poster laid bare on the rays of a drawing table (ticket #105), the slip clipped onto its right
+     edge when the product has measurements —, the brown rule across the column, then the head of the
+     file, centred. */
   .top {
     display: flex;
     flex-direction: column;
   }
 
   /* The board: the poster alone, centred, up to 620 px; with a slip, the poster and the slip side by
-     side, the slip pulled 22 px over the frame's right edge — over the frame and the drawing's border
-     band only, never its text (ticket #73, below). Every column has a minimum of 0: no text of the
+     side, the slip pulled 8 px over the poster's right edge — over the drawing's border band only,
+     never its text (tickets #73 and #105, below). Every column has a minimum of 0: no text of the
      slip gives a column its width (scripts/lib/check-reflow.mjs). */
   .board {
     position: relative;
@@ -352,7 +352,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     grid-template-columns: minmax(0, 620px) minmax(0, 360px);
   }
 
-  /* The drawing table's rays behind the frame, in manila, quiet: a sunburst faded out from its
+  /* The drawing table's rays behind the poster, in manila, quiet: a sunburst faded out from its
      centre (the mask's colour is its opacity only; the layer's opacity, not a translucent colour). */
   .board::before {
     content: '';
@@ -365,37 +365,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     opacity: 0.55;
   }
 
-  /* The frame: the rusty brown, edged with ink then orange, two rivets at its top corners; the
-     poster whole inside it, never cropped. */
+  /* The poster's place, bare (ticket #105, the human's decision of 2026-12-08: the frame « ça sert à
+     rien »): no ground, no padding, no ring, no border, no rivet — the poster lies on the rays as it
+     is, whole, never cropped. scripts/lib/check-style.mjs (topStyleProblems) holds it bare. */
   .mount {
     position: relative;
     min-width: 0;
-    padding: 14px;
-    border-radius: 6px;
-    background-color: var(--brown);
-    background-image: url(/texture/brun-rouille.webp);
-    box-shadow:
-      0 0 0 3px var(--ink),
-      0 0 0 5px var(--orange);
-  }
-
-  .mount::before,
-  .mount::after {
-    content: '';
-    position: absolute;
-    top: 5px;
-    width: 6px;
-    height: 6px;
-    border-radius: 3px;
-    background-image: radial-gradient(circle at 35% 35%, var(--manila), var(--brown-light) 70%);
-  }
-
-  .mount::before {
-    left: 5px;
-  }
-
-  .mount::after {
-    right: 5px;
   }
 
   .poster {
@@ -408,16 +383,17 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   }
 
   /* The slip, clipped onto the poster: tilted 1.4° (the human's validated tilt, scripts/lib/check-style.mjs
-     TILTED), over the poster's right edge, a brass clip at its top. It covers the frame (14 px) and
-     the drawing's border band — 44/1200 of its side, where a provisional poster holds its zone
-     markers only — and never the drawing inside it, where its text lies (ticket #73): 22 px over the
-     frame leaves 8 px on the image, and the tilt adds at most 7 px at the poster's corners, under a
-     band of 16 px at the narrowest poster beside the slip (441 px). scripts/lib/check-slip.mjs,
-     pinnedSlipCheck, lays the geometry out at every width. */
+     TILTED), over the poster's right edge, a brass clip at its top. It covers the drawing's border
+     band — 44/1200 of its side, where a provisional poster holds its zone markers only — and never
+     the drawing inside it, where its text lies (ticket #73): 8 px over the image, as much as before
+     the frame left (ticket #105: 22 px over a frame of 14 px), and the tilt adds at most 7 px at the
+     poster's corners, under a band of 17 px at the narrowest poster beside the slip (469 px).
+     scripts/lib/check-slip.mjs, pinnedSlipCheck, lays the geometry out at every width: the slip
+     touches the image, 8 px deep at most before its tilt. */
   .pinned-slip {
     position: relative;
     z-index: 1;
-    margin-left: -22px;
+    margin-left: -8px;
     transform: rotate(1.4deg);
   }
 
@@ -434,11 +410,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-image: linear-gradient(var(--manila), var(--mustard));
   }
 
-  /* A narrow screen: everything stacks — the poster, the slip under it (pulled 6 px up over the
-     frame's bottom edge, still tilted, its clip over the frame and the drawing's border band, never
-     the title block's last row: ticket #73), then the rule and the head. The clip stands 14 px above
-     the slip: its top lies 6 px into the image, under a band of 9.5 px at 320 px. The slip keeps 8 px
-     of the column on each side: its tilt never reaches past the page's margin. */
+  /* A narrow screen: everything stacks — the poster, the slip under it (8 px under the poster's
+     bottom edge, still tilted, its body clear of the image; its clip over the drawing's border band,
+     never the title block's last row: ticket #73), then the rule and the head. The clip stands 14 px
+     above the slip: its top lies 6 px into the image, as before the frame left (ticket #105), under a
+     band of 10.6 px at 320 px. The slip keeps 8 px of the column on each side: its tilt never
+     reaches past the page's margin. */
   @media (max-width: 860px) {
     .board.with-slip {
       grid-template-columns: minmax(0, 1fr);
@@ -451,7 +428,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
     .pinned-slip {
       width: min(400px, calc(100% - 16px));
-      margin: -6px 0 0;
+      margin: 8px 0 0;
       transform: rotate(1.2deg);
     }
   }

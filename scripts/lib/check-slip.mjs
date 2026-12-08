@@ -49,15 +49,19 @@
 // THE SLIP ON THE POSTER (pinnedSlipCheck, ticket #73: the linbench audit of 1e858a3 saw the slip cut
 // the drawing's text — « …NOT FOR CONSTRUCTI » at 861 px, the title block's last row stacked at 320
 // and 390 px — the slip pulled a fixed 46 px, or 30 px, over a frame of 14 px). The slip clipped onto
-// the poster on top of a product page covers the frame and the border band of the drawing, never the
-// drawing inside it: no point of its body nor of its clip, tilted, lies in the protected zone — the
-// poster's image less PROTECTED_BAND of its side on each edge, the inner border of the provisional
-// posters, inside which lies all their text —; its body covers part of the frame (`.mount` less the
-// image; the ring its box-shadow draws outside is not the frame), it is tilted, its clip at its top.
+// the poster on top of a product page covers the border band of the drawing, never the drawing inside
+// it: no point of its body nor of its clip, tilted, lies in the protected zone — the poster's image
+// less PROTECTED_BAND of its side on each edge, the inner border of the provisional posters, inside
+// which lies all their text —; it touches the image (its body or its clip, tilted, by a positive
+// area: it stays clipped on), and bites it no deeper than it did when the poster had a frame (ticket
+// #105, the human's decision of 2026-12-08: the poster bare, its frame gone): before its tilt, neither
+// its body nor its clip lies more than MAX_BITE of its layout inside the image — 8 px side by side
+// (22 px over a frame of 14 px), 6 px stacked (the clip's jaw; its body clear of the image) —, the
+// depth of a part the lesser side of its overlap with the image; it is tilted, its clip at its top.
 // The geometry is computed from the CSS served (pinnedSlipGeometry): the cascade of the rules that
 // reach the column (`.file`), the board (`.board`, a grid: its tracks sized as CSS Grid sizes them,
-// centred or not), the frame (`.mount`), the poster (`.poster`, square, as wide as the frame's
-// content), the slip (`.pinned-slip`: its width and margins in its cell, its row's alignment, its
+// centred or not), the poster's place (`.mount`, bare: its padding read all the same), the poster
+// (`.poster`, square, as wide as its place's content), the slip (`.pinned-slip`: its width and margins in its cell, its row's alignment, its
 // rotate() about its centre) and its clip (`.clip`, absolute in the slip), at each width of the
 // window under its media queries. The one size the CSS does not give, the slip's height, is the
 // audit's (SLIP_HEIGHT) and every height of SLIP_HEIGHTS; a value it cannot read is a problem, never
@@ -410,6 +414,14 @@ export function slipPageProblems(html, where) {
  */
 export const PROTECTED_BAND = 44 / 1200;
 
+/**
+ * The deepest the slip — its body or its clip, before its tilt — may lie inside the poster's image,
+ * by layout, px (ticket #105): what it bit when the poster had its frame of 14 px — 22 px over the
+ * frame side by side, 8 px on the image; stacked, its body 8 px under the image, its clip's top 6 px
+ * into it. The tilt adds to it what it adds (the protected zone bounds it).
+ */
+export const MAX_BITE = Object.freeze({ side: 8, stacked: 6 });
+
 /** The widths of the window the criteria of ticket #73 name, in px. */
 export const SLIP_WIDTHS = [320, 390, 600, 859, 861, 900, 960, 1011, 1280];
 
@@ -695,7 +707,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 
 /**
  * The top of a product page with a slip laid out at a window `width` px wide, from the CSS it is
- * served with (THE SLIP ON THE POSTER, below): the poster's frame, its image and its protected zone
+ * served with (THE SLIP ON THE POSTER, below): the poster's place (`place`), its image and its protected zone
  * (rectangles { x0, y0, x1, y1 }), the slip's body and its clip (polygons, tilted), the layout
  * (`side` or `stacked`) — or `problem`, what of the CSS the geometry cannot read.
  * @param {string} css the site's stylesheets and the page's own styles
@@ -754,16 +766,16 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
     return { x, w, ml, mr };
   };
 
-  // The frame and the poster: the poster as wide as the frame's content, square (aspect-ratio 1 / 1).
+  // The poster's place and the poster: the poster as wide as its place's content, square (aspect-ratio 1 / 1).
   const m = across(mount, 0, sizes[0], 'mount');
-  if (!m) return unread('the frame\'s width or margins (`.mount`)');
+  if (!m) return unread('the poster\'s place: its width or margins (`.mount`)');
   const [mpt, mpr, mpb, mpl] = ['top', 'right', 'bottom', 'left'].map((s) => len(mount[`padding-${s}`], m.w, 0));
-  if ([mpt, mpr, mpb, mpl].includes(null)) return unread('the frame\'s padding (`.mount`)');
+  if ([mpt, mpr, mpb, mpl].includes(null)) return unread('the poster\'s place: its padding (`.mount`)');
   const inner = borderBox(mount) ? m.w - mpl - mpr : m.w;
   if (!/^1(\s*\/\s*1)?$/.test(poster['aspect-ratio'] ?? '')) return unread(`the poster's aspect-ratio (\`.poster\` ${poster['aspect-ratio'] ?? 'none'}, expected 1 / 1)`);
   if (poster['object-fit'] !== 'contain') return unread(`the poster's object-fit (\`.poster\` ${poster['object-fit'] ?? 'none'}, expected contain: the poster whole)`);
   const P = len(poster.width ?? 'auto', inner);
-  if (P === null || Math.abs(P - inner) > 1e-6) return unread(`the poster's width (\`.poster\` ${poster.width ?? 'auto'}, expected the frame's width)`);
+  if (P === null || Math.abs(P - inner) > 1e-6) return unread(`the poster's width (\`.poster\` ${poster.width ?? 'auto'}, expected its place's width)`);
   const mountHeight = P + mpt + mpb;
   const [mmt, mmb] = [len(mount['margin-top'], sizes[0], 0), len(mount['margin-bottom'], sizes[0], 0)];
 
@@ -771,7 +783,7 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
   const s = across(slip, slipCell, sizes[slipCell], 'slip');
   if (!s) return unread('the slip\'s width or margins (`.pinned-slip`): a width the CSS does not give');
   const [smt, smb] = [len(slip['margin-top'], sizes[slipCell], 0), len(slip['margin-bottom'], sizes[slipCell], 0)];
-  if (smt === null || smb === null || mmt === null || mmb === null) return unread('the vertical margins of the frame or the slip');
+  if (smt === null || smb === null || mmt === null || mmb === null) return unread('the vertical margins of the poster\'s place or the slip');
   if (slip.translate || slip.scale) return unread('the slip\'s translate or scale');
   const rotation = (slip.transform ?? 'none').match(/^rotate\(([^()]*)\)$/i);
   if (slip.transform && slip.transform !== 'none' && !rotation) return unread(`the slip's transform (${slip.transform}, expected rotate(<angle>))`);
@@ -779,7 +791,7 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
   if (!Number.isFinite(tilt)) return unread('the slip\'s angle');
   if (slip['transform-origin'] && !/^(center|center center|50% 50%|50% 50% 0(px)?)$/.test(slip['transform-origin'])) return unread(`the slip's transform-origin (${slip['transform-origin']})`);
 
-  // The rows: side by side, one row, each item aligned in it; stacked, the frame's row then the slip's.
+  // The rows: side by side, one row, each item aligned in it; stacked, the poster's row then the slip's.
   const align = (c) => (c['align-self'] && c['align-self'] !== 'auto' ? c['align-self'] : (board['align-items'] ?? 'normal'));
   const yIn = (c, rowTop, rowHeight, boxHeight, mt, mb) => {
     const a = align(c);
@@ -799,7 +811,7 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
     mountY = yIn(mount, 0, first, mountHeight, mmt, mmb);
     slipY = yIn(slip, first + rowGap, height + smt + smb, height, smt, smb);
   }
-  if (mountY === null || slipY === null) return unread('the alignment of the frame or the slip in their row');
+  if (mountY === null || slipY === null) return unread('the alignment of the poster\'s place or the slip in their row');
 
   // The clip: absolute in the slip (its containing block), above its top edge.
   if (clip.position !== 'absolute') return unread(`the clip's position (\`.clip\` ${clip.position ?? 'static'}, expected absolute)`);
@@ -818,7 +830,7 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
   const [clipW, clipH] = borderBox(clip) ? [cw, ch] : [cw + bw('left') + bw('right'), ch + bw('top') + bw('bottom')];
 
   // The shapes, in the board's coordinates.
-  const frame = { x0: m.x, y0: mountY, x1: m.x + m.w, y1: mountY + mountHeight };
+  const place = { x0: m.x, y0: mountY, x1: m.x + m.w, y1: mountY + mountHeight };
   const image = { x0: m.x + mpl, y0: mountY + mpt, x1: m.x + mpl + P, y1: mountY + mpt + P };
   const band = P * PROTECTED_BAND;
   const zone = { x0: image.x0 + band, y0: image.y0 + band, x1: image.x1 - band, y1: image.y1 - band };
@@ -828,15 +840,20 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
     const [dx, dy] = [x - centre[0], y - centre[1]];
     return [centre[0] + dx * Math.cos(rad) - dy * Math.sin(rad), centre[1] + dx * Math.sin(rad) + dy * Math.cos(rad)];
   };
+  const flat = (x, y, w, h) => ({ x0: x, y0: y, x1: x + w, y1: y + h });
   const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(turn);
   const body = rect(s.x, slipY, s.w, height);
   const clipShape = rect(s.x + cl, slipY + ct, clipW, clipH);
-  return { layout, width, scrollbar, height, tilt, poster: P, band, frame, image, zone, body, clip: clipShape, clipTop: ct, clipHeight: clipH };
+  // Before the tilt: the slip's body and its clip as the layout places them.
+  const straight = { body: flat(s.x, slipY, s.w, height), clip: flat(s.x + cl, slipY + ct, clipW, clipH) };
+  return { layout, width, scrollbar, height, tilt, poster: P, band, place, image, zone, body, clip: clipShape, straight, clipTop: ct, clipHeight: clipH };
 }
 
 /**
  * How the slip lies on the poster in one geometry: how deep it enters the protected zone (0 when it
- * does not), its gap to the zone, how much of the frame (outside the image) its body covers.
+ * does not), its gap to the zone, how much of the poster's image its body and its clip cover, tilted
+ * (`onImage`, px²), and how deep they lie inside the image before the tilt (`depth`, px: the lesser
+ * side of each part's overlap with the image, the deeper part's; 0 when neither overlaps it).
  */
 export function slipBite(g) {
   const parts = [['the slip', g.body], ['its clip', g.clip]];
@@ -849,9 +866,13 @@ export function slipBite(g) {
       return { what, across: Math.max(...xs) - Math.min(...xs), down: Math.max(...ys) - Math.min(...ys) };
     })
     .filter(Boolean);
-  const onFrame = areaOf(clipTo(g.body, g.frame)) - areaOf(clipTo(g.body, g.image));
+  const onImage = parts.reduce((a, [, shape]) => a + areaOf(clipTo(shape, g.image)), 0);
+  const depth = Math.max(
+    0,
+    ...[g.straight.body, g.straight.clip].map((r) => Math.min(Math.min(r.x1, g.image.x1) - Math.max(r.x0, g.image.x0), Math.min(r.y1, g.image.y1) - Math.max(r.y0, g.image.y0))),
+  );
   const gap = entering.length ? 0 : Math.min(...parts.map(([, shape]) => gapTo(shape, g.zone)));
-  return { entering, onFrame, gap };
+  return { entering, onImage, depth, gap };
 }
 
 /**
@@ -861,13 +882,15 @@ export function slipBite(g) {
  * SLIP_HEIGHTS:
  *   - the slip — its body and its clip, tilted — has no point in the poster's protected zone (the
  *     image less PROTECTED_BAND of its side on each edge): the drawing's text is never covered;
- *   - its body covers part of the frame (`.mount` outside the image), by a positive area: it stays
- *     clipped on; it is tilted (a non-zero angle), its clip at its top (above its top edge).
+ *   - its body or its clip, tilted, covers part of the poster's image, by a positive area: it stays
+ *     clipped on; before its tilt, neither lies deeper inside the image than MAX_BITE of its layout
+ *     (ticket #105: no more than when the poster had its frame);
+ *   - it is tilted (a non-zero angle), its clip at its top (above its top edge).
  * The geometry is the CSS's (pinnedSlipGeometry): a value it cannot read is a problem, never a guess.
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @param {{ scope?: string | null }} [options] the page's scope attribute (`data-astro-cid-…`)
- * @returns {{ problems: string[], gap: number, onFrame: number, layouts: Set<string> }}
+ * @returns {{ problems: string[], gap: number, onImage: number, depth: number, layouts: Set<string> }}
  */
 export function pinnedSlipCheck(css, where, { scope = null } = {}) {
   const styledAt = stylesMemo(cssRules(css), scope);
@@ -879,7 +902,8 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
   };
   const [namedHeights, sweptHeights] = [every(10), every(50)];
   let gap = Infinity;
-  let onFrame = Infinity;
+  let onImage = Infinity;
+  let depth = 0;
   const layouts = new Set();
   const failed = new Map(); // a kind of failure → the widths it shows at, from the sweep
   const unreadable = new Set();
@@ -896,8 +920,11 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
       const say = [];
       const ENTERS = 'enters the poster\'s protected zone (the drawing\'s text lies there)';
       for (const e of b.entering) say.push([e.what, `${e.what} ${ENTERS} over ${round1(e.across)} × ${round1(e.down)} px, where it may cover a band of ${round1(g.band)} px`, `${e.what} ${ENTERS}`]);
-      const UNCLIPPED = 'the slip covers none of the poster\'s frame (`.mount` outside the image): it is no longer clipped on';
-      if (!(b.onFrame > 1e-6)) say.push(['frame', UNCLIPPED, UNCLIPPED]);
+      const UNCLIPPED = 'the slip — its body and its clip — touches none of the poster\'s image: it is no longer clipped on';
+      if (!(b.onImage > 1e-6)) say.push(['touch', UNCLIPPED, UNCLIPPED]);
+      const max = MAX_BITE[g.layout];
+      const DEEP = `the slip lies deeper inside the poster's image than before its frame left (before its tilt, ${max} px at most ${g.layout === 'side' ? 'side by side' : 'stacked'})`;
+      if (b.depth > max + 1e-6) say.push(['deep', `${DEEP}: ${round1(b.depth)} px`, DEEP]);
       if (!(Math.abs(g.tilt) > 0)) say.push(['tilt', 'the slip is not tilted', 'the slip is not tilted']);
       if (!(g.clipTop < 0)) say.push(['clip', `its clip is not at its top (\`.clip\` top ${round1(g.clipTop)} px)`, 'its clip is not at its top']);
       for (const [kind, text, generic] of say) {
@@ -910,7 +937,8 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
       }
       if (named && !say.length) {
         gap = Math.min(gap, b.gap);
-        onFrame = Math.min(onFrame, b.onFrame);
+        onImage = Math.min(onImage, b.onImage);
+        depth = Math.max(depth, b.depth);
       }
       if (named && say.length) return;
     }
@@ -928,5 +956,5 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
     }
     problems.push(`${where}: at ${ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, at one height of the slip at least: ${text}`);
   }
-  return { problems, gap, onFrame, layouts };
+  return { problems, gap, onImage, depth, layouts };
 }

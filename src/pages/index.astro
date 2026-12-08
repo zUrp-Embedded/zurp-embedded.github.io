@@ -18,9 +18,10 @@
 //     never taped nor pinned (zurp-astro's gestures), nothing tilted:
 //       · THE CERTIFICATE of homologation of the Nyan Cat (src/assets/home/nyan-cat-certificate.png,
 //         the human's file, byte for byte), whole — no crop, no `object-fit`, its own proportions —,
-//         re-encoded in WebP by the build, on a CLIPBOARD (the rusty brown edged with ink then
-//         orange, the product pages' poster mount), a brass clip at its top edge, on the quiet manila
-//         rays of a drawing table; its alt text `home.certificateAlt`. All its humour is in its small
+//         re-encoded in WebP by the build, laid bare on the quiet manila rays of a drawing table — no
+//         ground, no margin, no ring around it (ticket #105, the human's decision of 2026-12-08, as
+//         the product pages' poster) —, a brass clip at its top edge, its jaw 6 px over the
+//         certificate's worn border; its alt text `home.certificateAlt`. All its humour is in its small
 //         print (the human, 2026-12-08: « on lit pas les détails du texte »): it is the larger part of
 //         the exhibit, and a click on it enlarges it;
 //       · ITS ENLARGED VIEW (ticket #90), in the page, without JavaScript: the certificate is the
@@ -46,7 +47,7 @@
 //         same tab with no arrow, like the footer's (a new tab would need ↗,
 //         scripts/lib/check-style.mjs newTabProblems); no spread of the ink on a value.
 //     On a wide screen (from 1024 px) the certificate on the left, its column two thirds of the
-//     exhibit — 701 px of certificate in the full header's 1240 px —, the slip on the right, one
+//     exhibit — 725 px of certificate in the full header's 1240 px —, the slip on the right, one
 //     third, its boxes one under the other, centred in height against the certificate; narrower, the
 //     certificate first, up to 680 px wide, then the slip under it (its boxes two by two from 560 px).
 //     Every column has a minimum of 0 and every value breaks inside a word: no text widens the page
@@ -104,10 +105,10 @@ const texts = inSiteLangs((lang) => ({
 // (ON FILE AT) the link to the organisation.
 const BOXES = ['item', 'class', 'object', 'medium', 'provenance', 'filed'];
 // The certificate's files in the page: two thirds of the exhibit from 1024 px, less the gap (48 px)
-// and the stage's and the clipboard's paddings (72 px) — 701 px in the full header's 1240 px —, and
-// up to 680 px stacked (the page's paddings, 32 px, and the same 72 px); at double density as well,
-// never past its native width. Its height follows its own proportions (1089 × 1444).
-const shown = { widths: [360, 540, 702, 900, 1089], width: 702, sizes: '(min-width: 1240px) 702px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 72px), min(calc(100vw - 104px), 680px)' };
+// and the stage's paddings (48 px) — 725 px in the full header's 1240 px —, and up to 680 px stacked
+// (the page's paddings, 32 px, and the same 48 px); at double density as well, never past its native
+// width. Its height follows its own proportions (1089 × 1444).
+const shown = { widths: [360, 540, 726, 900, 1089], width: 726, sizes: '(min-width: 1240px) 726px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 48px), min(calc(100vw - 80px), 680px)' };
 // Its enlarged view: its native width, the same file as the page's widest.
 const native = { width: 1089 };
 // The title of a shelf, in every language: a section out of content/catalog.yml, its value as written.
@@ -221,7 +222,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     padding: 24px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px));
   }
 
-  /* THE EXHIBIT: the certificate on its clipboard, then its registration slip — stacked and centred on
+  /* THE EXHIBIT: the certificate, bare under its clip, then its registration slip — stacked and centred on
      a narrow screen, side by side from 1024 px. Nothing tilts, nothing moves. Every column has a
      minimum of 0: no text gives a column its width (scripts/lib/check-reflow.mjs). */
   .exhibit {
@@ -234,12 +235,12 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     padding: 4px 0 12px;
   }
 
-  /* The stage: the drawing table's rays around the clipboard; stacked, 752 px at most (the certificate
-     680 px), side by side its whole column. */
+  /* The stage: the drawing table's rays around the certificate; stacked, 728 px at most (the
+     certificate 680 px), side by side its whole column. Its top padding (28 px) holds the clip. */
   .stage {
     position: relative;
     isolation: isolate;
-    width: min(100%, 752px);
+    width: min(100%, 728px);
     min-width: 0;
     padding: 28px 24px;
   }
@@ -257,25 +258,19 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     opacity: 0.55;
   }
 
-  /* The clipboard: the rusty brown, edged with ink then orange (the product pages' poster mount), room
-     at its top for the clip. */
+  /* The clipboard, bare (ticket #105, the human's decision of 2026-12-08: the rusty ground and its
+     ring « ça sert à rien »): no ground, no padding, no ring, no border — only the place of the
+     certificate and of its clip. scripts/lib/check-home.mjs (clipboardStyleProblems) holds it bare. */
   .clipboard {
     position: relative;
-    padding: 30px 12px 12px;
-    border-radius: 6px;
-    background-color: var(--brown);
-    background-image: url(/texture/brun-rouille.webp);
-    box-shadow:
-      0 0 0 3px var(--ink),
-      0 0 0 5px var(--orange);
   }
 
-  /* The brass clip, straight, at the certificate's top edge: its jaw lies 6 px over the certificate's
-     worn border, above any of its text. */
+  /* The brass clip, straight, at the certificate's top edge: 28 px high, 22 px above it, its jaw lies
+     6 px over the certificate's worn border, above any of its text (clipboardStyleProblems). */
   .clipboard-clip {
     position: absolute;
     z-index: 1;
-    top: 8px;
+    top: -22px;
     left: calc(50% - 46px);
     width: 92px;
     height: 28px;

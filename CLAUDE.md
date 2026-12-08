@@ -122,18 +122,22 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
 - Une page par produit (`src/pages/[slug]/index.astro`), celle du template « Bureau of Measures »
   dans la matière de la maquette « Bureau chaleureux » v11, son haut dans la mise en page « D · Mix »
   validée par l'humain le 2026-12-05 (ticket #65, `design/page-produit-affiche/` de l'atelier) :
-  en haut, l'affiche en grand, centrée, dans un cadre brun rouille bordé d'encre et d'orange, deux
-  rivets, sur les rayons manille d'une table à dessin — celle du produit quand le catalogue en porte
+  en haut, l'affiche en grand, centrée, posée à nu sur les rayons manille d'une table à dessin — ni
+  fond brun rouille, ni marge, ni rivets, ni anneau encre et orange (ticket #105, décision de
+  l'humain du 2026-12-08 : le cadre « ça sert à rien » ; `bareProblems` de
+  `scripts/lib/check-style.mjs`) — celle du produit quand le catalogue en porte
   une, sinon l'affiche provisoire que son slug choisit (celle de sa tuile), son texte alternatif le
   `posterAlt` de la fiche, sinon les mots du site (`product.poster` de `content/site.yml`) — et, avec
   des mesures seulement, la fiche de mesure de la première mesure agrafée de biais (1,4°, 1,2° sur un
   écran étroit, `.pinned-slip` de `TILTED`) sur le bord droit de l'affiche, une pince laiton en
-  haut ; sur un écran étroit (860 px), la fiche sous l'affiche, sur son bord bas ; la fiche et sa
-  pince chevauchent le cadre et la bordure du dessin, jamais l'intérieur de celle-ci, où est son
-  texte (l'image moins 44/1200 de son côté sur chaque bord, la bordure intérieure des affiches
-  provisoires ; ticket #73 : `pinnedSlipCheck` de `scripts/lib/check-slip.mjs` en calcule la
-  géométrie depuis le CSS, à chaque largeur de 320 à 1300 px, la hauteur de la fiche posée de 200 à
-  900 px) ; puis un filet brun
+  haut ; sur un écran étroit (860 px), la fiche sous l'affiche, 8 px sous son bord bas, sa pince
+  mordant sur lui ; la fiche ou sa pince touche toujours l'image et n'y mord pas plus qu'avec le
+  cadre d'avant (`MAX_BITE`, avant l'inclinaison : côte à côte, la fiche 8 px ; sur un écran étroit,
+  la pince 6 px, la fiche à l'écart), sur la bordure du dessin seulement, jamais l'intérieur de
+  celle-ci, où est son texte (l'image moins 44/1200 de son côté sur chaque bord, la bordure
+  intérieure des affiches provisoires ; tickets #73 et #105 : `pinnedSlipCheck` de
+  `scripts/lib/check-slip.mjs` en calcule la géométrie depuis le CSS, à chaque largeur de 320 à
+  1300 px, la hauteur de la fiche posée de 200 à 900 px) ; puis un filet brun
   sur toute la colonne ; puis le bloc de titre, centré : le cartouche (statut, dernière release,
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
   (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), « Full file ↗ » (le
@@ -236,7 +240,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   avec des mesures, le bloc de titre sans rien d'autre), `posterPictureProblems` (l'image de l'affiche
   propre est celle de `brand/posters/<slug>.webp`, comparée en pixels par `scripts/check-dist.mjs`) et
   `topStyleProblems` de `scripts/lib/check-style.mjs` (le bloc de titre centré à toute largeur, le
-  filet brun, le cadre sur le brun rouille) ; le chevauchement réel et l'empilement à l'œil
+  filet brun, l'affiche à nu : rien de dessiné autour de `.mount`) ; le chevauchement réel et l'empilement à l'œil
   demandent un navigateur.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
@@ -261,11 +265,11 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
-  de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (la
-  planchette, le certificat, la pince, la fiche d'enregistrement et ses étiquettes, le bouton qui
+  de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (le
+  certificat, la pince, la fiche d'enregistrement et ses étiquettes, le bouton qui
   ferme la vue agrandie : 6 px au plus)
   et, sur la page produit, aux
-  petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, cadre de l'affiche : 6 px
+  petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, l'affiche : 6 px
   au plus). Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
   de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
@@ -360,9 +364,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`src/assets/home/nyan-cat-certificate.png`, le fichier de l'humain à l'octet près, 1089 × 1444,
   hors de `src/assets/matiere/` ; servi en WebP par le build, jamais son PNG, entier — ni
   `object-fit` qui rogne, ni recadrage, ses proportions —, son texte alternatif
-  `home.certificateAlt`), sur une planchette (le brun rouille bordé d'encre puis d'orange, le cadre de
-  l'affiche d'une page produit), une pince laiton droite à son bord haut, sur les rayons manille
-  discrets d'une table à dessin ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
+  `home.certificateAlt`), posé à nu sur les rayons manille discrets d'une table à dessin — ni fond
+  brun rouille, ni marge, ni anneau (ticket #105, comme l'affiche d'une page produit) —, une pince
+  laiton droite pincée sur son bord haut, sa mâchoire 6 px au plus sur le certificat, au-dessus de
+  tout son texte ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
   de brun : des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
   d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
   PROVENANCE, ON FILE AT (`home.registry` de `content/site.yml`, en français dans
@@ -372,7 +377,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   #90 : ne pas avoir à descendre au pied de page), son adresse `org.url`, jamais écrite ailleurs, son
   texte celui du pied, `shell.footer.orgLink`, dans le même onglet sans flèche, comme le pied. Le
   certificat est la plus grande part (ticket #90 : tout son humour est dans ses petits textes) : à
-  partir de 1024 px, côte à côte, le certificat sur les deux tiers — 701 px à 1240 px de contenu, 680
+  partir de 1024 px, côte à côte, le certificat sur les deux tiers — 725 px à 1240 px de contenu, 680
   au moins dès 1280 px de fenêtre —, la fiche sur le tiers, ses cases l'une sous l'autre, centrée en
   hauteur face à lui ; en dessous, le certificat d'abord, 680 px de large au plus, puis la fiche (ses
   cases deux par deux à partir de 560 px). Un clic sur le certificat l'agrandit dans la page, sans
@@ -388,7 +393,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   transition : rien ne bouge. `homeExhibitProblems` (la place, les cases, le lien, le déclencheur
   relié à la vue, son image, ses libellés, le certificat annoncé à 680 px au moins dans ses `sizes`),
   `exhibitStyleProblems` (la colonne du certificat la plus large, sa largeur à 1280 px calculée
-  depuis le CSS, le pitch à 22 px au plus) et `certificateStyleProblems` de
+  depuis le CSS, le pitch à 22 px au plus), `certificateStyleProblems` et `clipboardStyleProblems`
+  (rien de dessiné autour du certificat, la pince sur son bord haut, 6 px au plus) de
   `scripts/lib/check-home.mjs` la tiennent (lue une fois par langue), `scripts/lib/check-reflow.mjs`
   ses textes. Puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
@@ -448,7 +454,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
-  certificat entier sur sa planchette, en WebP, la plus grande colonne, sa vue agrandie, la fiche
+  certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
   d'enregistrement et ses six cases dans chaque langue, le pitch à 22 px au plus
   (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
@@ -459,7 +465,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de la feuille volante (l'écart, 12 px au moins dès 640 px, plus petit dessous) et le bandeau figé
   opaque sur le corps qui défile — sans rien au-dessus de lui —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
-  de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
+  de mesure et ses pièces, les jointures de sa bande perforée et ses paliers, sa place sur l'affiche
+  à nu (hors de la zone protégée, touchant l'image, pas plus profond qu'avec le cadre d'avant) —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne —
   `scripts/lib/check-style.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet

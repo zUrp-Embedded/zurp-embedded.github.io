@@ -179,13 +179,13 @@ test('7. the « File status » table holds in its frame (ticket #35): no negativ
 });
 
 // 8 ------------------------------------------------------------------------------------------------
-test('8. the top of a product page (ticket #65): the head of the file centred at every width, the rule a brown line, the poster\'s frame on the rusty brown around the poster; the page\'s own style passes, each property taken back or un-centred under a media query fails', () => {
+test('8. the top of a product page (ticket #65): the head of the file centred at every width, the rule a brown line, the poster bare (ticket #105); the page\'s own style passes, each property taken back or un-centred under a media query fails, and so does the poster\'s frame put back', () => {
   const top = (css) => topStyleProblems(css, 'p').join('\n');
   const minified =
     '.head[data-astro-cid-p]{min-width:0;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}' +
     '.cartouche[data-astro-cid-p]{display:flex;justify-content:center}.licences[data-astro-cid-p]{display:flex;justify-content:center}' +
     '.page-rule[data-astro-cid-p]{margin-top:24px;border-top:2px solid var(--brown)}' +
-    '.mount[data-astro-cid-p]{padding:14px;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp)}';
+    '.mount[data-astro-cid-p]{position:relative;min-width:0}';
   assert.equal(top(minified), '');
   const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
   assert.equal(top(page), '', 'src/pages/[slug]/index.astro');
@@ -204,10 +204,29 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   assert.match(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:2px solid var(--orange)')), /expected a solid line of 1\.5 px at least in --brown/);
   assert.match(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:1px solid var(--brown)')), /expected a solid line of 1\.5 px/);
   assert.equal(top(minified.replace('border-top:2px solid var(--brown)', 'border-top:2px solid #4a2e1b')), '', 'the token or its value');
-  // The frame: on the rusty tile, padded.
-  assert.match(top(minified.replace(';background-image:url(/texture/brun-rouille.webp)', '')), /the poster's frame \(`\.mount`\) does not lie on the rusty brown/);
-  assert.match(top(minified.replace('padding:14px;', '')), /the poster's frame \(`\.mount`\) has no padding/);
-  assert.match(top(minified.replace('padding:14px;', 'padding:0;')), /has no padding/);
+  // The poster bare (ticket #105, the human's decision of 2026-12-08): the frame of before, put back
+  // as src/pages/[slug]/index.astro wrote it at 6e6a357 — its rusty ground, its padding, its ring,
+  // its two rivets —, fails on each of them.
+  const FRAME =
+    '.mount[data-astro-cid-p]{position:relative;min-width:0;padding:14px;border-radius:6px;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--orange)}' +
+    '.mount[data-astro-cid-p]:before,.mount[data-astro-cid-p]:after{content:"";position:absolute;top:5px;width:6px;height:6px;border-radius:3px}';
+  const framed = top(minified.replace('.mount[data-astro-cid-p]{position:relative;min-width:0}', FRAME));
+  assert.match(framed, /the poster's place \(`\.mount`\) is given padding: 14px/);
+  assert.match(framed, /the poster's place \(`\.mount`\) is given background-color: var\(--brown\)/);
+  assert.match(framed, /the poster's place \(`\.mount`\) is given background-image: url\(\/texture\/brun-rouille\.webp\)/);
+  assert.match(framed, /the poster's place \(`\.mount`\) is given box-shadow: 0 0 0 3px var\(--ink\),0 0 0 5px var\(--orange\)/);
+  assert.match(framed, /the poster's place \(`\.mount`\) draws on its :before/);
+  assert.match(framed, /the poster's place \(`\.mount`\) draws on its :after/);
+  assert.doesNotMatch(framed, /border-radius/, 'its corners are free');
+  // Each alone, under a media query too; a border, an outline; what draws nothing passes.
+  assert.match(top(`${minified}@media (max-width:860px){.mount[data-astro-cid-p]{padding:0 0 14px}}`), /is given padding: 0 0 14px \(`\.mount` \(@media \(max-width:860px\)\)\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]{padding-top:4px}`), /is given padding-top: 4px/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]{background:var(--brown) url(/texture/brun-rouille.webp)}`), /is given background: var\(--brown\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]{border:3px solid var(--ink)}`), /is given border: 3px solid var\(--ink\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]{outline:2px solid var(--orange)}`), /is given outline: 2px solid var\(--orange\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]::after{content:""}`), /draws on its ::after/);
+  assert.equal(top(`${minified}.mount[data-astro-cid-p]{padding:0;background:none;background-color:transparent;box-shadow:none;border:0;border-radius:4px}`), '', 'nothing drawn');
+  assert.equal(top(`${minified}.board[data-astro-cid-p]:before{content:""}`), '', 'the rays are the board\'s, not the poster\'s');
 });
 
 // 9 ------------------------------------------------------------------------------------------------

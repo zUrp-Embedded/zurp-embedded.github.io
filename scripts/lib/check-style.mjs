@@ -31,10 +31,17 @@
 //   - THE TOP OF A PRODUCT PAGE (topStyleProblems, ticket #65): the head of the file is centred
 //     (`.head`: a column of flex, its items centred, its text centred; `.cartouche` and `.licences`
 //     rows centred), the rule between the board and the head is a brown line
-//     (`.page-rule`: a top border of 1.5 px at least, solid, --brown), and the poster's frame lies on
-//     the rusty brown (`.mount`: the tile brun-rouille, a padding around the poster). A value read on
-//     the rules naming exactly the selector (scope aside): every value it is given, under any media
-//     query, is the expected one — no width un-centres the head.
+//     (`.page-rule`: a top border of 1.5 px at least, solid, --brown), and the poster lies bare
+//     (`.mount`, ticket #105, the human's decision of 2026-12-08: the frame is gone — bareProblems,
+//     below). A value read on the rules naming exactly the selector (scope aside): every value it is
+//     given, under any media query, is the expected one — no width un-centres the head.
+//   - BARE (bareProblems, ticket #105): an element laid bare — the poster's place on a product page
+//     (`.mount`), the certificate's clipboard on the home page (`.clipboard`, scripts/lib/check-home.mjs)
+//     — draws nothing around what it holds: no rule naming exactly its selector (scope aside), under
+//     any media query, gives it a ground (a `background`, `background-color` or `background-image`
+//     other than none or transparent), a ring (a `box-shadow` other than none), a padding (a side
+//     other than 0), a border or an outline (other than none or 0; `border-radius` is free), and no
+//     rule draws on its `::before` or `::after` (the rivets of the frame).
 //   - THE ROW OF THE FILING TABS (fileTabsRowProblems, ticket #81, the human's choice of 2026-12-07:
 //     one row that scrolls, never wrapping): the row (`.file-tabs`) is a row of flex that never wraps
 //     (no `flex-wrap` nor `flex-flow` wrap, under any media query) and scrolls across by itself
@@ -238,11 +245,46 @@ export const TOP_CENTRED = Object.freeze({
 export const TOP_RULE = '.page-rule';
 export const TOP_MOUNT = '.mount';
 const BROWN = /^(var\(--brown\)|#4a2e1b)$/i;
-const RUSTY_TILE = '/texture/brun-rouille.webp';
+
+/** The properties that draw around an element, and the values that draw nothing (BARE, above). */
+const DRAWS = [
+  [/^background(-color|-image)?$/, /^(none|transparent)$/],
+  [/^box-shadow$/, /^none$/],
+  [/^padding(-(top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?$/, /^(0(px)?\s*)+$/],
+  [/^(border|outline)(-(?!radius$|(top|bottom)-(left|right)-radius$|(start|end)-(start|end)-radius$)[-a-z]+)?$/, /^(none|0(px)?|0(px)? none|none 0(px)?|hidden)$/],
+];
+
+/**
+ * The problems of an element laid bare (BARE, above): a ground, a ring, a padding, a border or an
+ * outline given on the rules naming exactly `selector`, or anything drawn on its ::before or ::after.
+ * @param {string} css the stylesheets the page is served with, and its own styles
+ * @param {string} selector the element's selector, as the source writes it (`.mount`)
+ * @param {string} where the page, for the messages
+ * @param {string} what the element, for the messages
+ * @returns {string[]}
+ */
+export function bareProblems(css, selector, where, what) {
+  const problems = [];
+  for (const { selectors, declarations, at } of cssRules(css)) {
+    const named = selectors.map(unscoped);
+    const rule = (s) => `\`${s}\`${at.length ? ` (${at.join(' ')})` : ''}`;
+    for (const s of named) {
+      if (s === `${selector}::before` || s === `${selector}::after` || s === `${selector}:before` || s === `${selector}:after`) {
+        problems.push(`${where}: ${what} draws on its ${s.slice(selector.length)} (${rule(s)}): expected nothing around it, no rivet`);
+      }
+    }
+    if (!named.includes(selector)) continue;
+    for (const { property, value } of declarations) {
+      const draws = DRAWS.find(([p]) => p.test(property));
+      if (draws && !draws[1].test(value.trim().toLowerCase())) problems.push(`${where}: ${what} is given ${property}: ${value} (${rule(selector)}): expected it bare, no ground, ring, padding, border nor outline`);
+    }
+  }
+  return problems;
+}
 
 /**
  * The problems of the top of a product page in the CSS it is served with: the head centred, the
- * brown rule, the poster's frame on the rusty brown.
+ * brown rule, the poster bare.
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -270,12 +312,8 @@ export function topStyleProblems(css, where) {
   };
   if (!rule.length) problems.push(`${where}: \`${TOP_RULE}\` draws no line (border-top), expected a brown rule between the board and the head`);
   for (const d of rule) if (!line(d)) problems.push(`${where}: \`${TOP_RULE}\` is given ${said(d)}, expected a solid line of 1.5 px at least in --brown`);
-  // The frame: on the rusty tile, a padding around the poster.
-  const mount = given(TOP_MOUNT);
-  const ground = mount.filter((d) => d.property === 'background-image' || d.property === 'background').map((d) => d.value);
-  if (!ground.length || !ground.every((v) => v.includes(RUSTY_TILE))) problems.push(`${where}: the poster's frame (\`${TOP_MOUNT}\`) does not lie on the rusty brown (${RUSTY_TILE})`);
-  const padding = mount.filter((d) => /^padding$/.test(d.property)).map((d) => splitTop(d.value, ' ').map(lengthPx));
-  if (!padding.length || !padding.every((sides) => sides.every((n) => n !== null && n > 0))) problems.push(`${where}: the poster's frame (\`${TOP_MOUNT}\`) has no padding around the poster`);
+  // The poster, bare: no frame around it (ticket #105).
+  problems.push(...bareProblems(css, TOP_MOUNT, where, `the poster's place (\`${TOP_MOUNT}\`)`));
   return problems;
 }
 

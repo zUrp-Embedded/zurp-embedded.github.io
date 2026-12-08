@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_PIECES, SLIP_SWEEP, SLIP_WIDTHS, STRIP_HEIGHTS, backgroundOf, lengthOf, perforationProblems, pinnedSlipCheck, pinnedSlipGeometry, slipBite, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
+import { MAX_BITE, MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_PIECES, SLIP_SWEEP, SLIP_WIDTHS, STRIP_HEIGHTS, backgroundOf, lengthOf, perforationProblems, pinnedSlipCheck, pinnedSlipGeometry, slipBite, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
@@ -202,24 +202,32 @@ test('3b. the perforation\'s geometry (ticket #35): both joins covered, by at mo
 });
 
 // 3c -----------------------------------------------------------------------------------------------
-// The slip clipped onto the poster (ticket #73): the CSS the page is written with — its layout's and
-// its own — laid out by scripts/lib/check-slip.mjs (pinnedSlipGeometry) and checked (pinnedSlipCheck).
+// The slip clipped onto the poster (tickets #73 and #105): the CSS the page is written with — its
+// layout's and its own — laid out by scripts/lib/check-slip.mjs (pinnedSlipGeometry) and checked
+// (pinnedSlipCheck).
 const TOP_CSS = `${styles('src/layouts/V2Layout.astro')}\n${styles('src/pages/[slug]/index.astro')}`;
-/** The top's CSS of the base of ticket #73 (9a03738): the slip pulled 46 px, stacked 30 px, over a frame of 14 px. */
-const SIDE_MARGIN = 'margin-left: -22px;';
-const STACKED_MARGIN = 'margin: -6px 0 0;';
-const BASE_SIDE = TOP_CSS.replace(SIDE_MARGIN, 'margin-left: -46px;');
-const BASE_STACKED = TOP_CSS.replace(STACKED_MARGIN, 'margin: -30px 0 0;');
-const BASE_TOP = BASE_SIDE.replace(STACKED_MARGIN, 'margin: -30px 0 0;');
+const SIDE_MARGIN = 'margin-left: -8px;';
+const STACKED_MARGIN = 'margin: 8px 0 0;';
+/** The poster's frame of before ticket #105 (src/pages/[slug]/index.astro at 6e6a357): 14 px around the poster. */
+const FRAME = '\n.mount { padding: 14px; }';
+/** The top's CSS of the base of ticket #105 (6e6a357): the slip pulled 22 px, stacked 6 px, over the frame. */
+const FRAMED_TOP = `${TOP_CSS.replace(SIDE_MARGIN, 'margin-left: -22px;').replace(STACKED_MARGIN, 'margin: -6px 0 0;')}${FRAME}`;
+/** The top's CSS of the base of ticket #73 (9a03738): the slip pulled 46 px, stacked 30 px, over the frame. */
+const BASE_SIDE = FRAMED_TOP.replace('margin-left: -22px;', 'margin-left: -46px;');
+const BASE_STACKED = FRAMED_TOP.replace('margin: -6px 0 0;', 'margin: -30px 0 0;');
+const BASE_TOP = BASE_SIDE.replace('margin: -6px 0 0;', 'margin: -30px 0 0;');
 const pinned = (css, options) => pinnedSlipCheck(css, 'p', options).problems.join('\n');
+/** How far the slip, tilted, lies inside the image: its body from the right edge side by side, its clip from the bottom edge stacked. */
+const bitten = (g) => (g.layout === 'side' ? g.image.x1 - Math.min(...g.body.map((p) => p[0])) : g.image.y1 - Math.min(...g.clip.map((p) => p[1])));
 
-test('3c. the slip on the poster (ticket #73): at every width, side by side and stacked, the slip and its clip, tilted, stay out of the drawing\'s protected zone and cover the frame; the CSS of the base 9a03738 fails at 861 and 390 px', () => {
+test('3c. the slip on the poster (tickets #73 and #105): at every width, side by side and stacked, the slip and its clip, tilted, stay out of the drawing\'s protected zone, touch the bare poster, and bite it no deeper than over its frame of before; the CSS of the base 9a03738 fails at 861 and 390 px, a slip off the poster, a slip biting deeper, the frame put back fail', () => {
   // The protected band is the provisional posters' inner border, 44 of 1200 px.
   const drawing = readFileSync(join(ROOT, 'src', 'lib', 'placeholder-posters.mjs'), 'utf8');
   const [inner, side] = [drawing.match(/^const IN = (\d+);/m)?.[1], drawing.match(/^export const PLACEHOLDER_SIZE = (\d+);/m)?.[1]];
   assert.equal(PROTECTED_BAND, Number(inner) / Number(side), 'IN / PLACEHOLDER_SIZE');
   assert.deepEqual(SLIP_WIDTHS, [320, 390, 600, 859, 861, 900, 960, 1011, 1280]);
   assert.deepEqual([SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_SWEEP, SCROLLBARS], [490, [200, 900], [320, 1300], [0, 17]]);
+  assert.deepEqual(MAX_BITE, { side: 8, stacked: 6 });
   // The lengths the CSS writes.
   assert.equal(lengthOf('max(16px, env(safe-area-inset-right, 0px))'), 16);
   assert.equal(lengthOf('min(400px,calc(100% - 16px))', { basis: 358 }), 342);
@@ -233,20 +241,33 @@ test('3c. the slip on the poster (ticket #73): at every width, side by side and 
   assert.equal(check.problems.join('\n'), '');
   assert.deepEqual([...check.layouts].sort(), ['side', 'stacked']);
   assert.ok(check.gap >= 3, `the slip stays ${check.gap.toFixed(2)} px from the protected zone`);
+  assert.equal(check.depth, 8, 'side by side, 8 px into the image before the tilt');
   for (const width of SLIP_WIDTHS) {
     const g = pinnedSlipGeometry(TOP_CSS, width);
     const bite = slipBite(g);
     assert.equal(g.layout, width <= 860 ? 'stacked' : 'side', `${width} px`);
     assert.deepEqual(bite.entering, [], `${width} px`);
-    assert.ok(bite.onFrame > 0, `${width} px: the slip covers the frame`);
+    assert.ok(bite.onImage > 0, `${width} px: the slip touches the poster`);
+    assert.equal(Math.round(bite.depth * 1000) / 1000, width <= 860 ? 6 : 8, `${width} px: its bite before the tilt`);
+    // The poster bare: its place is the image.
+    assert.deepEqual([g.place.x0, g.place.y0, g.place.x1, g.place.y1], [g.image.x0, g.image.y0, g.image.x1, g.image.y1], `${width} px: no frame`);
     assert.equal(g.tilt, width <= 860 ? 1.2 : 1.4, `${width} px`);
     assert.ok(g.clipTop < 0, `${width} px: the clip at the slip's top`);
+    // No more than before ticket #105: the slip, tilted, as deep into the image as over the frame.
+    const before = pinnedSlipGeometry(FRAMED_TOP, width);
+    assert.equal(before.layout, g.layout, `${width} px`);
+    assert.equal(slipBite(before).depth, bite.depth, `${width} px: the same bite before the tilt`);
+    assert.ok(Math.abs(bitten(g) - bitten(before)) < 0.5, `${width} px: tilted, ${bitten(g).toFixed(2)} px into the image, ${bitten(before).toFixed(2)} over the frame`);
   }
-  // The poster's sizes the audit measured, and the layout's (the column 16 px in on each side).
-  assert.deepEqual([320, 390, 861, 1011, 1280].map((w) => pinnedSlipGeometry(TOP_CSS, w).poster), [260, 330, 441, 591, 592]);
+  // The poster's sizes: the column 16 px in on each side, the poster as wide as its place.
+  assert.deepEqual([320, 390, 861, 1011, 1280].map((w) => pinnedSlipGeometry(TOP_CSS, w).poster), [288, 358, 469, 619, 620]);
+  assert.deepEqual([320, 390, 861, 1011, 1280].map((w) => pinnedSlipGeometry(FRAMED_TOP, w).poster), [260, 330, 441, 591, 592], 'in the frame of before');
+  // Side by side, the slip tilted 14 px into the image at its deepest; stacked, its clip 6.
+  assert.equal(Math.round(bitten(pinnedSlipGeometry(TOP_CSS, 861))), 14);
+  assert.equal(Math.round(bitten(pinnedSlipGeometry(TOP_CSS, 320))), 6);
 
-  // The base: the bite the linbench audit of 1e858a3 measured — at 861 px the slip 32 px into the
-  // image, about 38 with its tilt; stacked at 390 px, 16 px over the image's bottom, 19 to 20 with its tilt.
+  // The base of ticket #73: the bite the linbench audit of 1e858a3 measured — at 861 px the slip 32 px
+  // into the image, about 38 with its tilt; stacked at 390 px, 16 px over the image's bottom, 19 to 20 with its tilt.
   const side861 = pinnedSlipGeometry(BASE_TOP, 861);
   assert.equal(Math.round(side861.image.x1 - Math.min(...side861.body.map((p) => p[0]))), 38);
   const stacked390 = pinnedSlipGeometry(BASE_TOP, 390);
@@ -264,17 +285,30 @@ test('3c. the slip on the poster (ticket #73): at every width, side by side and 
   assert.doesNotMatch(pinned(BASE_STACKED), /side by side/);
 
   // The clip is the slip's: its body clear of the zone, its clip over the drawing's last row fails.
-  const clipOnly = pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: -16px 0 0;'));
+  const clipOnly = pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: -2px 0 0;'));
   assert.match(clipOnly, /at 390 px, stacked, .*: its clip enters the poster's protected zone/);
   assert.doesNotMatch(clipOnly, /at 390 px, stacked, [^\n]*: the slip enters/);
-  // Clipped on: a slip that leaves the frame, a straight slip, a clip not at the top fail.
-  assert.match(pinned(TOP_CSS.replace(SIDE_MARGIN, 'margin-left: 10px;')), /at 861 px, side by side, .*: the slip covers none of the poster's frame/);
-  assert.match(pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: 4px 0 0;')), /at 390 px, stacked, .*: the slip covers none of the poster's frame/);
+  // Clipped on: a slip that no longer touches the poster, side by side or stacked, fails.
+  assert.match(pinned(TOP_CSS.replace(SIDE_MARGIN, 'margin-left: 10px;')), /at 861 px, side by side, .*: the slip — its body and its clip — touches none of the poster's image: it is no longer clipped on/);
+  assert.match(pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: 30px 0 0;')), /at 390 px, stacked, .*: the slip — its body and its clip — touches none of the poster's image/);
+  // The frame put back around the poster (the base of ticket #105, without its margins): the slip no longer reaches the image.
+  const framed = pinned(`${TOP_CSS}${FRAME}`);
+  assert.match(framed, /at 861 px, side by side, the poster 441 px, [^\n]*: the slip — its body and its clip — touches none of the poster's image/);
+  assert.match(framed, /at 320 px, stacked, the poster 260 px, [^\n]*: the slip — its body and its clip — touches none of the poster's image/);
+  // No deeper than before: 2 px more side by side, 2 px more stacked, each out of the protected zone, fails on its own.
+  const deeperSide = pinned(TOP_CSS.replace(SIDE_MARGIN, 'margin-left: -10px;'));
+  assert.match(deeperSide, /at 861 px, side by side, [^\n]*: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 8 px at most side by side\): 10 px/);
+  assert.doesNotMatch(deeperSide, /enters|stacked/);
+  const deeperStacked = pinned(TOP_CSS.replace(STACKED_MARGIN, 'margin: 6px 0 0;'));
+  assert.match(deeperStacked, /at 320 px, stacked, [^\n]*: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 6 px at most stacked\): 8 px/);
+  assert.doesNotMatch(deeperStacked, /enters|side by side/);
+  // A straight slip, a clip not at the top fail.
   assert.match(pinned(TOP_CSS.replace('transform: rotate(1.4deg);', 'transform: none;')), /at 1280 px, side by side, .*: the slip is not tilted/);
   assert.match(pinned(TOP_CSS.replace('top: -14px;', 'top: 0;')), /its clip is not at its top/);
   // The sweep: a width between those named fails as well (the slip pulled 30 px from 870 to 890 px only).
   const narrow = pinned(`${TOP_CSS}\n@media (min-width: 870px) and (max-width: 890px) { .pinned-slip { margin-left: -30px; } }`);
   assert.match(narrow, /^p: at 870–890 px, at one height of the slip at least: the slip enters the poster's protected zone/m);
+  assert.match(narrow, /^p: at 870–890 px, at one height of the slip at least: the slip lies deeper inside the poster's image/m);
   assert.doesNotMatch(narrow, /at (861|900) px/);
   // What the geometry cannot read is a problem, never a guess.
   assert.match(pinned(TOP_CSS.replace('width: min(400px, calc(100% - 16px));', '')), /cannot be laid out from the CSS: the slip's width or margins/);
@@ -489,14 +523,15 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     assert.equal(r.status, 1, r.stdout);
     assert.ok(r.stderr.includes('has no tier (@container): its number is left to `round`'), r.stderr);
     writeFileSync(tiered, ladder);
-    // The slip pulled 46 px over the frame again (the base of ticket #73): into the drawing's text.
-    const slipRule = holding(/\.pinned-slip\[[^\]]*\]\{[^}]*margin-left:-22px/);
+    // The slip pulled 46 px over the poster (the base of ticket #73): into the drawing's text.
+    const slipRule = holding(/\.pinned-slip\[[^\]]*\]\{[^}]*margin-left:-8px/);
     assert.ok(slipRule, 'the slip\'s rule in the built CSS');
     const pulled = readFileSync(slipRule, 'utf8');
-    writeFileSync(slipRule, pulled.replace(/(\.pinned-slip\[[^\]]*\]\{[^}]*?margin-left:)-22px/, '$1-46px'));
+    writeFileSync(slipRule, pulled.replace(/(\.pinned-slip\[[^\]]*\]\{[^}]*?margin-left:)-8px/, '$1-46px'));
     r = run();
     assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /at 861 px, side by side, the poster 441 px, the slip 490 px high: the slip enters the poster's protected zone/);
+    assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip enters the poster's protected zone/);
+    assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 8 px at most side by side\): 46 px/);
     writeFileSync(slipRule, pulled);
     // Mirage without its SPECIMEN stamp.
     const mirage = join(copy, 'mirage', 'index.html');
