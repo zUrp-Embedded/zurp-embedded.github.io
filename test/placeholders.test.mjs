@@ -3,13 +3,18 @@
 // in the colours of the template and nothing else, every text from content/; the build writes them
 // at their stable URLs, and scripts/check-dist.mjs fails when one is missing from dist/; a product
 // without a poster gets one of them by its slug (test 6, placeholderFor); the thirteen ids, in their
-// order, each render deterministic (test 7).
-// Run with `npm test`. Tests 4 and 5 read the dist/ the build wrote (the `## Test` sequence of
-// CLAUDE.md builds first): without dist/, they are skipped and say so.
+// order, each render deterministic (test 7). The human's retouched versions (src/assets/placeholders/,
+// ticket #92): the five sources to the byte (test 8); each served at its id's URL, reduced whole, not
+// the drawing (test 9); the eight ids without one served as the drawing, to the byte (test 10); the
+// same poster on a product page and in a social card (test 11); a file named by no drawing, or not a
+// square, fails, naming it (test 12).
+// Run with `npm test`. Tests 4, 5, 9, 10 and 11 read the dist/ the build wrote (the `## Test` sequence
+// of CLAUDE.md builds first): without dist/, they are skipped and say so.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -17,7 +22,19 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import yaml from 'js-yaml';
 
-import { PLACEHOLDER_IDS, PLACEHOLDER_SIZE, placeholderContent, placeholderFor, placeholderPath, placeholderWebp } from '../src/lib/placeholder-posters.mjs';
+import {
+  PLACEHOLDER_IDS,
+  PLACEHOLDER_SIZE,
+  RETOUCHED_DIR,
+  drawnPlaceholderWebp,
+  placeholderContent,
+  placeholderFor,
+  placeholderPath,
+  placeholderWebp,
+  retouchedPlaceholders,
+} from '../src/lib/placeholder-posters.mjs';
+import { pageOptionsIn, pagePoster } from '../src/lib/sheet-page.mjs';
+import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -173,4 +190,129 @@ test('7. thirteen drawings in their order; every render is deterministic: the sa
   }
   const drawings = content.posters.map((p) => p.drawing);
   assert.equal(new Set(drawings).size, drawings.length, 'every drawing number is different');
+});
+
+// --- The retouched versions (ticket #92) ----------------------------------------------------------
+
+// Written by hand: the sha256 of the five PNGs the human retouched (the lot affiches-retouchees-v1 of
+// the workshop, design/affiches-retouchees/<id>.png), copied to the byte.
+const RETOUCHED = {
+  'half-bridge': 'ddd8a3c8106f2546dab2ac7d791ca1668e51d1978d19f560218112f956059927',
+  'locked-gear-train': '57d063429f59de0db3d6209d8269459dbbde35e9af80c55335852e9b8c095b21',
+  'self-fed-pipe': '3cb65cd79fe6b1acd5c62e9f47f80c7233a42379feac4354392cd6776eda2103',
+  'square-wheel-bicycle': '6729d07675d8a532ba3272377a041599774e716fe9460267e0b2bdc9eafc7cf2',
+  'upside-down-rocket': '923f07b77a28f2419b95095c418e5b9349cb5568fcb1cb92d609edf295658c25',
+};
+const S = PLACEHOLDER_SIZE;
+
+/** The raw RGB pixels of an image, as a `side` px square (the whole image, reduced). */
+const pixels = (input, side = S) => sharp(input).removeAlpha().resize(side, side).raw().toBuffer();
+
+/** The mean gap of two raw images of the same size, per channel (0 to 255). */
+function meanGap(a, b) {
+  assert.equal(a.length, b.length, 'two images of the same size');
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
+test('8. the five retouched versions are in src/assets/placeholders/, to the byte (sha256 written by hand), outside src/assets/matiere/, and nothing else is there', () => {
+  assert.equal(RETOUCHED_DIR, 'src/assets/placeholders');
+  assert.ok(!RETOUCHED_DIR.startsWith('src/assets/matiere'), 'not the matter of the shell');
+  assert.deepEqual(readdirSync(join(ROOT, RETOUCHED_DIR)).sort(), Object.keys(RETOUCHED).map((id) => `${id}.png`).sort());
+  for (const [id, sha] of Object.entries(RETOUCHED)) {
+    assert.equal(createHash('sha256').update(readFileSync(join(ROOT, RETOUCHED_DIR, `${id}.png`))).digest('hex'), sha, id);
+  }
+  assert.deepEqual([...retouchedPlaceholders(ROOT).keys()].sort(), Object.keys(RETOUCHED).sort());
+  assert.equal(retouchedPlaceholders(ROOT).get('half-bridge'), join(ROOT, RETOUCHED_DIR, 'half-bridge.png'));
+});
+
+test('9. dist/brand/placeholders/<id>.webp of each retouched id is its retouched version: a square WebP of 1200 px under the ceiling, the whole source reduced, not the drawing', { skip: !built && 'no dist/: run the build first' }, async (t) => {
+  for (const id of Object.keys(RETOUCHED)) {
+    const served = readFileSync(join(DIST, placeholderPath(id)));
+    const meta = await sharp(served).metadata();
+    assert.equal(meta.format, 'webp', id);
+    assert.equal(meta.width, S, `${id}: ${meta.width} px wide`);
+    assert.equal(meta.height, S, `${id}: ${meta.height} px high`);
+    assert.ok(served.length <= MAX_BYTES, `${id}: ${served.length} bytes, at most ${MAX_BYTES}`);
+    const got = await pixels(served);
+    const source = await pixels(join(ROOT, RETOUCHED_DIR, `${id}.png`));
+    const drawing = await pixels(await drawnPlaceholderWebp(id, content));
+    // A crop of the source, the same side: what a cut would serve.
+    const cut = await sharp(join(ROOT, RETOUCHED_DIR, `${id}.png`)).removeAlpha().extract({ left: 0, top: 0, width: S, height: S }).raw().toBuffer();
+    const [toSource, toDrawing, toCut] = [meanGap(got, source), meanGap(got, drawing), meanGap(got, cut)];
+    t.diagnostic(`${id}: ${served.length} bytes; mean gap to the source reduced whole ${toSource.toFixed(2)}, to the drawing ${toDrawing.toFixed(2)}, to a cut of the source ${toCut.toFixed(2)}`);
+    assert.ok(toSource < 8, `${id}: the source reduced whole (mean gap ${toSource.toFixed(2)})`);
+    assert.ok(toDrawing > 3 * toSource, `${id}: not the drawing (mean gap ${toDrawing.toFixed(2)} to it, ${toSource.toFixed(2)} to the source)`);
+    assert.ok(toCut > 2 * toSource, `${id}: not a cut of the source (mean gap ${toCut.toFixed(2)} to its top-left ${S} px, ${toSource.toFixed(2)} to it whole)`);
+  }
+});
+
+test('10. the eight ids without a retouched version are served as the drawing, to the byte', { skip: !built && 'no dist/: run the build first' }, async () => {
+  const drawn = PLACEHOLDER_IDS.filter((id) => !(id in RETOUCHED));
+  assert.equal(drawn.length, 8);
+  for (const id of drawn) {
+    assert.equal(retouchedPlaceholders(ROOT).has(id), false, id);
+    const served = readFileSync(join(DIST, placeholderPath(id)));
+    assert.ok(served.equals(await drawnPlaceholderWebp(id, content)), `${id}: dist/${placeholderPath(id)} is the drawing's render`);
+    assert.ok(served.equals(await placeholderWebp(id, content, ROOT)), id);
+  }
+});
+
+test('11. a product without a poster whose slug picks a retouched id (kraken → half-bridge): its page and its social card show the retouched version', { skip: !built && 'no dist/: run the build first' }, async (t) => {
+  const slug = 'kraken';
+  const id = placeholderFor(slug);
+  assert.equal(id, 'half-bridge');
+  const source = await pixels(join(ROOT, RETOUCHED_DIR, `${id}.png`));
+  const drawing = await pixels(await drawnPlaceholderWebp(id, content));
+  // Its page (src/lib/sheet-page.mjs, pagePoster): the poster on top is the file served at its URL.
+  const poster = pagePoster({ slug, name: 'Kraken', posterPath: null }, pageOptionsIn(ROOT, 'en'));
+  assert.equal(poster.own, false);
+  assert.equal(poster.src, `/${placeholderPath(id)}`);
+  const shown = await pixels(join(DIST, poster.src));
+  assert.ok(meanGap(shown, source) < 8 && meanGap(shown, drawing) > 3 * meanGap(shown, source), `the page shows the retouched version (gap ${meanGap(shown, source).toFixed(2)} to it, ${meanGap(shown, drawing).toFixed(2)} to the drawing)`);
+  // Its social card: the endpoint draws it from placeholderWebp(placeholderFor(slug), …), composed by
+  // src/lib/social-card.ts, the poster's square 576 px at 32 px from the corner.
+  const endpoint = readFileSync(join(ROOT, 'src', 'pages', 'brand', 'social', '[slug].jpg.ts'), 'utf8');
+  assert.match(endpoint, /socialCard\(poster \?\? \(await placeholderWebp\(placeholderFor\(slug\), placeholderContent\(\)\)\)/);
+  const { socialCard } = await import('../src/lib/social-card.ts');
+  const card = Buffer.from(await (await socialCard(await placeholderWebp(placeholderFor(slug), content), 'Kraken', null, siteContent(ROOT).name)).arrayBuffer());
+  const square = await sharp(card).extract({ left: 32, top: 32, width: 576, height: 576 }).removeAlpha().raw().toBuffer();
+  const [toSource, toDrawing] = [meanGap(square, await pixels(join(ROOT, RETOUCHED_DIR, `${id}.png`), 576)), meanGap(square, await pixels(await drawnPlaceholderWebp(id, content), 576))];
+  t.diagnostic(`the social card of ${slug}: mean gap of its square to the retouched version ${toSource.toFixed(2)}, to the drawing ${toDrawing.toFixed(2)}`);
+  assert.ok(toSource < 10 && toDrawing > 3 * toSource, `the card shows the retouched version (gap ${toSource.toFixed(2)} to it, ${toDrawing.toFixed(2)} to the drawing)`);
+});
+
+/** A temporary root whose src/assets/placeholders/ holds `files` (name → PNG bytes). */
+function retouchedRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), 'zurp-retouched-'));
+  mkdirSync(join(root, RETOUCHED_DIR), { recursive: true });
+  for (const [name, bytes] of Object.entries(files)) writeFileSync(join(root, RETOUCHED_DIR, name), bytes);
+  return root;
+}
+
+test('12. a retouched file named by no drawing fails the build, naming it; so does one that is not a square of at least 1200 px', async () => {
+  const png = await sharp({ create: { width: 1254, height: 1254, channels: 3, background: '#efe6d0' } }).png().toBuffer();
+  const stray = retouchedRoot({ 'half-bridge.png': png, 'perpetual-motion.png': png, 'locked-gear-train.webp': png });
+  const named = /src\/assets\/placeholders\/locked-gear-train\.webp, src\/assets\/placeholders\/perpetual-motion\.png: a retouched version is named <id>\.png/;
+  assert.throws(() => retouchedPlaceholders(stray), named);
+  await assert.rejects(placeholderWebp('half-bridge', content, stray), named);
+  await assert.rejects(placeholderWebp('welded-fuse', content, stray), named, 'whichever id is asked');
+  // The build: the endpoint of the stable URLs reads the folder before it lists its pages.
+  const endpoint = readFileSync(join(ROOT, 'src', 'pages', 'brand', 'placeholders', '[name].webp.ts'), 'utf8');
+  assert.match(endpoint, /export function getStaticPaths\(\) \{\s*retouchedPlaceholders\(\);/);
+  assert.match(endpoint, /placeholderWebp\(String\(params\.name\), placeholderContent\(\)\)/);
+  // The same folder without the stray files: the retouched version is served.
+  const clean = retouchedRoot({ 'half-bridge.png': png });
+  const served = await placeholderWebp('half-bridge', content, clean);
+  assert.ok(meanGap(await pixels(served), await pixels(png)) < 1, 'the plain cream square, served');
+  // Not a square, or smaller than the side: it would have to be cut, stretched or blown up.
+  for (const [width, height] of [[1254, 1000], [1000, 1000]]) {
+    const odd = await sharp({ create: { width, height, channels: 3, background: '#efe6d0' } }).png().toBuffer();
+    await assert.rejects(placeholderWebp('half-bridge', content, retouchedRoot({ 'half-bridge.png': odd })), new RegExp(`half-bridge\\.png is ${width} × ${height} px; a retouched version is a square of at least ${S} px`));
+  }
+  // The content is still checked against the drawing of a retouched id.
+  const without = structuredClone(content);
+  delete without.posters.find((p) => p.id === 'half-bridge').dims.built;
+  await assert.rejects(placeholderWebp('half-bridge', without, clean), /half-bridge: content\/placeholders\.yml gives no `dims\.built`/);
 });

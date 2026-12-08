@@ -376,7 +376,16 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
 - Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
   `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
-  `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. Un produit publié
+  `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. À son adresse, un id
+  sert la version que l'humain a retouchée à la main de son dessin quand elle existe, sinon le
+  dessin (`placeholderWebp`) : elle entre en un fichier nommé par son id,
+  `src/assets/placeholders/<id>.png` (hors de `src/assets/matiere/`, lu par son chemin, jamais
+  importé), un carré d'au moins 1200 px, réduit entier à 1200 px, jamais rogné, en WebP à la plus
+  haute qualité de 90 à 60 qui tient sous le plafond de `scripts/check-dist.mjs` (aucune : le build
+  échoue) ; un fichier de ce dossier qui ne porte l'id d'aucun dessin fait échouer le build, nommé
+  (`retouchedPlaceholders`). Le dessin reste la source : ses textes restent exigés et contrôlés, le
+  guide en tire le titre. Les cinq premiers ids ont la leur (empreintes dans
+  `test/placeholders.test.mjs`). Un produit publié
   sans affiche en montre une à sa place, choisie par son slug (`placeholderFor`, toujours la même),
   sur sa tuile de l'accueil, en haut de sa page et dans sa carte de partage `brand/social/<slug>.jpg`,
   l'`og:image` de sa page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas

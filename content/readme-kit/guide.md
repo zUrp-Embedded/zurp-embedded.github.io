@@ -149,12 +149,22 @@ avertissement.
 **Une affiche provisoire, en attendant la sienne.** Le style des affiches n'est pas encore décidé.
 En attendant, le site sert des **affiches provisoires** : des plans d'ingénieur ratés, avec
 cartouche, cotes et tampon « APPROVED », sous le slogan « Trust me, I'm an engineer ». Carrées,
-{{{placeholderSize}}} px de côté, en WebP, elles sont redessinées à chaque build du site, à ces
-adresses :
+{{{placeholderSize}}} px de côté, en WebP, elles sont servies à ces adresses, chacune dans la
+version retouchée à la main de son plan (papier vieilli, cadre vissé, tampon usé ; le dessin, les
+cotes et les textes gardés) quand elle existe, sinon dans le plan tel que le site le dessine à chaque
+build :
 
 {{#placeholders}}
 - {{{siteUrl}}}/brand/placeholders/{{{id}}}.webp ({{{title}}})
 {{/placeholders}}
+
+Une version retouchée entre par le dépôt du site : un PNG carré d'au moins {{{placeholderSize}}} px,
+nommé par l'identifiant de son adresse, dans `src/assets/placeholders/<id>.png`. Dès le build
+suivant, elle remplace le plan à cette adresse et partout où le site montre cette affiche (tuile de
+l'accueil, haut de la page du produit, carte d'aperçu), réduite entière, jamais rognée. Un fichier
+nommé par un identifiant qu'aucun plan ne porte fait échouer le build : une adresse ne naît que d'un
+plan. Une affiche déjà posée dans un dépôt reste celle qu'il a téléchargée : retélécharge-la pour
+avoir la version retouchée.
 
 Pour en poser une dans un dépôt qui n'a pas encore son affiche, et que l'en-tête de son README la
 montre :

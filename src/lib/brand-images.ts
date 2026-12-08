@@ -45,7 +45,8 @@
 //                                                                     opaque PNG (src/lib/signature-image.mjs)
 // And one per provisional poster, the « failed engineering drawings » a product repository copies
 // into its 9_Assets/ until it has its own poster (src/lib/placeholder-posters.mjs, its texts
-// content/placeholders.yml; content/readme-kit/guide.md, § 2):
+// content/placeholders.yml; the human's retouched version, src/assets/placeholders/<id>.png, when
+// there is one; content/readme-kit/guide.md, § 2):
 //   https://zurp-embedded.github.io/brand/placeholders/<id>.webp   1200 × 1200 px WebP, <id> one of
 //                                                                     PLACEHOLDER_IDS (never renamed)
 //
@@ -68,7 +69,9 @@
 //   src/pages/brand/zurp-plate.webp.ts          ← src/assets/brand/zurp-embedded-plaque.png
 //   src/pages/brand/site-card.jpg.ts            ← src/assets/brand/zurp-embedded-plaque.png
 //   src/pages/brand/signature.png.ts            ← content/site.yml (src/lib/signature-image.mjs)
-//   src/pages/brand/placeholders/[name].webp.ts ← src/lib/placeholder-posters.mjs + content/placeholders.yml
+//   src/pages/brand/placeholders/[name].webp.ts ← src/assets/placeholders/<name>.png, the retouched
+//                                                 version, else src/lib/placeholder-posters.mjs +
+//                                                 content/placeholders.yml
 // The README kit (its templates, content/readme-kit/, rendered by zurp-o-matic/readme-kit.mjs) links the
 // README URLs; it mirrors the paths below — change both together, or never (zurp-o-matic/kit-urls.mjs
 // fails when a URL the kit cites is not a file of dist/).

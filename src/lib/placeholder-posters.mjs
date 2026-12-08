@@ -4,6 +4,23 @@
 //
 //   https://zurp-embedded.github.io/brand/placeholders/<id>.webp     one per drawing below (DRAWINGS)
 //
+// WHAT IS SERVED. At each id's URL, the human's retouched version of its drawing when there is one,
+// else the drawing as this code renders it (placeholderWebp). The human takes a drawing's render,
+// retouches it by hand (aged paper, a screwed metal frame, a worn stamp: every line, dimension and
+// text kept) and drops it here:
+//
+//   src/assets/placeholders/<id>.png      (RETOUCHED_DIR) a square of at least 1200 px, named by its id
+//
+// and from the next build on it replaces the render at that URL, and everywhere the site shows that
+// poster (a tile of the home page and the top of a product page, by the URL; a social card, by
+// placeholderWebp). The build reduces it whole to 1200 px, never cut nor stretched, into a WebP at
+// the highest quality from 90 down to 60 that keeps it under the 614 400-byte ceiling of
+// scripts/check-dist.mjs, and fails when none does. A file of that folder whose name is not the id of
+// a drawing fails the build, naming it: a stable URL is born from a drawing, never from a dropped
+// file. The drawing stays the source: its texts are still required and checked
+// (content/placeholders.yml), and the guide still takes its title. The PNGs are read by their path,
+// never imported (an imported image is copied as it is into dist/_astro/, over the ceiling).
+//
 // A poster is optional (`poster:`, the engine's zurp-o-matic/catalog/schema.mjs): a product without
 // one, or whose poster is missing or unreadable, is published without it, and the README kit then
 // shows none at the head of its README. Until the human decides the style of the posters, a
@@ -14,17 +31,17 @@
 // its page's og:image. ⚠ A README and a repository may link these URLs: once published, an id is
 // never renamed (the rule of every stable URL of src/lib/brand-images.ts).
 //
-// THE FIRST FIVE ARE FROZEN. The human reworks the drawings by hand from their renders (half-bridge is
-// online in its aged version): the sheet, the helpers and the first five drawings do not change, not
-// even to tidy them, so that their renders stay the same to the byte. A drawing is added with its own
-// function, and new helpers next to it.
+// THE FIRST FIVE ARE FROZEN. The human reworks the drawings by hand from their renders (the first
+// five have their retouched versions): the sheet, the helpers and the first five drawings do not
+// change, not even to tidy them, so that their renders stay the same to the byte. A drawing is added
+// with its own function, and new helpers next to it.
 //
 // WHAT IS WHERE. The drawings are this code; every word written on them comes from
 // content/placeholders.yml (the slogan, the title block, the notes, the stamp, and each drawing's
 // dimensions and callouts by key). A drawing reads its texts with `s.dim(key)`: a key missing from
 // the content fails the build, and so does a key of the content no drawing places (a stale text).
 //
-// THE SHEET (1200 × 1200 px, a WebP well under the 614 400-byte ceiling of scripts/check-dist.mjs):
+// THE SHEET (1200 × 1200 px, a WebP at quality 90, well under the 614 400-byte ceiling):
 // the frame with its zone markers, a strip (the office, the banner), the drawing on a faint grid,
 // the slogan on an orange band, the notes and the title block (title, drawn by, checked by, scale,
 // date, drawing number, sheet), and the « APPROVED » stamp, tilted in the image itself (never by CSS:
@@ -36,15 +53,16 @@
 // TEXT. Set by sharp (Pango) from two font files vendored in src/assets/fonts/ — Black Ops One (the
 // engine's display face: the slogan, the title, the stamp) and DejaVu Sans Mono (Bitstream Vera
 // licence, next to it: everything else) — and baked into pixels: the build machine's fonts and the
-// network play no part. Drawn deterministically: the same content gives the same bytes.
+// network play no part. Drawn deterministically: the same content gives the same bytes (and the same
+// retouched file, the same served bytes).
 //
 // Plain JavaScript, so that the site (src/pages/brand/placeholders/[name].webp.ts), scripts/check-dist.mjs,
 // the site's interpretation (src/lib/interpretation.mjs: the guide's `placeholders`) and the tests
 // share it.
 
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import sharp from 'sharp';
 import { readYaml } from './content.mjs';
 
@@ -55,6 +73,12 @@ export const placeholderPath = (id) => `${PLACEHOLDER_DIR}/${id}.webp`;
 /** px, the side of the square. */
 export const PLACEHOLDER_SIZE = 1200;
 const WEBP_QUALITY = 90;
+/** The folder of the human's retouched versions, from the repository root: `<id>.png`, one per id at most. */
+export const RETOUCHED_DIR = 'src/assets/placeholders';
+/** The lowest WebP quality a retouched version is served at (its highest that fits is taken). */
+const RETOUCHED_MIN_QUALITY = 60;
+/** bytes: the ceiling of every image of dist/ (MAX_IMAGE_BYTES of scripts/check-dist.mjs). */
+const MAX_BYTES = 600 * 1024;
 
 // The build and the tests run from the repository root (`npm run …`); the bundled endpoint does not
 // live next to its source: resolve from the working directory, as src/lib/social-card.ts does.
@@ -894,23 +918,33 @@ function sheetSvg(body) {
 }
 
 /**
- * One provisional poster, as WebP bytes: PLACEHOLDER_SIZE px square.
- * @param {string} id  one of PLACEHOLDER_IDS
- * @param {object} content  placeholderContent()
+ * The sheet of drawing `id`, its texts placed but not yet rendered, and its entry of the content:
+ * every check of the content against the drawing (its entry, every text it places, none it does not
+ * place), made whether the poster served is the drawing or its retouched version.
  */
-export async function placeholderWebp(id, content) {
+function drawnSheet(id, content) {
   const draw = DRAWINGS[id];
   if (!draw) throw new Error(`placeholder poster: no drawing ${JSON.stringify(id)} (${PLACEHOLDER_IDS.join(', ')})`);
   const poster = content.posters.find((p) => p.id === id);
   if (!poster) throw new Error(`placeholder poster ${id}: no entry in content/placeholders.yml`);
-  for (const font of [DISPLAY, MONO]) {
-    if (!existsSync(resolve(font.file))) throw new Error(`placeholder poster: font not found at ${resolve(font.file)} — run from the repository root`);
-  }
-
   const s = new Sheet(id, poster.dims);
   draw(s);
   const unused = Object.keys(s.dims).filter((k) => !s.used.has(k));
   if (unused.length) throw new Error(`placeholder poster ${id}: content/placeholders.yml gives \`dims.${unused.join('`, `dims.')}\`, which its drawing does not place`);
+  return { s, poster };
+}
+
+/**
+ * One provisional poster as this code draws it, as WebP bytes: PLACEHOLDER_SIZE px square. The poster
+ * served for an id without a retouched version (placeholderWebp), and the source the human retouches.
+ * @param {string} id  one of PLACEHOLDER_IDS
+ * @param {object} content  placeholderContent()
+ */
+export async function drawnPlaceholderWebp(id, content) {
+  const { s, poster } = drawnSheet(id, content);
+  for (const font of [DISPLAY, MONO]) {
+    if (!existsSync(resolve(font.file))) throw new Error(`placeholder poster: font not found at ${resolve(font.file)} — run from the repository root`);
+  }
 
   const L = content.labels;
   const small = { size: 13, color: C.inkSoft, spacing: 1024 };
@@ -954,4 +988,69 @@ export async function placeholderWebp(id, content) {
   });
   const png = await sharp(sheetSvg(s.svg.join('\n  '))).composite(layers).png().toBuffer();
   return sharp(png).removeAlpha().webp({ quality: WEBP_QUALITY }).toBuffer();
+}
+
+// --- The retouched versions -----------------------------------------------------------------------
+
+/**
+ * The retouched versions present under `root`: id → absolute path of `RETOUCHED_DIR/<id>.png`. Every
+ * file of the folder must be one: a file whose name is not `<id>.png` for an id of PLACEHOLDER_IDS
+ * throws, naming it — a stable URL is never born from a dropped file, only from a drawing.
+ * @param {string} [root]  the repository root (the build and the tests run from it)
+ * @returns {Map<string, string>}
+ */
+export function retouchedPlaceholders(root = process.cwd()) {
+  const dir = resolve(root, RETOUCHED_DIR);
+  const found = new Map();
+  if (!existsSync(dir)) return found;
+  const strays = [];
+  for (const name of readdirSync(dir).sort()) {
+    const id = name.endsWith('.png') ? name.slice(0, -'.png'.length) : null;
+    if (id !== null && Object.hasOwn(DRAWINGS, id)) found.set(id, join(dir, name));
+    else strays.push(`${RETOUCHED_DIR}/${name}`);
+  }
+  if (strays.length) {
+    throw new Error(
+      `placeholder posters: ${strays.join(', ')}: a retouched version is named <id>.png, <id> a drawing of src/lib/placeholder-posters.mjs (${PLACEHOLDER_IDS.join(', ')}) — a stable URL is born from a drawing, never from a dropped file`,
+    );
+  }
+  return found;
+}
+
+/**
+ * A retouched version as the served WebP: the whole image, reduced to PLACEHOLDER_SIZE px square,
+ * never cut nor stretched (a source that is not a square of at least that side throws), at the
+ * highest quality from WEBP_QUALITY down to RETOUCHED_MIN_QUALITY that keeps it under MAX_BYTES (none
+ * does: throws, with the weights).
+ * @param {string} file  its absolute path
+ */
+async function retouchedWebp(file) {
+  const where = relative(process.cwd(), file) || file;
+  const { width, height } = await sharp(file).metadata();
+  if (width !== height || width < S) {
+    throw new Error(`placeholder poster: ${where} is ${width} × ${height} px; a retouched version is a square of at least ${S} px, reduced whole to ${S} px, never cut nor stretched`);
+  }
+  const { data, info } = await sharp(file).flatten({ background: C.cream }).resize(S, S).raw().toBuffer({ resolveWithObject: true });
+  const weights = [];
+  for (let quality = WEBP_QUALITY; quality >= RETOUCHED_MIN_QUALITY; quality--) {
+    const webp = await sharp(data, { raw: info }).webp({ quality }).toBuffer();
+    if (webp.length <= MAX_BYTES) return webp;
+    weights.push(`${webp.length} bytes at quality ${quality}`);
+  }
+  throw new Error(`placeholder poster: ${where} does not fit under ${MAX_BYTES} bytes at ${S} px (${weights.join(', ')})`);
+}
+
+/**
+ * One provisional poster as the site serves it, as WebP bytes, PLACEHOLDER_SIZE px square: the
+ * human's retouched version of `id` when RETOUCHED_DIR holds one, else the drawing
+ * (drawnPlaceholderWebp). The content is checked against the drawing either way.
+ * @param {string} id  one of PLACEHOLDER_IDS
+ * @param {object} content  placeholderContent()
+ * @param {string} [root]  the repository root, where RETOUCHED_DIR is
+ */
+export async function placeholderWebp(id, content, root = process.cwd()) {
+  const retouched = retouchedPlaceholders(root).get(id);
+  if (!retouched) return drawnPlaceholderWebp(id, content);
+  drawnSheet(id, content);
+  return retouchedWebp(retouched);
 }
