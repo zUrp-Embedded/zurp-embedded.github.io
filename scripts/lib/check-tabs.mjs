@@ -24,9 +24,16 @@
 //   3. the same at every width, and in every state of the button of the languages (the root marked by
 //      the engine's script, `data-lang-shown`, in each language of the page): changing the language
 //      never changes the block shown;
-//   4. THE NAME in the band ([data-file-band-name], saying the product's name): shown without
-//      JavaScript; with the page's script (the band marked `data-js`), hidden until the band is stuck
-//      (`data-stuck`), shown once stuck.
+//   4. THE BAND HAS ONE LAYOUT (ticket #100, the human's choice of 2026-12-08: nothing moves when the
+//      band sticks): played in its three states — without JavaScript; with a script (the band marked
+//      `data-js`), not stuck; with it, stuck under the bar (`data-stuck`) —, THE NAME in the band
+//      ([data-file-band-name], saying the product's name) is shown in each, and no rule written on
+//      either mark changes the layout of the band or of anything in it (the name, the row, the tabs):
+//      each of them has, in every state, the cascaded value it has without JavaScript of every
+//      property such a rule sets but those that only paint (colours, backgrounds, shadows, opacity,
+//      outlines…: the band's ground stays scripts/lib/check-a11y.mjs's). The page's script marks the
+//      band with neither now (test/tabs.test.mjs reads it): the states are kept so that a rule written
+//      on them fails.
 // What the rules hold of the band's place, under the bar, is scripts/lib/check-shell.mjs's; the row of
 // the tabs, scripts/lib/check-style.mjs's; the rings in it, scripts/lib/check-a11y.mjs's; what the
 // tabs and the blocks say, scripts/lib/check-page.mjs's.
@@ -40,8 +47,24 @@ import { attributesOf, textOf } from './check-install.mjs';
 import { problemsInEachLanguage } from './check-languages.mjs';
 import { LANG_ATTRIBUTES } from '../../zurp-o-matic/lang/page.mjs';
 
-/** The attributes the mechanism finds its parts by (src/pages/[slug]/index.astro). */
+/**
+ * The attributes the mechanism finds its parts by (src/pages/[slug]/index.astro), and the two a script
+ * would mark the band's states with (`js`, `stuck`: THE RULES, 4).
+ */
 export const PARTS = Object.freeze({ sheets: 'data-file-sheets', band: 'data-file-tabs', tab: 'data-file-tab', name: 'data-file-band-name', js: 'data-js', stuck: 'data-stuck' });
+
+/** The states of the band (THE RULES, 4): each its label and the marks it puts on the band. */
+const BAND_STATES = Object.freeze([
+  ['without JavaScript', {}],
+  ['with JavaScript, the band not stuck', { [PARTS.js]: '' }],
+  ['with JavaScript, the band stuck', { [PARTS.js]: '', [PARTS.stuck]: '' }],
+]);
+
+/** A selector that names a mark of the band's state: only its rules differ from one state to another. */
+const STATE_MARK = new RegExp(`\\[\\s*(${PARTS.js}|${PARTS.stuck})(?![-\\w])`, 'i');
+
+/** The properties that only paint, never place nor size a box: a state of the band may change them. */
+const PAINT = /^(color|opacity|background(-[a-z-]+)?|border(-(top|right|bottom|left))?-color|(box|text)-shadow|(backdrop-)?filter|outline(-[a-z-]+)?|text-decoration(-[a-z-]+)?|cursor|transition(-[a-z-]+)?|animation(-[a-z-]+)?|z-index|will-change|scrollbar-[a-z-]+|accent-color|caret-color|fill|stroke|mix-blend-mode|isolation)$/;
 
 /** The widths a page is played at: the narrowest, either side of the site's media queries, the widest. */
 export const WIDTHS = Object.freeze([320, 639, 640, 860, 1280, 1600]);
@@ -524,7 +547,7 @@ function formOf(values) {
  * @returns {string[]}
  */
 export function tabsMechanismProblems(html, css, product) {
-  return problemsInEachLanguage(html, (page, lang) => mechanismProblemsIn(page, mechanismRules(css), product, lang));
+  return problemsInEachLanguage(html, (page, lang) => mechanismProblemsIn(page, mechanismRules(css), bandStateRules(css), product, lang));
 }
 
 const byCss = new Map();
@@ -547,7 +570,33 @@ function mechanismRules(css) {
   return out;
 }
 
-function mechanismProblemsIn(html, groups, product, lang) {
+const byState = new Map();
+/**
+ * The rules that decide the band's layout in its states (THE RULES, 4), by width: when a rule's
+ * selector names a mark of the band's state, the properties such rules set that do not only paint, and
+ * every rule setting one of them — [rules, properties, widths]; none when no rule names a mark (every
+ * other selector matches alike in every state).
+ */
+function bandStateRules(css) {
+  if (byState.has(css)) return byState.get(css);
+  const groups = new Map();
+  for (const width of WIDTHS) {
+    const all = rulesAt(css, width);
+    const marked = all.filter((r) => r.selectors.some((sel) => STATE_MARK.test(sel)));
+    const properties = [...new Set(marked.flatMap((r) => Object.keys(r.set)))].filter((p) => !PAINT.test(p)).sort();
+    if (!properties.length) continue;
+    const rules = all.filter((r) => properties.some((p) => p in r.set));
+    const key = `${properties.join(',')}|${rules.map((r) => r.order).join(',')}`;
+    if (!groups.has(key)) groups.set(key, [rules, properties, []]);
+    groups.get(key)[2].push(width);
+  }
+  const out = [...groups.values()];
+  byState.clear();
+  byState.set(css, out);
+  return out;
+}
+
+function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
   const where = `dist/${product.slug}/index.html`;
   const root = parseHtml(html);
   const all = descendants(root);
@@ -623,20 +672,45 @@ function mechanismProblemsIn(html, groups, product, lang) {
       }
       if (reference && !alike) fail(`alike ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) are not all alike: one is marked besides the open one`, width);
     }
-    // The name: shown without JavaScript; with it, once the band is stuck only.
+    // The name: shown in every state of the band.
     if (name.length === 1) {
       const band = bands[0];
-      const states = [
-        ['without JavaScript', {}, true],
-        ['with JavaScript, the band not stuck', { [PARTS.js]: '' }, false],
-        ['with JavaScript, the band stuck', { [PARTS.js]: '', [PARTS.stuck]: '' }, true],
-      ];
       const saved = { ...band.attrs };
-      for (const [state, attrs, want] of states) {
+      for (const [state, attrs] of BAND_STATES) {
         band.attrs = { ...saved, ...attrs };
-        if (displayed(rules, name[0], band, {}) !== want) fail(`name ${state}`, `${where}: ${state}, the product's name in the band is ${want ? 'hidden' : 'shown'}, expected ${want ? 'shown' : 'hidden'}`, width);
+        if (!displayed(rules, name[0], band, {})) fail(`name ${state}`, `${where}: ${state}, the product's name in the band is hidden, expected shown — in every state of the band (ticket #100)`, width);
       }
       band.attrs = saved;
+    }
+  }
+  // The band's layout: the same in every state.
+  const band = bands[0];
+  const parts = [band, ...descendants(band)];
+  const partName = (el) => {
+    if (el === band) return 'the band';
+    if (PARTS.name in el.attrs) return 'the name [data-file-band-name]';
+    if (PARTS.tab in el.attrs) return `the tab ${el.attrs.href ?? `#${tabs.indexOf(el) + 1}`}`;
+    if ('data-file-tabs-row' in el.attrs) return 'the row of the tabs';
+    return `<${el.tag}${el.attrs.class ? ` class="${el.attrs.class}"` : ''}> in the band`;
+  };
+  for (const [rules, properties, widths] of stateGroups) {
+    const saved = { ...band.attrs };
+    const layout = (attrs) => {
+      band.attrs = { ...saved, ...attrs };
+      const out = parts.map((el) => cascaded(rules, el, properties, {}));
+      band.attrs = saved;
+      return out;
+    };
+    const [[, none], ...others] = BAND_STATES;
+    const reference = layout(none);
+    for (const [state, attrs] of others) {
+      layout(attrs).forEach((values, k) => {
+        for (const p of properties) {
+          const was = reference[k][p] ?? null;
+          const is = values[p] ?? null;
+          if (was !== is) fail(`moves ${state} ${k} ${p}`, `${where}: ${state}, ${partName(parts[k])} has ${p} ${JSON.stringify(is)}, without JavaScript ${JSON.stringify(was)}: a rule on the band's state changes its layout — the band has one, stuck or not, nothing moves (ticket #100)`, widths);
+        }
+      });
     }
   }
   for (const { text, widths } of failing.values()) problems.push(widths.length === WIDTHS.length ? text : `${text} — at ${widths.sort((a, b) => a - b).join(', ')} px`);

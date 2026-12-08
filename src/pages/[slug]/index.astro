@@ -60,8 +60,9 @@
 //   - then, with one block or more (ticket #81, the human's choices of 2026-12-07 on the workshop's
 //     design/onglets-fiche/), the band of the filing tabs — Archivo 800 capitals, a brown edge, 4 px
 //     corners, one tab per block present, in their order, nothing else —, which sticks under the bar
-//     from the moment it reaches it to the bottom of the block shown, the product's name on its left
-//     once stuck; one row at every width, scrolling across inside the band when it does not hold;
+//     from the moment it reaches it to the bottom of the block shown, the product's name always on its
+//     left, stuck or not, with JavaScript or without (ticket #100: nothing moves when the band sticks);
+//     one row at every width, scrolling across inside the band when it does not hold;
 //   - the blocks, ONE SHOWN AT A TIME — the block the anchor of the address names, or holds, else the
 //     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript; its tab
 //     open, a « folder tab » that comes down under the band's edge with an orange line on its top.
@@ -649,8 +650,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-repeat: no-repeat;
   }
 
-  /* The product's name, once the band is stuck (the page's script marks it; without JavaScript it is
-     always there), in the label holder of a card catalogue's drawer (ticket #96): Archivo 900 on a
+  /* The product's name, always there (ticket #100, the human's choice of 2026-12-08: one layout of the
+     band, stuck or not, so that nothing moves when it sticks), in the label holder of a card catalogue's drawer (ticket #96): Archivo 900 on a
      cream card, slid in a thin brown frame whose two ends — the paper, parted from the card by the
      window's brown line — each carry a round brown rivet. CSS only: the frame is the border, the ends,
      the window's lines and the rivets are layers of its background. Centred on the paper over the
@@ -694,10 +695,6 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     font-weight: 900;
     font-size: 17px;
     line-height: 22px;
-  }
-
-  .file-band[data-js]:not([data-stuck]) .file-band-name {
-    display: none;
   }
 
   /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
@@ -814,35 +811,22 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   // The agreements of the tabs (ticket #81), over THE MECHANISM, which needs none: the open tab marked
   // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
   // page, so that the script and the rules never disagree —, at load and at every change of the
-  // anchor; and the product's name in the band once the band is stuck under the bar (`data-stuck`),
-  // absent before (`data-js`: without JavaScript the name stays). src/lib/file-tabs.mjs computes.
-  import { TAB_ROOM, isStuck, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
+  // anchor. It marks nothing on the band: the band has one layout, stuck or not, with JavaScript or
+  // without, the product's name always in it (ticket #100). src/lib/file-tabs.mjs computes.
+  import { TAB_ROOM, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
 
   const band = document.querySelector<HTMLElement>('[data-file-tabs]');
   const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
   if (band && row) {
     const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
     const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
-    band.setAttribute('data-js', '');
     const mark = () => {
       const shown = shownIndex(blocks.map((block) => getComputedStyle(block).display));
       tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
       const tab = tabs[shown];
       if (tab) row.scrollLeft = scrollLeftShowing({ scrollLeft: row.scrollLeft, width: row.clientWidth, left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth, room: TAB_ROOM });
     };
-    const stick = () => band.toggleAttribute('data-stuck', isStuck(band.getBoundingClientRect().top, parseFloat(getComputedStyle(band).top) || 0));
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        stick();
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('hashchange', mark);
     mark();
-    stick();
   }
 </script>

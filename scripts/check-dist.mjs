@@ -126,8 +126,9 @@
 //     exactly one block shown (the one the anchor is or lies in, else the first; every block in the
 //     HTML), or not exactly its tab open (an orange line on its top, coming down under the others: a
 //     form, not a colour alone), or a link of the manual to no block; the product's name in the band
-//     not shown without JavaScript, or, with the page's script, shown before the band is stuck or
-//     hidden once it is;
+//     hidden in one of its states (without JavaScript; with a script, the band not stuck; stuck), or a
+//     rule on those states that changes the layout of the band or of anything in it (ticket #100:
+//     one layout, nothing moves when the band sticks);
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -662,7 +663,7 @@ for (const f of pages) {
   errors.push(...tabsMechanismProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
 }
-console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, the name in the band once stuck; ${productOf.size - tabbed} page(s) without a block, without a band`);
+console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, the name in the band and its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));

@@ -148,8 +148,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   choix de l'humain du 2026-12-08), opaque du haut de la bande au bas de cette bande sombre
   (`fileBandGroundProblems` de `scripts/lib/check-a11y.mjs`), collée sous la barre
   (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
-  bas du bloc affiché, le nom du produit à sa gauche une fois collée (avec JavaScript ; sans,
-  toujours là), dans un porte-étiquette de tiroir de classeur (une carte crème dans un cadre brun
+  bas du bloc affiché, le nom du produit toujours à sa gauche, collée ou non, avec JavaScript ou
+  sans (ticket #100, décision de l'humain du 2026-12-08 : une seule disposition, rien ne bouge
+  quand elle se colle ; la page ne marque plus l'état de la bande), dans un porte-étiquette de tiroir de classeur (une carte crème dans un cadre brun
   fin, un rivet brun à chaque bout, en CSS seul, sans filet qui le sépare des onglets) ; une seule rangée à toute largeur,
   centrée tant qu'elle tient (marges auto du premier et du dernier onglet), qui défile en travers
   dans la bande sinon, jamais à la ligne ; puis les blocs du manuel et les sections
@@ -162,7 +163,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   HTML, masqués ; l'onglet du bloc affiché est ouvert, une « chemise » qui descend sous le bord de la
   bande, par-dessus sa bande sombre jusqu'à son bas, un trait orange en haut (sa forme le marque, pas sa couleur seule). Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
-  ramené dans la rangée, le nom une fois collée ; celui de la coque mesure la barre
+  ramené dans la rangée ; celui de la coque mesure la barre
   (`--shell-bar-h` : 95 px dès 640 px, 97 px dessous, 113 px quand son titre passe sur deux lignes,
   qu'aucune media query ne distingue — sans JavaScript, 95 ou 97). `scripts/lib/check-tabs.mjs` joue
   chaque ancre de chaque page contre le CSS servi, à chaque largeur et dans chaque langue.
@@ -428,7 +429,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne —
   `scripts/lib/check-style.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
-  ouvert, le nom dans la bande une fois collée — `scripts/lib/check-tabs.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  ouvert, le nom dans la bande et sa disposition les mêmes dans chaque état de la bande (sans
+  JavaScript, avant et après le collage) — `scripts/lib/check-tabs.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
