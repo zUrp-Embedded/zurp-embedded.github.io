@@ -54,16 +54,37 @@
 //         `inset`, `translate`, `transform`), and holds, its margins with it, in the row's height
 //         less its padding (the row's height a length, or 100 % of the band's, the custom properties
 //         of the root resolved): the tab's box, and so its ring, inside the row's box;
-//   - THE GROUND OF THE BAND (ticket #96, fileBandGroundProblems): the band of the filing tabs sticks
-//     over the block that scrolls under it; the tabs, and the open one's orange line, are read on its
-//     ground, never on the text passing behind. From its top to the bottom of the folder's dark strip
-//     — FILE_BAND_STRIP.height px of --brown under the edge the closed tabs stand on, which the open
-//     tab comes down over to its bottom —, every line of the band is opaque across its whole width,
-//     in every state of the band (stuck or not: each rule whose subject is the band, out of a user's
-//     state), its layers read from its background (gradients, their sizes, places and repeats; the
-//     shorthand too); the strip is --brown, and the open tab's bottom is the strip's. A layer, a
-//     colour or a place that cannot be read is said, never passed. Under the strip, the row's bottom
-//     padding — the room of the open tab's ring — is left to the page;
+//   - THE GROUND OF THE BAND (ticket #96, then #102, fileBandGroundProblems): the band of the filing
+//     tabs sticks over the block that scrolls under it; the tabs, and the open one's orange line, are
+//     read on its ground, never on the text passing behind. Every line of the band, from its top to
+//     its bottom, is opaque across its whole width, in every state of the band (stuck or not: each
+//     rule whose subject is the band, out of a user's state), its layers read from its background
+//     (gradients, images, their sizes, places and repeats; the shorthand too). And its ground is the
+//     paper laid on as a texture (ticket #102, the human's choice: no flat colour): one of the paper
+//     tiles of FILE_BAND_GROUNDS, at its own size, repeated, over its own colour — nothing else drawn
+//     across it, the dark strip and the edge of ticket #96 gone. Every state of a tab lies on an opaque
+//     colour of the palette under one of those paper tiles: no tab is a flat colour, none lets the text
+//     under the stuck band through. A layer, a colour or a place that cannot be read is said, never
+//     passed;
+//   - THE JOIN OF THE OPEN TAB (ticket #102, fileTabJoinProblems): the blocks are the sheets of a
+//     binder with dividers, the open tab the divider of the sheet shown, one with it. The open tab (a
+//     state of a tab with an orange line on its top) lies on the card's ground (`.block::before`, its
+//     colour and its texture, unblended), its sides are the card's edge, its bottom border is not
+//     drawn; under it, its join — an ::after or a ::before of each of its selectors, and of no closed
+//     tab's — carries the same ground and the same sides, no line across, from the tab's bottom down
+//     to the row's at least: the row's bottom padding (the room of the ring, which keeps the tab's box
+//     over it) and the tab's margin, crossed. The row's bottom is the band's, and nothing lies between
+//     the band and the card (the gap of the sheets, the margins, the padding and the border over the
+//     blocks). Its place is read from the CSS (`top`, `bottom`, `height`, `left`, `right`, against
+//     the tab's padding box). Once the band is stuck the card scrolls under it: the join is read with
+//     the band in the page's flow, over the card;
+//   - THE PILE (ticket #102, filePileProblems): the sheets behind the one shown show the top of their
+//     edges at the band's bottom, a slice each (`.file-slice`, its depth `[data-file-slice]`): each on
+//     the band's bottom, on the closed tabs' ground (a paper texture over an opaque colour), its top
+//     edge drawn; each farther one higher and no wider; all in from the band's sides by the card's
+//     corner at least. The closed tabs stand on the highest slice of their band's pile
+//     (`[data-file-pile]`): their bottom on its top edge — the closed tabs and the pile are the sheets
+//     behind, where the folder's dark strip and the edge the tabs stood on were (ticket #96);
 //   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
 //     ticket #29), each read alike: the effective colour of each text of the stamp — its
 //     colour, its opacity and its ancestors', a color-mix() resolved — over the ground it lies on is
@@ -496,10 +517,14 @@ export function fileTabClipProblems(css, where) {
   return problems;
 }
 
-// --- The ground of the band of the filing tabs (ticket #96) -----------------------------------------
+// --- The ground of the band of the filing tabs, and of its tabs (ticket #96, then #102) ---------------
 
-/** The folder's dark strip under the band's edge: its height, px, and its token (ticket #96). */
-export const FILE_BAND_STRIP = Object.freeze({ height: 12, token: 'brown' });
+/**
+ * The paper textures the band of the filing tabs and its tabs may lie on (ticket #102: no flat
+ * colour, the paper as a texture laid on), each with the colour it lies on: the page's paper
+ * (src/layouts/V2Layout.astro, `html`) and the card's (src/components/v2/Block.astro, `.block::before`).
+ */
+export const FILE_BAND_GROUNDS = Object.freeze({ '/texture/papier-creme.webp': 'cream', '/texture/papier-carte.webp': 'paper' });
 
 /** A length along an axis of `whole` px: a length, a percentage, a calc() adding and subtracting them, `auto` (the whole); null when unreadable. */
 function along(value, whole) {
@@ -700,17 +725,45 @@ function groundAt(background, y, height) {
   return { opaque, token, what: opaque ? what : what === colourWhat ? what : `${what}, over ${colourWhat}` };
 }
 
+/** A value as compared: its spaces and quotes evened out; null stays null. */
+const norm = (v) => (v === null || v === undefined ? null : String(v).replace(/\s+/g, ' ').replace(/(['"])(.*?)\1/g, '$2').trim().toLowerCase());
+
+/** The URL of a `url()` image, its quotes off; null for anything else. */
+function urlOf(image) {
+  const m = String(image).trim().match(/^url\(\s*(['"]?)(.*?)\1\s*\)$/i);
+  return m ? m[2] : null;
+}
+
+/** The states of the filing tabs: their base (the rules naming exactly `.file-tab`), and over it each rule whose subject is a tab, out of a user's state — { name, rule, declarations }. */
+function tabStates(rules) {
+  const base = rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === TAB)).flatMap((r) => r.declarations);
+  const states = [{ name: TAB, rule: null, declarations: base }];
+  for (const r of rules) {
+    const sel = r.selectors.map(unscoped).find((x) => {
+      const { compound, pseudo } = subject(x);
+      return !pseudo && isTab(compound) && x !== TAB && !USER_STATE.test(x);
+    });
+    if (sel) states.push({ name: `${sel}${r.at.length ? ` (${r.at.join(' ')})` : ''}`, rule: r, declarations: [...base, ...r.declarations] });
+  }
+  return states;
+}
+
+/** Whether a set of declarations draws an orange line on the top of its box (the open tab's). */
+const orangeTop = (decls) => {
+  const v = decls.filter((d) => d.property === 'border-top' || d.property === 'border-top-color').pop();
+  return !!v && splitTop(v.value, ' ').some((t) => isToken(t, 'orange'));
+};
+
 /**
- * The problems of the ground of the band of the filing tabs in the CSS a product page is served with
- * (ticket #96): from the band's top to the bottom of the folder's dark strip, every line of it is
- * opaque, across its whole width — the paper, the brown edge the closed tabs stand on, and under that
- * edge FILE_BAND_STRIP.height px of --brown, the strip the open tab comes down over to its bottom —,
- * in every state of the band (the rules whose subject is the band, out of a user's state, over its
- * own), so that nothing of the block scrolling under the stuck band shows through. The edge is where
- * the closed tabs stand (the row's height less its bottom padding and a closed tab's bottom margin),
- * the open tab's bottom where its own margin puts it; the band's height, the row's, their custom
- * properties of the root resolved (fileTabClipProblems reads them alike). A layer, a colour or a
- * place that cannot be read is said, never passed.
+ * The problems of the ground of the band of the filing tabs and of its tabs in the CSS a product page
+ * is served with (THE GROUND OF THE BAND, above; tickets #96, #102): the band, in every state (the
+ * rules whose subject is the band, out of a user's state, over its own), is opaque at every line of
+ * its height across its whole width — nothing of the block scrolling under the stuck band shows
+ * through —, and its ground is one of the paper textures of FILE_BAND_GROUNDS over its own colour,
+ * nothing else: no flat colour, no gradient (the dark strip and the edge of ticket #96 are gone);
+ * every state of a tab (THE FILING TABS) lies on an opaque colour of the palette under a paper texture
+ * of FILE_BAND_GROUNDS — never a flat colour alone, never translucent. A layer, a colour or a place
+ * that cannot be read is said, never passed.
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -720,52 +773,13 @@ export function fileBandGroundProblems(css, where) {
   const rules = cssRules(css);
   const props = rootProperties(rules);
   const exact = (selector) => rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === selector));
-  const declarationsOf = (rs) => rs.flatMap((r) => r.declarations);
   const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
-  const bandBase = declarationsOf(exact(TABS_BAND));
+  const bandBase = exact(TABS_BAND).flatMap((r) => r.declarations);
   if (!bandBase.length) return [`${where}: no rule styles the band of the filing tabs (\`${TABS_BAND}\`)`];
   const height = px(resolveVars(lastOf(bandBase, ['height', 'block-size']) ?? 'auto', props));
   if (height === null) return [`${where}: the band of the filing tabs (\`${TABS_BAND}\`) has the height ${JSON.stringify(lastOf(bandBase, ['height', 'block-size']))}: a fixed length is expected, so that its ground can be read`];
-
-  // The edge the closed tabs stand on, and the open tab's bottom.
-  const rowBase = declarationsOf(exact(TABS_ROW));
-  const rowHeightValue = resolveVars(lastOf(rowBase, ['height', 'block-size']) ?? 'auto', props);
-  const rowHeight = rowHeightValue === '100%' ? height : px(rowHeightValue);
-  const padBottom = (() => {
-    const v = rowBase.filter((d) => ['padding', 'padding-bottom', 'padding-block'].includes(d.property)).pop();
-    if (!v) return 0;
-    if (v.property === 'padding') return sides(v.value).bottom;
-    if (v.property === 'padding-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
-    return px(v.value);
-  })();
-  const marginBottom = (decls) => {
-    const v = decls.filter((d) => ['margin', 'margin-bottom', 'margin-block-end', 'margin-block'].includes(d.property)).pop();
-    if (!v) return 0;
-    if (v.property === 'margin') return sides(v.value).bottom;
-    if (v.property === 'margin-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
-    return px(v.value);
-  };
-  const tabBase = declarationsOf(exact(TAB));
-  const orangeTop = (decls) => {
-    const v = decls.filter((d) => d.property === 'border-top' || d.property === 'border-top-color').pop();
-    return !!v && splitTop(v.value, ' ').some((t) => isToken(t, 'orange'));
-  };
-  const openRule = rules.find((r) => r.selectors.map(unscoped).some((x) => {
-    const { compound, pseudo } = subject(x);
-    return !pseudo && isTab(compound) && x !== TAB && !USER_STATE.test(x);
-  }) && orangeTop(r.declarations));
-  const closedMargin = marginBottom(tabBase);
-  const openMargin = openRule ? marginBottom([...tabBase, ...openRule.declarations]) : null;
-  if (rowHeight === null || padBottom === null || closedMargin === null) {
-    return [...problems, `${where}: the edge of the band of the filing tabs cannot be read: the row's height ${JSON.stringify(rowHeightValue)}, its bottom padding ${JSON.stringify(padBottom)}, a closed tab's bottom margin ${JSON.stringify(closedMargin)}`];
-  }
-  const edge = rowHeight - padBottom - closedMargin;
-  const stripBottom = edge + FILE_BAND_STRIP.height;
-  if (!openRule) problems.push(`${where}: no rule opens a filing tab (an orange line on its top): the open tab coming down over the band's dark strip cannot be read`);
-  else if (openMargin === null || Math.abs(rowHeight - padBottom - openMargin - stripBottom) > 0.01) {
-    problems.push(`${where}: the open filing tab comes down to ${openMargin === null ? '?' : +(rowHeight - padBottom - openMargin).toFixed(2)} px from the band's top, the dark strip under its edge (${+edge.toFixed(2)} px) ends at ${+stripBottom.toFixed(2)} px: expected the open tab over the strip to its bottom`);
-  }
-  if (stripBottom > height + 0.01) problems.push(`${where}: the dark strip under the edge of the band of the filing tabs ends at ${+stripBottom.toFixed(2)} px, under the band's bottom (${height} px)`);
+  const textures = Object.keys(FILE_BAND_GROUNDS);
+  const grounds = textures.map((t) => `url(${t}) over --${FILE_BAND_GROUNDS[t]}`).join(' or ');
 
   // Each state of the band: its own rules, and over them each rule whose subject is the band.
   const states = [{ name: TABS_BAND, declarations: bandBase }];
@@ -783,17 +797,373 @@ export function fileBandGroundProblems(css, where) {
     for (const u of background.unread) problems.push(`${where}: the ground of the band of the filing tabs (\`${state.name}\`) cannot be read (${u}): its opacity is not passed`);
     // Its lines, every quarter of a pixel, read in their middle; the failures said as runs.
     const runs = [];
-    for (let y = 0; y < stripBottom - 1e-9; y += 0.25) {
+    for (let y = 0; y < height - 1e-9; y += 0.25) {
       const g = groundAt(background, y + 0.125, height);
-      const inStrip = y + 0.125 >= edge;
-      const fault = !g.opaque ? `not opaque (${g.what})` : inStrip && g.token !== FILE_BAND_STRIP.token ? `not --${FILE_BAND_STRIP.token} (${g.what})` : null;
+      const fault = g.opaque ? null : `not opaque (${g.what})`;
       const last = runs[runs.length - 1];
       if (fault && last && last.fault === fault && Math.abs(last.to - y) < 1e-9) last.to = y + 0.25;
       else if (fault) runs.push({ from: y, to: y + 0.25, fault });
     }
     for (const run of runs) {
-      problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) is ${run.fault} from ${+run.from.toFixed(2)} to ${+run.to.toFixed(2)} px under its top: expected opaque from its top to the bottom of the dark strip under its edge, the strip ${FILE_BAND_STRIP.height} px of --${FILE_BAND_STRIP.token} (${+edge.toFixed(2)} to ${+stripBottom.toFixed(2)} px) — nothing scrolling under the stuck band shows through`);
+      problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) is ${run.fault} from ${+run.from.toFixed(2)} to ${+run.to.toFixed(2)} px under its top: expected opaque from its top to its bottom (${height} px) — nothing scrolling under the stuck band shows through`);
     }
+    // Its ground: a paper texture over its colour, nothing else.
+    const others = background.layers.filter((l) => !textures.includes(urlOf(l.image)));
+    for (const l of others) problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) carries the layer ${l.image}: its ground is the paper's texture alone (${grounds}) — no flat colour, no strip, no edge drawn across it (ticket #102)`);
+    const papers = background.layers.filter((l) => textures.includes(urlOf(l.image)));
+    if (!papers.length) problems.push(`${where}: the band of the filing tabs (\`${state.name}\`) has no paper texture, a flat colour: expected ${grounds} (ticket #102)`);
+    for (const l of papers) {
+      const want = FILE_BAND_GROUNDS[urlOf(l.image)];
+      if (/^no-repeat$/i.test(l.repeat.trim()) || !/^auto(\s+auto)?$/i.test(l.size.trim())) problems.push(`${where}: the paper texture of the band of the filing tabs (\`${state.name}\`) is laid ${l.size}, ${l.repeat}: expected the tile at its own size, repeated over the whole band`);
+      if (background.color === null || !isToken(background.color, want)) problems.push(`${where}: the paper texture ${l.image} of the band of the filing tabs (\`${state.name}\`) lies on ${JSON.stringify(background.color)}, expected var(--${want}), opaque, its own paper`);
+    }
+  }
+
+  // Each state of a tab: an opaque colour of the palette under a paper texture.
+  for (const state of tabStates(rules)) {
+    const opacity = lastOf(state.declarations, ['opacity']);
+    if (opacity !== null && !(parseFloat(opacity) >= 1 || /^100%$/.test(opacity.trim()))) problems.push(`${where}: a filing tab (\`${state.name}\`) has the opacity ${opacity}: what scrolls under the band shows through it`);
+    const background = backgroundOf(state.declarations.map((d) => ({ ...d, value: resolveVars(d.value, props) })));
+    for (const u of background.unread) problems.push(`${where}: the ground of a filing tab (\`${state.name}\`) cannot be read (${u})`);
+    const colour = background.color === null ? null : colourOf(background.color);
+    if (!colour || colour.a !== 1 || tokenOfColour(colour) === null) problems.push(`${where}: a filing tab (\`${state.name}\`) lies on ${JSON.stringify(background.color)}: expected an opaque colour of the palette, under a paper texture`);
+    const layers = background.layers.map((l) => urlOf(l.image));
+    if (!layers.length || layers.some((u) => !textures.includes(u))) problems.push(`${where}: a filing tab (\`${state.name}\`) has the ground ${JSON.stringify(background.layers.map((l) => l.image).join(', ') || 'none')}: expected a paper texture (${textures.join(' or ')}) over its colour — never a flat colour (ticket #102)`);
+  }
+  return problems;
+}
+
+// --- The join of the open tab with the card (ticket #102) --------------------------------------------
+
+/** The sheets: their column (the band, then the blocks), and the parent of the blocks (src/pages/[slug]/index.astro). */
+export const SHEETS = '.sheets';
+export const FILE_SHEETS = '.file-sheets';
+/** The card of a block: its ground and its edge (src/components/v2/Block.astro). */
+export const CARD = '.block::before';
+
+const BORDER_STYLES = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+const BORDER_WIDTHS = { thin: 1, medium: 3, thick: 5 };
+const SIDES = ['top', 'right', 'bottom', 'left'];
+
+/** The four sides of a box's border from declarations in the cascade's order: { top: { width, style, color }, … } (the initial: medium, none, currentcolor). */
+function bordersOf(declarations) {
+  const b = Object.fromEntries(SIDES.map((s) => [s, { width: 3, style: 'none', color: 'currentcolor' }]));
+  const line = (value) => {
+    const out = { width: 3, style: 'none', color: 'currentcolor' };
+    for (const t of splitTop(value, ' ')) {
+      if (BORDER_STYLES.test(t)) out.style = t.toLowerCase();
+      else if (px(t) !== null) out.width = px(t);
+      else if (BORDER_WIDTHS[t.toLowerCase()]) out.width = BORDER_WIDTHS[t.toLowerCase()];
+      else out.color = t;
+    }
+    return out;
+  };
+  const four = (value) => {
+    const t = splitTop(value, ' ');
+    return { top: t[0], right: t[1] ?? t[0], bottom: t[2] ?? t[0], left: t[3] ?? t[1] ?? t[0] };
+  };
+  const two = (value) => {
+    const t = splitTop(value, ' ');
+    return [t[0], t[1] ?? t[0]];
+  };
+  const part = { width: (v) => px(v) ?? BORDER_WIDTHS[v.toLowerCase()] ?? null, style: (v) => v.toLowerCase(), color: (v) => v };
+  const logical = { 'inline-start': 'left', 'inline-end': 'right', 'block-start': 'top', 'block-end': 'bottom' };
+  for (const { property, value } of declarations) {
+    const v = value.trim();
+    let m;
+    if (property === 'border') {
+      if (WIDE.test(v)) for (const s of SIDES) b[s] = { width: 0, style: 'none', color: 'currentcolor' };
+      else for (const s of SIDES) b[s] = line(v);
+    } else if ((m = property.match(/^border-(top|right|bottom|left|inline-start|inline-end|block-start|block-end)$/))) {
+      b[logical[m[1]] ?? m[1]] = WIDE.test(v) ? { width: 0, style: 'none', color: 'currentcolor' } : line(v);
+    } else if ((m = property.match(/^border-(inline|block)$/))) {
+      const [a, c] = m[1] === 'inline' ? ['left', 'right'] : ['top', 'bottom'];
+      b[a] = b[c] = WIDE.test(v) ? { width: 0, style: 'none', color: 'currentcolor' } : line(v);
+    } else if ((m = property.match(/^border-(width|style|color)$/))) {
+      const sides = four(v);
+      for (const s of SIDES) b[s][m[1]] = part[m[1]](sides[s]);
+    } else if ((m = property.match(/^border-(top|right|bottom|left|inline-start|inline-end|block-start|block-end)-(width|style|color)$/))) {
+      b[logical[m[1]] ?? m[1]][m[2]] = part[m[2]](v);
+    } else if ((m = property.match(/^border-(inline|block)-(width|style|color)$/))) {
+      const [a, c] = m[1] === 'inline' ? ['left', 'right'] : ['top', 'bottom'];
+      [b[a][m[2]], b[c][m[2]]] = two(v).map(part[m[2]]);
+    }
+  }
+  return b;
+}
+
+/** Whether a side of a border is drawn: a width over 0, a style that draws, a colour that is not transparent. */
+const drawn = (side) => side.width !== 0 && !/^(none|hidden)$/.test(side.style) && !(colourOf(side.color)?.a === 0);
+/** A side of a border said. */
+const sideSaid = (side) => (drawn(side) ? `${side.width}px ${side.style} ${side.color}` : 'none');
+/** Two sides of a border alike: both not drawn, or the same width and the same colour. */
+const sameSide = (a, b) => (!drawn(a) && !drawn(b)) || (drawn(a) && drawn(b) && Math.abs(a.width - b.width) < 0.01 && a.style === b.style && colourOf(a.color) !== null && JSON.stringify(colourOf(a.color)) === JSON.stringify(colourOf(b.color)));
+
+/**
+ * The problems of the join of the open filing tab with the card of the block shown, in the CSS a
+ * product page is served with (THE JOIN OF THE OPEN TAB, above; ticket #102): the open tab (each rule
+ * whose subject is a tab, out of a user's state, that draws an orange line on its top) lies on the
+ * card's ground — the colour and the texture of `.block::before`, normal blending —, its side borders
+ * are the card's edge, its bottom border is not drawn; its join (an ::after or a ::before of each of
+ * its selectors, and of no other tab's) carries the same ground and the same sides, no top nor bottom
+ * border, its sides on the tab's, from the tab's bottom (no gap) down to the bottom of the row, which
+ * is the band's (its height 100 %, the band without bottom padding), at least; and between the band
+ * and the card nothing: the sheets without gap, the band without margin under it, the blocks' parent
+ * without margin, padding or border over them. The geometry is read from the CSS: the tab's height
+ * and borders, its margin under it, the row's bottom padding, the join's `top`, `bottom`, `height`,
+ * `left`, `right` (lengths, percentages of the tab's padding box). What cannot be read is said, never
+ * passed.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function fileTabJoinProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const props = rootProperties(rules);
+  const resolved = (decls) => decls.map((d) => ({ ...d, value: resolveVars(d.value, props) }));
+  const exact = (selector) => rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel) === selector));
+  const declarationsOf = (rs) => resolved(rs.flatMap((r) => r.declarations));
+  const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+
+  // The card's ground and edge.
+  const card = declarationsOf(rules.filter((r) => !r.at.length && r.selectors.some((sel) => unscoped(sel).replace(/::?(before|after)$/i, '::$1') === CARD)));
+  const cardColour = lastOf(card, ['background-color']);
+  const cardImage = lastOf(card, ['background-image']);
+  const cardEdge = bordersOf(card);
+  if (cardColour === null || cardImage === null || !drawn(cardEdge.left)) return [`${where}: the card of a block (\`${CARD}\`) has the ground ${JSON.stringify([cardColour, cardImage])} and the edge ${sideSaid(cardEdge.left)}: the ground and the edge the open tab joins cannot be read`];
+  const groundSaid = `${cardColour} under ${cardImage}`;
+  const groundProblems = (decls, what) => {
+    const out = [];
+    const colour = lastOf(decls, ['background-color']);
+    const image = lastOf(decls, ['background-image']);
+    const blend = lastOf(decls, ['background-blend-mode']);
+    if (norm(colour) !== norm(cardColour) || norm(image) !== norm(cardImage)) out.push(`${where}: ${what} lies on ${JSON.stringify(colour)} under ${JSON.stringify(image)}, expected the card's ground (${groundSaid}): the open tab is one with the sheet shown`);
+    if (blend !== null && !/^normal$/i.test(blend.trim())) out.push(`${where}: ${what} blends its ground (background-blend-mode: ${blend}), expected the card's ground as it is (${groundSaid})`);
+    if (decls.some((d) => d.property === 'background')) out.push(`${where}: ${what} writes its ground with the shorthand \`background\`: expected background-color and background-image, as the card's`);
+    return out;
+  };
+
+  // The open tab.
+  const base = declarationsOf(exact(TAB));
+  const open = tabStates(rules).filter((s) => s.rule && orangeTop(s.rule.declarations));
+  if (!open.length) return [`${where}: no rule opens a filing tab (an orange line on its top): its join with the card cannot be read`];
+  const openSelectors = new Set(open.flatMap((s) => s.rule.selectors.map(unscoped).filter((x) => !subject(x).pseudo && isTab(subject(x).compound))));
+
+  // The row's bottom: the band's.
+  const band = declarationsOf(exact(TABS_BAND));
+  const row = declarationsOf(exact(TABS_ROW));
+  const rowHeight = lastOf(row, ['height', 'block-size']);
+  const bandHeight = px(lastOf(band, ['height', 'block-size']) ?? 'auto');
+  const sideOf = (decls, side, shorthand, longhands) => {
+    const d = decls.filter((x) => x.property === shorthand || longhands.includes(x.property)).pop();
+    if (!d) return 0;
+    if (d.property === shorthand) return sides(d.value)[side];
+    if (/-(block|inline)$/.test(d.property)) {
+      const t = splitTop(d.value, ' ').map((x) => px(x));
+      return /^(top|left)$/.test(side) ? t[0] : t[1] ?? t[0];
+    }
+    return px(d.value);
+  };
+  const bandPadBottom = sideOf(band, 'bottom', 'padding', ['padding-bottom', 'padding-block', 'padding-block-end']);
+  const rowPadBottom = sideOf(row, 'bottom', 'padding', ['padding-bottom', 'padding-block', 'padding-block-end']);
+  if (!(rowHeight === '100%' || (px(rowHeight ?? 'auto') !== null && bandHeight !== null && Math.abs(px(rowHeight) - bandHeight) < 0.01))) problems.push(`${where}: the row of the filing tabs (\`${TABS_ROW}\`) has the height ${JSON.stringify(rowHeight)}: expected the band's (100 %), so that its bottom is the band's, the top of the card`);
+  if (bandPadBottom === null || bandPadBottom > 0.01) problems.push(`${where}: the band of the filing tabs (\`${TABS_BAND}\`) has ${JSON.stringify(bandPadBottom)} px of padding under the row: a gap the open tab's join cannot cross (the row clips it) between the tab and the card`);
+  if (rowPadBottom === null) problems.push(`${where}: the bottom padding of the row of the filing tabs (\`${TABS_ROW}\`) cannot be read`);
+
+  // Between the band and the card: nothing.
+  const sheets = declarationsOf(exact(SHEETS));
+  const fileSheets = declarationsOf(exact(FILE_SHEETS));
+  const gap = (() => {
+    const d = sheets.filter((x) => ['gap', 'row-gap', 'grid-gap', 'grid-row-gap'].includes(x.property)).pop();
+    if (!d || /^normal$/i.test(d.value.trim())) return 0;
+    return px(splitTop(d.value, ' ')[0]);
+  })();
+  const between = [
+    [`the gap of the sheets (\`${SHEETS}\`)`, gap],
+    [`the margin under the band (\`${TABS_BAND}\`)`, sideOf(band, 'bottom', 'margin', ['margin-bottom', 'margin-block', 'margin-block-end'])],
+    [`the margin over the blocks (\`${FILE_SHEETS}\`)`, sideOf(fileSheets, 'top', 'margin', ['margin-top', 'margin-block', 'margin-block-start'])],
+    [`the padding over the blocks (\`${FILE_SHEETS}\`)`, sideOf(fileSheets, 'top', 'padding', ['padding-top', 'padding-block', 'padding-block-start'])],
+    [`the border over the blocks (\`${FILE_SHEETS}\`)`, drawn(bordersOf(fileSheets).top) ? bordersOf(fileSheets).top.width : 0],
+  ];
+  for (const [what, value] of between) if (value === null || Math.abs(value) > 0.01) problems.push(`${where}: ${what} is ${JSON.stringify(value)} px: expected nothing between the band and the card shown — the open tab comes down onto the card`);
+
+  // The joins: on the open tab's selectors, and on no other tab's.
+  const joins = new Map();
+  for (const r of rules) {
+    for (const s of r.selectors.map(unscoped)) {
+      const { compound, pseudo } = subject(s);
+      if (!isTab(compound) || (pseudo !== 'after' && pseudo !== 'before') || USER_STATE.test(s)) continue;
+      const content = lastOf(r.declarations, ['content']);
+      if (content === null || /^(none|normal)$/i.test(content.trim())) continue;
+      const of = s.replace(/::?(before|after)$/i, '');
+      if (!openSelectors.has(of)) {
+        problems.push(`${where}: \`${s}\`${r.at.length ? ` (${r.at.join(' ')})` : ''} draws on a filing tab that is not open: only the open tab is one with the sheet shown, a closed tab is a sheet behind`);
+        continue;
+      }
+      if (!joins.has(of)) joins.set(of, []);
+      joins.get(of).push(...resolved(r.declarations));
+    }
+  }
+  const said = new Set();
+  const say = (text) => {
+    if (!said.has(text)) {
+      said.add(text);
+      problems.push(text);
+    }
+  };
+  for (const state of open) {
+    const sel = state.rule.selectors.map(unscoped).find((x) => openSelectors.has(x));
+    const decls = resolved(state.declarations);
+    const what = `the open filing tab (\`${state.name}\`)`;
+    for (const p of groundProblems(decls, what)) say(p);
+    const edge = bordersOf(decls);
+    for (const side of ['left', 'right']) if (!sameSide(edge[side], cardEdge.left)) say(`${where}: ${what} has the ${side} border ${sideSaid(edge[side])}, expected the card's edge (${sideSaid(cardEdge.left)}): its brown edge continues the card's`);
+    const clip = lastOf(decls, ['background-clip']);
+    if (drawn(edge.bottom)) say(`${where}: ${what} draws its bottom border (${sideSaid(edge.bottom)}): a line between the tab and the sheet shown, expected its bottom open`);
+    else if (edge.bottom.width > 0 && !/^(none|hidden)$/.test(edge.bottom.style) && clip !== null && !/^border-box$/i.test(clip.trim())) say(`${where}: ${what} has a transparent bottom border its ground does not cover (background-clip: ${clip}): a gap between the tab and the sheet shown`);
+    const position = lastOf(decls, ['position']);
+    if (!/^(relative|absolute|sticky|fixed)$/i.test(position ?? '')) say(`${where}: ${what} has the position ${JSON.stringify(position)}: its join is laid against it, expected relative`);
+    const height = px(lastOf(decls, ['height', 'block-size']) ?? 'auto');
+    const margin = sideOf(decls, 'bottom', 'margin', ['margin-bottom', 'margin-block', 'margin-block-end']);
+    const bottomWidth = /^(none|hidden)$/.test(edge.bottom.style) ? 0 : edge.bottom.width;
+    const topWidth = /^(none|hidden)$/.test(edge.top.style) ? 0 : edge.top.width;
+    const join = joins.get(sel);
+    if (!join) {
+      say(`${where}: ${what} has no join (an ::after or a ::before of its own, with a content): between its bottom and the card, the row's ${rowPadBottom} px and its margin are left open`);
+      continue;
+    }
+    const jwhat = `the join of the open filing tab (\`${sel}::after\`)`;
+    for (const p of groundProblems(join, jwhat)) say(p);
+    if (!/^absolute$/i.test(lastOf(join, ['position']) ?? '')) say(`${where}: ${jwhat} has the position ${JSON.stringify(lastOf(join, ['position']))}, expected absolute: laid under the tab`);
+    const jEdge = bordersOf(join);
+    for (const side of ['left', 'right']) if (!sameSide(jEdge[side], cardEdge.left)) say(`${where}: ${jwhat} has the ${side} border ${sideSaid(jEdge[side])}, expected the card's edge (${sideSaid(cardEdge.left)}), the tab's sides continued`);
+    for (const side of ['top', 'bottom']) if (drawn(jEdge[side])) say(`${where}: ${jwhat} draws its ${side} border (${sideSaid(jEdge[side])}): a line between the tab and the sheet shown`);
+    // Across: its sides on the tab's.
+    for (const side of ['left', 'right']) {
+      const v = lastOf(join, [side, side === 'left' ? 'inset-inline-start' : 'inset-inline-end']);
+      const want = drawn(edge[side]) ? -edge[side].width : 0;
+      if (v === null || px(v) === null || Math.abs(px(v) - want) > 0.01) say(`${where}: ${jwhat} has ${side} ${JSON.stringify(v)}, expected ${want}px: its brown sides on the tab's`);
+    }
+    // Down: from the tab's bottom to the row's, in px from the tab's bottom (its border box), downwards.
+    if (height === null || margin === null || rowPadBottom === null) {
+      say(`${where}: ${what} has the height ${JSON.stringify(lastOf(decls, ['height', 'block-size']))} and the margin under it ${JSON.stringify(margin)}: its join cannot be read`);
+      continue;
+    }
+    const padTop = -height + topWidth;
+    const padBottom = -bottomWidth;
+    const padHeight = padBottom - padTop;
+    const jTop = lastOf(join, ['top', 'inset-block-start']);
+    const jBottom = lastOf(join, ['bottom', 'inset-block-end']);
+    const jHeight = lastOf(join, ['height', 'block-size']);
+    const vertical = ['top', 'bottom'].reduce((sum, side) => sum + (/^(none|hidden)$/.test(jEdge[side].style) ? 0 : jEdge[side].width), 0);
+    const hgt = jHeight === null || /^auto$/i.test(jHeight) ? null : along(jHeight, padHeight);
+    let top = jTop === null || /^auto$/i.test(jTop) ? null : along(jTop, padHeight);
+    let bottom = jBottom === null || /^auto$/i.test(jBottom) ? null : along(jBottom, padHeight);
+    top = top === null ? null : padTop + top;
+    bottom = bottom === null ? null : padBottom - bottom;
+    if (top === null && bottom !== null && hgt !== null) top = bottom - hgt - vertical;
+    if (bottom === null && top !== null && hgt !== null) bottom = top + hgt + vertical;
+    if (top === null || bottom === null) {
+      say(`${where}: ${jwhat} is laid at top ${JSON.stringify(jTop)}, bottom ${JSON.stringify(jBottom)}, height ${JSON.stringify(jHeight)}: its place under the tab cannot be read`);
+      continue;
+    }
+    const reach = margin + rowPadBottom;
+    if (top > 0.01) say(`${where}: ${jwhat} starts ${+top.toFixed(2)} px under the tab: a gap between the tab and its join`);
+    if (bottom < reach - 0.01) say(`${where}: ${jwhat} comes down ${+bottom.toFixed(2)} px under the tab, the card is ${+reach.toFixed(2)} px under it (its margin ${margin} px, the row's bottom padding ${rowPadBottom} px): a gap of ${+(reach - bottom).toFixed(2)} px between the open tab and the card`);
+  }
+  return problems;
+}
+
+// --- The pile of the sheets behind (ticket #102) -----------------------------------------------------
+
+/** A slice of the pile, and the most a band draws (src/lib/sheet-page.mjs, PILE_MAX: the page writes them). */
+export const SLICE = '.file-slice';
+export const PILE_MAX = 3;
+
+/**
+ * The problems of the pile of the sheets behind the one shown in the CSS a product page is served with
+ * (THE PILE, above; ticket #102): each slice (`.file-slice`, its depth `[data-file-slice="k"]`, 1 the
+ * nearest) stands on the band's bottom, absolute, a paper texture over an opaque colour — the closed
+ * tabs' ground —, its top edge drawn, its bottom not; each farther one higher and no wider than the one
+ * before it; every one at least the card's corner (`.block` border-radius) in from the band's sides,
+ * past the card's rounded corners; and on the band of a pile of n slices (`[data-file-pile="n"]`) the
+ * closed tabs stand on its highest slice: their bottom (the row's bottom padding and their margin over
+ * the band's bottom) on that slice's top edge, between its top and its bottom, never floating over it
+ * nor sunk under it. What cannot be read is said, never passed.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function filePileProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const props = rootProperties(rules);
+  const resolved = (decls) => decls.map((d) => ({ ...d, value: resolveVars(d.value, props) }));
+  const bare = (sel) => unscoped(sel).replace(/(\[[\w-]+=)'([^']*)'\]/g, '$1"$2"]');
+  const of = (selector) => resolved(rules.filter((r) => !r.at.length && r.selectors.some((sel) => bare(sel) === selector)).flatMap((r) => r.declarations));
+  const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+  const base = of(SLICE);
+  if (!base.length) return [`${where}: no rule styles a slice of the pile (\`${SLICE}\`)`];
+  const corner = px(String(lastOf(of('.block'), ['border-radius']) ?? '').split(/\s+/)[0] || 'none');
+  if (corner === null) problems.push(`${where}: the corner of the card (\`.block\` border-radius) cannot be read: how far in a slice must stand from the card's sides is not known`);
+  const tabGround = (decls) => ['background-color', 'background-image', 'background-blend-mode'].map((p) => norm(lastOf(decls, [p]))).join(' | ');
+  const closed = of(TAB);
+  const row = of(TABS_ROW);
+  const padBottom = (() => {
+    const v = row.filter((d) => ['padding', 'padding-bottom', 'padding-block'].includes(d.property)).pop();
+    if (!v) return 0;
+    if (v.property === 'padding') return sides(v.value).bottom;
+    if (v.property === 'padding-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+    return px(v.value);
+  })();
+  const slices = [];
+  for (let k = 1; k <= PILE_MAX; k++) {
+    const decls = [...base, ...of(`${SLICE}[data-file-slice="${k}"]`)];
+    const what = `the slice ${k} of the pile (\`${SLICE}${k > 1 ? `[data-file-slice="${k}"]` : ''}\`)`;
+    const height = px(lastOf(decls, ['height', 'block-size']) ?? 'auto');
+    const bottom = lastOf(decls, ['bottom', 'inset-block-end']);
+    const left = px(lastOf(decls, ['left', 'inset-inline-start']) ?? 'auto');
+    const right = px(lastOf(decls, ['right', 'inset-inline-end']) ?? 'auto');
+    if (!/^absolute$/i.test(lastOf(decls, ['position']) ?? '')) problems.push(`${where}: ${what} has the position ${JSON.stringify(lastOf(decls, ['position']))}, expected absolute, laid in the band`);
+    if (bottom === null || px(bottom) !== 0) problems.push(`${where}: ${what} has bottom ${JSON.stringify(bottom)}, expected 0: it stands on the band's bottom, the top of the card shown`);
+    if (height === null || left === null || right === null) {
+      problems.push(`${where}: ${what} has the height ${JSON.stringify(lastOf(decls, ['height', 'block-size']))}, left ${JSON.stringify(lastOf(decls, ['left']))} and right ${JSON.stringify(lastOf(decls, ['right']))}: fixed lengths are expected`);
+      slices.push(null);
+      continue;
+    }
+    if (corner !== null && (left < corner - 0.01 || right < corner - 0.01)) problems.push(`${where}: ${what} stands ${left} px and ${right} px in from the band's sides, under the card's corner (${corner} px): it hangs over the card's rounded corner, on the page`);
+    const background = backgroundOf(decls);
+    const colour = background.color === null ? null : colourOf(background.color);
+    const layers = background.layers.map((l) => urlOf(l.image));
+    if (!colour || colour.a !== 1 || !layers.length || layers.some((u) => !Object.keys(FILE_BAND_GROUNDS).includes(u))) problems.push(`${where}: ${what} lies on ${JSON.stringify(background.color)} under ${JSON.stringify(background.layers.map((l) => l.image).join(', ') || 'none')}: expected a paper texture over an opaque colour, the sheet behind`);
+    else if (tabGround(decls) !== tabGround(closed)) problems.push(`${where}: ${what} lies on ${tabGround(decls)}, the closed tabs on ${tabGround(closed)}: a closed tab and the pile are the sheets behind, on one ground`);
+    const edge = bordersOf(decls);
+    if (!drawn(edge.top)) problems.push(`${where}: ${what} draws no top edge: the slices of the pile read as one`);
+    if (drawn(edge.bottom)) problems.push(`${where}: ${what} draws its bottom border (${sideSaid(edge.bottom)}): a line on the card's top`);
+    const prev = slices[k - 2];
+    if (prev && !(height > prev.height + 0.01 && left >= prev.left - 0.01 && right >= prev.right - 0.01)) problems.push(`${where}: ${what} is ${height} px high, ${left} and ${right} px in, the slice ${k - 1} ${prev.height} px, ${prev.left} and ${prev.right} px: a sheet farther behind stands higher, and no wider`);
+    slices.push({ height, left, right, edge: drawn(edge.top) ? edge.top.width : 0 });
+  }
+  // The closed tabs on the highest slice of each pile.
+  for (let n = 1; n <= PILE_MAX; n++) {
+    const top = slices[n - 1];
+    if (!top || padBottom === null) continue;
+    const decls = [...closed, ...of(`${TABS_BAND}[data-file-pile="${n}"] ${TAB}`)];
+    const margin = (() => {
+      const v = decls.filter((d) => ['margin', 'margin-bottom', 'margin-block', 'margin-block-end'].includes(d.property)).pop();
+      if (!v) return 0;
+      if (v.property === 'margin') return sides(v.value).bottom;
+      if (v.property === 'margin-block') return px(splitTop(v.value, ' ')[1] ?? splitTop(v.value, ' ')[0]);
+      return px(v.value);
+    })();
+    const sel = `${TABS_BAND}[data-file-pile="${n}"] ${TAB}`;
+    if (margin === null) {
+      problems.push(`${where}: the margin under a closed tab on a pile of ${n} (\`${sel}\`) cannot be read`);
+      continue;
+    }
+    const stands = padBottom + margin;
+    if (stands > top.height + 0.01 || stands < top.height - top.edge - 0.01) problems.push(`${where}: on a pile of ${n} (\`${sel}\`), the closed tabs stand ${+stands.toFixed(2)} px over the band's bottom (the row's ${padBottom} px and their margin, ${margin} px), the pile's top edge from ${+(top.height - top.edge).toFixed(2)} to ${top.height} px: expected them standing on it — the tabs of the sheets behind, on their sheet`);
   }
   return problems;
 }

@@ -20,7 +20,10 @@
 //   2. exactly ONE TAB IS OPEN, the shown block's: its top an orange line (`--orange`, #e8641b), and
 //      it comes down lower than the others and is longer than they are (its margin under it smaller,
 //      its height larger) — a form, never a colour alone —; the other tabs all alike, closed, none
-//      orange on top;
+//      orange on top, and on a ground of their own (ticket #102, the binder with dividers: the tabs of
+//      the sheets behind, drawn back — their background's colour, image or blending not the open
+//      tab's); the open tab's join with the card is scripts/lib/check-a11y.mjs's
+//      (fileTabJoinProblems);
 //   3. the same at every width, and in every state of the button of the languages (the root marked by
 //      the engine's script, `data-lang-shown`, in each language of the page): changing the language
 //      never changes the block shown;
@@ -528,7 +531,7 @@ function displayed(rules, el, top, ctx) {
 }
 
 /** The form of a tab, from its cascaded values: its top line orange, the room under it, its height. */
-const TAB_FORM = ['border-top-color', 'margin-bottom', 'height', 'background-color', 'color'];
+const TAB_FORM = ['border-top-color', 'margin-bottom', 'height', 'background-color', 'background-image', 'background-blend-mode', 'color'];
 /** What the mechanism reads: the display of the blocks, the form of the tabs. */
 const READ = ['display', ...TAB_FORM];
 const px = (v) => (v === undefined || v === null ? 0 : /^-?[\d.]+px$/.test(v.trim()) ? parseFloat(v) : v.trim() === '0' ? 0 : NaN);
@@ -664,11 +667,15 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
       const closed = forms.filter((_, i) => i !== want);
       const open = forms[want];
       const reference = closed[0];
-      const alike = closed.every((f) => f.under === reference.under && f.height === reference.height && f.values['border-top-color'] === reference.values['border-top-color'] && f.values['background-color'] === reference.values['background-color']);
+      const ground = (f) => ['background-color', 'background-image', 'background-blend-mode'].map((p) => (f.values[p] ?? '').replace(/\s+/g, ' ').trim()).join(' | ');
+      const alike = closed.every((f) => f.under === reference.under && f.height === reference.height && f.values['border-top-color'] === reference.values['border-top-color'] && ground(f) === ground(reference));
       if (!open.orange) fail(`orange ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) has no orange line on its top (border-top-color ${JSON.stringify(open.values['border-top-color'] ?? null)})`, width);
       if (closed.some((f) => f.orange)) fail(`closed ${label}`, `${where}: arriving with ${label}, ${closed.filter((f) => f.orange).length} tab(s) other than the open one (${hrefs[want]}) have the orange line: one tab is open, the shown block's`, width);
       if (reference && !(open.under < reference.under && open.height > reference.height)) {
         fail(`form ${label}`, `${where}: arriving with ${label}, the open tab (${hrefs[want]}) does not come down under the others: ${open.height} px high, ${open.under} px over the row's bottom, the others ${reference.height} px and ${reference.under} px — its form marks it, not a colour alone`, width);
+      }
+      if (reference && ground(reference) === ground(open)) {
+        fail(`ground ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) lie on its ground (${ground(open)}): a closed tab is a sheet behind, drawn back (ticket #102)`, width);
       }
       if (reference && !alike) fail(`alike ${label}`, `${where}: arriving with ${label}, the tabs other than the open one (${hrefs[want]}) are not all alike: one is marked besides the open one`, width);
     }

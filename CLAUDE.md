@@ -143,10 +143,17 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   avec un bloc au moins, la bande des onglets de classeur (ticket #81, choix de l'humain du
   2026-12-07 sur la maquette `design/onglets-fiche/` de l'atelier) : un onglet par bloc, dans leur
   ordre, rien d'autre — ni « Conditions », dont la phrase reste dans Measurements, ancrée
-  `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins de 4 px ; une bande
-  de papier au bord brun, sous lequel 12 px de `--brown`, la bande sombre du dossier (ticket #96,
-  choix de l'humain du 2026-12-08), opaque du haut de la bande au bas de cette bande sombre
-  (`fileBandGroundProblems` de `scripts/lib/check-a11y.mjs`), collée sous la barre
+  `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins du haut de 4 px ;
+  les blocs se lisent en classeur à intercalaires (ticket #102, choix de l'humain du 2026-12-08,
+  à la place du tiroir de dossiers de #81 et #96 : plus de bande sombre ni de bord où posent les
+  onglets) : la bande, sans aucun aplat, porte le papier de la page en texture (`papier-creme` sur
+  `--cream`), opaque du haut en bas, et chaque onglet une texture de papier sur une couleur opaque
+  (`fileBandGroundProblems` de `scripts/lib/check-a11y.mjs`) ; les blocs suivent la bande sans
+  intervalle ; au bas de la bande, la pile : une tranche (`[data-file-slice]`) par autre bloc, trois
+  au plus, aucune pour un bloc seul, chacune plus haute et plus étroite que la précédente, sur le fond
+  des onglets fermés (la tuile `papier-carte` multipliée par `--row`), où posent les onglets fermés,
+  les feuilles de derrière (`filePileProblems` ; leur nombre, `productPageProblems` de
+  `scripts/lib/check-page.mjs`) ; collée sous la barre
   (`top: var(--shell-bar-h)`, sa hauteur fixe `--file-band-h`) du moment où elle l'atteint jusqu'au
   bas du bloc affiché, le nom du produit toujours à sa gauche, collée ou non, avec JavaScript ou
   sans (ticket #100, décision de l'humain du 2026-12-08 : une seule disposition, rien ne bouge
@@ -160,8 +167,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
   « THE MECHANISM » de `src/pages/[slug]/index.astro`), sans JavaScript ; les autres restent dans le
-  HTML, masqués ; l'onglet du bloc affiché est ouvert, une « chemise » qui descend sous le bord de la
-  bande, par-dessus sa bande sombre jusqu'à son bas, un trait orange en haut (sa forme le marque, pas sa couleur seule). Le script de la page
+  HTML, masqués ; l'onglet du bloc affiché est ouvert, l'intercalaire de la feuille de devant : plus
+  haut, un trait orange en haut, le fond de la carte (`--paper` sous `papier-carte`), et d'un seul
+  tenant avec elle — sa jonction (son `::after`) porte ce fond et ses côtés bruns jusqu'au haut de
+  la carte, ni vide ni trait (`fileTabJoinProblems` de `scripts/lib/check-a11y.mjs`, quand la bande
+  est dans le flux ; collée, la carte défile dessous) ; les onglets fermés ont un autre fond et
+  aucune jonction (sa forme le marque, pas sa couleur seule). Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée ; celui de la coque mesure la barre
   (`--shell-bar-h` : 95 px dès 640 px, 97 px dessous, 113 px quand son titre passe sur deux lignes,
@@ -423,7 +434,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
-  opaque jusqu'au bas de sa bande sombre, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
+  opaque sur sa texture de papier et chaque onglet sur une texture, l'onglet ouvert d'un seul tenant
+  avec la carte affichée, les onglets fermés sur la pile, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier

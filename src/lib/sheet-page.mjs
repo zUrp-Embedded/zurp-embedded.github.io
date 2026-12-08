@@ -93,6 +93,12 @@ export const SHORT_COMMIT = 7;
 /** The anchors of the page's sections of the sheet — the filing tabs point at the blocks' (a block of the manual is anchored by its id) —, and of the conditions' sentence in « Measurements », which opens that block. */
 export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
 
+/**
+ * The most slices of the sheets behind the one shown that the band of the filing tabs draws (ticket
+ * #102, the binder with dividers): one per other block, PILE_MAX at most, none for a page of one block.
+ */
+export const PILE_MAX = 3;
+
 /** The keys of content/site.yml `product` the page reads, each a text. */
 const TEXT_KEYS = [
   'title',
@@ -248,6 +254,8 @@ export function productPage(written, { texts, statuses, licences }) {
     tabs: {
       label: fill(t.tabs.label, { product: name }),
       anchors: blocks.map((b) => ({ href: `#${b.id}`, text: b.tab ?? b.title })),
+      // The slices of the sheets behind the one shown, at the bottom of the band (ticket #102).
+      slices: Math.min(Math.max(blocks.length - 1, 0), PILE_MAX),
     },
     // « Full file ↗ », the product's repository, in a new tab: in the head of the file, after the sentence.
     repo: { href: product.repo, text: t.repoLink, arrow: t.newTabArrow },

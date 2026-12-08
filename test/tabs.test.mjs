@@ -82,10 +82,13 @@ test('2. the reader of the guard: a page as a tree, the selectors of the site �
 // 3 ------------------------------------------------------------------------------------------------
 const block = (id, inner = '') => `<section class="block" id="${id}" aria-labelledby="${id}-title" data-block="block"><div class="block-band" data-block="band"><h2 id="${id}-title" data-section-title>${id}</h2></div><div data-block="body">${inner}</div></section>`;
 const tab = (id) => `<a class="file-tab" href="#${id}" data-file-tab>${id}</a>`;
+/** The slices of the pile in the band (ticket #102): one per other block, three at most, the farthest first. */
+const pile = (ids) => Math.min(Math.max(ids.length - 1, 0), 3);
+const slices = (n) => Array.from({ length: n }, (_, i) => `<span class="file-slice" aria-hidden="true" data-file-slice="${n - i}"></span>`).join('');
 /** A page with a manual, its blocks and its band as src/pages/[slug]/index.astro writes them. */
 const page = ({ ids = ['overview', 'measurements', 'setup', 'status'], tabs = ids, extra = '' } = {}) =>
   '<!DOCTYPE html><html lang="en"><body><header class="shell-compact shell-stick"></header><main class="file"><section class="top"><div class="head" data-page-head><h1 data-product-name>Chimera</h1></div></section>' +
-  '<div class="sheets" data-sheets><nav class="file-band" aria-label="Chimera file" data-file-tabs><span class="file-band-name" aria-hidden="true" data-file-band-name>Chimera</span>' +
+  `<div class="sheets" data-sheets><nav class="file-band" aria-label="Chimera file" data-file-tabs data-file-pile="${pile(ids)}">${slices(pile(ids))}<span class="file-band-name" aria-hidden="true" data-file-band-name>Chimera</span>` +
   `<div class="file-tabs" data-file-tabs-row>${tabs.map(tab).join('')}</div></nav><div class="file-sheets" data-file-sheets>` +
   ids
     .map((id) =>
@@ -120,7 +123,11 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page(), noOrange), /arriving with #setup, the open tab \(#setup\) has no orange line on its top/);
   const colourAlone = PAGE_CSS.replace('      height: 44px;\n      margin-bottom: 0;\n', '');
   assert.notEqual(colourAlone, PAGE_CSS);
-  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not come down under the others: 32 px high, 12 px over the row's bottom, the others 32 px and 12 px — its form marks it, not a colour alone/);
+  assert.match(problems(page(), colourAlone), /arriving with #setup, the open tab \(#setup\) does not come down under the others: 32 px high, 9.5 px over the row's bottom, the others 32 px and 9.5 px — its form marks it, not a colour alone/, 'on the band of a pile of three, its closed tabs 9.5 px over the row\'s bottom');
+  // The closed tabs on the open tab's ground: the sheets behind not drawn back (ticket #102).
+  const sameGround = problems(page(), `${PAGE_CSS}.file-tab{background-color:var(--paper);background-blend-mode:normal}`);
+  assert.match(sameGround, /arriving with #setup, the tabs other than the open one \(#setup\) lie on its ground \(var\(--paper\) \| url\(\/texture\/papier-carte\.webp\) \| normal\): a closed tab is a sheet behind, drawn back \(ticket #102\)/);
+  assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{background-blend-mode:normal}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/, 'one closed tab on another ground');
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:nth-child(2){border-top-color:var(--orange)}`), /arriving with no anchor, 1 tab\(s\) other than the open one \(#overview\) have the orange line/);
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{height:40px}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/);
   // The tab of the block shown, not another: rules that mark by the wrong place.
@@ -130,7 +137,7 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page({ tabs: ['overview', 'measurements', 'setup', 'status', 'conditions'] })), /the tabs go to \["#overview","#measurements","#setup","#status","#conditions"\], the blocks are \["#overview","#measurements","#setup","#status"\]: one tab per block, in their order/, '« Conditions » back as a tab');
   assert.match(problems(page({ tabs: ['overview', 'setup', 'measurements', 'status'] })), /one tab per block, in their order/);
   assert.match(problems(page({ extra: block('usage') })), /the sheets \[data-file-sheets\] hold 4 element\(s\), the page 5 block\(s\): every block, and nothing else, is a child of the sheets/);
-  assert.match(problems(page().replace('data-file-tabs>', '>')), /1 sheet\(s\) \[data-file-sheets\] and 0 band\(s\) of filing tabs/);
+  assert.match(problems(page().replace(' data-file-tabs ', ' ')), /1 sheet\(s\) \[data-file-sheets\] and 0 band\(s\) of filing tabs/);
   // A link of the manual to no block.
   assert.match(problems(page().replace('href="#setup">Setup', 'href="#chimera">Setup').replace('<h1 data-product-name>', '<h1 id="chimera" data-product-name>')), /a link of the manual goes to #chimera, which is no block nor in one: it opens no tab/);
   // The band's one layout (ticket #100): the name in every state, nothing moved by a state.
@@ -146,7 +153,7 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{height:40px}`), /with JavaScript, the band stuck, the band has height "40px", without JavaScript "var\(--file-band-h\)"/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-js] .file-tabs{flex:none}`), /with JavaScript, the band not stuck, the row of the tabs has flex "none", without JavaScript "1 1 0"[\s\S]*with JavaScript, the band stuck, the row of the tabs has flex "none"/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-band-name{max-width:30%}`), /with JavaScript, the band not stuck, the name \[data-file-band-name\] has max-width "40%", without JavaScript "30%"/, 'a rule of the state without JavaScript');
-  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-band-name{margin:0}}`), /the band stuck, the name \[data-file-band-name\] has margin-bottom "0", without JavaScript "17.5px".* — at 320, 639 px/, 'at its widths');
+  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-band-name{margin:0}}`), /the band stuck, the name \[data-file-band-name\] has margin-bottom "0", without JavaScript "15px".* — at 320, 639 px/, 'at its widths');
   assert.equal(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{box-shadow:0 2px 0 var(--ink)}.file-band[data-stuck] .file-tab{color:var(--ink);background-color:var(--cream)}`), '', 'what only paints may change with the state');
   assert.match(problems(page().replace('>Chimera</span>', '>Chimer</span>')), /1 name\(s\) \[data-file-band-name\] in the band, expected one, saying "Chimera"/);
 });

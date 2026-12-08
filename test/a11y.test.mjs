@@ -1,6 +1,7 @@
 // The tests of the guard of the charte rév. C, § 10, A11Y-01 and A11Y-02, in the part read without a
 // browser (scripts/lib/check-a11y.mjs): the focus ring orange edged with ink on the light grounds, the
-// filing tabs never clipped and their band opaque down to its dark strip (ticket #96), the « MEASURED » stamp's text at 4.5:1, the tables with their header
+// filing tabs never clipped, their band opaque on the paper's texture and every tab on a texture (tickets #96,
+// #102), the open tab one with the card shown (ticket #102), the « MEASURED » stamp's text at 4.5:1, the tables with their header
 // cells and the « File status » table named — the points of the linbench audit of 2026-11-30 —; and
 // every text of the footer, its stamp of zurp-o-matic included, at 4.5:1 in every state (ticket #35).
 //
@@ -14,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, FILE_BAND_STRIP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileTabClipProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_GROUNDS, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
@@ -79,18 +80,30 @@ test('3. no other focus rule redraws the ring; the brown grounds keep theirs, wi
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px;box-shadow:0 0 0 7px var(--ink)')), /draws a shadow .* on the brown/);
 });
 
-// The filing tabs as the build writes them (ticket #29, then #81, then #96): edged and rounded, nothing
-// on ::before; in one row that scrolls inside the band, the open tab coming down under its edge over the
-// band's dark strip to its bottom.
+// The filing tabs as the build writes them (ticket #29, then #81, then #102): edged, their top corners
+// rounded, nothing on ::before; in one row that scrolls inside the band, on the paper's texture; the
+// closed tabs on the card's tile drawn back, standing on the pile; the open one on the card's ground,
+// coming down to the row's bottom, its join (its :after) down to the band's, the card's top.
+const CARD_CSS = '.block[data-astro-cid-b]:before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;background-color:var(--paper);background-image:url(/texture/papier-carte.webp);border:1.5px solid var(--brown)}';
+const BAND_GROUND = 'background-color:var(--cream);background-image:url(/texture/papier-creme.webp)';
+const OPEN_JOIN =
+  '.file:not(:has(.file-sheets :target)) .file-tab:first-child:after,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1):after{content:"";position:absolute;top:100%;left:-1.5px;right:-1.5px;height:4px;border-left:1.5px solid var(--brown);border-right:1.5px solid var(--brown);background-color:var(--paper);background-image:url(/texture/papier-carte.webp)}';
+/** The palette as the build writes it (src/layouts/V2Layout.astro, `:root`). */
+const ROOT_CSS = `:root{${Object.entries(PALETTE).map(([name, value]) => `--${name}:${value}`).join(';')}}`;
 const TABS =
   RING +
+  ROOT_CSS +
+  CARD_CSS +
   'html:has(.file-band){--file-band-h:54px}' +
-  '.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;gap:12px;padding:0 6px;background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% 12px,100% calc(100% - 17.5px);background-position:left 0 bottom 16px,left 0 bottom 4px,left 0 top 0;background-repeat:no-repeat}' +
+  '.sheets[data-astro-cid-x]{display:flex;flex-direction:column;gap:0}' +
+  `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;gap:12px;padding:0 6px;${BAND_GROUND}}` +
+  '.file-slice[data-astro-cid-x]{position:absolute;bottom:0;left:10px;right:10px;height:7px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply}' +
   '.file-tabs[data-astro-cid-x]{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:6px 6px 4px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:6px;scrollbar-width:none}' +
-  '.file-tab[data-astro-cid-x]{flex:none;display:block;height:32px;margin-bottom:12px;padding:6px 12px;border:1.5px solid var(--brown);border-radius:4px;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
+  '.file-tab[data-astro-cid-x]{position:relative;flex:none;display:block;height:32px;margin-bottom:1.5px;padding:6px 12px;border:1.5px solid var(--brown);border-bottom-color:transparent;border-radius:4px 4px 0 0;background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply;color:var(--brown);font-family:var(--font-display);font-stretch:112%;font-weight:800;font-size:14px;text-transform:uppercase;text-decoration:none;white-space:nowrap}' +
   '.file-tab[data-astro-cid-x]:first-child{margin-left:auto}.file-tab[data-astro-cid-x]:last-child{margin-right:auto}' +
   '.file-tab[data-astro-cid-x]:hover{color:var(--ink);text-decoration:underline}' +
-  '@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom-color:transparent;background-color:var(--paper);color:var(--ink)}}';
+  '.file-band[data-file-pile="2"] .file-tab{margin-bottom:5.5px}.file-band[data-file-pile="3"] .file-tab{margin-bottom:9.5px}' +
+  `@supports selector(:has(*)){.file:not(:has(.file-sheets :target)) .file-tab:first-child,.file:has(.file-sheets>:nth-child(1):target,.file-sheets>:nth-child(1) :target) .file-tab:nth-child(1){height:44px;margin-bottom:0;padding-top:4.5px;border-top:3px solid var(--orange);border-bottom:0;background-color:var(--paper);background-image:url(/texture/papier-carte.webp);background-blend-mode:normal;color:var(--ink)}${OPEN_JOIN}}`;
 const tabs = (css) => fileTabClipProblems(css, 'p').join('\n');
 
 test('4. the filing tabs: never clipped, and in the row that scrolls the ring of every tab in every state lies inside the row — its padding and its scroll padding the ring\'s reach, every tab, the open one too, held in its height', () => {
@@ -116,7 +129,9 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   // The open tab coming down out of the row, or longer than it: its ring cut.
   assert.match(tabs(TABS.replace('height:44px;margin-bottom:0;', 'height:44px;margin-bottom:-6px;')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the margins \[null,"-6px"\]/);
   assert.match(tabs(TABS.replace('height:44px;', 'height:50px;')), /takes 50 px of height, its margins with it, in a row that gives 44 px inside its padding: it, and its ring, are cut/);
-  assert.match(tabs(TABS.replace('height:32px;margin-bottom:12px;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px/);
+  assert.match(tabs(TABS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:18px;')), /a filing tab \(`\.file-tab`\) takes 50 px/);
+  // The closed tabs on a pile of three (ticket #102): 9.5 px over the row's bottom, held in it too.
+  assert.match(tabs(TABS.replace('margin-bottom:9.5px', 'margin-bottom:14px')), /a filing tab \(`\.file-band\[data-file-pile="3"\] \.file-tab`\) takes 46 px/);
   assert.match(tabs(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){position:relative;top:8px}'), /is moved \(top: 8px\)/);
   assert.match(tabs(TABS.replace('height:32px;', '')), /a filing tab \(`\.file-tab`\) has no fixed height/);
   assert.match(tabs(TABS.replace('html:has(.file-band){--file-band-h:54px}', '')), /the height of the row of the filing tabs .* is "var\(--file-band-h\)"/);
@@ -125,60 +140,114 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   // `clip-path: none` clips nothing; a shape on a pseudo-element does not touch the link's ring; a hover moves nothing.
   assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]{clip-path:none}'), '');
   assert.equal(tabs(TABS + '.file-tab[data-astro-cid-x]:before{clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}'), '');
-  // The sources: the tabs of the mock-up, edged and rounded, never clipped (ticket #29).
+  // The sources: the tabs of the mock-up, edged and rounded at their top, never clipped (tickets #29, #102).
   const page = styles('src/pages/[slug]/index.astro');
-  assert.match(page, /\.file-tab \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 4px;[^}]*font-family: var\(--font-display\);[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
+  assert.match(page, /\.file-tab \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 4px;[^}]*border-bottom-left-radius: 0px;[^}]*font-family: var\(--font-display\);[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
   assert.doesNotMatch(page, /clip-path/, 'nothing clipped on the page');
 });
 
-// The band's ground (ticket #96): its layers as the build writes them in TABS, and as one shorthand.
-const BAND_LAYERS =
-  'background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% 12px,100% calc(100% - 17.5px);background-position:left 0 bottom 16px,left 0 bottom 4px,left 0 top 0;background-repeat:no-repeat';
-const BAND_SHORTHAND =
-  'background:linear-gradient(var(--brown),var(--brown)) left 0 bottom 16px/100% 1.5px no-repeat,linear-gradient(var(--brown),var(--brown)) left 0 bottom 4px/100% 12px no-repeat,linear-gradient(var(--paper),var(--paper)) left 0 top 0/100% calc(100% - 17.5px) no-repeat';
-/** The band of ticket #81: 48 px, the paper down to its edge 10 px over its bottom, the 10 px under it left to the page; the closed tabs 6 px over the row's bottom, the open one at it. */
-const BAND_81 = TABS.replace('--file-band-h:54px', '--file-band-h:48px')
-  .replace(BAND_LAYERS, 'background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper));background-size:100% 1.5px,100% calc(100% - 10px);background-position:left 0 bottom 10px,left 0 top 0;background-repeat:no-repeat')
-  .replace('height:32px;margin-bottom:12px;', 'height:32px;margin-bottom:6px;')
-  .replace('{height:44px;margin-bottom:0;', '{height:38px;margin-bottom:0;');
 const ground = (css) => fileBandGroundProblems(css, 'p').join('\n');
 
-test('4b. the band of the filing tabs (ticket #96): opaque from its top to the bottom of the 12 px of --brown under its edge, stuck or not — nothing scrolling under it shows through —, the open tab over that strip to its bottom', () => {
-  assert.deepEqual({ ...FILE_BAND_STRIP }, { height: 12, token: 'brown' });
-  assert.ok(TABS.includes(BAND_LAYERS) && BAND_81 !== TABS, 'the fixtures');
+test('4b. the band of the filing tabs and its tabs (tickets #96, #102): the band opaque from its top to its bottom, stuck or not — nothing scrolling under it shows through —, on the paper laid on as a texture over its own colour, nothing else across it; every tab on an opaque colour under a paper texture, never a flat colour', () => {
+  assert.deepEqual({ ...FILE_BAND_GROUNDS }, { '/texture/papier-creme.webp': 'cream', '/texture/papier-carte.webp': 'paper' });
   assert.equal(ground(SITE_CSS), '', 'the styles of src/ as written');
-  assert.match(ground(SITE_CSS.replace('linear-gradient(var(--brown), var(--brown)), linear-gradient(var(--brown), var(--brown)),', 'linear-gradient(var(--brown), var(--brown)), linear-gradient(transparent, transparent),')), /is not opaque .* from 38 to 50 px/, 'the styles of src/, their strip made transparent');
   assert.equal(ground(TABS), '');
-  assert.equal(ground(TABS.replace(BAND_LAYERS, BAND_SHORTHAND)), '', 'the shorthand, read as its layers');
-  assert.equal(ground(TABS.replace(BAND_LAYERS, `background-color:var(--brown);${BAND_LAYERS.replace('linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),', '').replace('100% 1.5px,100% 12px,', '').replace('left 0 bottom 16px,left 0 bottom 4px,', '')}`)), '', 'the strip as the colour under the paper');
-  // The band of ticket #81: under its edge, 10 px left to the page, the text scrolling under it seen there.
-  assert.match(ground(BAND_81), /`\.file-band`\) is not opaque \(no layer and no background colour\) from 38 to 50 px under its top: expected opaque from its top to the bottom of the dark strip under its edge, the strip 12 px of --brown \(38 to 50 px\)/);
-  assert.match(ground(BAND_81), /the dark strip under the edge of the band of the filing tabs ends at 50 px, under the band's bottom \(48 px\)/);
-  assert.match(ground(BAND_81), /the open filing tab comes down to 44 px from the band's top, the dark strip under its edge \(38 px\) ends at 50 px/);
-  // The strip made transparent, translucent, or of another colour: the guard bites.
-  const strip = (layer) => TABS.replace('linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--paper),var(--paper))', `${layer},linear-gradient(var(--paper),var(--paper))`);
-  assert.match(ground(strip('linear-gradient(transparent,transparent)')), /is not opaque \(the layer linear-gradient\(transparent,transparent\) \(100% 12px, left 0 bottom 4px, no-repeat\), over no layer and no background colour\) from 38 to 50 px/);
-  assert.match(ground(TABS.replace(BAND_LAYERS, BAND_SHORTHAND.replace('linear-gradient(var(--brown),var(--brown)) left 0 bottom 4px', 'linear-gradient(#0000,#0000) left 0 bottom 4px'))), /is not opaque .* from 38 to 50 px/, 'in the shorthand too');
-  assert.match(ground(strip('linear-gradient(rgba(74,46,27,.6),rgba(74,46,27,.6))')), /is not opaque .* from 38 to 50 px/);
-  assert.match(ground(strip('linear-gradient(var(--brown),transparent)')), /is not opaque .* from 38 to 50 px/, 'a strip fading out');
-  assert.match(ground(strip('linear-gradient(var(--orange),var(--orange))')), /is not --brown \(the layer linear-gradient\(var\(--orange\),var\(--orange\)\).* from 38 to 50 px/);
-  assert.match(ground(TABS.replace('100% 12px', '100% 6px')), /is not opaque .* from 38 to 44 px/, 'a strip of 6 px: the 6 px under the edge open');
-  assert.match(ground(TABS.replace('100% 12px', '60% 12px')), /is not opaque .* from 38 to 50 px/, 'a strip short of the band\'s width');
-  // The paper over the edge: a hole in it shows the text too.
-  assert.match(ground(TABS.replace('calc(100% - 17.5px)', 'calc(100% - 27.5px)')), /is not opaque .* from 26.5 to 36.5 px/);
-  // Stuck, under a media query, at an opacity: every state of the band.
-  assert.match(ground(TABS + '.file-band[data-astro-cid-x][data-stuck]{background-size:100% 1.5px,100% 2px,100% calc(100% - 17.5px)}'), /\(`\.file-band\[data-stuck\]`\) is not opaque .* from 38 to 48 px/);
-  assert.match(ground(TABS + '@media (max-width:640px){.file-band[data-astro-cid-x]{background-image:linear-gradient(var(--paper),var(--paper))}}'), /\(`\.file-band \(@media \(max-width:640px\)\)`\) is not opaque .* from 0 to 36.5 px[^]*from 38 to 50 px/, "the sizes and places of the band's three layers, cycled over its one");
+  assert.equal(ground(TABS.replace(BAND_GROUND, 'background:var(--cream) url(/texture/papier-creme.webp)')), '', 'the shorthand, read as its layers');
+  assert.equal(ground(TABS.replace(BAND_GROUND, 'background-color:var(--paper);background-image:url("/texture/papier-carte.webp")')), '', 'the card\'s paper, quoted');
+  // The band made transparent, translucent, faded: what scrolls under it shows through — the texture alone covers nothing.
+  assert.match(ground(TABS.replace('background-color:var(--cream);background-image', 'background-color:transparent;background-image')), /\(`\.file-band`\) is not opaque \(the layer url\(\/texture\/papier-creme\.webp\) .* over the background colour transparent\) from 0 to 54 px under its top: expected opaque from its top to its bottom \(54 px\)[\s\S]*lies on "transparent", expected var\(--cream\)/);
+  assert.match(ground(TABS.replace(BAND_GROUND, 'background-image:url(/texture/papier-creme.webp)')), /is not opaque .* from 0 to 54 px[\s\S]*lies on null, expected var\(--cream\)/, 'no colour under the texture');
+  assert.match(ground(TABS.replace('background-color:var(--cream);', 'background-color:rgba(239,230,208,.8);')), /is not opaque .* from 0 to 54 px/);
   assert.match(ground(TABS + '.file-band[data-astro-cid-x][data-stuck]{opacity:.9}'), /has the opacity \.9: what scrolls under it shows through/);
   assert.equal(ground(TABS + '.file-band[data-astro-cid-x]:hover{opacity:.9}'), '', 'a user\'s state is not the band\'s');
-  // The open tab short of the strip's bottom, or past it.
-  assert.match(ground(TABS.replace('{height:44px;margin-bottom:0;', '{height:38px;margin-bottom:6px;')), /the open filing tab comes down to 44 px from the band's top, the dark strip under its edge \(38 px\) ends at 50 px: expected the open tab over the strip to its bottom/);
-  assert.match(ground(TABS.replace('border-top:3px solid var(--orange)', 'border-top:3px solid var(--brown)')), /no rule opens a filing tab/);
+  // A flat colour: the band of before (ticket #102: « le fond des onglets est plat et écrase la texture »).
+  assert.match(ground(TABS.replace(BAND_GROUND, 'background-color:var(--paper)')), /\(`\.file-band`\) has no paper texture, a flat colour: expected url\(\/texture\/papier-creme\.webp\) over --cream or url\(\/texture\/papier-carte\.webp\) over --paper/);
+  // The dark strip and the edge of ticket #96 back, over the texture: refused, opaque as they are.
+  const strip96 = 'background-image:linear-gradient(var(--brown),var(--brown)),linear-gradient(var(--brown),var(--brown)),url(/texture/papier-creme.webp);background-size:100% 1.5px,100% 12px,auto;background-position:left 0 bottom 16px,left 0 bottom 4px,0 0;background-repeat:no-repeat,no-repeat,repeat';
+  const back = ground(TABS.replace('background-image:url(/texture/papier-creme.webp)', strip96));
+  assert.match(back, /carries the layer linear-gradient\(#4a2e1b,#4a2e1b\): its ground is the paper's texture alone .* no flat colour, no strip, no edge drawn across it/);
+  assert.doesNotMatch(back, /not opaque/);
+  assert.match(ground(TABS.replace(BAND_GROUND, 'background-image:linear-gradient(var(--paper),var(--paper))')), /carries the layer linear-gradient\(#f4ecd8,#f4ecd8\)[\s\S]*has no paper texture, a flat colour/, 'a flat colour as a gradient');
+  // The texture on another paper's colour, or not laid over the whole band.
+  assert.match(ground(TABS.replace('background-color:var(--cream);background-image:url(/texture/papier-creme', 'background-color:var(--row);background-image:url(/texture/papier-creme')), /lies on "#e9ddc0", expected var\(--cream\), opaque, its own paper/);
+  assert.match(ground(TABS.replace(BAND_GROUND, `${BAND_GROUND};background-repeat:no-repeat`)), /is laid auto, no-repeat: expected the tile at its own size, repeated over the whole band/);
+  assert.match(ground(TABS.replace(BAND_GROUND, `${BAND_GROUND};background-size:100% 100%`)), /is laid 100% 100%, repeat/);
+  // Stuck, under a media query: every state of the band.
+  assert.match(ground(TABS + '.file-band[data-astro-cid-x][data-stuck]{background-image:none}'), /\(`\.file-band\[data-stuck\]`\) has no paper texture, a flat colour/);
+  assert.match(ground(TABS + '@media (max-width:640px){.file-band[data-astro-cid-x]{background-color:transparent}}'), /\(`\.file-band \(@media \(max-width:640px\)\)`\) is not opaque/);
+  // The tabs: a flat colour, translucent, a gradient — refused, in every state.
+  assert.match(ground(TABS.replace('background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply;color:var(--brown)', 'background-color:var(--row);color:var(--brown)')), /a filing tab \(`\.file-tab`\) has the ground "none": expected a paper texture .* over its colour — never a flat colour/);
+  assert.match(ground(TABS.replace('background-blend-mode:normal;color:var(--ink)', 'background-blend-mode:normal;background-image:none;color:var(--ink)')), /a filing tab \(`\.file:not\(:has\(\.file-sheets :target\)\) \.file-tab:first-child \(@supports selector\(:has\(\*\)\)\)`\) has the ground "none"/, 'the open tab flat');
+  assert.match(ground(TABS.replace('background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply;color', 'background-color:transparent;background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply;color')), /a filing tab \(`\.file-tab`\) lies on "transparent": expected an opaque colour of the palette/);
+  assert.match(ground(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){background-image:linear-gradient(var(--row),var(--row))}'), /a filing tab \(`\.file-tab:nth-child\(2\)`\) has the ground "linear-gradient\(#e9ddc0,#e9ddc0\)"/);
+  assert.match(ground(TABS + '.file-tab[data-astro-cid-x]:nth-child(2){opacity:.85}'), /a filing tab \(`\.file-tab:nth-child\(2\)`\) has the opacity \.85/);
+  assert.equal(ground(TABS + '.file-tab[data-astro-cid-x]:hover{background-image:none}'), '', 'a user\'s state is not the tab\'s');
   // What cannot be read is said, never passed.
-  assert.match(ground(TABS.replace('left 0 bottom 4px,', 'left 0 bottom var(--nowhere),')), /is not opaque .*whose place cannot be read.* from 38 to 50 px/);
-  assert.match(ground(TABS.replace(BAND_LAYERS, 'background:url(/texture/x.webp)')), /cannot be read|is not opaque/);
   assert.match(ground(TABS.replace('height:var(--file-band-h);', 'height:auto;')), /has the height "auto": a fixed length is expected/);
   assert.match(ground(TABS.replace(/\.file-band\[data-astro-cid-x\]\{[^}]*\}/, '')), /no rule styles the band of the filing tabs/);
+  assert.match(ground(TABS.replace(BAND_GROUND, `${BAND_GROUND};background-position-y:4px`)), /cannot be read \(background-position-y: 4px\)/);
+});
+
+const join = (css) => fileTabJoinProblems(css, 'p').join('\n');
+
+test('4c. the open tab one with the sheet shown (ticket #102): on the card\'s ground, its sides the card\'s edge, its bottom open; its join carries them down to the card — no gap, no line —, and no closed tab has one', () => {
+  assert.equal(join(SITE_CSS), '', 'the styles of src/ as written');
+  assert.equal(join(TABS), '');
+  assert.equal(join(TABS.replace(/:after/g, '::after')), '', 'the pseudo-element as CSS 3 writes it');
+  assert.equal(join(TABS.replace('top:100%;left:-1.5px;right:-1.5px;height:4px;', 'bottom:-4px;left:-1.5px;right:-1.5px;height:4px;')), '', 'laid by its bottom');
+  assert.equal(join(TABS.replace('height:4px;', 'height:6px;')), '', 'longer: the row clips it at the card');
+  // A gap: between the band and the card, under the tab, between the tab and its join.
+  assert.match(join(TABS.replace('gap:0}', 'gap:16px}')), /the gap of the sheets \(`\.sheets`\) is 16 px: expected nothing between the band and the card shown/, 'the 16 px of the drawer');
+  assert.match(join(TABS + '.file-sheets[data-astro-cid-x]{padding-top:2px}'), /the padding over the blocks \(`\.file-sheets`\) is 2 px/);
+  assert.match(join(TABS.replace('padding:0 6px;background', 'padding:0 6px 4px;background')), /has 4 px of padding under the row: a gap the open tab's join cannot cross/);
+  assert.match(join(TABS.replace('height:4px;', 'height:2px;')), /comes down 2 px under the tab, the card is 4 px under it \(its margin 0 px, the row's bottom padding 4 px\): a gap of 2 px between the open tab and the card/);
+  assert.match(join(TABS.replace('height:44px;margin-bottom:0;', 'height:40px;margin-bottom:4px;')), /comes down 4 px under the tab, the card is 8 px under it \(its margin 4 px/, 'the open tab standing off the row\'s bottom');
+  assert.match(join(TABS.replace('top:100%;', 'top:calc(100% + 2px);')), /starts 2 px under the tab: a gap between the tab and its join/);
+  assert.match(join(TABS.replace('height:100%;display:flex;flex-wrap', 'height:40px;display:flex;flex-wrap')), /the row of the filing tabs \(`\.file-tabs`\) has the height "40px": expected the band's/);
+  assert.match(join(TABS.replace(OPEN_JOIN, '')), /has no join \(an ::after or a ::before of its own, with a content\): between its bottom and the card, the row's 4 px and its margin are left open/);
+  assert.match(join(TABS.replace('content:"";position:absolute;top', 'content:none;position:absolute;top')), /has no join/);
+  // A flat colour, a ground other than the card's.
+  assert.match(join(TABS.replace('background-blend-mode:normal;color:var(--ink)', 'background-blend-mode:normal;background-image:none;color:var(--ink)')), /the open filing tab .* lies on "#f4ecd8" under "none", expected the card's ground \(#f4ecd8 under url\(\/texture\/papier-carte\.webp\)\)/);
+  assert.match(join(TABS.replace('height:4px;border-left:1.5px solid var(--brown);border-right:1.5px solid var(--brown);background-color:var(--paper);background-image:url(/texture/papier-carte.webp)', 'height:4px;border-left:1.5px solid var(--brown);border-right:1.5px solid var(--brown);background-color:var(--paper)')), /the join of the open filing tab .* lies on "#f4ecd8" under null, expected the card's ground/);
+  assert.match(join(TABS.replace('background-blend-mode:normal;', '')), /the open filing tab .* blends its ground \(background-blend-mode: multiply\)/, 'the closed tabs\' blending left on it');
+  assert.match(join(TABS.replace('background-color:var(--paper);background-image:url(/texture/papier-carte.webp);background-blend-mode:normal', 'background-color:var(--cream);background-image:url(/texture/papier-creme.webp);background-blend-mode:normal')), /the open filing tab .* lies on "#efe6d0" under "url\(\/texture\/papier-creme\.webp\)", expected the card's ground/);
+  // A line between the tab and the card, or sides that are not the card's edge.
+  assert.match(join(TABS.replace('border-top:3px solid var(--orange);border-bottom:0;', 'border-top:3px solid var(--orange);border-bottom:1.5px solid var(--brown);')), /draws its bottom border \(1\.5px solid #4a2e1b\): a line between the tab and the sheet shown/);
+  assert.match(join(TABS.replace('border-top:3px solid var(--orange);border-bottom:0;', 'border-top:3px solid var(--orange);')), /comes down 2\.5 px under the tab, the card is 4 px under it/, 'its transparent bottom border kept: the join laid from its padding box');
+  assert.match(join(TABS.replace('border-right:1.5px solid var(--brown);background', 'border-right:1.5px solid var(--brown);border-bottom:1.5px solid var(--brown);background')), /the join of the open filing tab .* draws its bottom border \(1\.5px solid #4a2e1b\)/);
+  assert.match(join(TABS.replace('border-left:1.5px solid var(--brown);border-right', 'border-left:0;border-right')), /the join of the open filing tab .* has the left border none, expected the card's edge \(1\.5px solid #4a2e1b\)/);
+  assert.match(join(TABS.replace('left:-1.5px;', 'left:0;')), /has left "0", expected -1\.5px: its brown sides on the tab's/);
+  assert.match(join(TABS.replace('border-bottom:0;background-color:var(--paper)', 'border-bottom:0;border-left-color:var(--orange);background-color:var(--paper)')), /the open filing tab .* has the left border 1\.5px solid #e8641b, expected the card's edge/);
+  // A closed tab with a join of its own: it would be one with the sheet shown.
+  assert.match(join(TABS + '.file-tab[data-astro-cid-x]:after{content:"";position:absolute;top:100%;left:0;right:0;height:4px}'), /`\.file-tab:after` draws on a filing tab that is not open: only the open tab is one with the sheet shown, a closed tab is a sheet behind/);
+  assert.equal(join(TABS + '.file-tab[data-astro-cid-x]:hover:after{content:""}'), '', 'a user\'s state is no join');
+  // What cannot be read is said.
+  assert.match(join(TABS.replace('border-top:3px solid var(--orange)', 'border-top:3px solid var(--brown)')), /no rule opens a filing tab/);
+  assert.match(join(TABS.replace(CARD_CSS, '')), /the card of a block \(`\.block::before`\) has the ground \[null,null\]/);
+  assert.match(join(TABS.replace('top:100%;', '')), /is laid at top null, bottom null, height "4px": its place under the tab cannot be read/);
+});
+
+// The pile as the build writes it (ticket #102): the slices of the three depths over the TABS above.
+const PILE = '.file-slice[data-file-slice="2"]{left:13px;right:13px;height:11px}.file-slice[data-file-slice="3"]{left:16px;right:16px;height:15px}';
+const pile = (css) => filePileProblems(css, 'p').join('\n');
+
+test('4d. the pile of the sheets behind (ticket #102): each slice on the band\'s bottom, on the closed tabs\' ground, its top edge drawn, each farther one higher and no wider, past the card\'s corners; the closed tabs standing on the highest slice of their pile — where the dark strip and the edge of ticket #96 were', () => {
+  const CSS = `${TABS}.block[data-astro-cid-b]{position:relative;isolation:isolate;min-width:0;border-radius:10px}${PILE}`;
+  assert.equal(pile(SITE_CSS), '', 'the styles of src/ as written');
+  assert.equal(pile(CSS), '');
+  // The closed tabs off the pile: floating over it, as on the edge of ticket #96, or sunk under its edge.
+  assert.match(pile(CSS.replace('margin-bottom:9.5px', 'margin-bottom:12px')), /on a pile of 3 \(`\.file-band\[data-file-pile="3"\] \.file-tab`\), the closed tabs stand 16 px over the band's bottom \(the row's 4 px and their margin, 12 px\), the pile's top edge from 13\.5 to 15 px: expected them standing on it/);
+  assert.match(pile(CSS.replace('.file-band[data-file-pile="2"] .file-tab{margin-bottom:5.5px}', '')), /on a pile of 2 .*the closed tabs stand 5\.5 px over the band's bottom .* the pile's top edge from 9\.5 to 11 px/, 'the pile of two without its rule');
+  assert.match(pile(CSS.replace('height:32px;margin-bottom:1.5px;', 'height:32px;margin-bottom:0;')), /on a pile of 1 .*the closed tabs stand 4 px over the band's bottom .* the pile's top edge from 5\.5 to 7 px/);
+  // A slice out of its place, flat, edgeless, or of another ground than the closed tabs'.
+  assert.match(pile(CSS.replace('{left:13px;right:13px;height:11px}', '{left:13px;right:13px;height:5px}')), /the slice 2 of the pile .* is 5 px high, 13 and 13 px in, the slice 1 7 px, 10 and 10 px: a sheet farther behind stands higher, and no wider/);
+  assert.match(pile(CSS.replace('{left:16px;right:16px;height:15px}', '{left:8px;right:16px;height:15px}')), /the slice 3 of the pile .* stands 8 px and 16 px in from the band's sides, under the card's corner \(10 px\)[\s\S]*the slice 3 .* a sheet farther behind stands higher, and no wider/);
+  assert.match(pile(CSS.replace('position:absolute;bottom:0;left:10px', 'position:absolute;bottom:4px;left:10px')), /the slice 1 of the pile \(`\.file-slice`\) has bottom "4px", expected 0/);
+  assert.match(pile(CSS.replace('background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply}', 'background-color:var(--row)}')), /the slice 1 of the pile \(`\.file-slice`\) lies on "#e9ddc0" under "none": expected a paper texture over an opaque colour/);
+  assert.match(pile(CSS.replace('background-color:var(--row);background-image:url(/texture/papier-carte.webp);background-blend-mode:multiply}', 'background-color:var(--paper);background-image:url(/texture/papier-carte.webp)}')), /the slice 1 of the pile .* lies on #f4ecd8 \| url\(\/texture\/papier-carte\.webp\) \| , the closed tabs on #e9ddc0 \| url\(\/texture\/papier-carte\.webp\) \| multiply: a closed tab and the pile are the sheets behind, on one ground/);
+  assert.match(pile(CSS.replace('height:7px;border:1.5px solid var(--brown);border-bottom:0', 'height:7px;border:0')), /the slice 1 of the pile .* draws no top edge/);
+  assert.match(pile(CSS.replace('height:7px;border:1.5px solid var(--brown);border-bottom:0', 'height:7px;border:1.5px solid var(--brown)')), /the slice 1 of the pile .* draws its bottom border \(1\.5px solid #4a2e1b\): a line on the card's top/);
+  assert.match(pile(CSS.replace(/\.file-slice\[data-astro-cid-x\]\{[^}]*\}/, '')), /no rule styles a slice of the pile/);
 });
 
 // A product page's stamp as the build writes it, and its CSS.

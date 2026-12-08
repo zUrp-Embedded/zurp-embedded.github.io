@@ -21,12 +21,13 @@ import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { catalogContent, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
-import { formatFactor, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { PILE_MAX, formatFactor, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { manualHtml } from '../src/lib/manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, elementsWith, pageTopProblems, pictureDistance, posterPictureProblems, posterUrlsOf, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
 import { pagePoster } from '../src/lib/sheet-page.mjs';
 import { PLACEHOLDER_IDS, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { manualPageProblems } from '../scripts/lib/check-manual.mjs';
+import { PILE_MAX as A11Y_PILE_MAX } from '../scripts/lib/check-a11y.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { cssRules, inlineStyles } from '../scripts/lib/check-style.mjs';
 
@@ -86,7 +87,8 @@ function pageHtml(product) {
     : '';
   const repo = `<a class="file-repo" href="${esc(w.repo.href)}" target="_blank" rel="noopener" data-repo-link>${esc(w.repo.text)} <span aria-hidden="true">${w.repo.arrow}</span></a>`;
   const band =
-    `<nav class="file-band" data-file-tabs><span class="file-band-name" aria-hidden="true" data-file-band-name>${esc(w.name)}</span>` +
+    `<nav class="file-band" data-file-tabs data-file-pile="${w.tabs.slices}">${Array.from({ length: w.tabs.slices }, (_, i) => `<span class="file-slice" aria-hidden="true" data-file-slice="${w.tabs.slices - i}"></span>`).join('')}` +
+    `<span class="file-band-name" aria-hidden="true" data-file-band-name>${esc(w.name)}</span>` +
     `<div class="file-tabs" data-file-tabs-row>${w.tabs.anchors.map((a) => `<a class="file-tab" href="${a.href}" data-file-tab>${esc(a.text)}</a>`).join('')}</div></nav>`;
   const s = w.slip;
   const slip = s
@@ -324,6 +326,19 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace(/<span class="file-band-name"[^>]*>[^<]*<\/span>/, ''), GREMLIN, /0 name\(s\) \[data-file-band-name\] in the band of the filing tabs, expected one saying "Gremlin"/);
   fails(g.replace(band, '').replace('<div data-page-head>', `${band}<div data-page-head>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
   fails(g.replace(band, '').replace('</main>', `${band}</main>`), GREMLIN, /the band of the filing tabs is not after the head of the file and before the first block/);
+  // The pile (ticket #102): one slice per block behind the one shown, three at most, none for a block alone.
+  assert.equal(PILE_MAX, 3);
+  assert.equal(A11Y_PILE_MAX, PILE_MAX, 'the guard of the pile reads as many slices as the page writes at most');
+  const slice = '<span class="file-slice" aria-hidden="true" data-file-slice="1"></span>';
+  assert.ok(g.includes(`data-file-pile="1">${slice}`), 'Gremlin: two blocks, one slice');
+  fails(g.replace(slice, ''), GREMLIN, /the pile of the band of the filing tabs holds the slices \[\] \[data-file-slice\], the band says "1" \[data-file-pile\]: expected \["1"\] and "1" — one slice per block behind the one shown \(2 block\(s\)\), 3 at most, the farthest first/);
+  fails(g.replace(slice, `${slice}${slice}`), GREMLIN, /holds the slices \["1","1"\]/);
+  fails(g.replace('data-file-pile="1"', 'data-file-pile="2"'), GREMLIN, /the band says "2" \[data-file-pile\]: expected \["1"\] and "1"/);
+  const chimera = productPage(CHIMERA, OPTIONS);
+  assert.equal(chimera.blocks.length, 6);
+  assert.equal(chimera.tabs.slices, 3, 'Chimera: six blocks, three slices at most');
+  assert.equal(productPage(MIRAGE, OPTIONS).blocks.length, 1);
+  assert.equal(productPage(MIRAGE, OPTIONS).tabs.slices, 0, 'Mirage: a block alone, no slice');
 });
 
 // 6 -------------------------------------------------------------------------------------------------

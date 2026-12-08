@@ -66,8 +66,11 @@
 //     in order, one per block present, in the blocks' order (the model's), each to the anchor of a
 //     block of the page, as many tabs as blocks: no « Conditions » tab, no tab of a part that is no
 //     block; no other link in the band (the repository link left it); the product's name in it
-//     [data-file-band-name], once. Which block the anchor shows, and its open tab, is
-//     scripts/lib/check-tabs.mjs's;
+//     [data-file-band-name], once; the pile of the sheets behind the one shown (ticket #102): one
+//     slice [data-file-slice] per other block, PILE_MAX at most (src/lib/sheet-page.mjs), none for a
+//     block alone, the farthest first (their depths n … 1), and the band saying their number
+//     ([data-file-pile]). Which block the anchor shows, and its open tab, is
+//     scripts/lib/check-tabs.mjs's; where the slices and the tabs lie, scripts/lib/check-a11y.mjs's;
 //   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10, then #81): exactly one
 //     <a data-repo-link> to the product's repository, in a new tab (target="_blank",
 //     rel="noopener"), saying content/site.yml `product.repoLink` then `product.newTabArrow`, no
@@ -105,7 +108,7 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { SHORT_COMMIT, pagePoster, productPage } from '../../src/lib/sheet-page.mjs';
+import { PILE_MAX, SHORT_COMMIT, pagePoster, productPage } from '../../src/lib/sheet-page.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf } from '../../src/lib/languages.mjs';
 import { SHEET_DATA } from '../../src/lib/sheet-data.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
@@ -401,6 +404,13 @@ function pageProblems(html, product, options) {
     if (tabs.length !== blocks.length) problems.push(`${where}: ${tabs.length} filing tab(s) for ${blocks.length} block(s) [data-block="block"]: one tab per block`);
     const others = [...band.inner.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => !('data-file-tab' in a));
     if (others.length) problems.push(`${where}: ${others.length} link(s) in the band of the filing tabs besides its tabs (${others.map((a) => show(a.href ?? null)).join(', ')}): the band holds the tabs, the repository link is in the head`);
+    // The pile (ticket #102): one slice per other block, PILE_MAX at most, the farthest first.
+    const pile = Math.min(Math.max(blocks.length - 1, 0), PILE_MAX);
+    const depths = elementsWith(band.inner, 'data-file-slice').map((el) => el.attrs['data-file-slice'] ?? null);
+    const wantDepths = Array.from({ length: pile }, (_, i) => String(pile - i));
+    if (!same(depths, wantDepths) || band.attrs['data-file-pile'] !== String(pile)) {
+      problems.push(`${where}: the pile of the band of the filing tabs holds the slices ${show(depths)} [data-file-slice], the band says ${show(band.attrs['data-file-pile'] ?? null)} [data-file-pile]: expected ${show(wantDepths)} and ${show(String(pile))} — one slice per block behind the one shown (${blocks.length} block(s)), ${PILE_MAX} at most, the farthest first`);
+    }
     const names = elementsWith(band.inner, 'data-file-band-name');
     if (names.length !== 1 || text(names[0]) !== textOf(product.name)) problems.push(`${where}: ${names.length} name(s) [data-file-band-name] in the band of the filing tabs, expected one saying ${show(product.name)}`);
     const heads = elementsWith(html, 'data-page-head');
