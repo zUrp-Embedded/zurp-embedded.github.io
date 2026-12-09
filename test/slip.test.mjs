@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { MAX_BITE, MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_PIECES, SLIP_SWEEP, SLIP_WIDTHS, STRIP_HEIGHTS, backgroundOf, lengthOf, perforationProblems, pinnedSlipCheck, pinnedSlipGeometry, slipBite, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
+import { MAX_BITE, MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HEIGHTS, SLIP_PIECES, SLIP_SWEEP, SLIP_WIDTHS, STRIP_HEIGHTS, backgroundOf, brassClipProblems, lengthOf, perforationProblems, pinnedSlipCheck, pinnedSlipGeometry, slipBite, slipPageProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
@@ -490,7 +490,7 @@ test('8. the pieces dist/ serves: each a WebP at /texture/<id>.webp, the size of
   }
 });
 
-test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the slip is pulled into the drawing\'s text, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
+test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the slip is pulled into the drawing\'s text, its clip loses the brass clip\'s shadow, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -499,6 +499,7 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
     assert.match(whole.stdout, /Measurement slip: its strip, its sheet and its pieces on 4 page\(s\)/);
     assert.match(whole.stdout, /clipped onto the poster on 4 page\(s\), outside the drawing's protected zone/);
+    assert.match(whole.stdout, /its clip drawn as the certificate's on the home page, slit and shadow, on 4 page\(s\)/);
     assert.match(whole.stdout, /the « SPECIMEN » stamp on 1/);
     const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), join(copy, 'gremlin', 'index.html'), join(copy, 'mirage', 'index.html')];
     const holding = (re) => files.find((f) => re.test(readFileSync(f, 'utf8')));
@@ -534,6 +535,15 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
     assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip enters the poster's protected zone/);
     assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 8 px at most side by side\): 46 px/);
     writeFileSync(slipRule, pulled);
+    // The slip's clip without the brass clip's shadow (ticket #117).
+    const clipRule = holding(/\.clip\[[^\]]*\]\{[^}]*--brass-slit-width/);
+    assert.ok(clipRule, 'the slip\'s clip\'s rule in the built CSS');
+    const clipped = readFileSync(clipRule, 'utf8');
+    writeFileSync(clipRule, clipped.replace(/(\.clip\[[^\]]*\]\{)/, '$1box-shadow:none;'));
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /dist\/gremlin\/index\.html: the slip's clip \(\[data-slip-clip\]\) has no inner shadow along its bottom \(box-shadow none\)/);
+    writeFileSync(clipRule, clipped);
     // Mirage without its SPECIMEN stamp.
     const mirage = join(copy, 'mirage', 'index.html');
     const html = readFileSync(mirage, 'utf8');
@@ -555,4 +565,51 @@ test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
+});
+
+// 10 ------------------------------------------------------------------------------------------------
+test('10. the site\'s one brass clip (ticket #117, brassClipProblems): the styles of src/ draw the slip\'s clip as the certificate\'s — border, gradient, corners, the inner shadow, the slit centred above it, scaled to 70 × 24 px —; a slit or a shadow gone from either, another drawing, a slit off centre, into the shadow or not scaled: each fails', () => {
+  const HOME_CSS = `${styles('src/layouts/V2Layout.astro')}\n${styles('src/pages/index.astro')}`;
+  const PAGE_CSS = `${styles('src/layouts/V2Layout.astro')}\n${styles('src/pages/[slug]/index.astro')}`;
+  // The two clips as the pages write them, in their scopes (src/pages/index.astro, src/pages/[slug]/index.astro).
+  const HOME = '<html><body><main><div class="clipboard" data-astro-cid-h data-home-clipboard><span class="clipboard-clip z2-brass-clip" aria-hidden="true" data-astro-cid-h data-home-clip></span></div></main></body></html>';
+  const PAGE = '<html><body><main class="file" data-astro-cid-p><section class="top" data-astro-cid-p><div class="board with-slip" data-astro-cid-p data-page-board><div class="pinned-slip" data-astro-cid-p data-slip-pinned><span class="clip z2-brass-clip" aria-hidden="true" data-astro-cid-p data-slip-clip></span></div></div></section></main></body></html>';
+  const scoped = (css, cid) => css.replace(/\.(clipboard-clip|clip)(?=[\s{:,])/g, `.$1[data-astro-cid-${cid}]`);
+  const check = ({ home = HOME_CSS, page = PAGE_CSS, homeHtml = HOME, pageHtml = PAGE } = {}) =>
+    brassClipProblems({ html: homeHtml, css: scoped(home, 'h'), where: 'home' }, { html: pageHtml, css: scoped(page, 'p'), where: 'page' }).join('\n');
+  assert.equal(check(), '');
+  // The drawing lives in one rule, the site's, and each page keeps only its clip's place and size.
+  assert.match(styles('src/layouts/V2Layout.astro'), /\.z2-brass-clip \{[^}]*box-shadow: inset 0 -4px 0 var\(--brown-light\);/);
+  assert.match(styles('src/layouts/V2Layout.astro'), /\.z2-brass-clip::before \{[^}]*content: '';[^}]*background-color: var\(--brown\);/);
+  assert.match(styles('src/pages/[slug]/index.astro'), /\.clip \{[^}]*width: 70px;\s*height: 24px;/, 'the slip\'s clip keeps its 70 × 24 px');
+  // The shadow, or the slit, gone from the slip's clip.
+  assert.match(check({ page: `${PAGE_CSS}\n.clip { box-shadow: none; }` }), /page: the slip's clip \(\[data-slip-clip\]\) has no inner shadow along its bottom \(box-shadow none\)/);
+  assert.match(check({ page: `${PAGE_CSS}\n.clip::before { content: none; }` }), /page: the slip's clip \(\[data-slip-clip\]\) has no slit: its ::before is not drawn \(content none\)/);
+  assert.match(check({ page: `${PAGE_CSS}\n.clip::before { background-color: transparent; }` }), /has a slit with no ground: it does not show/);
+  // From the certificate's clip.
+  assert.match(check({ home: `${HOME_CSS}\n.clipboard-clip { box-shadow: none; }` }), /home: the certificate's clip \(\[data-home-clip\]\) has no inner shadow along its bottom/);
+  assert.match(check({ home: `${HOME_CSS}\n.clipboard-clip:before { content: none; }` }), /home: the certificate's clip \(\[data-home-clip\]\) has no slit/);
+  // The slip's clip as it was before ticket #117 (src/pages/[slug]/index.astro at 01da58a): a flat gradient, no shadow, no slit.
+  const BEFORE = `${styles('src/layouts/V2Layout.astro').replace(/\.z2-brass-clip(::before)? \{[^}]*\}/g, '')}\n${styles('src/pages/[slug]/index.astro')}
+  .clip { border: 3px solid var(--brown-light); border-bottom: 0; border-top-left-radius: 6px; border-top-right-radius: 6px; background-image: linear-gradient(var(--manila), var(--mustard)); }`;
+  const before = check({ page: BEFORE });
+  assert.match(before, /the slip's clip \(\[data-slip-clip\]\) has no inner shadow along its bottom \(box-shadow unset\)/);
+  assert.match(before, /the slip's clip \(\[data-slip-clip\]\) has no slit: its ::before is not drawn \(content unset\)/);
+  assert.doesNotMatch(before, /border-top-width|background-image/, 'its border and its gradient were already the certificate\'s');
+  // Another drawing: a border, a gradient, a corner, a slit's ground of its own, under a media query too.
+  assert.match(check({ page: `${PAGE_CSS}\n.clip { border-color: var(--orange); }` }), /has its border-top-color #[0-9a-f]{6} at a window of 320 px, the certificate's clip #[0-9a-f]{6}: not the same brass clip/);
+  assert.match(check({ page: `${PAGE_CSS}\n@media (max-width: 860px) { .clip { background: var(--mustard); } }` }), /has the background none, expected the brass clip's gradient at a window of 320 px/);
+  assert.doesNotMatch(check({ page: `${PAGE_CSS}\n@media (max-width: 860px) { .clip { background: var(--mustard); } }` }), /1024 px/, 'one width that fails says it');
+  assert.match(check({ page: `${PAGE_CSS}\n.clip { border-radius: 0; }` }), /has its border-top-left-radius 0 .*, the certificate's clip 6px/);
+  assert.match(check({ page: `${PAGE_CSS}\n.clip::before { background-color: var(--ink); }` }), /has its slit's background-color/);
+  // The slit off centre, into the shadow, out of the clip, not scaled — or the certificate's slit kept as is.
+  assert.match(check({ page: `${PAGE_CSS}\n.clip::before { left: 4px; }` }), /has its slit off centre: from 4 to 25 px across an inside of 64 px/);
+  assert.match(check({ page: PAGE_CSS.replace('--brass-slit-top: 4px;', '--brass-slit-top: 14px;') }), /has its slit down to 19 px, into its shadow \(from 17 px\)/);
+  assert.match(check({ page: PAGE_CSS.replace('--brass-slit-top: 4px;', '--brass-slit-top: -2px;') }), /has its slit out of the clip/);
+  assert.match(check({ page: `${styles('src/layouts/V2Layout.astro')}\n${styles('src/pages/[slug]/index.astro').replace(/\s*--brass-slit-(top|width|height|radius): [^;]*;/g, '')}` }), /has a slit of 28 × 7 px in an inside 64 px wide .*not the certificate's clip's \(28 × 7 px in 86 px\) scaled/);
+  // The clip not positioned: its slit is not in it.
+  assert.match(check({ page: `${PAGE_CSS}\n.clip { position: static; }` }), /is position static: its slit is not placed in it/);
+  // Either clip absent from its page.
+  assert.match(check({ pageHtml: PAGE.replace(' data-slip-clip', '') }), /page: no slip's clip \(\[data-slip-clip\]\) on the page/);
+  assert.match(check({ homeHtml: HOME.replace(' data-home-clip>', '>') }), /home: no certificate's clip \(\[data-home-clip\]\) on the page/);
 });

@@ -16,5 +16,6 @@ room. The glass bends to your will; the cold stays outside.
 
 ## Upstream
 
-Based on the [Pinefeat](https://www.pinefeat.co.uk/) project. Raw HTML stays text here:
+Based on the [Pinefeat](https://www.pinefeat.co.uk/) project; the whole of Basilisk is in
+[its repository](../..). Raw HTML stays text here:
 <b>this is not bold</b>, and <script>document.title = 'ZURP-SCRIPT-RAN'</script> runs nowhere.

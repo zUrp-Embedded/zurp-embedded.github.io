@@ -235,11 +235,17 @@ test('3. a first measurement without a comparison: the slip shows its value and 
 });
 
 // 4 -------------------------------------------------------------------------------------------------
-test('4. the factor is the catalog\'s, shown with one decimal, never recomputed; the reference winning, or a tie, is said in the slip', () => {
+test('4. the factor is the catalog\'s, shown with one decimal under 10 and whole from 10 (ticket #117), never recomputed; the reference winning, or a tie, is said in the slip', () => {
   assert.equal(formatFactor(2, TEXTS), '×2.0');
   assert.equal(formatFactor(2.5, TEXTS), '×2.5');
+  assert.equal(formatFactor(1.449, TEXTS), '×1.4');
   assert.equal(formatFactor(1.4489795918367347, TEXTS), '×1.4');
   assert.equal(formatFactor(1, TEXTS), '×1.0');
+  // Whole from 10 (ticket #117, the human: « ×500 tout court »), the threshold read at one decimal.
+  assert.equal(formatFactor(500, TEXTS), '×500');
+  assert.equal(formatFactor(12.4, TEXTS), '×12');
+  assert.equal(formatFactor(9.96, TEXTS), '×10', '10.0 at one decimal: whole');
+  assert.equal(formatFactor(9.94, TEXTS), '×9.9');
   const flash = productPage(reordered([2, 0, 1, 3]), OPTIONS).slip;
   assert.equal(flash.figure, '×1.4');
   assert.deepEqual(flash.verdict, { winner: 'reference', text: 'jsmn wins' }, 'the reference wins: the slip says it');
@@ -251,6 +257,10 @@ test('4. the factor is the catalog\'s, shown with one decimal, never recomputed;
   assert.deepEqual([t.slip.figure, t.slip.verdict.text, t.measurements.rows[0].wins], ['×1.0', 'Tie', 'Tie']);
   const odd = { ...GREMLIN, measurements: { ...GREMLIN.measurements, results: [{ ...first, comparison: { ...first.comparison, factor: 3.14 } }] } };
   assert.equal(productPage(odd, OPTIONS).slip.figure, '×3.1', 'the factor of the catalog, not 1030 / 412');
+  // A factor of 500: the slip's figure and the gap column both whole, the catalog's factor, not 1030 / 412.
+  const wide = { ...GREMLIN, measurements: { ...GREMLIN.measurements, results: [{ ...first, comparison: { ...first.comparison, factor: 500 } }] } };
+  const w = productPage(wide, OPTIONS);
+  assert.deepEqual([w.slip.figure, w.measurements.rows[0].gap], ['×500', '×500']);
 });
 
 // 5 -------------------------------------------------------------------------------------------------
@@ -374,7 +384,7 @@ test('6. the guard of the repository link (ticket #115): in the reference of eac
   assert.equal((html.match(new RegExp(link.source, 'g')) ?? []).length, 2, 'Gremlin: two blocks, a link in each reference');
   // Missing from a reference, or doubled in it.
   assert.match(check(html.replace(link, '')), /the section reference "GREMLIN \/" holds 0 link\(s\) \[data-block="ref-link"\], expected one <a> to the product's repository, after its name, in place of « SECT\. n » \(ticket #115\)/);
-  assert.match(check(html.replace(link, '')), /1 link\(s\) to the product's repository on the page, expected 2, one in the reference of each block/);
+  assert.match(check(html.replace(link, '')), /1 link\(s\) to the product's repository built by the page \(outside the body of its blocks\), expected 2, one in the reference of each block/);
   assert.match(check(html.replace(link, `${own}${own}`)), /holds 2 link\(s\) \[data-block="ref-link"\]/);
   assert.match(check(html.replace(link, own.replace('<a ', '<span ').replace('</a>', '</span>'))), /holds 1 link\(s\) \[data-block="ref-link"\] \(a <span>\)/);
   // Its target, its words, its arrow hidden, no role, its place.
@@ -388,7 +398,7 @@ test('6. the guard of the repository link (ticket #115): in the reference of eac
   // The button back in the head of the file (ticket #115): refused, whatever its look.
   const button = '<a class="file-repo" href="https://github.com/zUrp-Embedded/gremlin" target="_blank" rel="noopener" data-repo-link>Full file <span aria-hidden="true">↗</span></a>';
   const back = html.replace('<p data-tagline>', `${button}<p data-tagline>`);
-  assert.match(check(back), /3 link\(s\) to the product's repository on the page, expected 2, one in the reference of each block — no button in the head of the file \(ticket #115\)/);
+  assert.match(check(back), /3 link\(s\) to the product's repository built by the page \(outside the body of its blocks\), expected 2, one in the reference of each block — no button in the head of the file \(ticket #115\)/);
   assert.match(check(back), /the head of the file holds the repository link \(1 \[data-repo-link\], 1 link\(s\) to "https:\/\/github\.com\/zUrp-Embedded\/gremlin"\): the button « Full file ↗ » is gone/);
   assert.match(check(html.replace('<p data-tagline>', '<a href="https://github.com/zUrp-Embedded/gremlin">GitHub</a><p data-tagline>')), /the head of the file holds the repository link \(0 \[data-repo-link\], 1 link\(s\)/, 'a link to the repository in the head, without its attribute');
   // In the band of the filing tabs.
@@ -397,10 +407,47 @@ test('6. the guard of the repository link (ticket #115): in the reference of eac
   const kraken = pageHtml(KRAKEN);
   assert.equal(productPage(KRAKEN, OPTIONS).blocks.length, 0);
   assert.deepEqual(repoLinkProblems(kraken, KRAKEN, { texts: t }), []);
-  assert.match(check(kraken.replace('</h1>', `</h1>${button.replace('gremlin', 'kraken')}`), KRAKEN), /1 link\(s\) to the product's repository on the page, expected 0, one in the reference of each block \(no block: none\)/);
+  assert.match(check(kraken.replace('</h1>', `</h1>${button.replace('gremlin', 'kraken')}`), KRAKEN), /1 link\(s\) to the product's repository built by the page \(outside the body of its blocks\), expected 0, one in the reference of each block \(no block: none\)/);
   // In French: the French words.
   const fr = repoLinkProblems(html, GREMLIN, OPTIONS_IN('fr')).join('\n');
   assert.match(fr, /says "File on GitHub ↗", expected "Dossier GitHub ↗"/);
+});
+
+// 6b ------------------------------------------------------------------------------------------------
+test('6b. the body of a block is free (ticket #120): links to the repository the product writes in it — its manual, in English and in French — count nothing against the page; one the page builds outside the blocks, the head and the band, between them say, still fails, in each language', () => {
+  // A page in both languages of the site: the link's words in a group of the engine's mechanism.
+  const group = (en, fr) => `<span data-lang-group="en fr"><span lang="en">${en}</span><span lang="fr" data-lang-off>${fr}</span></span>`;
+  const words = (lang) => OPTIONS_IN(lang).texts;
+  const html = pageHtml(GREMLIN).replaceAll(`${words('en').repoLink} <span`, `${group(words('en').repoLink, words('fr').repoLink)} <span`);
+  const check = (h, p = GREMLIN) => repoLinkProblems(h, p, OPTIONS_IN).join('\n');
+  assert.equal(check(html), '', 'Gremlin in both languages, as the site writes it');
+  // Links to the repository in the body of each block, in English and in French: the product's own words.
+  const own = (lang) => `<p lang="${lang}">See <a href="${GREMLIN.repo}">the repository</a>, <a href="${GREMLIN.repo}" target="_blank" rel="noopener">again</a>.</p>`;
+  const written = html.replaceAll('<div data-block="body">', `<div data-block="body">${group(own('en'), own('fr'))}${own('en')}`);
+  assert.equal(written.split(`href="${GREMLIN.repo}"`).length - 1, 2 + 2 * 3 * 2, 'two references, six links in each of the two bodies');
+  assert.equal(check(written), '', 'links the product writes in the body of its blocks count nothing');
+  // What the page builds is still counted, in each language: a link between the head and the band.
+  const between = `<a href="${GREMLIN.repo}">GitHub</a>`;
+  const built = written.replace('<div class="sheets" data-sheets>', `${between}<div class="sheets" data-sheets>`);
+  assert.match(check(built), /3 link\(s\) to the product's repository built by the page \(outside the body of its blocks\), expected 2, one in the reference of each block — no button in the head of the file \(ticket #115\) \(read in en\)/);
+  assert.match(check(built), /3 link\(s\) to the product's repository built by the page .* \(read in fr\)/);
+  assert.match(check(written.replace('<div class="sheets" data-sheets>', `${group(between, between)}<div class="sheets" data-sheets>`)), /3 link\(s\) .* \(read in fr\)/, 'in a group of the mechanism too');
+  assert.match(check(written.replace('</main>', `${between}</main>`)), /3 link\(s\) to the product's repository built by the page/, 'after the blocks');
+  // A body outside a block frees nothing: only the body of a block [data-block="block"] is the product's.
+  assert.match(check(written.replace('<div class="sheets" data-sheets>', `<div data-block="body">${between}</div><div class="sheets" data-sheets>`)), /3 link\(s\) to the product's repository built by the page/);
+  // The head and the band refuse it still, the body of the blocks full of links or not.
+  const button = `<a class="file-repo" href="${GREMLIN.repo}" target="_blank" rel="noopener" data-repo-link>Full file <span aria-hidden="true">↗</span></a>`;
+  assert.match(check(written.replace('<p data-tagline>', `${button}<p data-tagline>`)), /the head of the file holds the repository link \(1 \[data-repo-link\], 1 link\(s\)/);
+  assert.match(check(written.replace('data-file-tabs-row>', `data-file-tabs-row>${between}`)), /the repository link is in the band of the filing tabs/);
+  assert.match(check(written.replace(/<a class="block-ref-link"[\s\S]*?<\/a>/, '')), /holds 0 link\(s\) \[data-block="ref-link"\]/, 'a link in a body never stands for the reference\'s');
+  // Basilisk, the simulator's case (ticket #120): its manual links its repository's root, in English
+  // (a relative link to the root) and in French (the repository's URL); its page passes both guards.
+  const basilisk = CATALOG.basilisk;
+  const ids = productPage(basilisk, OPTIONS).manual.map((b) => b.id);
+  for (const lang of ['en', 'fr']) assert.ok(manualHtml(basilisk, 'overview', ids, lang).includes(`href="${basilisk.repo}"`), `Basilisk's overview in ${lang} links its repository's root`);
+  const b = pageHtml(basilisk);
+  assert.ok(b.split(`href="${basilisk.repo}"`).length - 1 > productPage(basilisk, OPTIONS).blocks.length, 'more links to the repository than blocks');
+  assert.deepEqual(repoLinkProblems(b, basilisk, { texts: TEXTS }), []);
 });
 
 // 7 -------------------------------------------------------------------------------------------------

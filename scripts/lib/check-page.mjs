@@ -29,9 +29,10 @@
 //   - THE INSTALL BLOCK: with an install command in the catalog, exactly one [data-install-command]
 //     whose [data-command] is that command; without one, none;
 //   - THE MEASUREMENT SLIP: with measurements, exactly one [data-slip], for the first of them: its
-//     line, its figure (the factor with one decimal with a comparison, the value and its unit
-//     without), who wins (with a comparison only, `data-winner` the catalog's), its two graduated
-//     rules — reference, then product, each with its raw value — with a comparison and none without,
+//     line, its figure (the factor as src/lib/sheet-page.mjs writes it — one decimal, whole from 10 —
+//     with a comparison, the value and its unit without), who wins (with a comparison only,
+//     `data-winner` the catalog's), its two graduated rules — reference, then product, each with its
+//     raw value — with a comparison and none without,
 //     its four fields (commit, passes, machine, date of the conditions), its validity line; without
 //     measurements, none;
 //   - « MEASUREMENTS »: with measurements, exactly one [data-measurements] section (id
@@ -82,10 +83,14 @@
 //     block, after the product's name, exactly one link [data-block="ref-link"], an <a> to the
 //     product's repository in a new tab (target="_blank", rel="noopener"), saying content/site.yml
 //     `product.repoLink` then `product.newTabArrow` — the arrow hidden from a screen reader —, no
-//     role, nothing after it in the reference; and no other link to the repository on the page: as
-//     many as blocks, none on a page without a block, none in the head of the file — no
-//     [data-repo-link] there, the button « Full file ↗ » of tickets #81 to #113 gone —, none in the
-//     band of the filing tabs.
+//     role, nothing after it in the reference; and no other link to the repository that the page
+//     builds: outside the body of the blocks, as many as blocks, none on a page without a block, none
+//     in the head of the file — no [data-repo-link] there, the button « Full file ↗ » of tickets #81
+//     to #113 gone —, none in the band of the filing tabs, none anywhere else (between the head and
+//     the band, say). The body of a block [data-block="body"] is free (ticket #120): what the product
+//     writes there — its manual, its data — may link its repository as often as it likes, and none
+//     of those links counts against the page (zurp-o-matic's manual links its repository's root, once
+//     per language).
 //
 // THE TOP OF THE PAGE (pageTopProblems, ticket #65: the layout « D · Mix » the human validated on
 // 2026-12-05), read in each language of the page:
@@ -443,8 +448,9 @@ function pageProblems(html, product, options) {
 /**
  * The problems of the repository link on the page of `product` (THE REPOSITORY LINK, above): in the
  * reference of each block's band, after the product's name — « FILE ON GITHUB ↗ » in place of
- * « SECT. n » (ticket #115) —, and nowhere else: not in the head of the file, not in the band of the
- * filing tabs — read in each language of the page, saying the site's words in it.
+ * « SECT. n » (ticket #115) —, and nowhere else the page builds: not in the head of the file, not in
+ * the band of the filing tabs, not between them; the body of a block, the product's own content, is
+ * free (ticket #120) — read in each language of the page, saying the site's words in it.
  * @param {string} html the page, dist/<slug>/index.html
  * @param {{ slug: string, repo: string }} product from the built catalog
  * @param {any} options `{ texts }`, content/site.yml `product` — or a function of a language of the site giving it (optionsFor)
@@ -456,6 +462,30 @@ export function repoLinkProblems(html, product, options) {
 
 /** The links of `html` to `href`: each <a> whose href it is. */
 const linksTo = (html, href) => [...html.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => a.href === href);
+
+/**
+ * `html` without what the product writes: the inner HTML of the body [data-block="body"] of each
+ * block [data-block="block"] left out (ticket #120), the rest — what the page builds — as it is.
+ */
+function withoutBlockBodies(html) {
+  const cuts = [];
+  for (const block of elementsWith(html, 'data-block', 'block')) {
+    const start = html.indexOf('>', block.at) + 1;
+    for (const body of elementsWith(block.inner, 'data-block', 'body')) {
+      const from = start + block.inner.indexOf('>', body.at) + 1;
+      cuts.push([from, from + body.inner.length]);
+    }
+  }
+  cuts.sort((a, b) => a[0] - b[0]);
+  let out = '';
+  let pos = 0;
+  for (const [from, to] of cuts) {
+    if (from < pos) continue;
+    out += html.slice(pos, from);
+    pos = to;
+  }
+  return out + html.slice(pos);
+}
 
 /** The problems of the repository link on `html`, the page read in one language. */
 function repoLinkProblemsIn(html, product, { texts: t }) {
@@ -484,9 +514,10 @@ function repoLinkProblemsIn(html, product, { texts: t }) {
     if (!name || name.at > link.at || textOf(ref.inner.slice(end).replace(/<[^>]*>/g, ' ')) !== '') problems.push(`${where}: the repository link of the section reference ${said} is not after the product's name, at the end of the reference`);
   }
   if (refs.length !== blocks.length) problems.push(`${where}: ${refs.length} section reference(s) [data-section-ref] for ${blocks.length} block(s): each block's reference carries the repository link`);
-  // No other link to the repository on the page: one per block, none in the head, none in the band.
-  const all = linksTo(html, product.repo);
-  if (all.length !== blocks.length) problems.push(`${where}: ${all.length} link(s) to the product's repository on the page, expected ${blocks.length}, one in the reference of each block${blocks.length ? '' : ' (no block: none)'} — no button in the head of the file (ticket #115)`);
+  // No other link to the repository the page builds: one per block, none in the head, none in the
+  // band, none elsewhere; the body of each block, written by the product, is not counted (ticket #120).
+  const all = linksTo(withoutBlockBodies(html), product.repo);
+  if (all.length !== blocks.length) problems.push(`${where}: ${all.length} link(s) to the product's repository built by the page (outside the body of its blocks), expected ${blocks.length}, one in the reference of each block${blocks.length ? '' : ' (no block: none)'} — no button in the head of the file (ticket #115)`);
   for (const head of elementsWith(html, 'data-page-head')) {
     const there = elementsWith(head.inner, 'data-repo-link').length + linksTo(head.inner, product.repo).length;
     if (there) problems.push(`${where}: the head of the file holds the repository link (${elementsWith(head.inner, 'data-repo-link').length} [data-repo-link], ${linksTo(head.inner, product.repo).length} link(s) to ${show(product.repo)}): the button « Full file ↗ » is gone, the link is in the reference of each block's band (ticket #115)`);

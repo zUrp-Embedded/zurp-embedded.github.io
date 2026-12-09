@@ -63,7 +63,8 @@
 // still bites the certificate's top edge, by CLIP_JAW px at most (its jaw over the certificate's worn
 // border, above any of its text, as before ticket #105) and more than none: at each width of
 // CLIP_WIDTHS, the cascade of the base rules and of the media queries that width matches gives the
-// clip's `top` and `height` (its top border added unless `box-sizing: border-box`, its own or `*`'s),
+// clip's `top` and `height` (its top border — the site's brass clip's, `.z2-brass-clip`, or its own —
+// added unless `box-sizing: border-box`, its own or `*`'s),
 // less the top paddings of the clipboard and of the certificate's button (`.certificate-open`) — the
 // certificate's top edge. A value it cannot read is a problem, never a guess.
 //
@@ -566,11 +567,13 @@ function filedProblems(value, where, org) {
 export function clipboardStyleProblems(css, where) {
   const problems = [...bareProblems(css, '.clipboard', where, 'the certificate\'s clipboard (`.clipboard`)')];
   const rules = cssRules(css);
-  // The value the cascade gives `property` (the last of `properties` set) on `subject` at `width`.
+  // The value the cascade gives `property` (the last of `properties` set) on `subject` at `width` —
+  // a selector, or those of an element's classes, in their order of rank.
   const valueOf = (subject, properties, width) => {
+    const subjects = [subject].flat();
     let got = null;
     for (const { selectors, declarations, at } of rules) {
-      if (!appliesAt(at, width) || !selectors.some((x) => bare(x) === subject)) continue;
+      if (!appliesAt(at, width) || !selectors.some((x) => subjects.includes(bare(x)))) continue;
       for (const d of declarations) if (properties.includes(d.property)) got = d;
     }
     return got;
@@ -588,7 +591,8 @@ export function clipboardStyleProblems(css, where) {
     const height = valueOf('.clipboard-clip', ['height'], width);
     const [t, h] = [top && pxOf(top.value), height && pxOf(height.value)];
     const sizing = (valueOf('.clipboard-clip', ['box-sizing'], width) ?? valueOf('*', ['box-sizing'], width))?.value.trim();
-    const border = sizing === 'border-box' ? 0 : topOf(valueOf('.clipboard-clip', ['border', 'border-top', 'border-top-width'], width));
+    // Its border is the site's brass clip's (ticket #117, `.z2-brass-clip`), unless its own.
+    const border = sizing === 'border-box' ? 0 : topOf(valueOf(['.z2-brass-clip', '.clipboard-clip'], ['border', 'border-top', 'border-top-width'], width));
     const boardPad = topOf(valueOf('.clipboard', ['padding', 'padding-top'], width));
     const openPad = topOf(valueOf('.certificate-open', ['padding', 'padding-top'], width));
     if ([t, h, border, boardPad, openPad].some((v) => v === null || v === undefined)) {

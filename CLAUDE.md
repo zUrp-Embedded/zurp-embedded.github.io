@@ -130,7 +130,11 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `posterAlt` de la fiche, sinon les mots du site (`product.poster` de `content/site.yml`) — et, avec
   des mesures seulement, la fiche de mesure de la première mesure agrafée de biais (1,4°, 1,2° sur un
   écran étroit, `.pinned-slip` de `TILTED`) sur le bord droit de l'affiche, une pince laiton en
-  haut ; sur un écran étroit (860 px), la fiche sous l'affiche, 8 px sous son bord bas, sa pince
+  haut — celle de l'accueil (ticket #117, l'humain le 2026-12-09 : « on reprend celle de la home ») :
+  le site n'a qu'un dessin de pince, `.z2-brass-clip` de `src/layouts/V2Layout.astro` (bord brun
+  clair, dégradé manille à moutarde, ombre intérieure en bas, fente brune centrée, son `::before`),
+  la page n'en donne que la place et la taille, 70 × 24 px, et la fente à l'échelle, 21 × 5 px
+  (`brassClipProblems` de `scripts/lib/check-slip.mjs`) — ; sur un écran étroit (860 px), la fiche sous l'affiche, 8 px sous son bord bas, sa pince
   mordant sur lui ; la fiche ou sa pince touche toujours l'image et n'y mord pas plus qu'avec le
   cadre d'avant (`MAX_BITE`, avant l'inclinaison : côte à côte, la fiche 8 px ; sur un écran étroit,
   la pince 6 px, la fiche à l'écart), sur la bordure du dessin seulement, jamais l'intérieur de
@@ -153,7 +157,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   le bloc affiché se lit en feuille volante dans une chemise manille ouverte (ticket #104, choix de
   l'humain du 2026-12-08, après le classeur à intercalaires de #102 et le tiroir de dossiers de #81
   et #96 : la feuille n'est plus attachée au dossier) : la bande, sans aucun aplat, porte le papier
-  de la page en texture (`papier-creme` sur `--cream`), opaque du haut en bas, et chaque onglet des
+  de la page en texture (`papier-creme` sur `--cream`), sur la grille de la page fixée à la fenêtre
+  et avec sa copie sur les raccords (ticket #116, ci-dessous « le papier de la page »), opaque du haut
+  en bas, et chaque onglet des
   textures de papier multipliées sur `--manila` (`fileBandGroundProblems` de
   `scripts/lib/check-a11y.mjs`) ; la chemise (`.file-sheets`) suit la bande sans intervalle, aussi
   large qu'elle : `--manila` sous la tuile `papier-carte` multipliée (jamais la tuile seule, opaque,
@@ -323,7 +329,33 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   au plus). Il est dans
   `src/layouts/V2Layout.astro` et les `<style>` des pages et composants. La coque
   de chaque page a la matière et la disposition de la maquette « Bureau chaleureux » v11 (validée
-  par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream` ; l'en-tête
+  par l'humain le 2026-11-30) : le fond de page est la tuile de papier crème sur `--cream`, lu comme
+  une seule feuille (ticket #116, l'humain le 2026-12-09 : « on voit les tiles (c'est léger, faut les
+  chercher) », « la texture est bien, on essaie de la garder » ; CSS seul, la tuile intacte, aucune
+  image de plus ; « THE PAPER » de `src/layouts/V2Layout.astro`) : **le papier de la page** est posé
+  sur une seule grille fixée à la fenêtre (`background-attachment: fixed`, position 0 0, la tuile à
+  sa taille) — le fond de page (`html`), la bande des onglets d'une page produit et le papier hors
+  des coins de sa chemise (`.file-band::after`) : la bande n'a plus de bord, ses raccords sont ceux
+  de la page — ; par-dessus, partout où il se voit, une copie de la même tuile décalée d'une
+  demi-tuile sur les deux axes (`--paper-tile-w`, `--paper-tile-h` : la taille de la tuile, lue à sa
+  source par le layout, `servedSize` de `src/lib/shell-textures.mjs`, écrite sur la racine par un
+  `<style>` en ligne de la tête, jamais à la main), masquée par un dégradé (`--paper-seams-x`,
+  `--paper-seams-y`, une tuile de large) : pleine sur les raccords de la première couche et à 3 %
+  d'eux (19 px), nulle à partir de 15 % (94 px), donc sur ses propres raccords ; ni flou ni mélange
+  — pour la page, `body::before`, fixé sur la fenêtre, `z-index: -1`, sous toute boîte, sans
+  pointeur ; pour la bande, son premier enfant `.file-band-paper` (vide, `aria-hidden`, sous les
+  tranches, `pointer-events: none`), dont le `::before` couvre la bande et le `::after` ses coins
+  (les colonnes intersectées avec les deux cercles de `.file-band::after`, passé à `z-index: -2`
+  sous lui). Aux croisements d'un raccord de la première couche et d'un de la copie, le masque est
+  plein : le raccord de la copie s'y voit sur la portée du fondu. Un masque se pose depuis sa boîte,
+  jamais depuis la fenêtre : celui de la bande est calé sur la grille de la fenêtre par la place de
+  la colonne `.file` (`100vw`, qui compte une barre de défilement classique : un demi-décalage de
+  8,5 px, dans les 19 px pleins) et n'a pas de rangées — collée, la bande (95 à 185 px du haut) ne
+  croise aucun raccord horizontal ; dans le flux, un raccord horizontal peut la traverser, impossible
+  à suivre en CSS seul, dit dans le commentaire. Sur un navigateur qui ignore `fixed` (Safari
+  mobile), le fond défile et la copie non : ses colonnes restent sur celles du fond, plus ses
+  rangées. `paperProblems` et `paperPageProblems` de `scripts/lib/check-shell.mjs` le tiennent ;
+  l'en-tête
   et le pied sont sur la tuile brun rouille, l'en-tête plein et le pied posés dans la page (12 px de
   crème autour), aux coins arrondis, bordés du cadre usé (`border-image` en 9 parties) — seuls coins
   arrondis de la coque. Leur brun est celui que l'humain a réglé à l'œil le 2026-12-06 (ticket #76,
@@ -416,7 +448,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `object-fit` qui rogne, ni recadrage, ses proportions —, son texte alternatif
   `home.certificateAlt`), posé à nu sur les rayons manille discrets d'une table à dessin — ni fond
   brun rouille, ni marge, ni anneau (ticket #105, comme l'affiche d'une page produit) —, une pince
-  laiton droite pincée sur son bord haut, sa mâchoire 6 px au plus sur le certificat, au-dessus de
+  laiton droite (`.z2-brass-clip`, le dessin de pince du site) pincée sur son bord haut, sa mâchoire
+  6 px au plus sur le certificat, au-dessus de
   tout son texte ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
   de brun : des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
   d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
@@ -502,7 +535,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, cartes d'aperçu, fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
-  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), textures
+  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
   d'enregistrement et ses six cases dans chaque langue, le pitch à 22 px au plus
@@ -524,7 +557,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   opaque sur le corps qui défile — sans rien au-dessus de lui —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
   et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers, sa place sur l'affiche
-  à nu (hors de la zone protégée, touchant l'image, pas plus profond qu'avec le cadre d'avant) —
+  à nu (hors de la zone protégée, touchant l'image, pas plus profond qu'avec le cadre d'avant), sa
+  pince du dessin de celle de l'accueil, ombre et fente comprises, la fente à l'échelle —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne, la réserve à sa
   gauche (180 à 220 px dès 1024 px, aucune sous 640 px, jamais croissante quand l'écran rétrécit) —
@@ -534,8 +568,11 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   12 px, 500, manille au repos et au survol, en capitales, souligné au survol seulement) —
   `scripts/lib/check-block.mjs` ; dans chaque langue, la référence de chaque bloc le nom puis « File
   on GitHub ↗ » (« Dossier GitHub ↗ »), sans « SECT. », son lien au dépôt dans un nouvel onglet, la
-  flèche masquée, et aucun autre lien vers le dépôt sur la page — ni dans la tête, où aucun
-  `[data-repo-link]` ne revient (`HEAD_GONE`), ni dans la bande des onglets —
+  flèche masquée, et aucun autre lien vers le dépôt que la page construit — ni dans la tête, où aucun
+  `[data-repo-link]` ne revient (`HEAD_GONE`), ni dans la bande des onglets, ni ailleurs hors du
+  corps des blocs ; le corps d'un bloc (`[data-block="body"]`), le contenu écrit par le produit
+  (manuel, données), est libre et peut lier le dépôt autant qu'il veut, ticket #120 : le manuel de
+  Basilisk, au simulateur, lie la racine de son dépôt dans ses deux langues —
   `scripts/lib/check-page.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
   ouvert, aucune étiquette du nom dans la bande et sa disposition la même dans chaque état de la bande (sans
   JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert, chacun

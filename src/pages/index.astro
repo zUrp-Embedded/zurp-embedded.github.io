@@ -148,7 +148,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     <div class="exhibit" data-home="exhibit">
       <div class="stage">
         <div class="clipboard" data-home-clipboard>
-          <span class="clipboard-clip" aria-hidden="true" data-home-clip></span>
+          <span class="clipboard-clip z2-brass-clip" aria-hidden="true" data-home-clip></span>
           <button type="button" class="certificate-open" popovertarget="certificate-view" {...attributesOf({ 'aria-label': texts.view.open })} data-home-certificate-open>
             <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
           </button>
@@ -266,7 +266,9 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
   }
 
   /* The brass clip, straight, at the certificate's top edge: 28 px high, 22 px above it, its jaw lies
-     6 px over the certificate's worn border, above any of its text (clipboardStyleProblems). */
+     6 px over the certificate's worn border, above any of its text (clipboardStyleProblems). Its
+     place and its size only: its drawing, slit and shadow, is the site's one brass clip
+     (`.z2-brass-clip`, src/layouts/V2Layout.astro), whose slit is sized for this clip. */
   .clipboard-clip {
     position: absolute;
     z-index: 1;
@@ -274,23 +276,6 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     left: calc(50% - 46px);
     width: 92px;
     height: 28px;
-    border: 3px solid var(--brown-light);
-    border-bottom: 0;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    background-image: linear-gradient(var(--manila), var(--mustard));
-    box-shadow: inset 0 -4px 0 var(--brown-light);
-  }
-
-  .clipboard-clip::before {
-    content: '';
-    position: absolute;
-    top: 5px;
-    left: calc(50% - 14px);
-    width: 28px;
-    height: 7px;
-    border-radius: 4px;
-    background-color: var(--brown);
   }
 
   /* The certificate, whole: its width, its height from its own proportions, never cropped. Its

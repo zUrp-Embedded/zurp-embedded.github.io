@@ -1635,3 +1635,516 @@ function spans(widths) {
   }
   return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
 }
+
+// --- The paper (ticket #116) -------------------------------------------------------------------------
+
+/**
+ * The page's paper as one sheet (THE PAPER of src/layouts/V2Layout.astro, ticket #116): the first
+ * layer of each place that shows it — the page's ground, the band of a product page's filing tabs, the
+ * paper outside its folder's corners —, and the copy over its seams in each (src/pages/[slug]/index.astro,
+ * THE BAND'S COPY OF THE PAPER), as the CSS names them.
+ */
+export const PAPER_FIRST = Object.freeze({ page: 'html', band: '.file-band', corners: '.file-band::after' });
+export const PAPER_COPY = Object.freeze({ page: 'body::before', layer: '.file-band-paper', band: '.file-band-paper::before', corners: '.file-band-paper::after' });
+/** The custom properties of the tile's size, which the layout reads at its source and writes on the root. */
+export const PAPER_TILE = Object.freeze({ width: '--paper-tile-w', height: '--paper-tile-h' });
+/** The column of a product page, the band's width and place in the window (src/pages/[slug]/index.astro). */
+export const FILE_COLUMN = '.file';
+/** The tallest the bar is, px: its title on two lines, measured by its script — no media query tells it. */
+export const TALLEST_BAR = 113;
+/** A classic scrollbar, px: `100vw` counts it, the window's grid does not. */
+export const SCROLLBAR = 17;
+/** The widths of the window the band's columns are computed at. */
+export const PAPER_WIDTHS = Array.from({ length: 2560 - 320 + 1 }, (_, i) => 320 + i);
+/** What would blur or blend a layer of the paper. */
+const PAPER_BLENDS = ['filter', '-webkit-filter', 'backdrop-filter', '-webkit-backdrop-filter', 'mix-blend-mode', 'background-blend-mode'];
+/** The mask's compositing operators (the prefixed ones by their standard names), as (layer, what lies under it) → alpha. */
+const MASK_OPS = {
+  add: (a, b) => a + b * (1 - a),
+  intersect: (a, b) => a * b,
+  subtract: (a, b) => a * (1 - b),
+  exclude: (a, b) => a * (1 - b) + b * (1 - a),
+};
+const WEBKIT_OPS = { 'source-over': 'add', 'source-in': 'intersect', 'source-out': 'subtract', xor: 'exclude' };
+/** The directions of a linear gradient that run along an axis: [axis, reversed]. */
+const AXES = { 'to right': ['x', false], '90deg': ['x', false], '.25turn': ['x', false], '0.25turn': ['x', false], 'to left': ['x', true], '270deg': ['x', true], '-90deg': ['x', true], 'to bottom': ['y', false], '180deg': ['y', false], '.5turn': ['y', false], '0.5turn': ['y', false], 'to top': ['y', true], '0deg': ['y', true], '0': ['y', true], '360deg': ['y', true] };
+
+/** The alpha of a colour of a mask's gradient (`transparent` 0), null when unreadable. */
+function maskColourAlpha(text) {
+  const t = String(text).trim().toLowerCase();
+  if (t === 'transparent') return 0;
+  const c = parseColour(t);
+  return c ? c.a : null;
+}
+
+/** A linear gradient along an axis — { axis, reversed, stops: [{ alpha, at }] }, `at` a length or a percentage, null where unwritten —, null when it is anything else. */
+export function axisGradient(image) {
+  const m = String(image).trim().match(/^linear-gradient\(([\s\S]*)\)$/i);
+  if (!m) return null;
+  const args = splitTop(m[1], ',').map((a) => a.trim());
+  let [axis, reversed] = ['y', false];
+  const dir = args[0].toLowerCase().replace(/\s+/g, ' ');
+  if (AXES[dir]) {
+    [axis, reversed] = AXES[dir];
+    args.shift();
+  } else if (/^(to |[-+.\d]+(deg|turn|rad|grad)$)/.test(dir)) return null;
+  const stops = [];
+  for (const arg of args) {
+    const [colour, ...at] = splitTop(arg, ' ');
+    const alpha = maskColourAlpha(colour);
+    if (alpha === null || at.length > 2) return null;
+    if (!at.length) stops.push({ alpha, at: null });
+    for (const a of at) stops.push({ alpha, at: a });
+  }
+  return stops.length >= 2 ? { axis, reversed, stops } : null;
+}
+
+/** The stops of a gradient `g` laid along a line of `length` px (CSS's fix-up of their places): [{ alpha, at }] in px, null when a place cannot be read. */
+function stopsAlong(g, length) {
+  const pos = g.stops.map((s) => (s.at === null ? null : lengthAt(s.at, 0, length)));
+  if (g.stops.some((s, k) => s.at !== null && pos[k] === null)) return null;
+  if (pos[0] === null) pos[0] = 0;
+  if (pos[pos.length - 1] === null) pos[pos.length - 1] = length;
+  let most = pos[0];
+  for (let k = 1; k < pos.length; k++) if (pos[k] !== null) pos[k] = most = Math.max(most, pos[k]);
+  for (let k = 1; k < pos.length; k++) {
+    if (pos[k] !== null) continue;
+    let j = k;
+    while (pos[j] === null) j++;
+    for (let n = k; n < j; n++) pos[n] = pos[k - 1] + ((pos[j] - pos[k - 1]) * (n - k + 1)) / (j - k + 1);
+  }
+  return g.stops.map((s, k) => ({ alpha: s.alpha, at: pos[k] }));
+}
+
+/** The alpha of laid stops at `t` px along their line. */
+function alphaAlong(stops, t) {
+  if (t <= stops[0].at) return stops[0].alpha;
+  for (let k = 0; k < stops.length - 1; k++) {
+    if (t > stops[k + 1].at) continue;
+    if (stops[k + 1].at - stops[k].at < 1e-9) return stops[k + 1].alpha;
+    return stops[k].alpha + ((stops[k + 1].alpha - stops[k].alpha) * (t - stops[k].at)) / (stops[k + 1].at - stops[k].at);
+  }
+  return stops[stops.length - 1].alpha;
+}
+
+/** A position's two components, x then y, from its one or two values (keywords or lengths); null for a form with offsets from an edge. */
+function positionPair(value) {
+  const t = splitTop(String(value).trim(), ' ').filter(Boolean);
+  if (t.length === 1) return /^(top|bottom)$/i.test(t[0]) ? ['center', t[0]] : [t[0], 'center'];
+  if (t.length !== 2) return null;
+  return /^(top|bottom)$/i.test(t[0]) || /^(left|right)$/i.test(t[1]) ? [t[1], t[0]] : t;
+}
+
+/** A position, evened out for comparing: each component a keyword's percentage, `0` for every zero. */
+function positionSaid(value) {
+  const pair = positionPair(value);
+  if (!pair) return String(value).replace(/\s+/g, ' ').trim().toLowerCase();
+  const KEY = { left: '0', top: '0', center: '50%', right: '100%', bottom: '100%' };
+  return pair.map((c) => KEY[c.toLowerCase()] ?? (/^[-+]?0*\.?0+(px|%)?$/.test(c) ? '0' : c.toLowerCase())).join(' ');
+}
+
+/** A size, evened out for comparing: `auto` for an unwritten one or `auto auto`. */
+const sizeSaid = (value) => (value === null || /^auto(\s+auto)?$/i.test(value.trim()) ? 'auto' : value.replace(/\s+/g, ' ').trim().toLowerCase());
+
+/** The `index`th value of a list of layers, repeated as CSS repeats it. */
+const layerOf = (list, index, fallback) => {
+  const values = list === null ? [] : splitTop(list, ',').map((x) => x.trim());
+  return values.length ? values[index % values.length] : fallback;
+};
+
+/** The layers of a mask from resolved declarations — `-webkit-` read too when `prefix` — : [{ image, size, position, repeat, composite }], top first. */
+function maskLayersOf(val, prefix = '') {
+  const image = val([`${prefix}mask-image`]);
+  const images = image === null || /^none$/i.test(image) ? [] : splitTop(image, ',').map((x) => x.trim());
+  const composite = val([`${prefix}mask-composite`]);
+  const composites = composite === null ? null : splitTop(composite, ',').map((x) => x.trim().toLowerCase()).map((x) => WEBKIT_OPS[x] ?? x).join(', ');
+  return images.map((img, k) => ({
+    image: img,
+    size: layerOf(val([`${prefix}mask-size`]), k, 'auto'),
+    position: positionSaid(layerOf(val([`${prefix}mask-position`]), k, '0% 0%')),
+    repeat: layerOf(val([`${prefix}mask-repeat`]), k, 'repeat'),
+    composite: layerOf(composites, k, 'add'),
+  }));
+}
+
+/**
+ * A mask laid on a box { w, h } px, the window `vw` px wide (its `vw` units): its alpha at a point
+ * (x, y) of the box, its layers — each a linear gradient along an axis (axisGradient) — composited
+ * bottom up; null when a layer cannot be read.
+ * @returns {((x: number, y: number) => number) | null}
+ */
+export function maskOn(layers, box, vw) {
+  const laid = [];
+  const KEY = { left: 0, top: 0, center: 0.5, right: 1, bottom: 1 };
+  const REPEATS = { repeat: ['repeat', 'repeat'], 'repeat-x': ['repeat', 'no-repeat'], 'repeat-y': ['no-repeat', 'repeat'], 'no-repeat': ['no-repeat', 'no-repeat'] };
+  for (const layer of layers) {
+    const g = axisGradient(layer.image);
+    const [sx, sy = 'auto'] = splitTop(layer.size, ' ');
+    const w = /^auto$/i.test(sx) ? box.w : lengthAt(sx, vw, box.w);
+    const h = /^auto$/i.test(sy) ? box.h : lengthAt(sy, vw, box.h);
+    const pair = positionPair(layer.position);
+    const op = MASK_OPS[layer.composite];
+    const rep = REPEATS[layer.repeat.toLowerCase()] ?? splitTop(layer.repeat.toLowerCase(), ' ');
+    if (!g || w === null || h === null || !(w > 0) || !(h > 0) || !pair || !op || rep.length !== 2 || rep.some((r) => !/^(repeat|no-repeat)$/.test(r))) return null;
+    const offset = (c, free) => (KEY[c.toLowerCase()] !== undefined ? KEY[c.toLowerCase()] * free : lengthAt(c, vw, free));
+    const [ox, oy] = [offset(pair[0], box.w - w), offset(pair[1], box.h - h)];
+    const stops = stopsAlong(g, g.axis === 'x' ? w : h);
+    if (ox === null || oy === null || stops === null) return null;
+    laid.push({ g, w, h, ox, oy, rep, op, stops });
+  }
+  const along = (p, o, size, repeats) => (repeats === 'repeat' ? (((p - o) % size) + size) % size : p - o >= 0 && p - o < size ? p - o : null);
+  return (x, y) => {
+    let acc = null;
+    for (let k = laid.length - 1; k >= 0; k--) {
+      const l = laid[k];
+      const [u, v] = [along(x, l.ox, l.w, l.rep[0]), along(y, l.oy, l.h, l.rep[1])];
+      const t = l.g.axis === 'x' ? u : v;
+      const a = u === null || v === null ? 0 : alphaAlong(l.stops, l.g.reversed ? (l.g.axis === 'x' ? l.w : l.h) - t : t);
+      acc = acc === null ? a : l.op(a, acc);
+    }
+    return acc ?? 1;
+  };
+}
+
+/** The four sides of a box's place, from declarations in the cascade's order (`inset`, `top`, `right`, `bottom`, `left`), as written; null where unwritten. */
+function insetOf(decls) {
+  const out = { top: null, right: null, bottom: null, left: null };
+  for (const { property, value } of decls) {
+    if (property === 'inset') {
+      const t = splitTop(value, ' ');
+      [out.top, out.right, out.bottom, out.left] = [t[0], t[1] ?? t[0], t[2] ?? t[0], t[3] ?? t[1] ?? t[0]];
+    } else if (property in out) out[property] = value;
+  }
+  return out;
+}
+
+/**
+ * The problems of the page's paper in the CSS a page is served with (THE PAPER of
+ * src/layouts/V2Layout.astro, ticket #116), read on the rules naming exactly each selector (scope
+ * aside), outside any at-rule — and no rule, in any state or at-rule, laying the first layer otherwise:
+ *   - THE TILE: the root declares its size (PAPER_TILE), which is `tile`, the source's as served;
+ *   - ONE GRID (C1): each first layer (PAPER_FIRST: the page's ground, and on a product page the band
+ *     and the paper outside its corners) is the paper alone, in longhands, `fixed` to the window, at
+ *     the page's size and position;
+ *   - THE COPY (C2): each copy (PAPER_COPY: the page's `body::before`, and on a product page the
+ *     band's first child's ::before and ::after) is the paper alone, on no colour, `fixed`, at the
+ *     page's size, half a tile off on both axes (written from PAPER_TILE, never by hand), nothing
+ *     blurring or blending it, masked — the page's mask, over a window of three tiles: full on every
+ *     seam of the first layer, nothing on the copy's, but within the reach of the fade around a
+ *     crossing (where the two cannot both hold), that reach under a quarter of a tile; the band's, at
+ *     every width of PAPER_WIDTHS, with and without a classic scrollbar (SCROLLBAR) in `100vw`: full
+ *     on the first layer's columns crossing the band as `.file` places it, nothing on the copy's —
+ *     and, stuck, the band (the tallest bar, its tallest height, its corners) above the first row
+ *     seam of the copy, so that no row seam of either layer passes under it; the corners' copy the
+ *     band's columns intersected with the corners' own mask, as `.file-band::after` lays it;
+ *   - NOTHING OVER THE CONTENT (C3): each copy under everything (a negative z-index, the page's fixed
+ *     over the window, the band's under its slices and over its corners' paper), catching no pointer.
+ * What cannot be read is said, never passed.
+ * @param {string} css every stylesheet of the page, concatenated, its own <style> with them
+ * @param {string} where the page, for the messages
+ * @param {{ width: number, height: number }} tile the paper tile's size, px, read at its source (src/lib/shell-textures.mjs, servedSize)
+ * @returns {string[]}
+ */
+export function paperProblems(css, where, tile) {
+  const problems = [];
+  const say = (text) => problems.push(`${where}: ${text}`);
+  const rules = cssRules(css);
+  const props = customProperties(rules);
+  const named = (selector) => rules.filter((r) => r.selectors.some((s) => bare(s) === selector));
+  const declsOf = (selector) => named(selector).filter((r) => !r.at.length).flatMap((r) => r.declarations);
+  const rawOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
+  const valOf = (decls, properties) => {
+    const v = rawOf(decls, properties);
+    return v === null ? null : resolve(v, props);
+  };
+  const isPaper = (v) => v !== null && /^url\(\s*(['"]?)\/texture\/papier-creme\.webp\1\s*\)$/i.test(v.trim());
+  const [W, H] = [tile.width, tile.height];
+  const px = (v) => (v === null ? null : lengthAt(v, 0));
+
+  // The tile's size, as the page declares it.
+  const declared = [PAPER_TILE.width, PAPER_TILE.height].map((p) => (props[p] === undefined ? null : px(resolve(props[p], props))));
+  if (declared[0] === null || declared[1] === null || Math.abs(declared[0] - W) > 0.01 || Math.abs(declared[1] - H) > 0.01) {
+    say(`the paper's tile is declared ${JSON.stringify(props[PAPER_TILE.width] ?? null)} × ${JSON.stringify(props[PAPER_TILE.height] ?? null)} on the root (${PAPER_TILE.width}, ${PAPER_TILE.height}), its source is ${W} × ${H} px: the period of the copy and of its mask is the tile's, read at its source by src/layouts/V2Layout.astro, never written by hand`);
+  }
+  const productPage = named(PAPER_FIRST.band).length > 0;
+  const LABEL = {
+    page: "the page's ground",
+    band: 'the band of the filing tabs',
+    corners: "the paper outside the folder's corners",
+  };
+
+  // ONE GRID: each first layer.
+  const pageDecls = declsOf(PAPER_FIRST.page);
+  const ref = { size: sizeSaid(valOf(pageDecls, ['background-size'])), position: positionSaid(valOf(pageDecls, ['background-position']) ?? '0% 0%') };
+  const TOUCHES = {
+    page: (s) => /^(html|:root)(?![-\w])/.test(s) && !/::/.test(s),
+    band: (s) => /\.file-band(?![-\w])/.test(s) && !/::/.test(s),
+    corners: (s) => /\.file-band(?![-\w])[^\s>+~]*::after$/.test(s),
+  };
+  const subjectBare = (sel) => subjectOf(sel.replace(/\((?:[^()]|\([^()]*\))*\)/g, '()'));
+  const firsts = Object.entries(PAPER_FIRST).filter(([what]) => what === 'page' || productPage);
+  for (const [what, selector] of firsts) {
+    const label = `${LABEL[what]} (\`${selector}\`)`;
+    const decls = declsOf(selector);
+    if (!decls.length) {
+      say(`${label} is styled by no rule: its paper cannot be read`);
+      continue;
+    }
+    const image = valOf(decls, ['background-image']);
+    if (!isPaper(image)) say(`${label} lays ${JSON.stringify(image)} (background-image), expected the paper alone, url(${SHELL_TEXTURES.paper})`);
+    const attachment = valOf(decls, ['background-attachment']);
+    if (attachment !== 'fixed') say(`${label} lays its paper ${attachment ?? 'scroll'} (background-attachment), expected fixed: on the window's grid, the page's — laid from its own box, its seams fall elsewhere than the page's and its edge shows`);
+    const size = sizeSaid(valOf(decls, ['background-size']));
+    if (size !== ref.size) say(`${label} lays its paper at the size ${size}, the page's ground at ${ref.size}: one grid, one size`);
+    const position = positionSaid(valOf(decls, ['background-position']) ?? '0% 0%');
+    if (position !== ref.position) say(`${label} lays its paper at ${position}, the page's ground at ${ref.position}: one grid, one place`);
+    // No other rule — a state, an at-rule — lays it otherwise.
+    for (const r of rules) {
+      if (!r.selectors.some((sel) => TOUCHES[what](subjectBare(sel)))) continue;
+      const exact = !r.at.length && r.selectors.some((sel) => bare(sel) === selector);
+      const said = `\`${r.selectors.map((s) => bare(s)).join(', ')}\`${r.at.length ? ` (${r.at.join(' ')})` : ''}`;
+      for (const d of r.declarations) {
+        const v = resolve(d.value, props);
+        if (d.property === 'background' && /url\(/i.test(v)) say(`${said} writes the paper with the \`background\` shorthand (${d.value}): its layers are written in longhands, background-color and background-image`);
+        else if (d.property === 'background' && !exact) say(`${said} resets ${LABEL[what]} with the \`background\` shorthand (${d.value}): its paper laid in scroll, off the page's grid`);
+        else if (/^background-position-[xy]$/.test(d.property)) say(`${said} lays ${LABEL[what]} with ${d.property} (${d.value}): written as background-position, or it cannot be read`);
+        else if (exact) continue;
+        else if (d.property === 'background-attachment' && v !== 'fixed') say(`${said} lays ${LABEL[what]} ${v}: expected fixed, on the window's grid`);
+        else if (d.property === 'background-size' && sizeSaid(v) !== ref.size) say(`${said} lays ${LABEL[what]} at the size ${v}, the page's ground at ${ref.size}`);
+        else if (d.property === 'background-position' && positionSaid(v) !== ref.position) say(`${said} lays ${LABEL[what]} at ${v}, the page's ground at ${ref.position}`);
+        else if (d.property === 'background-image' && !isPaper(v) && !/^none$/i.test(v)) say(`${said} lays ${LABEL[what]} with ${v}, expected the paper alone`);
+      }
+    }
+  }
+
+  // THE COPY: each one, its layer, its mask.
+  const half = { x: W / 2, y: H / 2 };
+  const copyLayer = (what, selector, parents) => {
+    const label = `the copy of the paper over the seams of ${LABEL[what]} (\`${selector}\`)`;
+    const decls = declsOf(selector);
+    const content = rawOf(decls, ['content']);
+    if (!decls.length || content === null || /^(none|normal)$/i.test(content)) {
+      say(`${label} is drawn by no rule with a content: the seams of the tile show, a straight line every ${W} px across and every ${H} px down`);
+      return null;
+    }
+    const val = (properties) => valOf(decls, properties);
+    for (const d of decls) if (d.property === 'background' || d.property === 'mask' || d.property === '-webkit-mask') say(`${label} is written with the \`${d.property}\` shorthand (${d.value}): its layers are written in longhands, or they cannot be read`);
+    if (!isPaper(val(['background-image']))) say(`${label} lays ${JSON.stringify(val(['background-image']))} (background-image), expected the paper alone, url(${SHELL_TEXTURES.paper}): the same tile`);
+    const colour = val(['background-color']);
+    if (colour !== null && maskColourAlpha(colour) !== 0) say(`${label} lies on ${colour}: expected no colour, the copy alone over the first layer`);
+    if (val(['background-attachment']) !== 'fixed') say(`${label} lays its paper ${val(['background-attachment']) ?? 'scroll'} (background-attachment), expected fixed: on the window's grid, the page's`);
+    if (sizeSaid(val(['background-size'])) !== ref.size) say(`${label} lays its paper at the size ${sizeSaid(val(['background-size']))}, the page's ground at ${ref.size}: the same tile`);
+    const rawPosition = rawOf(decls, ['background-position']);
+    const pair = positionPair(val(['background-position']) ?? '0% 0%');
+    const at = pair ? pair.map((c) => lengthAt(c, 0)) : [null, null];
+    if (at[0] === null || at[1] === null || Math.abs(at[0] - half.x) > 0.01 || Math.abs(at[1] - half.y) > 0.01) {
+      say(`${label} is laid at ${JSON.stringify(val(['background-position']) ?? '0% 0%')}, expected half a tile off on both axes (${half.x}px ${half.y}px, calc(var(${PAPER_TILE.width}) / 2) calc(var(${PAPER_TILE.height}) / 2)): where its seams lie in the middle of the first layer's tiles, and the first layer's in the middle of its own`);
+    } else if (!rawPosition.includes(PAPER_TILE.width) || !rawPosition.includes(PAPER_TILE.height)) {
+      say(`${label} is laid at ${rawPosition}, written by hand: expected half the tile's size as the root declares it (${PAPER_TILE.width}, ${PAPER_TILE.height}), read at its source`);
+    }
+    for (const sel of [selector, ...parents]) {
+      const ds = declsOf(sel);
+      for (const p of PAPER_BLENDS) {
+        const v = valOf(ds, [p]);
+        if (v !== null && !/^(none|normal|initial|unset|revert)$/i.test(v) && !splitTop(v, ',').every((x) => /^normal$/i.test(x.trim()))) say(`${label}${sel === selector ? '' : `, in \`${sel}\`,`} is given ${p}: ${v} — nothing blurs or blends the copy: the grain is the tile's`);
+      }
+      const opacity = valOf(ds, ['opacity']);
+      if (opacity !== null && !(parseFloat(opacity) >= 1 || /^100%$/.test(opacity))) say(`${label}${sel === selector ? '' : `, in \`${sel}\`,`} has the opacity ${opacity}: the copy is the tile itself, where its mask shows it, never faded into the first layer`);
+    }
+    const layers = maskLayersOf(val);
+    const webkit = maskLayersOf(val, '-webkit-');
+    if (!layers.length) say(`${label} has no mask (mask-image): the copy covers the first layer, and its own seams show half a tile off`);
+    else if (webkit.length && JSON.stringify(webkit) !== JSON.stringify(layers)) say(`${label} is masked by ${JSON.stringify(webkit.map((l) => Object.values(l).join(' ')))} with the prefix -webkit-, ${JSON.stringify(layers.map((l) => Object.values(l).join(' ')))} without: one mask, in every browser`);
+    return { label, decls, val, layers };
+  };
+  const near = (a, b, d) => Math.abs(a - b) <= d;
+  const seams = (from, to, period, offset) => {
+    const out = [];
+    for (let k = Math.ceil((from - offset) / period); offset + k * period <= to; k++) out.push(offset + k * period);
+    return out;
+  };
+
+  // The page's copy: fixed over the window, under everything, its mask on the window's grid.
+  const page = copyLayer('page', PAPER_COPY.page, []);
+  if (page) {
+    const { label, val, layers } = page;
+    if (!/^fixed$/i.test(val(['position']) ?? '')) say(`${label} has the position ${JSON.stringify(val(['position']))}, expected fixed: over the window, its mask on the window's grid`);
+    const sides = Object.values(insetOf(page.decls)).map((v) => (v === null ? null : resolve(v, props)));
+    if (sides.some((v) => v === null || lengthAt(v, 1000, 1000) !== 0)) say(`${label} is laid at ${JSON.stringify(sides)} (top, right, bottom, left), expected 0 on every side: the whole window`);
+    const z = val(['z-index']);
+    if (z === null || !/^-\d+$/.test(z)) say(`${label} has the z-index ${JSON.stringify(z)}: expected a negative one, under every box of the page, over the root's ground`);
+    if (val(['pointer-events']) !== 'none') say(`${label} catches the pointer (pointer-events ${JSON.stringify(val(['pointer-events']))}): expected none`);
+    if (layers.length) {
+      const big = { w: 3 * W, h: 3 * H };
+      const boxes = [big, { w: 320, h: 568 }, { w: 1280, h: 800 }, { w: 2560, h: 1440 }].map((box) => ({ box, mask: maskOn(layers, box, box.w) }));
+      const alpha = boxes[0].mask;
+      if (boxes.some((b) => b.mask === null)) say(`${label} is masked by ${JSON.stringify(val(['mask-image']))}, which cannot be read: each layer a linear gradient along an axis, its size, its place and its repeat lengths`);
+      else {
+        // The reach of the fade around the first layer's seams, on the lines farthest from the other axis's.
+        let [rx, ry] = [0, 0];
+        for (let x = 0; x <= W; x += 0.25) if (alpha(x, H / 4) > 0.001) rx = Math.max(rx, Math.min(x, W - x) + 0.25);
+        for (let y = 0; y <= H; y += 0.25) if (alpha(W / 4, y) > 0.001) ry = Math.max(ry, Math.min(y, H - y) + 0.25);
+        if (rx >= W / 4 || ry >= H / 4) say(`${label} shows the copy ${rx} px across and ${ry} px down around the first layer's seams, a quarter of a tile (${W / 4} × ${H / 4} px) at least: on the copy's own seams`);
+        else {
+          const faults = new Map();
+          const fault = (key, text) => faults.has(key) || faults.set(key, text);
+          for (const { box, mask: a } of boxes) {
+            const xs = seams(0, box.w, W, 0);
+            const ys = seams(0, box.h, H, 0);
+            const cxs = seams(0, box.w, W, half.x);
+            const cys = seams(0, box.h, H, half.y);
+            // The crossings, those just outside the box too: the fade reaches into it.
+            const [xsNear, ysNear] = [seams(-W, box.w + W, W, 0), seams(-H, box.h + H, H, 0)];
+            for (let t = 0; t <= Math.max(box.w, box.h); t += 2) {
+              for (const x of xs) for (const s of [x - 0.5, x + 0.5]) if (t <= box.h && a(s, t) < 0.999) fault(`col ${x}`, `the first layer's seam at x ${x} px shows (the copy's mask ${+a(s, t).toFixed(3)} at y ${t} px), expected full on it`);
+              for (const y of ys) for (const s of [y - 0.5, y + 0.5]) if (t <= box.w && a(t, s) < 0.999) fault(`row ${y}`, `the first layer's seam at y ${y} px shows (the copy's mask ${+a(t, s).toFixed(3)} at x ${t} px), expected full on it`);
+              for (const x of cxs) for (const s of [x - 0.5, x + 0.5]) if (t <= box.h && !ysNear.some((y) => near(t, y, ry + 0.5)) && a(s, t) > 0.001) fault(`copy col ${x}`, `the copy's own seam at x ${x} px shows (its mask ${+a(s, t).toFixed(3)} at y ${t} px, out of the fade's reach of a crossing, ${ry} px), expected nothing on it`);
+              for (const y of cys) for (const s of [y - 0.5, y + 0.5]) if (t <= box.w && !xsNear.some((x) => near(t, x, rx + 0.5)) && a(t, s) > 0.001) fault(`copy row ${y}`, `the copy's own seam at y ${y} px shows (its mask ${+a(t, s).toFixed(3)} at x ${t} px, out of the fade's reach of a crossing, ${rx} px), expected nothing on it`);
+            }
+          }
+          for (const text of [...faults.values()].slice(0, 6)) say(`${label}: ${text}`);
+        }
+      }
+    }
+  }
+  if (!productPage) return problems;
+
+  // The band's copy: its first child, under its slices, over its corners' paper; the band's ::before
+  // and ::after its copy of the band and of the corners.
+  const layerLabel = `the band's copy of the paper (\`${PAPER_COPY.layer}\`)`;
+  const layerDecls = declsOf(PAPER_COPY.layer);
+  const lv = (properties) => valOf(layerDecls, properties);
+  if (!/^absolute$/i.test(lv(['position']) ?? '')) say(`${layerLabel} has the position ${JSON.stringify(lv(['position']))}, expected absolute, over the band`);
+  const lz = lv(['z-index']);
+  if (lz === null || !/^-\d+$/.test(lz)) say(`${layerLabel} has the z-index ${JSON.stringify(lz)}: expected a negative one, over the band's ground, under its row of tabs and its edge`);
+  else {
+    const cz = valOf(declsOf(PAPER_FIRST.corners), ['z-index']);
+    if (cz === null || !/^-?\d+$/.test(cz) || Number(cz) >= Number(lz)) say(`the paper outside the folder's corners (\`${PAPER_FIRST.corners}\`) has the z-index ${JSON.stringify(cz)}, ${layerLabel} ${lz}: expected under it — later in the band, at the same level, it covers the copy over the corners`);
+    const sz = valOf(declsOf('.file-slice'), ['z-index']);
+    if (sz !== null && /^-?\d+$/.test(sz) && Number(sz) < Number(lz)) say(`the slices of the pile (\`.file-slice\`) have the z-index ${sz}, ${layerLabel} ${lz}: the copy of the paper covers the folders behind`);
+  }
+  if (lv(['pointer-events']) !== 'none') say(`${layerLabel} catches the pointer (pointer-events ${JSON.stringify(lv(['pointer-events']))}): expected none, the tabs under the pointer`);
+  for (const p of ['mask-image', '-webkit-mask-image', 'clip-path', '-webkit-clip-path']) if (lv([p]) !== null && !/^none$/i.test(lv([p]))) say(`${layerLabel} is given ${p}: it would cut its ::after, the copy under the corners, below its box`);
+
+  const bandCopy = copyLayer('band', PAPER_COPY.band, [PAPER_COPY.layer]);
+  const cornersCopy = copyLayer('corners', PAPER_COPY.corners, [PAPER_COPY.layer]);
+  const bandDecls = declsOf(PAPER_FIRST.band);
+  const cornersDecls = declsOf(PAPER_FIRST.corners);
+  // The heights of the bar and of the band, wherever the CSS declares them (the root of a page with
+  // the bar, of a page with the band, of a page of n folders behind, in their media queries).
+  const lengths = (name) => rules.flatMap((r) => r.declarations.filter((d) => d.property === name).map((d) => lengthAt(resolve(d.value, props), 1000)));
+  const bars = lengths(BAR_HEIGHT);
+  const bands = lengths(FILE_BAND_HEIGHT);
+  const bandHeight = px(valOf(bandDecls, ['height'])) ?? (bands.length && bands.every((v) => v !== null) ? Math.max(...bands) : null);
+  if (bandCopy) {
+    const { label, val, layers } = bandCopy;
+    const sides = Object.values(insetOf(bandCopy.decls)).map((v) => (v === null ? null : resolve(v, props)));
+    if (!/^absolute$/i.test(val(['position']) ?? '') || sides.some((v) => v === null || lengthAt(v, 1000, 1000) !== 0)) say(`${label} is laid ${JSON.stringify(val(['position']))} at ${JSON.stringify(sides)} (top, right, bottom, left): expected absolute, 0 on every side, the whole band`);
+    // The band in the window: the column of the page, its padding.
+    const column = declsOf(FILE_COLUMN);
+    const maxWidth = valOf(column, ['max-width']);
+    const padLeft = (() => {
+      let v = null;
+      for (const d of column) {
+        const r = resolve(d.value, props);
+        if (d.property === 'padding') {
+          const t = splitTop(r, ' ');
+          v = t[3] ?? t[1] ?? t[0];
+        } else if (d.property === 'padding-left') v = r;
+        else if (d.property === 'padding-inline') v = splitTop(r, ' ')[0];
+      }
+      return v ?? '0';
+    })();
+    const padRight = (() => {
+      let v = null;
+      for (const d of column) {
+        const r = resolve(d.value, props);
+        if (d.property === 'padding') v = splitTop(r, ' ')[1] ?? splitTop(r, ' ')[0];
+        else if (d.property === 'padding-right') v = r;
+        else if (d.property === 'padding-inline') v = splitTop(r, ' ')[1] ?? splitTop(r, ' ')[0];
+      }
+      return v ?? '0';
+    })();
+    if (bandHeight === null || lengthAt(maxWidth ?? 'none', 1000) === null || lengthAt(padLeft, 1000) === null || lengthAt(padRight, 1000) === null) {
+      say(`${label}: where the band lies in the window cannot be read (\`${FILE_COLUMN}\` max-width ${JSON.stringify(maxWidth)}, padding ${JSON.stringify(padLeft)} ${JSON.stringify(padRight)}; the band's height ${JSON.stringify(valOf(bandDecls, ['height']))})`);
+    } else if (layers.length && maskOn(layers, { w: 1000, h: bandHeight }, 1000) === null) {
+      say(`${label} is masked by ${JSON.stringify(val(['mask-image']))}, which cannot be read: each layer a linear gradient along an axis, its size, its place and its repeat lengths`);
+    } else if (layers.length) {
+      const failing = new Map();
+      for (const width of PAPER_WIDTHS) {
+        const col = Math.min(width, lengthAt(maxWidth, width));
+        const left = (width - col) / 2 + lengthAt(padLeft, width);
+        const box = { w: col - lengthAt(padLeft, width) - lengthAt(padRight, width), h: bandHeight };
+        for (const bar of [0, SCROLLBAR]) {
+          const mask = maskOn(layers, box, width + bar);
+          const a = (x, y) => mask(x - left, y);
+          const sb = bar ? ` (\`100vw\` counting a scrollbar of ${bar} px)` : '';
+          for (const y of [0.5, box.h / 2, box.h - 0.5]) {
+            for (const x of seams(left, left + box.w, W, 0)) for (const s of [x - 0.5, x + 0.5]) if (s > left && s < left + box.w && a(s, y) < 0.999) {
+              const key = `col ${bar}`;
+              if (!failing.has(key)) failing.set(key, { text: `the first layer's seam at x ${x} px of the window crosses the band, the copy's mask ${+a(s, y).toFixed(3)} on it${sb}, expected full`, widths: [] });
+              if (failing.get(key).widths.at(-1) !== width) failing.get(key).widths.push(width);
+            }
+            for (const x of seams(left, left + box.w, W, half.x)) for (const s of [x - 0.5, x + 0.5]) if (s > left && s < left + box.w && a(s, y) > 0.001) {
+              const key = `copy ${bar}`;
+              if (!failing.has(key)) failing.set(key, { text: `the copy's own seam at x ${x} px of the window crosses the band, its mask ${+a(s, y).toFixed(3)} on it${sb}, expected nothing`, widths: [] });
+              if (failing.get(key).widths.at(-1) !== width) failing.get(key).widths.push(width);
+            }
+          }
+        }
+      }
+      for (const { text, widths } of failing.values()) say(`${label}: ${text} — at ${spans(widths)} px: its mask is laid from the band's box, off the window's grid`);
+    }
+    // Stuck, no row seam under the band: the mask has no rows.
+    const cornersHeight = px(valOf(cornersDecls, ['height'])) ?? 0;
+    if ([...bars, ...bands].some((v) => v === null) || !bands.length) say(`${label}: the heights of the bar (${BAR_HEIGHT}) and of the band (${FILE_BAND_HEIGHT}) cannot all be read: where the stuck band lies in the window is not known`);
+    else {
+      const bottom = Math.max(TALLEST_BAR, ...bars) + Math.max(...bands) + cornersHeight;
+      if (bottom > half.y - 0.5) say(`${label}: stuck, the band reaches ${bottom} px down the window (the bar, ${Math.max(TALLEST_BAR, ...bars)} px at most, the band, ${Math.max(...bands)} px, its corners, ${cornersHeight} px), past the copy's first row seam (${half.y} px): its mask, laid from its box, has no rows to hide it`);
+    }
+  }
+  if (cornersCopy) {
+    const { label, val, layers } = cornersCopy;
+    for (const p of ['top', 'left', 'right', 'height']) {
+      const [mine, theirs] = [val([p]), valOf(cornersDecls, [p])];
+      if (mine === null || mine !== theirs) say(`${label} has ${p} ${JSON.stringify(mine)}, the paper outside the corners (\`${PAPER_FIRST.corners}\`) ${JSON.stringify(theirs)}: expected the same box`);
+    }
+    if (!/^absolute$/i.test(val(['position']) ?? '')) say(`${label} has the position ${JSON.stringify(val(['position']))}, expected absolute, under the band as its corners are`);
+    const columns = bandCopy?.layers?.[0] ?? null;
+    const theirs = maskLayersOf((properties) => valOf(cornersDecls, properties));
+    const [first, ...rest] = layers;
+    const same = (a, b) => a && b && a.image === b.image && a.size.replace(/\s+/g, ' ') === b.size.replace(/\s+/g, ' ') && a.position === b.position && a.repeat === b.repeat;
+    if (layers.length && (!columns || !same(first, columns) || first.composite !== 'intersect')) say(`${label} lays first ${JSON.stringify(first ? Object.values(first).join(' ') : null)}, expected the band's copy's columns (${JSON.stringify(columns ? Object.values(columns).slice(0, 4).join(' ') : null)}) intersected with what lies under it: the copy only around the first layer's seams`);
+    if (layers.length && (rest.length !== theirs.length || rest.some((l, k) => !same(l, theirs[k]) || (k < rest.length - 1 && l.composite !== 'add')))) say(`${label} lays under its columns ${JSON.stringify(rest.map((l) => Object.values(l).join(' ')))}, expected the mask of \`${PAPER_FIRST.corners}\`, its corners added (${JSON.stringify(theirs.map((l) => Object.values(l).slice(0, 4).join(' ')))}): the copy where the paper of the corners shows, and nowhere else`);
+  }
+  return problems;
+}
+
+/**
+ * The problems of a page's markup for its paper (ticket #116): on a product page, the band of the
+ * filing tabs holds the copy of the paper (PAPER_COPY.layer) as its first child, empty and hidden from
+ * screen readers — first, so that at its level it lies under the slices that follow it —, once; no
+ * page holds one elsewhere.
+ * @param {string} html
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function paperPageProblems(html, where) {
+  const problems = [];
+  const name = PAPER_COPY.layer.slice(1);
+  const copies = [...html.matchAll(/<[a-z][\w-]*\b[^>]*\sclass\s*=\s*"([^"]*)"[^>]*>/gi)].filter((m) => m[1].split(/\s+/).includes(name));
+  const band = [...html.matchAll(/<nav\b([^>]*)>/gi)].find((m) => /\sdata-file-tabs(?=[\s=>]|$)/.test(m[1]));
+  if (!band) {
+    if (copies.length) problems.push(`${where}: ${copies.length} copy(ies) of the paper (\`${PAPER_COPY.layer}\`) and no band of the filing tabs: it is the band's`);
+    return problems;
+  }
+  if (copies.length !== 1) problems.push(`${where}: ${copies.length} copy(ies) of the paper (\`${PAPER_COPY.layer}\`) on the page, expected one, in the band of the filing tabs`);
+  const first = html.slice(band.index + band[0].length).match(/^\s*<([a-z][\w-]*)\b([^>]*)>([\s\S]*?)<\/\1>/i);
+  const attrs = first ? attributesOf(first[2]) : {};
+  if (!first || !(attrs.class ?? '').split(/\s+/).includes(name)) problems.push(`${where}: the band of the filing tabs begins with ${first ? `<${first[1]}${first[2]}>` : 'no element'}, expected the copy of the paper (\`${PAPER_COPY.layer}\`): first in the band, under the slices at its level`);
+  else {
+    if (attrs['aria-hidden'] !== 'true') problems.push(`${where}: the copy of the paper (\`${PAPER_COPY.layer}\`) has aria-hidden ${JSON.stringify(attrs['aria-hidden'] ?? null)}, expected "true": a texture, nothing to read`);
+    if (first[3].trim()) problems.push(`${where}: the copy of the paper (\`${PAPER_COPY.layer}\`) holds ${JSON.stringify(first[3].trim().slice(0, 80))}, expected nothing`);
+  }
+  return problems;
+}

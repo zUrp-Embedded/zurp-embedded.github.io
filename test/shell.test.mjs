@@ -16,7 +16,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PLATE_RATIO, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, langButtonProblems, lengthAt, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, PAPER_COPY, PAPER_FIRST, PAPER_TILE, PLATE_RATIO, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, TALLEST_BAR, WIDE_FROM, langButtonProblems, lengthAt, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { readFileSync } from 'node:fs';
@@ -790,4 +790,116 @@ test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #7
   assert.match(css('.shell-framed:after{mix-blend-mode:overlay}'), /`\.shell-framed:after` changes a ground of the shell \(mix-blend-mode: overlay\)/);
   assert.match(css('@media (width<640px){.shell-ground:before{opacity:.3}}'), /`\.shell-ground:before` changes a ground of the shell \(opacity: \.3\)/);
   assert.equal(css('@media (width<640px){.shell-full .shell-ground:before{opacity:.45;mix-blend-mode:overlay}}'), '', 'the same layer at its value');
+});
+
+// The page's paper as one sheet (ticket #116, THE PAPER of src/layouts/V2Layout.astro): the sources as
+// written, the tile's size on the root as the layout writes it, and the same CSS as a minifier may
+// write it; each first layer off the page's grid, each copy unmasked, in place, blended or showing its
+// own seams, fails.
+const ROOT_116 = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const styles116 = (f) => [...readFileSync(resolve(ROOT_116, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const TILE = { width: 627, height: 627 };
+const GRID = 'html{--paper-tile-w:627px;--paper-tile-h:627px}';
+const SOURCE_116 = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/pages/[slug]/index.astro'].map(styles116).join('\n') + GRID;
+const HOME_116 = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/pages/index.astro'].map(styles116).join('\n') + GRID;
+const paper = (more = '', base = SOURCE_116, tile = TILE) => paperProblems(base + more, 'p', tile).join('\n');
+
+test('16. the page\'s paper as one sheet (ticket #116): the page, the band of the tabs and its corners on one grid fixed to the window; a copy of the tile half a tile off, masked full on the first layer\'s seams and nothing on its own, in each — the sources as written pass, the minified forms too, each value off fails', () => {
+  assert.deepEqual(PAPER_FIRST, { page: 'html', band: '.file-band', corners: '.file-band::after' });
+  assert.deepEqual(PAPER_COPY, { page: 'body::before', layer: '.file-band-paper', band: '.file-band-paper::before', corners: '.file-band-paper::after' });
+  assert.deepEqual(PAPER_TILE, { width: '--paper-tile-w', height: '--paper-tile-h' });
+  assert.equal(TALLEST_BAR, 113);
+  assert.equal(SCROLLBAR, 17);
+  assert.equal(paper(), '', 'a product page, as written');
+  assert.equal(paper('', HOME_116), '', 'the home page, as written: no band');
+  // As a minifier may write it: `:after`, `#0000` for transparent, `90deg` and no direction for the
+  // axes, `0` for 0%, `0 0` and `100% 0` for the corners.
+  const minified = SOURCE_116.replace(/::(before|after)/g, ':$1')
+    .replace(/transparent (\d+)%/g, '#0000 $1%')
+    .replaceAll('linear-gradient(to right, ', 'linear-gradient(90deg,')
+    .replaceAll('linear-gradient(to bottom, ', 'linear-gradient(')
+    .replaceAll('var(--ink) 0%', 'var(--ink) 0')
+    .replaceAll(', left top, right top;', ',0 0,100% 0;');
+  assert.notEqual(minified, SOURCE_116);
+  assert.equal(paper('', minified), '', 'minified');
+
+  // THE TILE: read at its source.
+  assert.match(paper('', SOURCE_116.replace(GRID, ':root{--paper-tile-w:600px;--paper-tile-h:600px}')), /the paper's tile is declared "600px" × "600px" on the root \(--paper-tile-w, --paper-tile-h\), its source is 627 × 627 px/);
+  assert.match(paper('', SOURCE_116.replace(GRID, '')), /the paper's tile is declared null × null on the root/);
+  assert.match(paper('', SOURCE_116, { width: 640, height: 640 }), /its source is 640 × 640 px/, 'another tile at the source');
+  assert.match(paper('body:before{background-position:313.5px 313.5px}'), /\(`body::before`\) is laid at 313\.5px 313\.5px, written by hand: expected half the tile's size as the root declares it/);
+
+  // C1, ONE GRID: a band in scroll, its size or its place other than the page's; the page itself; the corners.
+  assert.match(paper('.file-band{background-attachment:scroll}'), /the band of the filing tabs \(`\.file-band`\) lays its paper scroll \(background-attachment\), expected fixed: on the window's grid/);
+  assert.match(paper('', SOURCE_116.replace(/(\.file-band \{[^}]*?)background-attachment: fixed;/, '$1')), /the band of the filing tabs \(`\.file-band`\) lays its paper scroll \(background-attachment\), expected fixed/, 'unwritten: scroll');
+  assert.match(paper('.file-band{background-size:600px auto}'), /the band of the filing tabs \(`\.file-band`\) lays its paper at the size 600px auto, the page's ground at auto: one grid, one size/);
+  assert.match(paper('.file-band{background-position:6px 0}'), /the band of the filing tabs \(`\.file-band`\) lays its paper at 6px 0, the page's ground at 0 0: one grid, one place/);
+  assert.match(paper('.file-band:after{background-attachment:local}'), /the paper outside the folder's corners \(`\.file-band::after`\) lays its paper local/);
+  assert.match(paper('html{background-attachment:scroll}'), /the page's ground \(`html`\) lays its paper scroll/);
+  assert.match(paper('@media (width<640px){.file-band{background-attachment:scroll}}'), /`\.file-band` \(@media \(width<640px\)\) lays the band of the filing tabs scroll: expected fixed/, 'in a media query');
+  assert.match(paper('.file-band[data-stuck]{background-position:0 -12px}'), /`\.file-band\[data-stuck\]` lays the band of the filing tabs at 0 -12px, the page's ground at 0 0/, 'in a state');
+  assert.match(paper('.file-band{background:var(--cream) url(/texture/papier-creme.webp)}'), /writes the paper with the `background` shorthand/);
+
+  // C2, THE COPY: its offset, its mask, nothing blurring or blending it.
+  assert.match(paper('body:before{background-position:0 0}'), /the copy of the paper over the seams of the page's ground \(`body::before`\) is laid at "0 0", expected half a tile off on both axes \(313\.5px 313\.5px/, 'no offset');
+  assert.match(paper('.file-band-paper:before{background-position:0 0}'), /\(`\.file-band-paper::before`\) is laid at "0 0", expected half a tile off/, 'the band\'s, no offset');
+  assert.match(paper('body:before{background-position:calc(var(--paper-tile-w) / 2) 0}'), /is laid at "calc\(627px \/ 2\) 0", expected half a tile off on both axes/, 'on one axis only');
+  assert.match(paper('body:before{-webkit-mask-image:none;mask-image:none}'), /\(`body::before`\) has no mask \(mask-image\): the copy covers the first layer, and its own seams show half a tile off/, 'no mask');
+  assert.match(paper('.file-band-paper:before{-webkit-mask-image:none;mask-image:none}'), /\(`\.file-band-paper::before`\) has no mask/, 'the band\'s, no mask');
+  assert.match(paper('body:before{filter:blur(1px)}'), /\(`body::before`\) is given filter: blur\(1px\) — nothing blurs or blends the copy/);
+  assert.match(paper('body:before{mix-blend-mode:multiply}'), /is given mix-blend-mode: multiply/);
+  assert.match(paper('.file-band-paper{opacity:.5}'), /in `\.file-band-paper`, has the opacity \.5/);
+  assert.match(paper('body:before{background-color:var(--cream)}'), /\(`body::before`\) lies on #efe6d0: expected no colour/);
+  assert.match(paper('body:before{background-image:url(/texture/papier-carte.webp)}'), /\(`body::before`\) lays "url\(\/texture\/papier-carte\.webp\)" \(background-image\), expected the paper alone/);
+  assert.match(paper('body:before{-webkit-mask-composite:source-in}'), /with the prefix -webkit-, .* without: one mask, in every browser/);
+  // A mask that lets the copy's seams show: shown over the middle of the tile, everywhere, or past a quarter of it.
+  const seams = (stops) => `:root{--paper-seams-x:linear-gradient(to right, ${stops});--paper-seams-y:linear-gradient(to bottom, ${stops})}`;
+  assert.match(paper(seams('var(--ink), var(--ink)')), /\(`body::before`\) shows the copy 313\.75 px across and 313\.75 px down around the first layer's seams, a quarter of a tile \(156\.75 × 156\.75 px\) at least: on the copy's own seams/, 'full everywhere');
+  assert.match(paper(seams('var(--ink) 0%, var(--ink) 3%, transparent 15%, transparent 45%, var(--ink) 50%, transparent 55%, transparent 85%, var(--ink) 97%, var(--ink) 100%')), /shows the copy 313\.75 px across/, 'full on its own seams');
+  assert.match(paper(seams('var(--ink) 0%, var(--ink) 3%, transparent 30%, transparent 70%, var(--ink) 97%, var(--ink) 100%')), /shows the copy [\d.]+ px across and [\d.]+ px down around the first layer's seams, a quarter of a tile/, 'past a quarter of a tile');
+  assert.match(paper(seams('var(--ink) 0%, transparent 15%, transparent 85%, var(--ink) 100%')), /the first layer's seam at x 0 px shows \(the copy's mask 0\.99\d at y \d+ px\), expected full on it/, 'not full on the first layer\'s seams');
+  assert.match(paper(':root{--paper-seams-y:linear-gradient(transparent, transparent)}'), /the first layer's seam at y 0 px shows/, 'no rows');
+  assert.match(paper('body:before{-webkit-mask-size:600px 600px;mask-size:600px 600px}'), /`body::before`\): the first layer's seam at x 627 px shows .*|the copy's own seam/, 'another period');
+  assert.match(paper('body:before{-webkit-mask-position:313.5px 0;mask-position:313.5px 0}'), /\(`body::before`\) shows the copy 313\.75 px across and 94 px down/, 'its mask off the grid');
+  assert.match(paper('body:before{-webkit-mask-composite:source-in;mask-composite:intersect}'), /`body::before`\): the first layer's seam at x 0 px shows/, 'the columns intersected with the rows');
+  assert.match(paper('body:before{-webkit-mask-image:radial-gradient(var(--ink),transparent);mask-image:radial-gradient(var(--ink),transparent)}'), /is masked by "radial-gradient\(#2b1a0e,transparent\)", which cannot be read/);
+  // The band's mask: on the window's grid, at every width, with and without a scrollbar.
+  const bandPos = (pos) => `.file-band-paper:before{-webkit-mask-position:${pos};mask-position:${pos}}`;
+  assert.match(paper(bandPos('0 0')), /\(`\.file-band-paper::before`\): the first layer's seam at x 627 px of the window crosses the band, the copy's mask [\d.]+ on it, expected full — at [\d–, ]+ px: its mask is laid from the band's box, off the window's grid/, 'laid from the band\'s box');
+  assert.match(paper(bandPos('calc(0px - max(16px, env(safe-area-inset-left, 0px))) 0')), /the first layer's seam at x 627 px of the window crosses the band, the copy's mask [\d.]+ on it, expected full — at 1277–[\d–, ]+ px/, 'the column\'s centring forgotten');
+  assert.match(paper(bandPos('calc(0px - max(0px, (100vw - 1240px) / 2) - 40px) 0')), /the first layer's seam .* crosses the band, the copy's mask 0\.\d+ on it/, 'the padding off by 24 px, past the full stretch of the columns');
+  assert.doesNotMatch(paper(bandPos('calc(0px - max(0px, (100vw - 1240px) / 2) - 24px) 0')), /crosses the band/, 'off by 8 px: inside the full stretch');
+  assert.match(paper('.file{max-width:1000px}'), /crosses the band, the copy's mask .* on it/, 'another column');
+  assert.match(paper('.file-band-paper:before{inset:0 0 50%}'), /\(`\.file-band-paper::before`\) is laid "absolute" at \["0","0","50%","0"\]/);
+  // Stuck, under the copy's first row seam: a taller band would cross it, its mask having no rows.
+  assert.match(paper('html:has(.file-band){--file-band-h:240px}'), /stuck, the band reaches 357\.5 px down the window \(the bar, 113 px at most, the band, 240 px, its corners, 4\.5 px\), past the copy's first row seam \(313\.5 px\)/);
+  // The corners' copy: the band's columns, intersected with the corners' own mask.
+  assert.match(paper('.file-band-paper:after{-webkit-mask-composite:source-over;mask-composite:add}'), /\(`\.file-band-paper::after`\) lays first .*, expected the band's copy's columns .* intersected with what lies under it/);
+  assert.match(paper('.file-band-paper:after{-webkit-mask-image:var(--paper-seams-x);mask-image:var(--paper-seams-x)}'), /lays under its columns \[\], expected the mask of `\.file-band::after`/);
+  assert.match(paper('.file-band-paper:after{height:6px}'), /\(`\.file-band-paper::after`\) has height "6px", the paper outside the corners \(`\.file-band::after`\) "4\.5px": expected the same box/);
+
+  // C3: under everything, catching no pointer.
+  assert.match(paper('body:before{z-index:1}'), /\(`body::before`\) has the z-index "1": expected a negative one, under every box of the page/);
+  assert.match(paper('body:before{position:absolute}'), /\(`body::before`\) has the position "absolute", expected fixed/);
+  assert.match(paper('body:before{pointer-events:auto}'), /\(`body::before`\) catches the pointer/);
+  assert.match(paper('body:before{inset:0 0 auto}'), /\(`body::before`\) is laid at .* expected 0 on every side: the whole window/);
+  assert.match(paper('.file-band-paper{pointer-events:auto}'), /the band's copy of the paper \(`\.file-band-paper`\) catches the pointer/);
+  assert.match(paper('.file-band-paper{z-index:2}'), /the band's copy of the paper \(`\.file-band-paper`\) has the z-index "2": expected a negative one/);
+  assert.match(paper('.file-band:after{z-index:-1}'), /the paper outside the folder's corners \(`\.file-band::after`\) has the z-index "-1", the band's copy of the paper \(`\.file-band-paper`\) -1: expected under it/);
+  assert.match(paper('.file-slice{z-index:-3}'), /the slices of the pile \(`\.file-slice`\) have the z-index -3, .* the copy of the paper covers the folders behind/);
+  assert.match(paper('.file-band-paper{-webkit-mask-image:var(--paper-seams-x);mask-image:var(--paper-seams-x)}'), /\(`\.file-band-paper`\) is given mask-image: it would cut its ::after/);
+  assert.match(paper('', SOURCE_116.replace(/\.file-band-paper::before,\s*\.file-band-paper::after \{[^}]*\}/, '')), /\(`\.file-band-paper::before`\) is drawn by no rule with a content/);
+});
+
+test('16b. the band\'s copy of the paper in the page (ticket #116): the band\'s first child, empty, hidden from screen readers, once; none without the band', () => {
+  const BAND = '<nav class="file-band" aria-label="Sections" data-file-tabs data-file-pile="1" data-astro-cid-p><span class="file-band-paper" aria-hidden="true" data-file-band-paper data-astro-cid-p></span><span class="file-slice" aria-hidden="true" data-file-slice="1" data-astro-cid-p></span><div class="file-tabs" data-file-tabs-row></div></nav>';
+  const page = (band = BAND) => paperPageProblems(`<main class="file">${band}</main>`, 'p').join('\n');
+  assert.equal(page(), '');
+  assert.equal(paperPageProblems('<main><p>home</p></main>', 'p').join('\n'), '');
+  assert.match(page(BAND.replace(/<span class="file-band-paper"[^>]*><\/span>/, '')), /0 copy\(ies\) of the paper \(`\.file-band-paper`\) on the page, expected one[\s\S]*the band of the filing tabs begins with <span class="file-slice"/);
+  assert.match(page(BAND.replace(/(<span class="file-band-paper"[^>]*><\/span>)(<span class="file-slice"[^>]*><\/span>)/, '$2$1')), /the band of the filing tabs begins with <span class="file-slice".*expected the copy of the paper \(`\.file-band-paper`\): first in the band, under the slices at its level/, 'after the slices: over them');
+  assert.match(page(BAND.replace('aria-hidden="true" data-file-band-paper', 'data-file-band-paper')), /has aria-hidden null, expected "true"/);
+  assert.match(page(BAND.replace('data-file-band-paper data-astro-cid-p></span>', 'data-file-band-paper data-astro-cid-p>paper</span>')), /holds "paper", expected nothing/);
+  assert.match(page(BAND.replace('<div class="file-tabs"', '<span class="file-band-paper"></span><div class="file-tabs"')), /2 copy\(ies\) of the paper/);
+  assert.match(paperPageProblems('<main><span class="file-band-paper"></span></main>', 'p').join('\n'), /1 copy\(ies\) of the paper \(`\.file-band-paper`\) and no band of the filing tabs/);
 });

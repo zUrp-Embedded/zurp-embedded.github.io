@@ -796,7 +796,9 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
   assert.ok(existsSync(join(DIST, images[0])), `${images[0]} is a file of dist/`);
   assert.doesNotMatch(usage.inner, /<img\b/, 'the missing image and the one outside 9_Assets/');
   // The links.
-  assert.deepEqual(hrefsOf(overview.inner), ['#usage', 'https://github.com/zUrp-Embedded/basilisk/blob/HEAD/1_Board/Basilisk-v1.0b_1-Schematics.pdf', 'https://www.pinefeat.co.uk/']);
+  // The relative `../..` to the repository's root: the repository's URL itself (ticket #120).
+  assert.deepEqual(hrefsOf(overview.inner), ['#usage', 'https://github.com/zUrp-Embedded/basilisk/blob/HEAD/1_Board/Basilisk-v1.0b_1-Schematics.pdf', 'https://www.pinefeat.co.uk/', 'https://github.com/zUrp-Embedded/basilisk']);
+  assert.deepEqual(hrefsOf(texts[1].inner), ['https://github.com/zUrp-Embedded/basilisk'], 'the French file links the root by its URL, as written (ticket #120)');
   assert.deepEqual(hrefsOf(usage.inner), ['#overview', '#setup']);
   // The headings: one <h1>, the product's name; the H1 of usage.en.md an <h3> under its block's <h2>.
   assert.deepEqual(headingsOf(usage.inner), ['h3', 'h4', 'h4']);

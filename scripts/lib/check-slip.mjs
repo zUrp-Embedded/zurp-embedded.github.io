@@ -70,7 +70,7 @@
 // those.
 
 import { cssRules, splitTop } from './check-style.mjs';
-import { PALETTE } from './check-charte.mjs';
+import { PALETTE, parseColour } from './check-charte.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
 import { mediaMatches } from './check-reflow.mjs';
 
@@ -580,7 +580,7 @@ function topPath(scope) {
     mount: [html, body, file, top, board, el('div', ['mount'], { 'data-poster-mount': '' })],
     poster: [html, body, file, top, board, el('div', ['mount'], { 'data-poster-mount': '' }), el('img', ['poster'], { 'data-poster': '' })],
     slip: [html, body, file, top, board, el('div', ['pinned-slip'], { 'data-slip-pinned': '' })],
-    clip: [html, body, file, top, board, el('div', ['pinned-slip'], { 'data-slip-pinned': '' }), el('span', ['clip'], { 'aria-hidden': 'true' })],
+    clip: [html, body, file, top, board, el('div', ['pinned-slip'], { 'data-slip-pinned': '' }), el('span', ['clip', 'z2-brass-clip'], { 'aria-hidden': 'true', 'data-slip-clip': '' })],
   };
 }
 
@@ -957,4 +957,240 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
     problems.push(`${where}: at ${ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, at one height of the slip at least: ${text}`);
   }
   return { problems, gap, onImage, depth, layouts };
+}
+
+// --- The brass clip (ticket #117) -------------------------------------------------------------------
+
+// THE BRASS CLIP (brassClipProblems, ticket #117, the human on 2026-12-09: « pas la même pince : on
+// reprend celle de la home »): the site has one brass clip, the certificate's on the home page
+// ([data-home-clip]); the measurement slip's on a product page ([data-slip-clip]) has its drawing. On
+// each, at each width of CLIP_DRAWING_WIDTHS, the cascade of the CSS it is served with (the rules
+// whose selector matches it among its ancestors, by specificity then order, under the media queries
+// that width matches, every var() resolved by the custom properties it inherits) gives:
+//   - THE SAME DRAWING: its four borders (width, style, colour), its four corners, its background
+//     (image and colour), its shadow, and its slit's content, position and ground (CLIP_DRAWING),
+//     the same as the certificate's clip's; a border drawn on its top, a gradient for its background;
+//   - ITS SHADOW: an inner shadow along its bottom (`inset 0 -<d>px 0 <colour>`, d > 0, the colour
+//     not transparent);
+//   - ITS SLIT: its ::before drawn (`content` set, not `none` or `normal`), absolute in the clip
+//     (itself positioned), a ground that is not transparent, a size of its own (width and height
+//     above 0), centred across the clip's inside (its border-box less its borders) within half a
+//     pixel, inside it, and above its shadow;
+//   - SCALED: the slit's share of the clip's inside width and its own aspect (width over height) those
+//     of the certificate's clip's slit, within SLIT_SCALE_TOLERANCE of each.
+// A value it cannot read is a problem, never a guess.
+
+/** The widths of the window the drawing of the brass clips is read at: the layouts of the slip and of the home page's exhibit. */
+export const CLIP_DRAWING_WIDTHS = [320, 560, 640, 860, 861, 1024, 1280];
+
+/** How far a scaled slit may stray, relatively, from the proportions of the certificate's clip's slit. */
+export const SLIT_SCALE_TOLERANCE = 0.1;
+
+const SIDES = ['top', 'right', 'bottom', 'left'];
+const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+
+/** The drawing the two clips share: the properties of the clip, then of its slit (`::before`). */
+export const CLIP_DRAWING = Object.freeze({
+  clip: [...SIDES.flatMap((s) => ['width', 'style', 'color'].map((c) => `border-${s}-${c}`)), ...CORNERS.map((c) => `border-${c}-radius`), 'background-image', 'background-color', 'box-shadow'],
+  slit: ['content', 'position', 'background-image', 'background-color'],
+});
+
+const BORDER_STYLES = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+const BORDER_WIDTHS = /^(thin|medium|thick)$/i;
+
+/** A border's value split into its width, its style and its colour (their initial values where unsaid). */
+function borderParts(value) {
+  const parts = { width: 'medium', style: 'none', color: 'currentcolor' };
+  const colour = [];
+  for (const t of splitTop(value, ' ')) {
+    if (BORDER_STYLES.test(t)) parts.style = t.toLowerCase();
+    else if (BORDER_WIDTHS.test(t) || lengthOf(t) !== null) parts.width = t;
+    else colour.push(t);
+  }
+  if (colour.length) parts.color = colour.join(' ');
+  return parts;
+}
+
+/** A declaration as the longhands of the drawing and of the slit's place it sets: [[property, value]]. */
+function drawingLonghands({ property, value }) {
+  const v = splitTop(value, ' ');
+  const sides = ([t, r = t, b = t, l = r]) => [t, r, b, l];
+  if (property === 'border') return SIDES.flatMap((s) => Object.entries(borderParts(value)).map(([c, x]) => [`border-${s}-${c}`, x]));
+  const side = property.match(/^border-(top|right|bottom|left)$/);
+  if (side) return Object.entries(borderParts(value)).map(([c, x]) => [`border-${side[1]}-${c}`, x]);
+  const part = property.match(/^border-(width|style|color)$/);
+  if (part) return sides(v).map((x, k) => [`border-${SIDES[k]}-${part[1]}`, x]);
+  if (property === 'border-radius') return sides(splitTop(value.split('/')[0].trim(), ' ')).map((x, k) => [`border-${CORNERS[k]}-radius`, x]);
+  if (property === 'inset') return sides(v).map((x, k) => [SIDES[k], x]);
+  // A `background` shorthand resets the image and the colour: what it says of each, else their initial values.
+  if (property === 'background') {
+    const layers = splitTop(value, ',');
+    const images = layers.map((l) => splitTop(l, ' ').find((t) => /^(url|(repeating-)?(linear|radial|conic)-gradient|image-set)\(/i.test(t)) ?? 'none');
+    const last = splitTop(layers[layers.length - 1], ' ').filter((t) => !/^(url|(repeating-)?(linear|radial|conic)-gradient|image-set)\(/i.test(t));
+    const colour = last.find((t) => /^(#|rgba?\(|hsla?\(|var\(|transparent$|currentcolor$)/i.test(t) || parseColour(t) !== null);
+    return [['background-image', images.join(', ')], ['background-color', colour ?? 'transparent']];
+  }
+  return [[property, value]];
+}
+
+/** The custom properties (`--…`) in `props` resolved in `value`, a fallback where one is unset. */
+function withVars(value, props, depth = 0) {
+  const next = String(value).replace(/var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g, (m, name, fallback) => props[name] ?? fallback ?? m);
+  return next === value || depth > 10 ? next.trim() : withVars(next, props, depth + 1);
+}
+
+/** The cascade's winners on the element `path` ends with (its `::before` with `before`) at `width`: { property: value }. */
+function cascadeOn(rules, path, width, before) {
+  const out = {};
+  const rank = {};
+  for (const r of rules) {
+    if (!r.at.every((a) => !/^@media\b/i.test(a) || mediaMatches(a.replace(/^@media\s*/i, ''), width))) continue;
+    const matching = r.selectors.filter((s) => {
+      if (STATE.test(s)) return false;
+      const pseudo = /::?before\s*$/i.test(s);
+      if (pseudo !== before) return false;
+      // `::before` alone, or after a combinator, is `*::before`.
+      const subject = pseudo ? s.replace(/::?before\s*$/i, '').trim().replace(/(^|[\s>+~])$/, '$1*') : s.trim();
+      return subject !== '' && selectorMatches(subject, path, path.length - 1);
+    });
+    if (!matching.length) continue;
+    const spec = matching.map(specificity).sort((a, b) => higher(b, a))[0];
+    for (const d of r.declarations) {
+      for (const [p, v] of d.property.startsWith('--') ? [[d.property, d.value]] : drawingLonghands(d)) {
+        if (rank[p] && higher(spec, rank[p]) < 0) continue;
+        out[p] = v;
+        rank[p] = spec;
+      }
+    }
+  }
+  return out;
+}
+
+/** The clip at the end of `path` and its slit as the cascade draws them at `width`, every var() resolved: { clip, slit }. */
+export function brassClipAt(rules, path, width) {
+  const inherited = {};
+  const own = path.map((_, i) => cascadeOn(rules, path.slice(0, i + 1), width, false));
+  for (const declared of own) for (const [p, v] of Object.entries(declared)) if (p.startsWith('--')) inherited[p] = v;
+  const slitDeclared = cascadeOn(rules, path, width, true);
+  const slitProps = { ...inherited };
+  for (const [p, v] of Object.entries(slitDeclared)) if (p.startsWith('--')) slitProps[p] = v;
+  const resolve = (declared, props) => Object.fromEntries(Object.entries(declared).filter(([p]) => !p.startsWith('--')).map(([p, v]) => [p, withVars(v, props)]));
+  return { clip: resolve(own[own.length - 1], inherited), slit: resolve(slitDeclared, slitProps) };
+}
+
+/** The element of `html` whose opening tag `accept` takes ({ tag, classes, attrs }), with its ancestors from <html> before it; null without one. */
+export function elementPath(html, accept) {
+  const clean = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const stack = [];
+  for (const m of clean.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      const i = stack.map((e) => e.tag).lastIndexOf(tag);
+      if (i >= 0) stack.splice(i);
+      continue;
+    }
+    const attrs = {};
+    for (const a of m[3].matchAll(/([^\s=/"'>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? '';
+    const el = { tag, classes: (attrs.class ?? '').split(/\s+/).filter(Boolean), attrs };
+    if (accept(el)) return [...stack, el];
+    if (/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/.test(tag) || /\/\s*$/.test(m[3])) continue;
+    stack.push(el);
+  }
+  return null;
+}
+
+const said = (v) => (v === undefined ? 'unset' : v.replace(/\s+/g, ' ').trim());
+const same = (a, b) => (a === undefined && b === undefined) || (a !== undefined && b !== undefined && said(a).toLowerCase() === said(b).toLowerCase());
+const transparent = (c) => c === undefined || /^transparent$/i.test(c.trim()) || parseColour(c)?.a === 0;
+
+/** The inner shadow along the bottom of a `box-shadow`: its depth and colour, or null. */
+function bottomShadow(value) {
+  if (!value) return null;
+  for (const layer of splitTop(value, ',')) {
+    const t = splitTop(layer, ' ');
+    if (!t.some((x) => /^inset$/i.test(x))) continue;
+    const lengths = t.filter((x) => !/^inset$/i.test(x) && lengthOf(x) !== null).map((x) => lengthOf(x));
+    const colour = t.filter((x) => !/^inset$/i.test(x) && lengthOf(x) === null).join(' ');
+    const [x, y, blur = 0, spread = 0] = lengths;
+    if (x === 0 && y < 0 && blur === 0 && spread === 0 && colour && !transparent(colour)) return { depth: -y, colour };
+  }
+  return null;
+}
+
+/** The size, the borders and the slit of a clip in px, from its cascade: { inside: { w, h }, slit: { x, y, w, h }, shadow } — or { problem }. */
+function clipMeasures({ clip, slit }) {
+  const w = lengthOf(clip.width ?? '');
+  const h = lengthOf(clip.height ?? '');
+  if (w === null || h === null) return { problem: 'its width or its height (in px)' };
+  const bw = (s) => (/^(none|hidden)$/i.test(clip[`border-${s}-style`] ?? 'none') ? 0 : (lengthOf(clip[`border-${s}-width`] ?? '') ?? { thin: 1, medium: 3, thick: 5 }[clip[`border-${s}-width`]] ?? null));
+  if (SIDES.some((s) => bw(s) === null)) return { problem: 'its border widths' };
+  // The global `* { box-sizing: border-box }` (src/layouts/V2Layout.astro): width and height are the border-box's.
+  const borderBox = (clip['box-sizing'] ?? 'border-box') === 'border-box';
+  const inside = borderBox ? { w: w - bw('left') - bw('right'), h: h - bw('top') - bw('bottom') } : { w, h };
+  const sw = lengthOf(slit.width ?? '', { basis: inside.w });
+  const sh = lengthOf(slit.height ?? '', { basis: inside.h });
+  const sx = slit.left !== undefined ? lengthOf(slit.left, { basis: inside.w }) : slit.right !== undefined && sw !== null ? inside.w - lengthOf(slit.right, { basis: inside.w }) - sw : null;
+  const sy = slit.top !== undefined ? lengthOf(slit.top, { basis: inside.h }) : slit.bottom !== undefined && sh !== null ? inside.h - lengthOf(slit.bottom, { basis: inside.h }) - sh : null;
+  return { inside, slit: { x: sx, y: sy, w: sw, h: sh }, shadow: bottomShadow(clip['box-shadow']) };
+}
+
+/**
+ * The problems of the drawing of the site's brass clips (THE BRASS CLIP, above): the certificate's
+ * on the home page and the measurement slip's on a product page.
+ * @param {{ html: string, css: string, where: string }} home the home page, the CSS it is served with, its name
+ * @param {{ html: string, css: string, where: string }} product a product page with a slip, its CSS, its name
+ * @returns {string[]}
+ */
+export function brassClipProblems(home, product) {
+  const problems = [];
+  const clips = [
+    { name: 'the certificate\'s clip ([data-home-clip])', where: home.where, rules: cssRules(home.css), path: elementPath(home.html, (el) => 'data-home-clip' in el.attrs) },
+    { name: 'the slip\'s clip ([data-slip-clip])', where: product.where, rules: cssRules(product.css), path: elementPath(product.html, (el) => 'data-slip-clip' in el.attrs) },
+  ];
+  for (const c of clips) if (!c.path) problems.push(`${c.where}: no ${c.name.replace(/^the /, '')} on the page`);
+  if (problems.length) return problems;
+  const slip = clips[1];
+  for (const width of CLIP_DRAWING_WIDTHS) {
+    const before = problems.length;
+    const at = `at a window of ${width} px`;
+    const drawn = clips.map((c) => ({ ...c, drawing: brassClipAt(c.rules, c.path, width) }));
+    const measures = drawn.map((c) => clipMeasures(c.drawing));
+    drawn.forEach((c, k) => {
+      const { clip, slit } = c.drawing;
+      const m = measures[k];
+      const say = (text) => problems.push(`${c.where}: ${c.name} ${text} ${at}`);
+      if (!/^(absolute|relative|fixed|sticky)$/.test(clip.position ?? '')) say(`is position ${clip.position ?? 'static'}: its slit is not placed in it, expected the clip positioned`);
+      if (/^(none|hidden)$/i.test(clip['border-top-style'] ?? 'none')) say('draws no border on its top, expected the brass clip\'s border');
+      if (!/gradient\(/i.test(clip['background-image'] ?? '')) say(`has the background ${said(clip['background-image'])}, expected the brass clip's gradient`);
+      if (m.problem) return say(`cannot be measured: ${m.problem}`);
+      if (!m.shadow) say(`has no inner shadow along its bottom (box-shadow ${said(clip['box-shadow'])}), expected \`inset 0 -<d>px 0 <colour>\``);
+      if (!slit.content || /^(none|normal)$/i.test(slit.content.trim())) return say(`has no slit: its ::before is not drawn (content ${said(slit.content)})`);
+      if (slit.position !== 'absolute') say(`has its slit position ${said(slit.position)}, expected absolute in the clip`);
+      if (transparent(slit['background-color']) && !/(gradient|url)\(/i.test(slit['background-image'] ?? '')) say('has a slit with no ground: it does not show');
+      const s = m.slit;
+      if ([s.x, s.y, s.w, s.h].some((v) => v === null || Number.isNaN(v))) return say('has a slit whose place or size cannot be read (::before: top, left, width, height)');
+      if (!(s.w > 0 && s.h > 0)) return say(`has a slit of ${round1(s.w)} × ${round1(s.h)} px: it does not show`);
+      if (Math.abs(s.x + s.w / 2 - m.inside.w / 2) > 0.5) say(`has its slit off centre: from ${round1(s.x)} to ${round1(s.x + s.w)} px across an inside of ${round1(m.inside.w)} px`);
+      if (s.x < 0 || s.y < 0 || s.x + s.w > m.inside.w + 1e-6) say(`has its slit out of the clip (${round1(s.x)}, ${round1(s.y)}, ${round1(s.w)} × ${round1(s.h)} px in an inside of ${round1(m.inside.w)} × ${round1(m.inside.h)} px)`);
+      else if (m.shadow && s.y + s.h > m.inside.h - m.shadow.depth + 1e-6) say(`has its slit down to ${round1(s.y + s.h)} px, into its shadow (from ${round1(m.inside.h - m.shadow.depth)} px)`);
+    });
+    // The same drawing on both: what the slip's clip says against the certificate's.
+    for (const [part, props] of [['clip', CLIP_DRAWING.clip], ['slit', CLIP_DRAWING.slit]]) {
+      for (const p of props) {
+        const [a, b] = drawn.map((d) => d.drawing[part][p]);
+        if (!same(a, b)) problems.push(`${slip.where}: ${slip.name} ${part === 'slit' ? 'has its slit\'s' : 'has its'} ${p} ${said(b)} ${at}, the certificate's clip ${said(a)}: not the same brass clip`);
+      }
+    }
+    // Scaled: the slit's share of the inside width, and its aspect.
+    const [ma, mb] = measures;
+    if (!ma.problem && !mb.problem && [ma, mb].every((m) => m.slit.w > 0 && m.slit.h > 0)) {
+      const share = [ma, mb].map((m) => m.slit.w / m.inside.w);
+      const aspect = [ma, mb].map((m) => m.slit.w / m.slit.h);
+      const off = (x, y) => Math.abs(y / x - 1) > SLIT_SCALE_TOLERANCE;
+      if (off(share[0], share[1]) || off(aspect[0], aspect[1])) problems.push(`${slip.where}: ${slip.name} has a slit of ${round1(mb.slit.w)} × ${round1(mb.slit.h)} px in an inside ${round1(mb.inside.w)} px wide ${at}, not the certificate's clip's (${round1(ma.slit.w)} × ${round1(ma.slit.h)} px in ${round1(ma.inside.w)} px) scaled: its share of the width ${share[1].toFixed(2)} for ${share[0].toFixed(2)}, its aspect ${aspect[1].toFixed(2)} for ${aspect[0].toFixed(2)}`);
+    }
+    // One width that fails says it: the others would repeat it.
+    if (problems.length > before) break;
+  }
+  return [...new Set(problems)];
 }

@@ -133,7 +133,8 @@ tampon `measurements.specimen` (SPECIMEN), le mot seul, et la fiche de mesure di
 bandeau d'avertissement au-dessus du tableau. Chaque partie n'existe que si sa donnée existe : une fiche sans
 mesures n'a ni bordereau, ni section « Measurements », ni onglet « Measurements ». Tous les mots de la page sont ici (`site.yml`, `product`) ; les marqueurs de chaque
 texte sont dits dans les commentaires du fichier : `{{product}}` est le nom du produit, `{{factor}}`
-l'écart à la référence (arrondi à une décimale, celui du catalogue), `{{value}}` et `{{unit}}` une
+l'écart à la référence (celui du catalogue, arrondi à une décimale, à l'entier à partir de 10 :
+« ×2.5 », « ×500 »), `{{value}}` et `{{unit}}` une
 valeur et son unité, `{{name}}` le nom de celui qui gagne. Les données (les mesures, leurs
 conditions, l'état du dossier, la commande) sont celles de la fiche, dans le dépôt du produit (la
 norme : § 5 de `readme-kit/guide.md`).

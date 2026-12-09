@@ -36,8 +36,10 @@
 //     comparison: the factor, two graduated rules on one scale (the larger value fills it), and who
 //     wins, said in words — the factor alone would read as the product winning; without one: the
 //     value and its unit, no rule;
-//   - the factor is the catalog's (`comparison.factor`, never recomputed), shown with one decimal:
-//     2 → ×2.0, 1.449 → ×1.4;
+//   - the factor is the catalog's (`comparison.factor`, never recomputed), rounded to one decimal, and
+//     shown whole when that reaches 10 (ticket #117, the human on 2026-12-09: « ×500 tout court » —
+//     past 10 a decimal says nothing of an order of magnitude, and « ×500.0 » broke the slip's line):
+//     500 → ×500, 12.4 → ×12, 9.96 → ×10, 9.94 → ×9.9, 2 → ×2.0, 1.449 → ×1.4;
 //   - the sections are numbered in the order of those present — their band says the number, the
 //     separator, the title (ticket #29: « 1 / Measurements », the mock-up « Bureau chaleureux ») —,
 //     and their reference carries the product's name in capitals, as the template's « ZE-014 / SECT.
@@ -177,8 +179,14 @@ export function productPageTexts(site) {
 /** A value and its unit, as the page writes it. */
 export const formatValue = (value, unit, texts) => fill(texts.value, { value: String(value), unit });
 
-/** A factor (≥ 1, unrounded, the catalog's), with one decimal. */
-export const formatFactor = (factor, texts) => fill(texts.factor, { factor: factor.toFixed(1) });
+/**
+ * A factor (≥ 1, unrounded, the catalog's): rounded to one decimal, and written whole when that is 10
+ * or more (9.96 is « 10.0 » at one decimal, hence ×10; 9.94 stays ×9.9).
+ */
+export const formatFactor = (factor, texts) => {
+  const tenth = factor.toFixed(1);
+  return fill(texts.factor, { factor: Number(tenth) >= 10 ? factor.toFixed(0) : tenth });
+};
 
 /** Who wins a comparison, in words. */
 const winsText = (comparison, product, texts) =>

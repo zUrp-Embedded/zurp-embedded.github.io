@@ -262,7 +262,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         {page.slip && (
           <div class="pinned-slip" data-slip-pinned>
             <LangBox attrs={measures.group}>{slips.map((v) => (<LangBox attrs={v.attrs}><MeasurementSlip slip={v.page.slip} /></LangBox>))}</LangBox>
-            <span class="clip" aria-hidden="true"></span>
+            <span class="clip z2-brass-clip" aria-hidden="true" data-slip-clip></span>
           </div>
         )}
       </div>
@@ -296,6 +296,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     {page.blocks.length > 0 && (
       <div class="sheets" data-sheets>
         <nav class="file-band" {...attributesOf({ 'aria-label': page.tabs.label })} data-file-tabs data-file-pile={page.tabs.slices}>
+          <span class="file-band-paper" aria-hidden="true" data-file-band-paper></span>
           {Array.from({ length: page.tabs.slices }, (_, i) => <span class="file-slice" aria-hidden="true" data-file-slice={page.tabs.slices - i}></span>)}
           <div class="file-tabs" data-file-tabs-row>
             {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab><Lang value={tab.text} /></a>)}
@@ -410,17 +411,21 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     transform: rotate(1.4deg);
   }
 
+  /* The slip's clip: its place and its size, 70 × 24 px, those the geometry was set with (tickets #73,
+     #105). Its drawing is the site's one brass clip, the certificate's on the home page (ticket #117:
+     `.z2-brass-clip`, src/layouts/V2Layout.astro), its slit scaled from that clip's 92 × 28 px by
+     about 0.76: 21 × 5 px, 4 px from its inner top, its corners 3 px — clear of the 4 px shadow
+     along its bottom (its inside is 64 × 21 px). */
   .clip {
+    --brass-slit-top: 4px;
+    --brass-slit-width: 21px;
+    --brass-slit-height: 5px;
+    --brass-slit-radius: 3px;
     position: absolute;
     top: -14px;
     left: 52%;
     width: 70px;
     height: 24px;
-    border: 3px solid var(--brown-light);
-    border-bottom: 0;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    background-image: linear-gradient(var(--manila), var(--mustard));
   }
 
   /* A narrow screen: everything stacks — the poster, the slip under it (8 px under the poster's
@@ -632,12 +637,15 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-blend-mode: multiply;
   }
 
-  /* The band: the page's paper as a texture laid on, the cream tile on the cream (the precedent of
-     zurp-astro the human validated: its grain need not meet the page's) — never a flat colour, and
-     opaque: once the band is stuck, nothing of the block scrolling under it shows through
-     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). No dark strip: the folders behind stand on its
-     bottom, their tabs on them. Its only content in the flow is the row of the tabs (the label of the
-     product's name is gone, ticket #109: the sheet's band, stuck from 640 px, says the name). */
+  /* The band: the page's paper as a texture laid on, the cream tile on the cream — never a flat
+     colour, and opaque: once the band is stuck, nothing of the block scrolling under it shows through
+     (scripts/lib/check-a11y.mjs, fileBandGroundProblems). Its paper is the page's, on the page's grid
+     (ticket #116, THE PAPER of src/layouts/V2Layout.astro): the tile at its own size from the window's
+     top left corner (`background-attachment: fixed`), in the flow as stuck — no edge where the band
+     meets the page, its seams the page's —, and the copy over the seams laid by its first child (THE
+     BAND'S COPY OF THE PAPER, below). No dark strip: the folders behind stand on its bottom, their tabs
+     on them. Its only content in the flow is the row of the tabs (the label of the product's name is
+     gone, ticket #109: the sheet's band, stuck from 640 px, says the name). */
   .file-band {
     position: sticky;
     top: var(--shell-bar-h, 95px);
@@ -648,6 +656,75 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     padding: 0 6px;
     background-color: var(--cream);
     background-image: url(/texture/papier-creme.webp);
+    background-position: 0 0;
+    background-attachment: fixed;
+  }
+
+  /* THE BAND'S COPY OF THE PAPER (ticket #116): the page's copy over the seams of its tile
+     (`body::before`, THE PAPER of src/layouts/V2Layout.astro) lies under the band, which is opaque, so
+     the band lays its own, the same — the same tile half a tile off on the window's grid, masked by
+     the same columns' gradient, a tile wide —, under its corners too. The band itself takes no mask
+     (scripts/lib/check-a11y.mjs: nothing clips it, the tabs' rings pass it) and its own ::before and
+     ::after draw the folder's top and the paper outside its corners: the copy is its first child,
+     `.file-band-paper`, empty and hidden from screen readers, over the band's ground and under
+     everything else in it (z-index −1, before the slices in the band; the paper outside the corners
+     at −2, under it), catching no pointer; its ::before covers the band, its ::after the corners,
+     where the band's ::after lays the page's paper, masked to them as it is.
+     A mask is laid from its box, never from the window (CSS has no fixed mask): its columns are set
+     on the window's grid by where the band lies in it, the column of the page (`.file`: 1240 px at
+     most, centred, its padding-left) — `100vw` counts a classic scrollbar, which the window's grid
+     does not: on a wide screen the columns then lie half a scrollbar off (8.5 px at 17 px), inside
+     their full 19 px. Down the window it cannot follow the band as it scrolls: the mask has no rows.
+     Stuck, the band lies between 95 and 185 px under the window's top (the bar, 113 px at most, the
+     band, 67.5 px at most, its corners), and neither layer has a seam there — the first layer's lie
+     at 0 and every tile down, the copy's half a tile further. In the flow, a row seam of the first
+     layer can cross the band, and the copy's rows near it stop at the band's edge: impossible in CSS
+     alone, a faint line across the band for as long as it passes there. */
+  .file-band-paper {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .file-band-paper::before,
+  .file-band-paper::after {
+    content: '';
+    position: absolute;
+    background-image: url(/texture/papier-creme.webp);
+    background-position: calc(var(--paper-tile-w) / 2) calc(var(--paper-tile-h) / 2);
+    background-attachment: fixed;
+  }
+
+  .file-band-paper::before {
+    inset: 0;
+    -webkit-mask-image: var(--paper-seams-x);
+    mask-image: var(--paper-seams-x);
+    -webkit-mask-size: var(--paper-tile-w) var(--paper-tile-h);
+    mask-size: var(--paper-tile-w) var(--paper-tile-h);
+    -webkit-mask-position: calc(0px - max(0px, (100vw - 1240px) / 2) - max(16px, env(safe-area-inset-left, 0px))) 0;
+    mask-position: calc(0px - max(0px, (100vw - 1240px) / 2) - max(16px, env(safe-area-inset-left, 0px))) 0;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+  }
+
+  /* Under the corners: the columns, kept only where the band's ::after shows the paper (its two
+     circles, as it lays them, intersected). */
+  .file-band-paper::after {
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 4.5px;
+    -webkit-mask-image: var(--paper-seams-x), radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
+    mask-image: var(--paper-seams-x), radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
+    -webkit-mask-size: var(--paper-tile-w) var(--paper-tile-h), 6px 4.5px, 6px 4.5px;
+    mask-size: var(--paper-tile-w) var(--paper-tile-h), 6px 4.5px, 6px 4.5px;
+    -webkit-mask-position: calc(0px - max(0px, (100vw - 1240px) / 2) - max(16px, env(safe-area-inset-left, 0px))) 0, left top, right top;
+    mask-position: calc(0px - max(0px, (100vw - 1240px) / 2) - max(16px, env(safe-area-inset-left, 0px))) 0, left top, right top;
+    -webkit-mask-repeat: repeat, no-repeat, no-repeat;
+    mask-repeat: repeat, no-repeat, no-repeat;
+    -webkit-mask-composite: source-in, source-over, source-over;
+    mask-composite: intersect, add, add;
   }
 
   /* THE TOP OF THE FOLDER IN FRONT (ticket #109), drawn by the band, so that it is the same in the
@@ -678,17 +755,22 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      it lies on the page's paper, and once the band is stuck it hides the folder's straight sides,
      still there under the band, so the corners read rounded. Two corners of 6 × 4.5 px (the arc's
      height under the band), masked to what lies outside the arc (its centre 6 px in, 4.5 px down: the
-     corner of the edge above), under the edge (its z-index), which paints the arc over its rim. */
+     corner of the edge above), under the edge (its z-index), which paints the arc over its rim — and
+     under the band's copy of the paper (THE BAND'S COPY OF THE PAPER, above: −2, under its −1), which
+     lays the copy over its seams on it. The paper on the page's grid (ticket #116): the page's, fixed
+     to the window. */
   .file-band::after {
     content: '';
     position: absolute;
-    z-index: -1;
+    z-index: -2;
     top: 100%;
     left: 0;
     right: 0;
     height: 4.5px;
     background-color: var(--cream);
     background-image: url(/texture/papier-creme.webp);
+    background-position: 0 0;
+    background-attachment: fixed;
     -webkit-mask-image: radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
     mask-image: radial-gradient(circle at 6px 4.5px, transparent 5.5px, var(--ink) 6px), radial-gradient(circle at 0 4.5px, transparent 5.5px, var(--ink) 6px);
     -webkit-mask-size: 6px 4.5px;

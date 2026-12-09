@@ -89,7 +89,8 @@
 //     the blocks — not a tab per block present, each to a block, nothing else in it but the product's
 //     name; and not the repository link, « FILE ON GITHUB ↗ » (content/site.yml) in a new tab, in the
 //     reference of each block's band after the product's name, in place of « SECT. n » — one per
-//     block, none in the head (the button « Full file ↗ » gone, ticket #115), none in the band;
+//     block, none in the head (the button « Full file ↗ » gone, ticket #115), none in the band, none
+//     elsewhere the page builds; the body of a block, the product's own content, is free (ticket #120);
 //   - for EVERY product (ticket #65, scripts/lib/check-page.mjs, pageTopProblems), read in each
 //     language of its page: its top is not the board, then the brown rule, then the head; the board
 //     does not hold exactly one poster, laid bare — its own when the catalog carries one, else the provisional
@@ -186,7 +187,20 @@
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
 //     of the tabs sticks (the bar, the band, the folder's gap: nothing jumps), or an anchor in the
 //     sheet's body would land behind it — its height the CSS declares under its smallest, or the
-//     height measured not counted;
+//     height measured not counted; or (ticket #116, paperProblems, paperPageProblems) the page's paper
+//     is not one sheet: the root does not declare the paper tile's size as src/assets/matiere/
+//     papier-creme.png is served; the page's ground, and on a product page the band of the filing
+//     tabs and the paper outside its folder's corners, is not the paper alone fixed to the window at
+//     the page's size and place, under any selector or media query; a copy of the tile — the page's
+//     (`body::before`), the band's (the band's first child, `.file-band-paper`, its ::before and its
+//     ::after) — is missing, on a colour, not fixed, not half a tile off on both axes from the size
+//     the root declares, blurred, blended or faded, unmasked, or its mask computed from the CSS is not
+//     full on the first layer's seams or not nothing on its own (out of the fade's reach of a
+//     crossing, under a quarter of a tile), on the window's grid at every width from 320 to 2560 px
+//     for the band, with and without a scrollbar in `100vw`; the stuck band reaches the copy's first
+//     row seam; the corners' copy is not the band's columns intersected with the corners' own mask;
+//     a copy over the content or catching the pointer; the band's copy not its first child, empty and
+//     hidden from screen readers;
 //   - (src/lib/shell-textures.mjs) a texture of the matter (the shell's, the blocks', the pieces of the
 //     measurement slip of ticket #29) is not served at texture/<id>.webp, at the size of its source in
 //     src/assets/matiere/ — the band at its declared crop, the one exception (ticket #35) —, with an
@@ -226,7 +240,9 @@
 //     of its body or its clip inside the poster's protected zone (the image less 44/1200 of its side
 //     on each edge, where the drawing's text lies), touches none of the poster's image, or bites it
 //     deeper than before its frame left (ticket #105, MAX_BITE: before its tilt, 8 px side by side,
-//     6 px stacked), or is not tilted with its clip at its top;
+//     6 px stacked), or is not tilted with its clip at its top; or (ticket #117, brassClipProblems)
+//     its clip is not drawn as the certificate's on the home page — the same border, gradient and
+//     corners, an inner shadow along its bottom, a dark slit centred above it, scaled to its size;
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
@@ -312,10 +328,10 @@ import { installArtifactProblems, installDistProblems } from './lib/check-instal
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
-import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
-import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
+import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
@@ -520,6 +536,9 @@ const rev = shortRev(builtCommit({ root: repoRoot }));
 const dates = [buildDate(), buildDate(new Date(Date.now() - 864e5))];
 const stampLines = dates.map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
 const engineHref = slugs.includes(ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : null;
+// The paper tile's size, read at its source as it is served (ticket #116): the period the page's
+// paper and the copy over its seams are checked at.
+const paperTile = servedSize('papier-creme', await sharp(join(repoRoot, textureSource('papier-creme'))).metadata());
 /** What the shell of a page says to a reader of `lang`, a language of the site (content/ and content/fr/). */
 const shellWant = (lang, home) => {
   const s = siteContent(repoRoot, lang);
@@ -541,6 +560,8 @@ for (const f of pages) {
   // The shell as each reader reads it, in the site's words of their language.
   errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), f.rel === HOME_PAGE))));
   errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  // The page's paper as one sheet (ticket #116): one grid fixed to the window, the copy over its seams.
+  errors.push(...paperProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`, paperTile), ...paperPageProblems(html, `dist/${f.rel}`));
 }
 // « Filed with », the footer's line before the stamp of zurp-o-matic (ticket #35): in no file of dist/.
 for (const f of files.filter((x) => /\.(html|css|js|json|xml|txt|webmanifest|svg)$/i.test(x.rel))) {
@@ -599,7 +620,7 @@ for (const { id, tile } of SHELL_TEXTURES) {
     }
   }
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}`);
+console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
 
 // --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
 for (const f of pages) {
@@ -628,6 +649,7 @@ const piece = async (url) => {
 const stripPieces = { top: await piece(SLIP_PIECES.top), step: await piece(SLIP_PIECES.step), bottom: await piece(SLIP_PIECES.bottom) };
 let slipped = 0;
 let pinned = 0;
+let brassed = 0;
 let pinnedGap = Infinity;
 let pinnedTouch = Infinity;
 let pinnedDepth = 0;
@@ -646,6 +668,11 @@ for (const f of pages) {
     errors.push(`dist/${f.rel}: a page with a slip has no slip clipped onto its poster (a [data-page-board] holding a [data-slip-pinned])`);
     continue;
   }
+  // Its clip, the site's one brass clip: the certificate's drawing, slit and shadow (ticket #117).
+  if (homeHtml) {
+    errors.push(...brassClipProblems({ html: homeHtml, css: `${sheetsCss}\n${inlineStyles(homeHtml)}`, where: `dist/${HOME_PAGE}` }, { html, css, where: `dist/${f.rel}` }));
+    brassed++;
+  }
   const pinnedCheck = pinnedSlipCheck(css, `dist/${f.rel}`, { scope: board.match(/\bdata-astro-cid-[\w-]+/)?.[0] ?? null });
   errors.push(...pinnedCheck.problems);
   pinned++;
@@ -653,7 +680,7 @@ for (const f of pages) {
   pinnedTouch = Math.min(pinnedTouch, pinnedCheck.onImage);
   pinnedDepth = Math.max(pinnedDepth, pinnedCheck.depth);
 }
-console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedTouch.toFixed(0)} px² of the poster at least, ${pinnedDepth.toFixed(1)} px deep at most before its tilt`);
+console.log(`Measurement slip: its strip, its sheet and its pieces on ${slipped} page(s); the joins of the perforated strip covered and its perforations counted by tiers; clipped onto the poster on ${pinned} page(s), outside the drawing's protected zone by ${pinnedGap.toFixed(1)} px at least, over ${pinnedTouch.toFixed(0)} px² of the poster at least, ${pinnedDepth.toFixed(1)} px deep at most before its tilt; its clip drawn as the certificate's on the home page, slit and shadow, on ${brassed} page(s)`);
 
 // --- 8d. No text of a sheet widens a product page past 320 px (ticket #40) --------------------------
 // Nor a text of the home page's registration slip, its pitch among them (ticket #84).

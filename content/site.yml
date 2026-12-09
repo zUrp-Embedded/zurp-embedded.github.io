@@ -171,8 +171,8 @@ product:
   # After a link that opens a new tab.
   newTabArrow: ↗
   # The two numbers of a measurement. `value`: a value and its unit ({{value}}, {{unit}}); `factor`:
-  # the gap to the reference, the larger value over the smaller, one decimal ({{factor}}); `none`:
-  # no comparison, in the reference and gap columns.
+  # the gap to the reference, the larger value over the smaller, one decimal, whole from 10 — ×2.5,
+  # ×500 ({{factor}}); `none`: no comparison, in the reference and gap columns.
   value: '{{value}} {{unit}}'
   factor: '×{{factor}}'
   none: —

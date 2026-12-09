@@ -13,7 +13,9 @@
 // THE LOOK is the « Bureau of Measures » template the human chose (ticket #6): a cream page in
 // brown ink, Archivo (extended, 800-900) for the titles, IBM Plex Sans for the text, IBM Plex Mono
 // for data and labels, cream only (no dark theme). The page's ground is the cream paper tile on the
-// cream (src/lib/shell-textures.mjs) — `background-color` and `background-image`, never the
+// cream (src/lib/shell-textures.mjs), read as one sheet: on one grid fixed to the window, a copy of
+// the tile over its seams (THE PAPER, in the styles below, ticket #116) — `background-color` and
+// `background-image`, never the
 // `background` shorthand with an image: scripts/lib/check-a11y.mjs reads the ground of the « MEASURED »
 // stamp up to here. Its palette is the custom
 // properties below; the pages and components take their colours from them (a product page adds its
@@ -40,8 +42,11 @@
 import Footer from '../components/v2/Footer.astro';
 import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
 import { SITE_CARD_PATH } from '../lib/brand-images';
 import { siteContent } from '../lib/content.mjs';
+import { servedSize, textureSource } from '../lib/shell-textures.mjs';
 
 interface Props {
   title: string;
@@ -67,6 +72,13 @@ const {
   home = false,
   langs = [],
 } = Astro.props;
+
+// The paper tile's size, read at its source as src/pages/texture/[id].webp.ts serves it: the period of
+// the page's paper, which the copy over its seams is laid half of off and its mask repeats at (THE
+// PAPER, below). Written on the root by an inline style element of the page's head, never by hand in the CSS.
+const PAPER = 'papier-creme';
+const paperTile = servedSize(PAPER, await sharp(resolve(process.cwd(), textureSource(PAPER))).metadata());
+const paperGrid = `html{--paper-tile-w:${paperTile.width}px;--paper-tile-h:${paperTile.height}px}`;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://zurp-embedded.github.io').toString();
 const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.io').toString();
@@ -107,6 +119,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style is:inline set:html={paperGrid}></style>
     <title>{title}</title>
     <LangHead langs={langs} />
   </head>
@@ -135,6 +148,11 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     --font-body: 'IBM Plex Sans', system-ui, sans-serif;
     --font-display: 'Archivo', 'IBM Plex Sans', sans-serif;
     --font-mono: 'IBM Plex Mono', 'SF Mono', Menlo, monospace;
+    /* The masks of the copy of the paper over the seams of its tile (THE PAPER, below), across one
+       tile: full on the tile's edges (the first layer's seams) and 3 % in from them, fading out to
+       15 %, nothing from 15 % to 85 % — around the middle, where the copy's own seams lie. */
+    --paper-seams-x: linear-gradient(to right, var(--ink) 0%, var(--ink) 3%, transparent 15%, transparent 85%, var(--ink) 97%, var(--ink) 100%);
+    --paper-seams-y: linear-gradient(to bottom, var(--ink) 0%, var(--ink) 3%, transparent 15%, transparent 85%, var(--ink) 97%, var(--ink) 100%);
   }
 
   * {
@@ -143,13 +161,66 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     padding: 0;
   }
 
+  /* THE PAPER (ticket #116, the human on 2026-12-09: « on voit les tiles (c'est léger, faut les
+     chercher) » — « la texture est bien, on essaie de la garder »): the page's paper reads as one sheet,
+     the tile left as it is (src/assets/matiere/papier-creme.png), in CSS alone, no new image.
+       - ONE GRID, FIXED TO THE WINDOW. The page's ground is the cream tile on the cream, at its own size,
+         from the window's top left corner (`background-attachment: fixed`, position 0 0). Everything
+         else that shows this paper — the band of a product page's filing tabs and the paper outside
+         its folder's corners (src/pages/[slug]/index.astro) — lays it the same way: one grid, whatever
+         scrolls or sticks, so the band has no edge and its seams are the page's.
+       - THE COPY OVER THE SEAMS. Over that first layer, a second layer of the same tile, half a tile
+         off on both axes (`--paper-tile-w`, `--paper-tile-h`: the tile's size, read at its source by
+         this layout and written on the root by an inline style element of the head), masked by a
+         gradient (`--paper-seams-x`, `--paper-seams-y`, a tile wide, repeated on the same grid): full
+         on the first layer's seams and 3 % of a tile around them (19 px), fading out to 15 % (94 px),
+         nothing across the middle, where the copy's own seams lie. Around the first layer's seams one
+         sees the middle of the tile, whole; elsewhere the first layer. Nothing is blurred or blended:
+         the grain is the tile's, never averaged but across the fade. The page's copy is
+         `body::before`, fixed over the window, under everything (z-index −1 in the root's stacking
+         context: over the root's ground, under every box of the page), catching no pointer.
+       - WHERE THE SEAMS CROSS: every half tile, a seam of the first layer crosses one of the copy (a
+         column of the one, a row of the other). There the two cannot both be hidden: the mask is full
+         (the columns' gradient and the rows' added), the first layer's seam hidden all along, and the
+         copy's shows on a short stretch, as far as the fade reaches on either side of the crossing
+         (94 px), fading out with it — where the other choice, the mask empty there, would show the
+         first layer's seam on as long a stretch, at full contrast.
+       - A browser that ignores `background-attachment: fixed` (mobile Safari lays it as `scroll`):
+         the page's first layer then scrolls with the page while the copy, fixed, does not — its
+         columns still meet the first layer's (nothing scrolls across), its rows no longer do: there
+         the paper is about as it was before, a faint seam every tile down the page; and the band of
+         the tabs lays its paper from its own box again, a slight offset from the page's.
+     scripts/lib/check-shell.mjs, paperProblems, reads it all in the CSS a page is served with. */
   html {
     font-family: var(--font-body);
     background-color: var(--cream);
     background-image: url(/texture/papier-creme.webp);
+    background-position: 0 0;
+    background-attachment: fixed;
     color: var(--ink);
     color-scheme: light;
     scroll-behavior: smooth;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url(/texture/papier-creme.webp);
+    background-position: calc(var(--paper-tile-w) / 2) calc(var(--paper-tile-h) / 2);
+    background-attachment: fixed;
+    -webkit-mask-image: var(--paper-seams-x), var(--paper-seams-y);
+    mask-image: var(--paper-seams-x), var(--paper-seams-y);
+    -webkit-mask-size: var(--paper-tile-w) var(--paper-tile-h);
+    mask-size: var(--paper-tile-w) var(--paper-tile-h);
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    -webkit-mask-composite: source-over;
+    mask-composite: add;
   }
 
   body {
@@ -248,6 +319,41 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+
+  /* THE BRASS CLIP (ticket #117, the human on 2026-12-09: « pas la même pince : on reprend celle de
+     la home »): the site's one brass clip, drawn here for every element carrying `.z2-brass-clip` —
+     the certificate's on the home page (`.clipboard-clip`, src/pages/index.astro) and the
+     measurement slip's on a product page (`.clip`, src/pages/[slug]/index.astro). Its drawing: a
+     border of --brown-light on three sides, its top corners rounded, a gradient from the manila to
+     the mustard, an inner shadow of --brown-light along its bottom, and a dark slit (its ::before)
+     centred near its top. Its place and its size are its page's, which must position it (the slit
+     is absolute in it). The slit's size and place are the custom properties below, the
+     certificate's clip's (92 × 28 px): a smaller clip scales them with its own size (the slip's,
+     70 × 24 px: about 0.76). scripts/lib/check-slip.mjs (brassClipProblems) holds the two clips to
+     this one drawing, their slit and their shadow present. */
+  .z2-brass-clip {
+    --brass-slit-top: 5px;
+    --brass-slit-width: 28px;
+    --brass-slit-height: 7px;
+    --brass-slit-radius: 4px;
+    border: 3px solid var(--brown-light);
+    border-bottom: 0;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    background-image: linear-gradient(var(--manila), var(--mustard));
+    box-shadow: inset 0 -4px 0 var(--brown-light);
+  }
+
+  .z2-brass-clip::before {
+    content: '';
+    position: absolute;
+    top: var(--brass-slit-top);
+    left: calc(50% - var(--brass-slit-width) / 2);
+    width: var(--brass-slit-width);
+    height: var(--brass-slit-height);
+    border-radius: var(--brass-slit-radius);
+    background-color: var(--brown);
   }
 
   @media (max-width: 640px) {
