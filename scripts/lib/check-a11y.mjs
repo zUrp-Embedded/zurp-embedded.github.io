@@ -19,6 +19,16 @@
 //     rendered (below), where the rings of the shell lie — the plate's, the footer's links', and the
 //     button of the languages', whose offset puts it on the bar's brown —; the mustard was 2.56:1 on
 //     the tile alone, the cream is about 4.6:1 on the rendered brown;
+//   - THE FOCUS RING ON THE BAND OF A BLOCK (A11Y-01, ticket #115, bandRingProblems): the repository
+//     link in the reference of a block's band lies on the band's brown — the human's asset `bandeau`,
+//     a grainy brown whose lightest specks are about 2.3:1 under the cream: no ring laid straight on
+//     it reads at 3:1 everywhere. Its rule (BROWN_FOCUS, `ground: 'band'`) keeps the light grounds'
+//     ink edge (`edge: 'ink'`) and changes the ring's colour alone: a solid outline of at least
+//     RING_WIDTH px, edged on both sides by the ink — the ink's spread shadow from the link's box to
+//     1 px beyond the ring, the ring offset 1 px at least —, is read on that flat ink, at least
+//     RING_CONTRAST:1; without its edge on both sides, the ring is read on the band's brown body at
+//     its lightest pixel (bandBodyLightest: the centre of its 9 parts, `border-image-slice`, the
+//     pixels of the band as dist/ serves it, its cream torn edge out) — and fails;
 //   - THE SHELL'S BROWN (ticket #76, shellGroundLightest): the shell's brown surfaces are the rusty
 //     tile under a veil and a grain (scripts/lib/check-shell.mjs, SHELL_MATTER). Their texts and rings
 //     are measured on that brown AS RENDERED, at the lightest the grain can make it — never on the
@@ -161,12 +171,16 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
 
 /**
  * The brown grounds' focus rules: their selector, the token of their ring. Their ring is drawn alone,
- * without the ink edge; brownRingProblems measures it on the lightest pixel of the rusty tile.
+ * without the ink edge; brownRingProblems measures it on the lightest pixel of the rusty tile — but
+ * the ring on the band of a block (`ground: 'band'`), which keeps the ink edge (`edge`), measured on
+ * it by bandRingProblems.
  */
 export const BROWN_FOCUS = [
   { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), on the shell\'s brown' },
   { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), on the shell\'s brown' },
   { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it' },
+  // On the band of a block (ticket #115): the ring keeps the light grounds' ink edge, read on it (bandRingProblems).
+  { selector: '.block-ref-link:focus-visible', token: 'cream', ground: 'band', edge: 'ink', where: 'the repository link in the reference of a block\'s band (Block.astro), on the band\'s grainy brown, edged with ink' },
 ];
 
 /** The contrast a focus indicator needs on its ground (WCAG 2.2, 1.4.11 and 2.4.13), and its width. */
@@ -315,11 +329,14 @@ export function focusRingProblems(css, where) {
       const o = outlineOf(declarations);
       if (o.color !== undefined && !isToken(o.color, b.token)) problems.push(`${where}: \`${s}\` has the ring colour ${o.color}, expected var(--${b.token}) (${b.where})`);
       for (const d of declarations.filter((x) => x.property === 'box-shadow')) {
-        if (!WIDE.test(d.value)) problems.push(`${where}: \`${s}\` draws a shadow (${d.value}) on the brown: its ring is ${b.token} alone (${b.where})`);
+        // A ring with an edge of its own (the band's) may write it again, in its token; any other shadow is refused.
+        const kept = b.edge && (shadowLayers(d.value) ?? []).every((l) => !l.inset && l.x === 0 && l.y === 0 && l.blur === 0 && l.color && isToken(l.color, b.edge));
+        if (!WIDE.test(d.value) && !kept) problems.push(`${where}: \`${s}\` draws a shadow (${d.value}) on the brown: its ring is ${b.token} alone${b.edge ? `, edged with ${b.edge}` : ''} (${b.where})`);
       }
     }
   }
   for (const b of BROWN_FOCUS) {
+    if (b.edge) continue; // it keeps the light grounds' edge: bandRingProblems reads it
     const on = rules.filter((r) => r.selectors.map(unscoped).includes(b.selector));
     if (!on.length) continue; // a page without that ground
     const shadow = on.flatMap((r) => r.declarations).filter((d) => d.property === 'box-shadow').pop();
@@ -344,6 +361,7 @@ export function brownRingProblems(css, ground, where) {
   const rules = cssRules(css).filter((r) => r.at.length === 0);
   const groundName = `${ground.name ?? 'the lightest pixel of the rusty tile'} ${hex(ground)}`;
   for (const b of BROWN_FOCUS) {
+    if (b.ground === 'band') continue; // on the band of a block: bandRingProblems
     const on = rules.filter((r) => r.selectors.map(unscoped).includes(b.selector));
     if (!on.length) continue; // a page without that ground
     // Its outline over the light grounds' rule it overrides (`a:focus-visible`: a 2 px solid ring).
@@ -361,6 +379,70 @@ export function brownRingProblems(css, ground, where) {
     if (o.style !== 'solid' || !(o.width >= RING_WIDTH)) {
       problems.push(`${where}: \`${b.selector}\`'s ring is ${JSON.stringify(`${o.width ?? '?'}px ${o.style ?? '?'}`)}, expected a solid ring of at least ${RING_WIDTH} px`);
     }
+  }
+  return problems;
+}
+
+/**
+ * The lightest pixel of the body of the band of a block (THE FOCUS RING ON THE BAND OF A BLOCK,
+ * above): the centre of its 9 parts — inside `slice`, its `border-image-slice` in the image's pixels,
+ * which keeps its corners, its top and its torn cream edge out —, over its pixels of alpha at least
+ * 128, by luminance.
+ * @param {{ data: Uint8Array, width: number, height: number, channels: number }} image the band as dist/ serves it, raw
+ * @param {{ top: number, right: number, bottom: number, left: number }} slice
+ * @returns {{ r: number, g: number, b: number } | null} null when the centre holds no such pixel
+ */
+export function bandBodyLightest({ data, width, height, channels }, slice) {
+  let best = null;
+  let lightest = -1;
+  for (let y = slice.top; y < height - slice.bottom; y++) {
+    for (let x = slice.left; x < width - slice.right; x++) {
+      const i = (y * width + x) * channels;
+      if (channels === 4 && data[i + 3] < 128) continue;
+      const c = { r: data[i], g: data[i + 1], b: data[i + 2] };
+      const l = luminance(c);
+      if (l > lightest) [best, lightest] = [c, l];
+    }
+  }
+  return best;
+}
+
+/**
+ * The problems of the ring of the repository link on the band of a block (THE FOCUS RING ON THE BAND
+ * OF A BLOCK, above): each rule of BROWN_FOCUS on the band the CSS holds draws, over the light
+ * grounds' rule, a solid outline at least RING_WIDTH px wide, at least RING_CONTRAST:1 on what lies on
+ * both its sides — its edge, a spread shadow of its `edge` token without blur nor offset, from the
+ * link's box to 1 px beyond the ring, the ring offset 1 px at least; else the band's body at its
+ * lightest, `body`.
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number }} body the band's body at its lightest (bandBodyLightest)
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function bandRingProblems(css, body, where) {
+  const problems = [];
+  const rules = cssRules(css).filter((r) => r.at.length === 0);
+  const light = rules.filter((r) => r.selectors.map(unscoped).some((s) => FOCUS_SELECTORS.includes(s))).flatMap((r) => r.declarations);
+  for (const b of BROWN_FOCUS.filter((x) => x.ground === 'band')) {
+    const on = rules.filter((r) => r.selectors.map(unscoped).includes(b.selector));
+    if (!on.length) continue; // a page without that link
+    const own = on.flatMap((r) => r.declarations);
+    const o = outlineOf(own, outlineOf(light));
+    const colour = o.color === undefined ? null : colourOf(o.color);
+    if (!colour || colour.a !== 1) {
+      problems.push(`${where}: \`${b.selector}\` has the ring colour ${JSON.stringify(o.color ?? null)}, which cannot be read as an opaque colour: its contrast on the band cannot be checked`);
+      continue;
+    }
+    if (o.style !== 'solid' || !(o.width >= RING_WIDTH)) problems.push(`${where}: \`${b.selector}\`'s ring is ${JSON.stringify(`${o.width ?? '?'}px ${o.style ?? '?'}`)}, expected a solid ring of at least ${RING_WIDTH} px (${b.where})`);
+    // Its shadow: its own, else the light grounds' it keeps.
+    const shadow = [...light, ...own].filter((d) => d.property === 'box-shadow').pop()?.value ?? 'none';
+    const offset = o.offset ?? 0;
+    const edge = b.edge ? (shadowLayers(shadow) ?? []).find((l) => !l.inset && l.x === 0 && l.y === 0 && l.blur === 0 && l.color && isToken(l.color, b.edge)) : null;
+    const edged = Boolean(edge) && offset >= 1 && edge.spread >= offset + (o.width ?? 0) + 1;
+    const ground = edged ? colourOf(edge.color) : body;
+    const groundName = edged ? `its ${b.edge} edge` : `the band's brown body at its lightest ${hex(body)}${b.edge ? ` (no ${b.edge} edge on both its sides: box-shadow ${JSON.stringify(shadow)}, outline-offset ${offset}px)` : ''}`;
+    const ratio = contrast(colour, ground);
+    if (ratio < RING_CONTRAST) problems.push(`${where}: \`${b.selector}\`'s ring (${o.color}) is ${ratio.toFixed(2)}:1 on ${groundName}, expected at least ${RING_CONTRAST}:1 (${b.where})`);
   }
   return problems;
 }

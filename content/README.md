@@ -93,7 +93,7 @@ vague, qui porte le titre du bloc. Ce titre est `home.catalogTitle` de `site.yml
 une étagère par section de `catalog.yml`, titrée par son `title`, avec les tuiles de ses produits
 (l'affiche, le nom et la phrase de la fiche ; pour un produit sans affiche, une affiche provisoire
 — `placeholders.yml` —, son texte alternatif `home.placeholderAlt`). Un bloc peut porter à droite de son bandeau une
-référence courte (« LIBCOADD / SECT. 1 ») : l'accueil n'en a pas.
+référence courte (« LIBCOADD / FILE ON GITHUB ↗ ») : l'accueil n'en a pas.
 
 Le bandeau et la carte ne sont pas des textes : ce sont deux textures de la matière choisie par
 l'humain, `bandeau` et `papier-carte`, rangées à l'octet près dans `src/assets/matiere/` avec celles
@@ -108,7 +108,7 @@ ne se voie à leur raccord — `scripts/check-dist.mjs` le mesure à chaque buil
 Aucun produit n'est décrit dans ce dossier. Chaque produit a son dépôt dans l'organisation, qui porte
 sa fiche `9_Assets/zurp.yml` et son affiche : le site les lit au build, avec ses releases et ses
 licences (le moteur, `zurp-o-matic/catalog/`), et publie ce qu'il y découvre — aucune liste de produits n'est tenue à
-la main. Le lien « Full file » de la page d'un produit est son dépôt. Pour changer le texte d'un produit, on change
+la main. Le lien « File on GitHub » du bandeau de chaque bloc de la page d'un produit mène à son dépôt. Pour changer le texte d'un produit, on change
 sa fiche, dans son dépôt.
 
 ## La page d'un produit
@@ -116,14 +116,16 @@ sa fiche, dans son dépôt.
 La page d'un produit (`/<slug>/`) est celle du template « Bureau of Measures », dans la matière de
 la maquette « Bureau chaleureux » : elle montre la fiche du produit telle que le catalogue la porte,
 et rien d'autre. En haut, le cartouche (STATUS : le libellé du statut de `catalog.yml` ; REVISION :
-le tag de la dernière release, ou `noRelease` ; CLASS : la catégorie), le nom, la phrase, le lien
-« Full file » (`repoLink`, le dépôt), les licences et le bloc INSTALL (la commande d'installation de
+le tag de la dernière release, ou `noRelease` ; CLASS : la catégorie), le nom, la phrase, les licences et le bloc INSTALL (la commande d'installation de
 la fiche) ; à côté, la fiche de mesure (`slip`), pour la première mesure de la fiche, recomposée des
 pièces du panneau perforé de l'humain. Puis les onglets de classeur (`tabs`), un par bloc, dans une
 bande qui reste collée sous la barre : la page montre un bloc à la fois, celui de l'onglet choisi.
 Les blocs : ceux du manuel, et les sections « Measurements » et « File status », chacune dans un
 bloc dont le bandeau dit son numéro, `section.separator` et son titre (« 1 / Measurements »), et sa
-référence (`section.reference`), numérotées dans l'ordre de celles qui existent. Sur de vraies
+référence (`section.reference` : le nom du produit, puis `{{repo}}`, le lien vers son dépôt — son
+texte `repoLink`, « File on GitHub », suivi de `newTabArrow`, dans un nouvel onglet ; la page n'a pas
+d'autre lien vers le dépôt, aucun bouton dans sa tête), numérotées dans l'ordre de celles qui
+existent. Sur de vraies
 mesures, la section « Measurements » porte le tampon `measurements.stamp` (MEASURED) et sa ligne
 `stampLine` ; sur des données de test (`illustrative: true` dans la fiche), elle porte à la place le
 tampon `measurements.specimen` (SPECIMEN), le mot seul, et la fiche de mesure dit

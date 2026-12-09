@@ -134,7 +134,8 @@ home:
 # licences.yml (ticket #75), the status labels in catalog.yml (`statuses`). The markers: {{product}}
 # the product's name, the others named where they are used. A label in capitals is written in
 # capitals here; the page sets in capitals only the product's name, in its title, in the reference
-# of each section and in the head of its column of the measurements, as the template does.
+# of each section and in the head of its column of the measurements, as the template does, and the
+# repository link of that reference (`repoLink`), which takes the reference's capitals.
 product:
   title: '{{product}} — zUrp Embedded'
   # The cartouche on top of the page: three boxes, each a label over a value. STATUS shows the label
@@ -159,13 +160,14 @@ product:
     prompt: $
   # The filing tabs, in the band that sticks under the bar: each opens its block, shown only with it;
   # a block of the manual has its tab too, titled by the vocabulary (`manual.tabs[].title`). `label`
-  # names the row for screen readers. `repoLink`, the product's repository, in the head of the file
-  # under the sentence: it opens a new tab, followed by `newTabArrow`.
+  # names the row for screen readers. `repoLink`, the link to the product's repository, in the
+  # reference of each block's band (`section.reference`, its {{repo}}): it opens a new tab, followed
+  # by `newTabArrow`.
   tabs:
     label: '{{product}} file'
     measurements: Measurements
     status: Status
-  repoLink: Full file
+  repoLink: File on GitHub
   # After a link that opens a new tab.
   newTabArrow: ↗
   # The two numbers of a measurement. `value`: a value and its unit ({{value}}, {{unit}}); `factor`:
@@ -196,10 +198,12 @@ product:
     valid: VALID FOR THE COMMIT ABOVE ONLY.
   # The band of a section (the block's): its number, from 1 in the order of the sections the page
   # has, then `separator`, then its title (`measurements.title`, `fileStatus.title`); the reference
-  # written at its right end ({{product}}: the product's name in capitals, {{n}}).
+  # written at its right end: {{product}}, the product's name in capitals, then {{repo}}, the link to
+  # its repository (`repoLink` and `newTabArrow`), in that order, both written — the page holds no
+  # other link to the repository.
   section:
     separator: /
-    reference: '{{product}} / SECT. {{n}}'
+    reference: '{{product}} / {{repo}}'
   # The section of the measurements: its title, the heads of the four columns of its table
   # ({{product}} in `product`: the product's name in capitals), the sentence of the conditions under it ({{machine}}, {{runs}},
   # {{statistic}}), and the stamp beside it: `stamp` on measurements, with `stampLine` ({{date}},

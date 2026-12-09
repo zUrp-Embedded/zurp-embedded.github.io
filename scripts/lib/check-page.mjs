@@ -59,15 +59,17 @@
 //   - THE SECTION TITLES: the blocks present — the manual's (ticket #49), « Measurements », « File
 //     status » —, in the model's order, each in its block's band (src/components/v2/Block.astro): its
 //     title [data-section-title], its number from 1 ([data-block="number"]), and its reference
-//     [data-section-ref] (« <PRODUCT> / SECT. n »), the product's name in capitals, set apart in an
-//     element of its own ([data-block="ref-name"], ticket #109: larger, its style
-//     scripts/lib/check-block.mjs's), the reference end to end the same text. What a block of
-//     the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
+//     [data-section-ref] (« <PRODUCT> / FILE ON GITHUB ↗ », ticket #115: no « SECT. n »), the
+//     product's name in capitals, set apart in an element of its own ([data-block="ref-name"], ticket
+//     #109: larger, its style scripts/lib/check-block.mjs's), the reference end to end the model's
+//     text in the reader's language — the name, then the link's text and its arrow, the capitals of
+//     the link the CSS's (scripts/lib/check-block.mjs) —, never « SECT. » nor the block's number.
+//     What a block of the manual holds is scripts/lib/check-manual.mjs's (manualPageProblems);
 //   - THE FILING TABS (ticket #81): with one block or more, exactly one band [data-file-tabs] —
 //     none without a block —, after the head and before the first block; its tabs [data-file-tab],
 //     in order, one per block present, in the blocks' order (the model's), each to the anchor of a
 //     block of the page, as many tabs as blocks: no « Conditions » tab, no tab of a part that is no
-//     block; no other link in the band (the repository link left it); no label of the product's name
+//     block; no other link in the band (the repository link is in each block's reference); no label of the product's name
 //     in it ([data-file-band-name], ticket #109: the sheet's band says the name, in its reference —
 //     the label is gone, and a label coming back fails); the folders behind the one shown (ticket #111: a real folder per
 //     other block): one slice [data-file-slice] per other block, no cap — N − 1 for N blocks, none
@@ -75,11 +77,15 @@
 //     number ([data-file-pile]). Which block the anchor shows, its open tab and the depth of each
 //     closed one, is scripts/lib/check-tabs.mjs's; the staircase of the slices,
 //     scripts/lib/check-a11y.mjs's;
-//   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10, then #81): exactly one
-//     <a data-repo-link> to the product's repository, in a new tab (target="_blank",
-//     rel="noopener"), saying content/site.yml `product.repoLink` then `product.newTabArrow`, no
-//     role, in the head of the file right after the sentence — after the name without one —, never
-//     in the band of the filing tabs.
+//   - THE REPOSITORY LINK (repoLinkProblems, ticket #117 then #10, #81, then #115: in the reference
+//     of each block's band, in place of « SECT. n »): in the reference [data-section-ref] of each
+//     block, after the product's name, exactly one link [data-block="ref-link"], an <a> to the
+//     product's repository in a new tab (target="_blank", rel="noopener"), saying content/site.yml
+//     `product.repoLink` then `product.newTabArrow` — the arrow hidden from a screen reader —, no
+//     role, nothing after it in the reference; and no other link to the repository on the page: as
+//     many as blocks, none on a page without a block, none in the head of the file — no
+//     [data-repo-link] there, the button « Full file ↗ » of tickets #81 to #113 gone —, none in the
+//     band of the filing tabs.
 //
 // THE TOP OF THE PAGE (pageTopProblems, ticket #65: the layout « D · Mix » the human validated on
 // 2026-12-05), read in each language of the page:
@@ -97,11 +103,12 @@
 //     rules above), in the board, beside the poster, before the rule — nowhere else;
 //   - THE HEAD: in this order, the cartouche [data-cartouche], the name [data-product-name] — the
 //     page's only <h1>, saying the product's name —, the sentence [data-tagline] exactly when the
-//     sheet writes a tagline (saying it, in the reader's language), the repository link
-//     [data-repo-link], the licences [data-licences] exactly when the product has one, and the
-//     install block [data-install-command] exactly when the sheet has a command; and nothing else
-//     said in the head — no label nor frame of a « chapô » around the sentence, no filing tab (their
-//     band follows the head).
+//     sheet writes a tagline (saying it, in the reader's language), the licences [data-licences]
+//     exactly when the product has one, and the install block [data-install-command] exactly when
+//     the sheet has a command; none of HEAD_GONE — the repository link [data-repo-link] left the head
+//     for the reference of each block's band (ticket #115) —; and nothing else said in the head — no
+//     label nor frame of a « chapô » around the sentence, no filing tab (their band follows the
+//     head).
 
 // WHAT THE PAGE DOES NOT BUILD is not checked here: the page comes out of the site's code, so a part
 // only appears on it when a ticket writes it, and that ticket is judged. The install of a release (an
@@ -392,7 +399,9 @@ function pageProblems(html, product, options) {
   // capitals; the reference, end to end, the same text (above).
   for (const ref of elementsWith(html, 'data-section-ref')) {
     const names = elementsWith(ref.inner, 'data-block', 'ref-name').map((el) => text(el));
-    if (names.length !== 1 || names[0] !== capitals) problems.push(`${where}: the section reference ${show(text(ref))} sets apart the name(s) ${show(names)} [data-block="ref-name"], expected one, ${show(capitals)}: the product's name larger, « / SECT. n » as it was (ticket #109)`);
+    if (names.length !== 1 || names[0] !== capitals) problems.push(`${where}: the section reference ${show(text(ref))} sets apart the name(s) ${show(names)} [data-block="ref-name"], expected one, ${show(capitals)}: the product's name larger, the rest of the reference as it was (ticket #109)`);
+    // « SECT. n » is gone (ticket #115): the link to the repository stands in its place.
+    if (/\bSECT\./i.test(text(ref))) problems.push(`${where}: the section reference ${show(text(ref))} says « SECT. »: the link to the repository stands in its place (ticket #115)`);
   }
 
   // The band of the filing tabs (ticket #81): a tab per block present, each to a block, nothing else.
@@ -413,7 +422,7 @@ function pageProblems(html, product, options) {
     }
     if (tabs.length !== blocks.length) problems.push(`${where}: ${tabs.length} filing tab(s) for ${blocks.length} block(s) [data-block="block"]: one tab per block`);
     const others = [...band.inner.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => !('data-file-tab' in a));
-    if (others.length) problems.push(`${where}: ${others.length} link(s) in the band of the filing tabs besides its tabs (${others.map((a) => show(a.href ?? null)).join(', ')}): the band holds the tabs, the repository link is in the head`);
+    if (others.length) problems.push(`${where}: ${others.length} link(s) in the band of the filing tabs besides its tabs (${others.map((a) => show(a.href ?? null)).join(', ')}): the band holds the tabs, the repository link is in the reference of each block`);
     // The folders behind (ticket #111): one slice per other block, no cap, the farthest first.
     const pile = Math.max(blocks.length - 1, 0);
     const depths = elementsWith(band.inner, 'data-file-slice').map((el) => el.attrs['data-file-slice'] ?? null);
@@ -432,9 +441,10 @@ function pageProblems(html, product, options) {
 }
 
 /**
- * The problems of the repository link on the page of `product`: « Full file ↗ », in the head of the
- * file right after the sentence (after the name without one), never in the band of the filing tabs —
- * read in each language of the page, saying the site's words in it.
+ * The problems of the repository link on the page of `product` (THE REPOSITORY LINK, above): in the
+ * reference of each block's band, after the product's name — « FILE ON GITHUB ↗ » in place of
+ * « SECT. n » (ticket #115) —, and nowhere else: not in the head of the file, not in the band of the
+ * filing tabs — read in each language of the page, saying the site's words in it.
  * @param {string} html the page, dist/<slug>/index.html
  * @param {{ slug: string, repo: string }} product from the built catalog
  * @param {any} options `{ texts }`, content/site.yml `product` — or a function of a language of the site giving it (optionsFor)
@@ -444,33 +454,45 @@ export function repoLinkProblems(html, product, options) {
   return problemsInEachLanguage(html, (page, lang) => repoLinkProblemsIn(page, product, optionsFor(options, lang)));
 }
 
+/** The links of `html` to `href`: each <a> whose href it is. */
+const linksTo = (html, href) => [...html.matchAll(/<a\b([^>]*)>/gi)].map((m) => attributesOf(m[1])).filter((a) => a.href === href);
+
 /** The problems of the repository link on `html`, the page read in one language. */
 function repoLinkProblemsIn(html, product, { texts: t }) {
   const where = `dist/${product.slug}/index.html`;
-  const links = elementsWith(html, 'data-repo-link').filter((el) => el.tag === 'a');
-  if (links.length !== 1) return [`${where}: ${links.length} repository link(s) [data-repo-link], expected 1`];
-  const [link] = links;
   const problems = [];
-  const said = text(link);
   const expected = textOf(`${t.repoLink} ${t.newTabArrow}`);
-  if (link.attrs.href !== product.repo) problems.push(`${where}: the repository link goes to ${show(link.attrs.href ?? null)}, the product's repository is ${show(product.repo)}`);
-  if (link.attrs.target !== '_blank' || !/(^|\s)noopener(\s|$)/.test(link.attrs.rel ?? '')) problems.push(`${where}: the repository link does not open a new tab (target="_blank" rel="noopener")`);
-  if (said !== expected) problems.push(`${where}: the repository link says ${show(said)}, expected ${show(expected)} (content/site.yml)`);
-  if ('role' in link.attrs) problems.push(`${where}: the repository link has role=${show(link.attrs.role)}, it is a link`);
-  if (elementsWith(html, 'data-file-tabs').some((band) => elementsWith(band.inner, 'data-repo-link').length)) {
-    problems.push(`${where}: the repository link is in the band of the filing tabs: it is in the head of the file, under the sentence (ticket #81)`);
-  }
-  const heads = elementsWith(html, 'data-page-head');
-  const inHead = heads.length === 1 ? elementsWith(heads[0].inner, 'data-repo-link') : [];
-  if (inHead.length !== 1) problems.push(`${where}: the repository link is not in the head of the file [data-page-head]`);
-  else {
-    // Right after the sentence, else the name: nothing between them.
-    const head = heads[0].inner;
-    const before = elementsWith(head, 'data-tagline')[0] ?? elementsWith(head, 'data-product-name')[0];
-    const after = before ? before.at + outerOf(head, before).length : null;
-    if (after === null || after > inHead[0].at || textOf(head.slice(after, inHead[0].at).replace(/<[^>]*>/g, ' ')) !== '' || /<[a-z]/i.test(head.slice(after, inHead[0].at))) {
-      problems.push(`${where}: the repository link is not right after the ${before && 'data-tagline' in before.attrs ? 'sentence' : 'name'} in the head of the file`);
+  const blocks = elementsWith(html, 'data-block', 'block');
+  const refs = elementsWith(html, 'data-section-ref');
+  for (const ref of refs) {
+    const said = show(text(ref));
+    const links = elementsWith(ref.inner, 'data-block', 'ref-link');
+    if (links.length !== 1 || links[0].tag !== 'a') {
+      problems.push(`${where}: the section reference ${said} holds ${links.length} link(s) [data-block="ref-link"]${links.length === 1 ? ` (a <${links[0].tag}>)` : ''}, expected one <a> to the product's repository, after its name, in place of « SECT. n » (ticket #115)`);
+      continue;
     }
+    const [link] = links;
+    if (link.attrs.href !== product.repo) problems.push(`${where}: the repository link of the section reference ${said} goes to ${show(link.attrs.href ?? null)}, the product's repository is ${show(product.repo)}`);
+    if (link.attrs.target !== '_blank' || !/(^|\s)noopener(\s|$)/.test(link.attrs.rel ?? '')) problems.push(`${where}: the repository link of the section reference ${said} does not open a new tab (target="_blank" rel="noopener")`);
+    if (text(link) !== expected) problems.push(`${where}: the repository link of the section reference ${said} says ${show(text(link))}, expected ${show(expected)} (content/site.yml \`product.repoLink\`, \`product.newTabArrow\`)`);
+    if ('role' in link.attrs) problems.push(`${where}: the repository link of the section reference ${said} has role=${show(link.attrs.role)}, it is a link`);
+    const hidden = elementsWith(link.inner, 'aria-hidden', 'true').map(text);
+    if (!same(hidden, [textOf(t.newTabArrow)])) problems.push(`${where}: the repository link of the section reference ${said} hides ${show(hidden)} from a screen reader [aria-hidden="true"], expected its arrow alone, ${show(t.newTabArrow)}`);
+    // After the name, nothing after it: the link stands where « SECT. n » stood.
+    const name = elementsWith(ref.inner, 'data-block', 'ref-name')[0];
+    const end = link.at + outerOf(ref.inner, link).length;
+    if (!name || name.at > link.at || textOf(ref.inner.slice(end).replace(/<[^>]*>/g, ' ')) !== '') problems.push(`${where}: the repository link of the section reference ${said} is not after the product's name, at the end of the reference`);
+  }
+  if (refs.length !== blocks.length) problems.push(`${where}: ${refs.length} section reference(s) [data-section-ref] for ${blocks.length} block(s): each block's reference carries the repository link`);
+  // No other link to the repository on the page: one per block, none in the head, none in the band.
+  const all = linksTo(html, product.repo);
+  if (all.length !== blocks.length) problems.push(`${where}: ${all.length} link(s) to the product's repository on the page, expected ${blocks.length}, one in the reference of each block${blocks.length ? '' : ' (no block: none)'} — no button in the head of the file (ticket #115)`);
+  for (const head of elementsWith(html, 'data-page-head')) {
+    const there = elementsWith(head.inner, 'data-repo-link').length + linksTo(head.inner, product.repo).length;
+    if (there) problems.push(`${where}: the head of the file holds the repository link (${elementsWith(head.inner, 'data-repo-link').length} [data-repo-link], ${linksTo(head.inner, product.repo).length} link(s) to ${show(product.repo)}): the button « Full file ↗ » is gone, the link is in the reference of each block's band (ticket #115)`);
+  }
+  if (elementsWith(html, 'data-file-tabs').some((band) => linksTo(band.inner, product.repo).length || elementsWith(band.inner, 'data-repo-link').length)) {
+    problems.push(`${where}: the repository link is in the band of the filing tabs: it is in the reference of each block's band (ticket #115)`);
   }
   return problems;
 }
@@ -478,7 +500,13 @@ function repoLinkProblemsIn(html, product, { texts: t }) {
 // --- The top of the page (ticket #65) ------------------------------------------------------------
 
 /** The parts of the head, in their order on the page: each its attribute. */
-export const HEAD_PARTS = Object.freeze(['data-cartouche', 'data-product-name', 'data-tagline', 'data-repo-link', 'data-licences', 'data-install-command']);
+export const HEAD_PARTS = Object.freeze(['data-cartouche', 'data-product-name', 'data-tagline', 'data-licences', 'data-install-command']);
+
+/**
+ * What the head no longer holds, each its attribute and why: the repository link left it for the
+ * reference of each block's band (ticket #115, the human's request of 2026-12-09).
+ */
+export const HEAD_GONE = Object.freeze({ 'data-repo-link': 'the button « Full file ↗ » is gone: the repository link is in the reference of each block\'s band (ticket #115)' });
 
 /** The element `el` of `html` (elementsWith) whole: its opening tag, its inner HTML, its closing tag. */
 const outerOf = (html, el) => {
@@ -546,7 +574,6 @@ function topProblems(html, product, options) {
     'data-cartouche': true,
     'data-product-name': true,
     'data-tagline': Boolean(want.tagline),
-    'data-repo-link': true,
     'data-licences': want.licences.length > 0,
     'data-install-command': Boolean(product.installCommand),
   };
@@ -563,6 +590,10 @@ function topProblems(html, product, options) {
     if (found[0].at < last) problems.push(`${where}: [${name}] is not in its place in the head (${HEAD_PARTS.filter((n) => present[n]).join(', ')})`);
     last = found[0].at;
     rest = rest.replace(outerOf(head.inner, found[0]), ' ');
+  }
+  for (const [name, why] of Object.entries(HEAD_GONE)) {
+    const found = elementsWith(head.inner, name);
+    if (found.length) problems.push(`${where}: ${found.length} [${name}] in the head, expected 0: ${why}`);
   }
   const said = textOf(rest.replace(/<[^>]*>/g, ' '));
   if (said) problems.push(`${where}: the head says ${show(said)} beside its parts: nothing else (no label nor frame of a « chapô »)`);

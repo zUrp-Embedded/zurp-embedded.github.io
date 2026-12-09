@@ -22,7 +22,7 @@ import { BAND_EDGE, BLOCK_TEXTURES, INK, NO_INK, PRODUCT_INK, bandEdgeProblems, 
 import { pitchProblems } from '../scripts/lib/check-home.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { fill, siteContent } from '../src/lib/content.mjs';
-import { referenceParts } from '../src/lib/sheet-page.mjs';
+import { productPageTexts, referenceParts } from '../src/lib/sheet-page.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 
@@ -297,28 +297,47 @@ test('9. dist/ serves the band cropped, ending on its cream edge; scripts/check-
   }
 });
 
+/** The repository link in the reference (ticket #115), as Block.astro writes it, minified. */
+const LINK = '.block-ref-link[data-astro-cid-b]{color:var(--manila);text-decoration:none;text-transform:uppercase;text-shadow:0 0 .25px currentColor}.block-ref-link[data-astro-cid-b]:hover{color:var(--manila);text-decoration:underline}';
+
 // 10 -----------------------------------------------------------------------------------------------
-test('10. the product\'s name in the reference of a block (ticket #109): cut from the reference of content/ in each language of the site, the three parts end to end the reference itself; set apart in Block.astro, in the reference\'s mono and manila and ink, larger or bolder, on its baseline, « / SECT. n » 12 px in 500 — each off fails', () => {
+test('10. the product\'s name and the repository link in the reference of a block (tickets #109, #115): cut from the reference of content/ in each language of the site, the parts end to end the reference itself, the link its text and its arrow, no « SECT. »; the name set apart in Block.astro, in the reference\'s mono and manila and ink, larger or bolder, on its baseline, the rest 12 px in 500 — each off fails', () => {
   // The cut, in each language of the site: the words of content/, nothing written in the code.
   for (const lang of SITE_LANGS) {
-    const template = siteContent(ROOT, lang).product.section.reference;
+    const texts = siteContent(ROOT, lang).product;
+    const template = texts.section.reference;
+    const link = { href: 'https://github.com/zUrp-Embedded/zurp-o-matic', text: texts.repoLink, arrow: texts.newTabArrow };
     for (const n of [1, 6]) {
-      const parts = referenceParts(template, { product: 'ZURP-O-MATIC', n });
-      assert.equal(parts.before + parts.name + parts.after, fill(template, { product: 'ZURP-O-MATIC', n }), `${lang}: the parts end to end are the reference`);
+      const parts = referenceParts(template, { product: 'ZURP-O-MATIC', n }, link);
+      assert.equal(parts.before + parts.name + parts.after + `${parts.link.text} ${parts.link.arrow}` + parts.end, fill(template, { product: 'ZURP-O-MATIC', n, repo: `${link.text} ${link.arrow}` }), `${lang}: the parts end to end are the reference`);
       assert.equal(parts.name, 'ZURP-O-MATIC', `${lang}: the name set apart`);
+      assert.deepEqual(parts.link, link, `${lang}: the repository link after the name`);
+      assert.doesNotMatch(fill(template, { product: 'ZURP-O-MATIC', n, repo: '' }), /SECT|\d/, `${lang}: neither « SECT. » nor the number (ticket #115)`);
     }
+    assert.deepEqual([texts.repoLink, texts.newTabArrow], lang === 'fr' ? ['Dossier GitHub', '↗'] : ['File on GitHub', '↗'], `${lang}: the link's words`);
   }
-  assert.deepEqual(referenceParts('{{product}} / SECT. {{n}}', { product: 'GREMLIN', n: 2 }), { before: '', name: 'GREMLIN', after: ' / SECT. 2' });
-  assert.deepEqual(referenceParts('SECT. {{n}} — {{ product }}', { product: 'GREMLIN', n: 2 }), { before: 'SECT. 2 — ', name: 'GREMLIN', after: '' });
-  assert.deepEqual(referenceParts('SECT. {{n}}', { product: 'GREMLIN', n: 2 }), { before: 'SECT. 2', name: '', after: '' }, 'no name in the template: nothing set apart');
+  const link = { href: 'https://github.com/o/gremlin', text: 'File on GitHub', arrow: '↗' };
+  assert.deepEqual(referenceParts('{{product}} / {{repo}}', { product: 'GREMLIN', n: 2 }, link), { before: '', name: 'GREMLIN', after: ' / ', link, end: '' });
+  assert.deepEqual(referenceParts('({{ product }}) {{ repo }}.', { product: 'GREMLIN', n: 2 }, link), { before: '(', name: 'GREMLIN', after: ') ', link, end: '.' });
+  assert.deepEqual(referenceParts('{{product}} / {{repo}}', { product: 'GREMLIN', n: 2 }), { before: '', name: 'GREMLIN', after: ' / ', link: null, end: '' }, 'no link given: none');
+  assert.deepEqual(referenceParts('{{product}} / SECT. {{n}}', { product: 'GREMLIN', n: 2 }, link), { before: '', name: 'GREMLIN', after: ' / SECT. 2', link: null, end: '' }, 'no {{repo}}: no link');
+  assert.deepEqual(referenceParts('SECT. {{n}}', { product: 'GREMLIN', n: 2 }, link), { before: 'SECT. 2', name: '', after: '', link: null, end: '' }, 'no name in the template: nothing set apart');
+  // The template of content/ writes the name, then the link: else the build fails, named.
+  const site = siteContent(ROOT);
+  const withReference = (reference) => ({ ...site, product: { ...site.product, section: { ...site.product.section, reference } } });
+  assert.doesNotThrow(() => productPageTexts(withReference('{{product}} / {{repo}}')));
+  for (const wrong of ['{{product}} / SECT. {{n}}', '{{repo}} / {{product}}', 'SECT. {{n}} / {{repo}}']) {
+    assert.throws(() => productPageTexts(withReference(wrong)), /`product\.section\.reference` is .*: it writes \{\{product\}\}, then \{\{repo\}\}/, wrong);
+  }
   // The styles: Block.astro as written passes, its ink at the dosage of a product page.
   const block = styles('src/components/v2/Block.astro');
   const style = (css) => referenceStyleProblems(`${CSS}${css}`, 'p').join('\n');
   assert.equal(referenceStyleProblems(block, 'src').join('\n'), '');
-  assert.equal(inkProblems(block, 'src', { ink: { '.block-ref': 0.25, '.block-ref-name': 0.25 }, none: [] }).join('\n'), '', 'the name inked as the reference');
+  assert.equal(inkProblems(block, 'src', { ink: { '.block-ref': 0.25, '.block-ref-name': 0.25, '.block-ref-link': 0.25 }, none: [] }).join('\n'), '', 'the name and the link inked as the reference');
   assert.equal(PRODUCT_INK['.block-ref-name'], 0.25);
+  assert.equal(PRODUCT_INK['.block-ref-link'], 0.25);
   const REF = '.block-ref[data-astro-cid-b]{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:500;line-height:1;color:var(--manila);text-shadow:0 0 .25px}';
-  const NAME = '.block-ref-name[data-astro-cid-b]{font-family:var(--font-mono);font-size:14px;font-weight:600;line-height:1;color:var(--manila);text-shadow:0 0 .25px currentColor}';
+  const NAME = '.block-ref-name[data-astro-cid-b]{font-family:var(--font-mono);font-size:14px;font-weight:600;line-height:1;color:var(--manila);text-shadow:0 0 .25px currentColor}' + LINK;
   assert.equal(style(REF + NAME), '');
   assert.equal(style(REF + NAME.replace('font-size:14px;', 'font-size:12px;')), '', 'bolder alone: enough');
   assert.equal(style(REF + NAME.replace('font-weight:600;', 'font-weight:500;')), '', 'larger alone: enough');
@@ -330,9 +349,44 @@ test('10. the product\'s name in the reference of a block (ticket #109): cut fro
   assert.match(style(REF + NAME.replace('color:var(--manila)', 'color:var(--cream)')), /the name in the reference .* is "var\(--cream\)", expected manila/);
   assert.match(style(REF + NAME.replace('line-height:1;', 'line-height:1;display:block;')), /has display: block: expected an inline box of the reference's line, on its baseline/);
   assert.match(style(REF + NAME.replace('line-height:1;', 'line-height:1;vertical-align:top;')), /has vertical-align: top/);
-  // « / SECT. n » changed with it: the reference no longer 12 px in 500.
-  assert.match(style(REF.replace('font-size:12px;', 'font-size:14px;') + NAME), /the reference of a block \(`\.block-ref`\) is \["14px","500","var\(--font-mono\)"\], expected 12px, 500, var\(--font-mono\): « \/ SECT\. n » as it was/);
+  // The rest of the reference changed with it: no longer 12 px in 500.
+  assert.match(style(REF.replace('font-size:12px;', 'font-size:14px;') + NAME), /the reference of a block \(`\.block-ref`\) is \["14px","500","var\(--font-mono\)"\], expected 12px, 500, var\(--font-mono\): the rest of the reference as « \/ SECT\. n » was/);
   assert.match(style(REF.replace('font-weight:500;', 'font-weight:600;') + NAME), /the reference of a block .* is \["12px","600",/);
   // The ink of the name: none, or another dosage, fails the product page's dosage.
   assert.match(inkProblems(block.replace(/(\.block-ref-name \{[^}]*?)text-shadow: 0 0 0\.25px currentColor;/, '$1'), 'src', { ink: PRODUCT_INK, none: [] }).join('\n'), /`\.block-ref-name` spreads its ink not at all/);
+});
+
+// 11 -----------------------------------------------------------------------------------------------
+test('11. the repository link in the reference of a block (ticket #115): the look « SECT. n » had — the reference\'s mono, 12 px in 500 —, manila at rest and under the pointer, in capitals, underlined under the pointer only, an inline box, the reference\'s ink; Block.astro passes, each off fails', () => {
+  const block = styles('src/components/v2/Block.astro');
+  assert.equal(referenceStyleProblems(block, 'src').join('\n'), '');
+  const REF = '.block-ref[data-astro-cid-b]{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:500;line-height:1;color:var(--manila);text-shadow:0 0 .25px}';
+  const NAME = '.block-ref-name[data-astro-cid-b]{font-family:var(--font-mono);font-size:14px;font-weight:600;line-height:1;color:var(--manila);text-shadow:0 0 .25px currentColor}';
+  const style = (link) => referenceStyleProblems(`${CSS}${REF}${NAME}${link}`, 'p').join('\n');
+  assert.equal(style(LINK), '');
+  assert.equal(style(LINK.replace('color:var(--manila);', 'color:var(--manila);font-family:var(--font-mono);font-size:12px;font-weight:500;')), '', 'the reference\'s look written again: the same');
+  // No rule: the links' vermilion and underline.
+  assert.match(style(''), /no rule styles the repository link in the reference \(`\.block-ref-link`\): it is the links' vermilion and underline, not the look « SECT\. n » had \(ticket #115\)/);
+  // Another look than « SECT. n »: size, weight, family.
+  assert.match(style(LINK.replace('color:var(--manila);', 'color:var(--manila);font-size:14px;')), /the repository link in the reference \(`\.block-ref-link`\) is \[14,500,"var\(--font-mono\)"\], expected 12px, 500, var\(--font-mono\): the look « SECT\. n » had/);
+  assert.match(style(LINK.replace('color:var(--manila);', 'color:var(--manila);font-weight:600;')), /is \[12,600,/);
+  assert.match(style(LINK.replace('color:var(--manila);', 'color:var(--manila);font-family:var(--font-display);')), /is \[12,500,"var\(--font-display\)"\]/);
+  // Its colour: manila at rest and under the pointer, never the links' vermilion nor their brown.
+  assert.match(style(LINK.replace('{color:var(--manila);text-decoration:none', '{text-decoration:none')), /is null at rest, expected manila/);
+  assert.match(style(LINK.replace('{color:var(--manila);text-decoration:none', '{color:var(--vermilion);text-decoration:none')), /is "var\(--vermilion\)" at rest, expected manila/);
+  assert.match(style(LINK.replace(':hover{color:var(--manila);', ':hover{color:var(--brown);')), /is "var\(--brown\)" under the pointer \(`\.block-ref-link:hover`\), expected manila/);
+  assert.equal(style(LINK.replace(':hover{color:var(--manila);', ':hover{')), '', 'under the pointer, the colour at rest kept');
+  // Underlined under the pointer only.
+  assert.match(style(LINK.replace('text-decoration:none', 'text-decoration:underline')), /has text-decoration "underline" at rest, expected none: underlined under the pointer only/);
+  assert.match(style(LINK.replace('text-decoration:underline}', 'text-decoration:none}')), /has text-decoration "none" under the pointer \(`\.block-ref-link:hover`\), expected underline/);
+  // In capitals.
+  assert.match(style(LINK.replace('text-transform:uppercase;', '')), /has text-transform null, expected uppercase: in capitals/);
+  // An inline box of the reference's line.
+  assert.match(style(LINK.replace('text-transform:uppercase;', 'text-transform:uppercase;display:inline-block;')), /the repository link in the reference \(`\.block-ref-link`\) has display: inline-block: expected an inline box of the reference's line/);
+  // Its ink: the reference's.
+  assert.match(inkProblems(block.replace(/(\.block-ref-link \{[^}]*?)text-shadow: 0 0 0\.25px currentColor;/, '$1'), 'src', { ink: PRODUCT_INK, none: [] }).join('\n'), /`\.block-ref-link` spreads its ink not at all/);
+  // The page's own band: Block.astro renders one link per reference, holding the groups of the languages.
+  const source = readFileSync(join(ROOT, 'src', 'components', 'v2', 'Block.astro'), 'utf8');
+  assert.equal((source.match(/<a class="block-ref-link"/g) ?? []).length, 1);
+  assert.match(source, /<a class="block-ref-link" href=\{referenceParts\.link\.href\} target="_blank" rel="noopener" data-block="ref-link"><Lang value=\{referenceParts\.link\.text\} \/> <span aria-hidden="true"><Lang value=\{referenceParts\.link\.arrow\} \/><\/span><\/a>/);
 });

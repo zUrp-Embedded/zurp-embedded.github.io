@@ -53,8 +53,7 @@
 //     tag on the rusty brown in Archivo 800, its value in mono: the status label of
 //     content/catalog.yml, the tag of the latest release or « no release », the category —, the name
 //     (the page's only h1, Archivo 900 at 125 %), the sentence (the tagline, no label of its own),
-//     « Full file ↗ » (the repository in a new tab, filled brown: right under the sentence, under the
-//     name without one), the licences (mono, --ink-soft) and the install block (the sheet's install
+//     the licences (mono, --ink-soft) and the install block (the sheet's install
 //     command, only when it has one: cream mono on the rusty brown, the prompt in mustard, a long
 //     command wrapping);
 //   - then, with one block or more, the blocks as a manila folder holding a loose sheet (ticket #104,
@@ -86,8 +85,12 @@
 //     edge, and nothing of it shows over the band (THE SHEET'S BAND, in the styles below).
 //     The blocks not shown stay in the page, hidden. Each block only when its datum exists, numbered
 //     in their order, each a block of the mock-up (src/components/v2/Block.astro: the paper card
-//     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / SECT. n »,
-//     the product's name in it set apart, a little larger and bolder — ticket #109): the manual's (ticket #49, the human's
+//     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / FILE ON
+//     GITHUB ↗ », the product's name in it set apart, a little larger and bolder — ticket #109 —, and
+//     the link to the product's repository in place of « SECT. n », in a new tab — ticket #115, the
+//     human's request of 2026-12-09: the sheet's band sticks, the link stays at hand all through the
+//     reading; the button « Full file ↗ » the head had is gone, and the page holds no other link to
+//     the repository, none on a page without a block): the manual's (ticket #49, the human's
 //     decision of 2026-12-02 — src/components/v2/ManualSection.astro: a tab of the vocabulary the
 //     product writes, its file rendered by src/lib/manual.mjs), « Measurements »
 //     (src/components/v2/MeasurementsSection.astro: the table on its manila heads, the conditions, the
@@ -275,7 +278,6 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         </dl>
         <h1 class="product-name" data-product-name>{page.name}</h1>
         {page.tagline && <p class="tagline" data-tagline><Lang value={page.tagline} /></p>}
-        <a class="file-repo" href={page.repo.href} target="_blank" rel="noopener" data-repo-link><Lang value={page.repo.text} /> <span aria-hidden="true"><Lang value={page.repo.arrow} /></span></a>
         {page.licences.length > 0 && (
           <p class="licences" data-licences>
             {page.licences.map((licence) => (
@@ -586,29 +588,6 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
   .prompt {
     color: var(--mustard);
-  }
-
-  /* « Full file ↗ », the product's repository in a new tab, right under the sentence (under the name
-     without one): Archivo 800 capitals, filled brown, 4 px corners — the filing tab it was. */
-  .file-repo {
-    padding: 6px 12px;
-    border: 1.5px solid var(--brown);
-    border-radius: 4px;
-    background-color: var(--brown);
-    color: var(--cream);
-    font-family: var(--font-display);
-    font-stretch: 112%;
-    font-weight: 800;
-    font-size: 14px;
-    line-height: 1.2;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    text-decoration: none;
-  }
-
-  .file-repo:hover {
-    color: var(--cream);
-    text-decoration: underline;
   }
 
   /* THE BLOCKS AND THEIR TABS: a manila folder holding a loose sheet (ticket #104, the human's choice

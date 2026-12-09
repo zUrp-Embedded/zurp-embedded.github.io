@@ -140,14 +140,16 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   1300 px, la hauteur de la fiche posée de 200 à 900 px) ; puis un filet brun
   sur toute la colonne ; puis le bloc de titre, centré : le cartouche (statut, dernière release,
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
-  (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), « Full file ↗ » (le
-  dépôt, dans un nouvel onglet, rempli de brun : juste sous la phrase, sous le nom sans phrase), les
-  licences (mono, `--ink-soft`), le bloc INSTALL (la
-  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde) ; puis,
+  (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), les licences (mono,
+  `--ink-soft`), le bloc INSTALL (la
+  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde) — aucun
+  lien vers le dépôt : le bouton « Full file ↗ » est retiré (ticket #115, demande de l'humain du
+  2026-12-09 : il « fait un peu tache »), le lien est dans la référence du bandeau de chaque bloc
+  (ci-dessous) ; une page sans bloc n'a donc aucun lien vers le dépôt ; puis,
   avec un bloc au moins, la bande des onglets de classeur (ticket #81, choix de l'humain du
   2026-12-07 sur la maquette `design/onglets-fiche/` de l'atelier) : un onglet par bloc, dans leur
   ordre, rien d'autre — ni « Conditions », dont la phrase reste dans Measurements, ancrée
-  `#conditions`, ni « Full file » —, Archivo 800 en capitales, bord brun, coins du haut de 4 px ;
+  `#conditions`, ni lien vers le dépôt —, Archivo 800 en capitales, bord brun, coins du haut de 4 px ;
   le bloc affiché se lit en feuille volante dans une chemise manille ouverte (ticket #104, choix de
   l'humain du 2026-12-08, après le classeur à intercalaires de #102 et le tiroir de dossiers de #81
   et #96 : la feuille n'est plus attachée au dossier) : la bande, sans aucun aplat, porte le papier
@@ -202,12 +204,24 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sous 640 px, jamais plus grande quand l'écran rétrécit (`fileBandReserveProblems` de
   `scripts/lib/check-style.mjs`) —, qui défile en travers dans la bande sinon, jamais à la ligne ;
   puis les blocs du manuel et les sections « Measurements » et « File status », chacun dans un bloc
-  dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / SECT. n », le nom du produit à
-  part, un peu plus grand et plus gras (ticket #109 : `.block-ref-name`, 14 px en 600, la même mono,
-  le manille et l'encre de 0,25 px ; « / SECT. n » à 12 px en 500, sur la même ligne de base ; le
-  gabarit `section.reference` de `content/` découpé autour de `{{product}}` par `referenceParts` de
-  `src/lib/sheet-page.mjs`, les trois parties bout à bout la référence ; `referenceStyleProblems` de
-  `scripts/lib/check-block.mjs`), dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
+  dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / FILE ON GITHUB ↗ » (« DOSSIER
+  GITHUB ↗ » en français), le nom du produit à part, un peu plus grand et plus gras (ticket #109 :
+  `.block-ref-name`, 14 px en 600, la même mono, le manille et l'encre de 0,25 px ; le reste à 12 px
+  en 500, sur la même ligne de base), et, à la place de « SECT. n » (ticket #115, demande de
+  l'humain du 2026-12-09 : le numéro est déjà dans « n / Titre », et le bandeau, figé dès 640 px,
+  garde le lien à portée pendant toute la lecture), le lien vers le dépôt du produit (`<a
+  class="block-ref-link" data-block="ref-link">`, `product.repo`, `target="_blank"` et
+  `rel="noopener"`, son texte `product.repoLink` de `content/` — « File on GitHub », « Dossier
+  GitHub » — puis `newTabArrow`, masquée aux lecteurs d'écran ; un seul lien par bloc, autour des
+  groupes du mécanisme des langues) : l'allure de « SECT. n » — mono, 12 px, 500, héritée de la
+  référence, sans taille ni interligne à lui —, en capitales (`text-transform`), manille au repos
+  et au survol, souligné au survol seulement, l'encre de la référence ; son anneau de focus celui
+  des fonds clairs en crème, gardant son liseré d'encre (`BROWN_FOCUS`, `ground: 'band'`) ; le
+  gabarit `section.reference` de `content/` (`'{{product}} / {{repo}}'`, les deux marqueurs dans
+  cet ordre, sinon le build échoue) découpé autour de `{{product}}` et `{{repo}}` par
+  `referenceParts` de `src/lib/sheet-page.mjs`, les parties bout à bout la référence ;
+  `referenceStyleProblems` de `scripts/lib/check-block.mjs`, `repoLinkProblems` de
+  `scripts/lib/check-page.mjs`), dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
   File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
   sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
@@ -494,7 +508,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   d'enregistrement et ses six cases dans chaque langue, le pitch à 22 px au plus
   (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
-  sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, onglets jamais
+  sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, celui du lien vers
+  le dépôt sur le bandeau d'un bloc crème sur son liseré d'encre à 3:1 au moins (sans liseré, lu sur
+  le corps brun du bandeau à son pixel le plus clair, et refusé), onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
   opaque sur sa texture de papier et chaque onglet sur une texture multipliée sur le manille, l'onglet
   ouvert d'un seul tenant avec la chemise, les dossiers de derrière en escalier (le bord haut de la
@@ -512,8 +528,15 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne, la réserve à sa
   gauche (180 à 220 px dès 1024 px, aucune sous 640 px, jamais croissante quand l'écran rétrécit) —
-  `scripts/lib/check-style.mjs` ; le nom du produit à part dans la référence du bandeau, plus grand
-  ou plus gras, « / SECT. n » à 12 px en 500 — `scripts/lib/check-block.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
+  `scripts/lib/check-style.mjs`, qui refuse aussi toute règle de `.file-repo`, le bouton retiré de
+  la tête ; le nom du produit à part dans la référence du bandeau, plus grand ou plus gras, le reste
+  à 12 px en 500, et le lien vers le dépôt dans cette référence à l'allure de « SECT. n » (mono,
+  12 px, 500, manille au repos et au survol, en capitales, souligné au survol seulement) —
+  `scripts/lib/check-block.mjs` ; dans chaque langue, la référence de chaque bloc le nom puis « File
+  on GitHub ↗ » (« Dossier GitHub ↗ »), sans « SECT. », son lien au dépôt dans un nouvel onglet, la
+  flèche masquée, et aucun autre lien vers le dépôt sur la page — ni dans la tête, où aucun
+  `[data-repo-link]` ne revient (`HEAD_GONE`), ni dans la bande des onglets —
+  `scripts/lib/check-page.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
   ouvert, aucune étiquette du nom dans la bande et sa disposition la même dans chaque état de la bande (sans
   JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert, chacun
   sur la tranche de sa profondeur pour chaque ancre (l'onglet k ouvert : i avant lui, i − 1 après) —

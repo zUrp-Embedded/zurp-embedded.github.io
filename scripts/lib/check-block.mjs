@@ -28,6 +28,14 @@
 // larger or bolder than it and smaller or lighter than neither, an inline box of its line (no display,
 // float, position or vertical-align of its own: on its baseline); its line, the larger of the two, is
 // counted in the sheet's band's height by scripts/lib/check-shell.mjs.
+// THE LINK IN THE REFERENCE (referenceStyleProblems, ticket #115, the human's request of 2026-12-09:
+// the link to the repository in place of « SECT. n »): the link (`.block-ref-link`) has the look
+// « SECT. n » had — the reference's REFERENCE_TEXT, its size, weight and family its own only if they
+// are the reference's —, manila at rest and under the pointer (`.block-ref-link:hover`: never the
+// links' vermilion, nor their brown under the pointer, which would vanish on the band), in capitals
+// (text-transform: uppercase), not underlined at rest and underlined under the pointer, an inline box
+// of the reference's line (no display, float, position or vertical-align of its own); its ink the
+// reference's (PRODUCT_INK); its focus ring is scripts/lib/check-a11y.mjs's (BROWN_FOCUS).
 // THE INK (inkProblems): the spread of the ink, `0 0 <r> currentColor` in a text-shadow, at the
 // human's dosage (2026-11-30) — on each selector of INK its radius, and on each one of NO_INK (running
 // text and values) none, under any media query; the full header's title keeps its 0.8 px, the
@@ -94,6 +102,22 @@ export function bandEdgeProblems(image, where) {
   return problems;
 }
 
+/**
+ * The slice of the band's asset (`.block-band::before` border-image-slice, its numbers in the image's
+ * pixels): { top, right, bottom, left }, or null when it cannot be read — the centre it leaves is the
+ * band's body, where the repository link of a reference lies (scripts/lib/check-a11y.mjs,
+ * bandBodyLightest).
+ * @param {string} css every stylesheet of the page, concatenated
+ */
+export function bandSliceOf(css) {
+  const slice = last(declarationsOf(cssRules(css), '.block-band::before'), ['border-image-slice']);
+  if (!slice) return null;
+  const n = slice.replace(/\bfill\b/gi, ' ').trim().split(/\s+/).map(Number);
+  if (!n.length || n.length > 4 || n.some((x) => !Number.isFinite(x) || x < 0)) return null;
+  const [top, right = top, bottom = top, left = right] = n;
+  return { top, right, bottom, left };
+}
+
 /** The card's radius and edge. */
 export const CARD = { radius: '10px', edge: '1.5px' };
 
@@ -132,8 +156,9 @@ export const PRODUCT_INK = {
   '.field-label': 0.25,
   '.valid': 0.25,
   '.block-ref': 0.25,
-  // The product's name in the reference (ticket #109): the reference's ink.
+  // The product's name in the reference (ticket #109), the repository link in it (ticket #115): the reference's ink.
   '.block-ref-name': 0.25,
+  '.block-ref-link': 0.25,
 };
 
 /** The body and the values of a product page: no spread of the ink — the text of its manual and its line of the fall-back language among them (ticket #49). */
@@ -287,7 +312,7 @@ export function blockStyleProblems(css, where) {
   return problems;
 }
 
-/** The reference as it was, around the name (ticket #109: « / SECT. n » unchanged). */
+/** The reference as it was, around the name (ticket #109: « / SECT. n » unchanged; ticket #115: the repository link in its place, the same look). */
 export const REFERENCE_TEXT = Object.freeze({ size: 12, weight: 500, family: 'var(--font-mono)' });
 
 /**
@@ -305,7 +330,7 @@ export function referenceStyleProblems(css, where) {
   const weight = (v) => (v === null ? null : /^normal$/i.test(v.trim()) ? 400 : /^bold$/i.test(v.trim()) ? 700 : /^\d+$/.test(v.trim()) ? Number(v) : null);
   const size = (v) => (v === null ? null : px(v));
   const [rs, rw, rf] = [size(last(ref, ['font-size'])), weight(last(ref, ['font-weight'])), last(ref, ['font-family'])];
-  if (rs !== REFERENCE_TEXT.size || rw !== REFERENCE_TEXT.weight || rf?.replace(/\s+/g, '') !== REFERENCE_TEXT.family) problems.push(`${where}: the reference of a block (\`.block-ref\`) is ${JSON.stringify([last(ref, ['font-size']), last(ref, ['font-weight']), rf])}, expected ${REFERENCE_TEXT.size}px, ${REFERENCE_TEXT.weight}, ${REFERENCE_TEXT.family}: « / SECT. n » as it was (ticket #109)`);
+  if (rs !== REFERENCE_TEXT.size || rw !== REFERENCE_TEXT.weight || rf?.replace(/\s+/g, '') !== REFERENCE_TEXT.family) problems.push(`${where}: the reference of a block (\`.block-ref\`) is ${JSON.stringify([last(ref, ['font-size']), last(ref, ['font-weight']), rf])}, expected ${REFERENCE_TEXT.size}px, ${REFERENCE_TEXT.weight}, ${REFERENCE_TEXT.family}: the rest of the reference as « / SECT. n » was (tickets #109, #115)`);
   if (!name.length) return [...problems, `${where}: no rule styles the name in the reference (\`.block-ref-name\`): it is the reference's size and weight, not set apart (ticket #109)`];
   const [ns, nw, nf] = [size(last(name, ['font-size'])), weight(last(name, ['font-weight'])), last(name, ['font-family']) ?? rf];
   if (ns === null || nw === null) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) has the size ${JSON.stringify(last(name, ['font-size']))} and the weight ${JSON.stringify(last(name, ['font-weight']))}: a size in px and a weight are expected, so that they can be compared with the reference's`);
@@ -316,6 +341,39 @@ export function referenceStyleProblems(css, where) {
   for (const property of ['display', 'float', 'position', 'vertical-align']) {
     const v = last(name, [property]);
     if (v !== null && !/^(inline|none|static|baseline|initial|unset|inherit)$/i.test(v.trim())) problems.push(`${where}: the name in the reference (\`.block-ref-name\`) has ${property}: ${v}: expected an inline box of the reference's line, on its baseline`);
+  }
+  problems.push(...referenceLinkProblems(rules, { size: rs, weight: rw, family: rf }, where));
+  return problems;
+}
+
+/** The problems of the repository link in the reference (THE LINK IN THE REFERENCE, above). */
+function referenceLinkProblems(rules, ref, where) {
+  const problems = [];
+  const link = declarationsOf(rules, '.block-ref-link');
+  const hover = declarationsOf(rules, '.block-ref-link:hover');
+  const what = '(`.block-ref-link`)';
+  if (!link.length) return [`${where}: no rule styles the repository link in the reference ${what}: it is the links' vermilion and underline, not the look « SECT. n » had (ticket #115)`];
+  const weight = (v) => (v === null ? null : /^normal$/i.test(v.trim()) ? 400 : /^bold$/i.test(v.trim()) ? 700 : /^\d+$/.test(v.trim()) ? Number(v) : null);
+  // Its size, weight and family: the reference's, inherited or written the same.
+  const own = { size: last(link, ['font-size']), weight: last(link, ['font-weight']), family: last(link, ['font-family']) };
+  const got = {
+    size: own.size === null ? ref.size : px(own.size),
+    weight: own.weight === null ? ref.weight : weight(own.weight),
+    family: (own.family ?? ref.family)?.replace(/\s+/g, '') ?? null,
+  };
+  if (got.size !== REFERENCE_TEXT.size || got.weight !== REFERENCE_TEXT.weight || got.family !== REFERENCE_TEXT.family) problems.push(`${where}: the repository link in the reference ${what} is ${JSON.stringify([got.size, got.weight, got.family])}, expected ${REFERENCE_TEXT.size}px, ${REFERENCE_TEXT.weight}, ${REFERENCE_TEXT.family}: the look « SECT. n » had (ticket #115)`);
+  for (const [state, declarations] of [['at rest', link], ['under the pointer (`.block-ref-link:hover`)', [...link, ...hover]]]) {
+    const colour = last(declarations, ['color']);
+    if (colour === null || hexOf(colour) !== PALETTE.manila) problems.push(`${where}: the repository link in the reference ${what} is ${JSON.stringify(colour)} ${state}, expected manila (var(--manila)), the reference's — never the links' vermilion nor their brown under the pointer`);
+  }
+  const decoration = (declarations) => last(declarations, ['text-decoration', 'text-decoration-line']);
+  if (!/^none\b/i.test(decoration(link)?.trim() ?? '')) problems.push(`${where}: the repository link in the reference ${what} has text-decoration ${JSON.stringify(decoration(link))} at rest, expected none: underlined under the pointer only (ticket #115)`);
+  if (!/\bunderline\b/i.test(decoration(hover) ?? '')) problems.push(`${where}: the repository link in the reference ${what} has text-decoration ${JSON.stringify(decoration(hover))} under the pointer (\`.block-ref-link:hover\`), expected underline (ticket #115)`);
+  const transform = last(link, ['text-transform']);
+  if (transform?.trim().toLowerCase() !== 'uppercase') problems.push(`${where}: the repository link in the reference ${what} has text-transform ${JSON.stringify(transform)}, expected uppercase: in capitals, as « SECT. n » was (ticket #115)`);
+  for (const property of ['display', 'float', 'position', 'vertical-align']) {
+    const v = last(link, [property]);
+    if (v !== null && !/^(inline|none|static|baseline|initial|unset|inherit)$/i.test(v.trim())) problems.push(`${where}: the repository link in the reference ${what} has ${property}: ${v}: expected an inline box of the reference's line, on its baseline`);
   }
   return problems;
 }

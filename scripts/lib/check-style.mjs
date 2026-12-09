@@ -34,7 +34,9 @@
 //     (`.page-rule`: a top border of 1.5 px at least, solid, --brown), and the poster lies bare
 //     (`.mount`, ticket #105, the human's decision of 2026-12-08: the frame is gone — bareProblems,
 //     below). A value read on the rules naming exactly the selector (scope aside): every value it is
-//     given, under any media query, is the expected one — no width un-centres the head.
+//     given, under any media query, is the expected one — no width un-centres the head. And no rule
+//     names a class of TOP_GONE, under any media query or state: the button « Full file ↗ » of the
+//     head (`.file-repo`) is gone, its link in the reference of each block's band (ticket #115).
 //   - BARE (bareProblems, ticket #105): an element laid bare — the poster's place on a product page
 //     (`.mount`), the certificate's clipboard on the home page (`.clipboard`, scripts/lib/check-home.mjs)
 //     — draws nothing around what it holds: no rule naming exactly its selector (scope aside), under
@@ -249,6 +251,8 @@ export const TOP_CENTRED = Object.freeze({
 });
 export const TOP_RULE = '.page-rule';
 export const TOP_MOUNT = '.mount';
+/** The classes of the head that are gone, each with why: no rule names them (ticket #115). */
+export const TOP_GONE = Object.freeze({ '.file-repo': 'the button « Full file ↗ » of the head is gone: the repository link is in the reference of each block\'s band (ticket #115)' });
 const BROWN = /^(var\(--brown\)|#4a2e1b)$/i;
 
 /** The properties that draw around an element, and the values that draw nothing (BARE, above). */
@@ -319,6 +323,11 @@ export function topStyleProblems(css, where) {
   for (const d of rule) if (!line(d)) problems.push(`${where}: \`${TOP_RULE}\` is given ${said(d)}, expected a solid line of 1.5 px at least in --brown`);
   // The poster, bare: no frame around it (ticket #105).
   problems.push(...bareProblems(css, TOP_MOUNT, where, `the poster's place (\`${TOP_MOUNT}\`)`));
+  // What left the head (ticket #115): no rule names it, in any state.
+  for (const [cls, why] of Object.entries(TOP_GONE)) {
+    const naming = rules.flatMap((r) => r.selectors.map(unscoped)).filter((sel) => new RegExp(`${cls.replace('.', '\\.')}(?![-\\w])`).test(sel));
+    if (naming.length) problems.push(`${where}: ${naming.map((sel) => `\`${sel}\``).join(', ')} still styled: ${why}`);
+  }
   return problems;
 }
 

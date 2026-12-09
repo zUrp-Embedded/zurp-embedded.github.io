@@ -189,6 +189,11 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   assert.equal(top(minified), '');
   const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
   assert.equal(top(page), '', 'src/pages/[slug]/index.astro');
+  // The button « Full file ↗ » of the head is gone (ticket #115): its rule back fails, in any state.
+  assert.ok(!page.includes('.file-repo'), 'no rule of the button in the page');
+  assert.match(top(`${minified}.file-repo[data-astro-cid-p]{padding:6px 12px;background-color:var(--brown)}`), /`\.file-repo` still styled: the button « Full file ↗ » of the head is gone: the repository link is in the reference of each block's band \(ticket #115\)/);
+  assert.match(top(`${minified}@media (max-width:640px){.head .file-repo:hover{text-decoration:underline}}`), /`\.head \.file-repo:hover` still styled/);
+  assert.equal(top(`${minified}.file-repos[data-astro-cid-p]{color:red}`), '', 'another class is not the button');
   // The head as it was before ticket #65 (a column beside the slip, left-aligned): every centring missing.
   const before = top(page.replace('align-items: center;\n    gap: 16px;\n    padding-top: 26px;\n    text-align: center;', 'gap: 16px;').replaceAll('justify-content: center;\n    gap: 10px 22px;', 'gap: 10px 22px;'));
   assert.match(before, /`\.head` has no align-items, expected center/);

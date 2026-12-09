@@ -105,7 +105,7 @@ const LONG = {
 const c = LONG.measurements.conditions;
 const r = LONG.measurements.results[0];
 const band = (n) =>
-  `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref><span class="block-ref-name" data-block="ref-name">${LONG.name.toUpperCase()}</span> / SECT. ${n}</span></div>`;
+  `<div class="block-band" data-block="band"><span class="block-n" data-block="number">${n}</span><span class="block-s" aria-hidden="true">/</span><h2 class="block-title" data-block="title" data-section-title>T</h2><span class="block-ref" data-block="ref" data-section-ref><span class="block-ref-name" data-block="ref-name">${LONG.name.toUpperCase()}</span> / <a class="block-ref-link" href="https://github.com/zUrp-Embedded/chimera" target="_blank" rel="noopener" data-block="ref-link">File on GitHub <span aria-hidden="true">↗</span></a></span></div>`;
 const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   '<!DOCTYPE html><html lang="en"><head><style>.x{}</style></head><body><header class="shell"><p class="motto">MEASURED</p></header><main class="file"><section class="top">' +
   '<div class="board with-slip" data-page-board><div class="mount" data-poster-mount><img class="poster" src="/_astro/chimera.webp" alt="Poster" data-poster="own"></div><div class="pinned-slip" data-slip-pinned>' +
@@ -119,7 +119,6 @@ const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   '<div class="page-rule" aria-hidden="true" data-page-rule></div><div class="head" data-page-head>' +
   `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
   `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
-  '<a class="file-repo" href="https://github.com/zUrp-Embedded/chimera" target="_blank" rel="noopener" data-repo-link>Full file <span aria-hidden="true">↗</span></a>' +
   '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
   `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
   '</div></section>' +

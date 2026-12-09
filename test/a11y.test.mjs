@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, FILE_BAND_GROUNDS, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
@@ -67,7 +67,7 @@ test('2. the ring that loses its ink edge fails: no shadow, a shadow in another 
 });
 
 test('3. no other focus rule redraws the ring; the brown grounds keep theirs, without the ink edge', () => {
-  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'cream'], ['.shell-foot a:focus-visible', 'cream'], ['.lang-choice:focus-visible', 'cream']]);
+  assert.deepEqual(BROWN_FOCUS.map((b) => [b.selector, b.token]), [['.shell-home:focus-visible', 'cream'], ['.shell-foot a:focus-visible', 'cream'], ['.lang-choice:focus-visible', 'cream'], ['.block-ref-link:focus-visible', 'cream']]);
   assert.match(focus(RING + BROWN + '.tile[data-astro-cid-t]:focus-visible{outline:none}'), /`\.tile:focus-visible` redraws the focus ring \(outline: none\)/);
   assert.match(focus(RING + BROWN + '.file-tab[data-astro-cid-x]:focus{box-shadow:0 0 0 2px var(--orange)}'), /`\.file-tab:focus` redraws the focus ring/);
   // The brown grounds: their colour, no shadow.
@@ -78,6 +78,49 @@ test('3. no other focus rule redraws the ring; the brown grounds keep theirs, wi
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px')), /`\.shell-home:focus-visible` does not drop the light grounds' ink edge/);
   assert.match(focus(RING + BROWN.replace('outline-offset:3px;box-shadow:none', 'outline-offset:3px')), /`\.shell-foot a:focus-visible` does not drop/);
   assert.match(focus(RING + BROWN.replace('outline-offset:4px;box-shadow:none', 'outline-offset:4px;box-shadow:0 0 0 7px var(--ink)')), /draws a shadow .* on the brown/);
+});
+
+test('3b. the ring of the repository link on the band of a block (ticket #115): the light grounds\' ring in cream, kept edged with ink on both sides, read on that ink at 3:1; without its edge, read on the band\'s body at its lightest — and failing there; the sources as written pass', () => {
+  const LINK_RING = '.block-ref-link[data-astro-cid-b]:focus-visible{outline-color:var(--cream)}';
+  // The band's body at its lightest, as the build measures the served band (scripts/check-dist.mjs): a speck of the grain.
+  const BODY = { r: 204, g: 137, b: 88 };
+  const band = (css) => bandRingProblems(css, BODY, 'p').join('\n');
+  assert.deepEqual(BROWN_FOCUS.filter((b) => b.ground === 'band').map((b) => [b.selector, b.token, b.edge]), [['.block-ref-link:focus-visible', 'cream', 'ink']]);
+  assert.equal(band(SITE_CSS), '', 'the styles of src/ as written');
+  assert.equal(band(RING + LINK_RING), '');
+  assert.equal(focus(RING + BROWN + LINK_RING), '', 'a brown ground\'s colour, the light grounds\' edge kept');
+  // The contrasts: the cream on the ink 13.4:1; on the band's body at its lightest, under 3:1 — the edge carries it.
+  assert.ok(contrast(token('cream'), token('ink')) > 13);
+  assert.ok(contrast(token('cream'), BODY) < RING_CONTRAST, 'the cream alone on the band\'s lightest speck');
+  // Its edge dropped, or not on both its sides: the ring read on the body, failing.
+  assert.match(band(RING + LINK_RING.replace('}', ';box-shadow:none}')), /`\.block-ref-link:focus-visible`'s ring \(var\(--cream\)\) is 2\.\d\d:1 on the band's brown body at its lightest #cc8958 \(no ink edge on both its sides: box-shadow "none", outline-offset 1px\), expected at least 3:1/);
+  assert.match(band(RING.replace('4px var(--ink)', '3px var(--ink)') + LINK_RING), /on the band's brown body at its lightest/, 'the ink under the ring, not beyond it');
+  assert.match(band(RING + LINK_RING.replace('}', ';outline-offset:0}')), /on the band's brown body at its lightest .*outline-offset 0px/, 'the ring against the link\'s box: no ink inside it');
+  // Its own edge in another colour: not its edge.
+  assert.match(band(RING + LINK_RING.replace('}', ';box-shadow:0 0 0 4px var(--brown)}')), /on the band's brown body at its lightest/);
+  assert.match(focus(RING + BROWN + LINK_RING.replace('}', ';box-shadow:0 0 0 4px var(--brown)}')), /`\.block-ref-link:focus-visible` draws a shadow \(0 0 0 4px var\(--brown\)\) on the brown: its ring is cream alone, edged with ink/);
+  assert.equal(focus(RING + BROWN + LINK_RING.replace('}', ';box-shadow:0 0 0 4px var(--ink)}')), '', 'its ink edge written again: the same');
+  // Another colour, too thin, dashed.
+  assert.match(band(RING + LINK_RING.replace('var(--cream)', 'var(--brown-light)')), /ring \(var\(--brown-light\)\) is 2\.26:1 on its ink edge, expected at least 3:1/);
+  assert.match(focus(RING + BROWN + LINK_RING.replace('var(--cream)', 'var(--mustard)')), /`\.block-ref-link:focus-visible` has the ring colour var\(--mustard\), expected var\(--cream\)/);
+  assert.match(band(RING + LINK_RING.replace('}', ';outline-width:1px}')), /ring is "1px solid", expected a solid ring of at least 2 px/);
+  assert.match(band(RING + LINK_RING.replace('}', ';outline-style:dashed}')), /ring is "2px dashed"/);
+  // Not on the shell's brown: brownRingProblems leaves it to bandRingProblems.
+  assert.equal(brownRingProblems(RING + LINK_RING.replace('var(--cream)', 'var(--brown-light)'), { r: 90, g: 60, b: 40 }, 'p').join('\n'), '');
+  // The band's body: the centre of its 9 parts, its torn cream edge and its corners out.
+  const W = 8;
+  const H = 6;
+  const data = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) data.set([40, 25, 15, 255], i * 4);
+  const at = (x, y, c) => data.set(c, (y * W + x) * 4);
+  at(3, 2, [120, 80, 50, 255]); // a speck of the body
+  at(3, 5, [240, 230, 210, 255]); // the torn cream edge, under the slice's bottom
+  at(0, 2, [250, 250, 250, 255]); // the left corner
+  at(4, 3, [255, 255, 255, 10]); // transparent
+  const image = { data, width: W, height: H, channels: 4 };
+  assert.deepEqual(bandBodyLightest(image, { top: 1, right: 1, bottom: 2, left: 1 }), { r: 120, g: 80, b: 50 });
+  assert.deepEqual(bandBodyLightest(image, { top: 1, right: 1, bottom: 0, left: 1 }), { r: 240, g: 230, b: 210 }, 'the torn edge in: the cream, not the body');
+  assert.equal(bandBodyLightest(image, { top: 3, right: 4, bottom: 3, left: 4 }), null, 'an empty centre');
 });
 
 // The filing tabs as the build writes them (ticket #29, then #81, #102, #104): edged, their top corners

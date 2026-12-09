@@ -11,10 +11,17 @@
 // its height stretched. Its corners are drawn at their size, never deformed. On it, the block's
 // title, an <h2> in cream capitals with the ink's offset print and a 0.5 px spread of the ink; at its
 // right end, an optional reference (IBM Plex Mono, manila; `reference`), for a section that has one,
-// which breaks rather than widen the band. Given cut around a name (`referenceParts`: the text before
-// it, the name, the rest — a product page's « ZURP-O-MATIC / SECT. 1 », ticket #109), the name is an
-// element of its own, set a little larger and bolder (`.block-ref-name`: 14 px, 600, the rest 12 px,
-// 500, on one baseline), the three end to end the same text, in their order.
+// which breaks rather than widen the band. Given cut around a name and a link (`referenceParts`: the
+// text before the name, the name, the text up to the link, the link, the rest — a product page's
+// « ZURP-O-MATIC / FILE ON GITHUB ↗ », tickets #109 and #115), the name is an element of its own, set
+// a little larger and bolder (`.block-ref-name`: 14 px, 600, the rest 12 px, 500, on one baseline),
+// and the link an <a> (`.block-ref-link`, `data-block="ref-link"`) to its `href`, in a new tab
+// (target="_blank", rel="noopener"), saying its text then its arrow, hidden from a screen reader as
+// every arrow of the site: the reference's mono, 12 px in 500, its manila and its ink, in capitals,
+// underlined under the pointer only; its focus ring the light grounds' (src/layouts/V2Layout.astro),
+// cream on its ink edge, read on the band's brown (scripts/lib/check-a11y.mjs, BROWN_FOCUS). The
+// parts, end to end, are the same text, in their order. One link per block: the link holds the
+// groups of the languages, never one link per language.
 // A numbered section (a product page's, ticket #29) gives its `number` and its `separator`: the band
 // then reads « 1 / MEASUREMENTS » — the number in Archivo 900, inked as the title, the separator
 // hidden from a screen reader, which reads the number, then the title. Without them (the home page's
@@ -38,10 +45,10 @@ interface Props {
   id: string;
   /** The block's title, in the band: a text, or a table of languages. */
   title: unknown;
-  /** A reference at the right end of the band (« LIBCOADD / SECT. 1 »), a text or a table of languages; none by default. */
+  /** A reference at the right end of the band (« LIBCOADD / FILE ON GITHUB ↗ »), a text or a table of languages; none by default. */
   reference?: unknown;
-  /** The same reference cut around the name it carries, each part a text or a table of languages: the name set apart; it wins over `reference`. */
-  referenceParts?: { before: unknown; name: unknown; after: unknown };
+  /** The same reference cut around the name and the link it carries, each text a text or a table of languages: the name set apart, the link a link; it wins over `reference`. */
+  referenceParts?: { before: unknown; name: unknown; after: unknown; link?: { href: string; text: unknown; arrow: unknown } | null; end?: unknown };
   /** The id of the block itself (an anchor); none by default. */
   anchor?: string;
   /** The number of a numbered section, before its title; none by default. */
@@ -65,7 +72,7 @@ const numbered = number !== undefined && number !== null && number !== '';
   <div class="block-band" data-block="band">
     {numbered && <span class="block-n" data-block="number">{number}</span>}{numbered && separator && <span class="block-s" aria-hidden="true">{separator}</span>}<h2 id={id} class="block-title" data-block="title" {...titleAttrs}><Lang value={title} /></h2>
     {referenceParts ? (
-      <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={referenceParts.before} />{referenceParts.name && <span class="block-ref-name" data-block="ref-name"><Lang value={referenceParts.name} /></span>}<Lang value={referenceParts.after} /></span>
+      <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={referenceParts.before} />{referenceParts.name && <span class="block-ref-name" data-block="ref-name"><Lang value={referenceParts.name} /></span>}<Lang value={referenceParts.after} />{referenceParts.link && <a class="block-ref-link" href={referenceParts.link.href} target="_blank" rel="noopener" data-block="ref-link"><Lang value={referenceParts.link.text} /> <span aria-hidden="true"><Lang value={referenceParts.link.arrow} /></span></a>}<Lang value={referenceParts.end ?? ''} /></span>
     ) : reference && <span class="block-ref" data-block="ref" {...refAttrs}><Lang value={reference} /></span>}
   </div>
   <div class="block-body" data-block="body">
@@ -180,6 +187,32 @@ const numbered = number !== undefined && number !== null && number !== '';
     line-height: 1;
     color: var(--manila);
     text-shadow: 0 0 0.25px currentColor;
+  }
+
+  /* The link in the reference (ticket #115, the human's request of 2026-12-09: « dans le bandeau
+     rouille, à la place de SECT, on peut mettre le lien GitHub ? »): the look « / SECT. n » had —
+     the reference's mono, 12 px, 500 and letter-spacing, inherited, its line the reference's (no
+     size nor line-height of its own: scripts/lib/check-shell.mjs counts it in the sheet's band's
+     smallest height) —, in capitals, manila and inked as the reference, never the links' vermilion;
+     underlined under the pointer only, still manila (the links' brown would vanish on the band). */
+  .block-ref-link {
+    color: var(--manila);
+    text-decoration: none;
+    text-transform: uppercase;
+    text-shadow: 0 0 0.25px currentColor;
+  }
+
+  .block-ref-link:hover {
+    color: var(--manila);
+    text-decoration: underline;
+  }
+
+  /* Its focus ring: the light grounds' — a 2 px ring, offset 1 px, edged with 4 px of ink —, in cream.
+     The band's brown is grainy: its lightest specks are 2.3:1 under the cream, no ring laid straight
+     on it would read at 3:1 everywhere; edged with the ink on both sides, the cream ring lies on a
+     flat colour, 13.4:1 (scripts/lib/check-a11y.mjs, bandRingProblems). */
+  .block-ref-link:focus-visible {
+    outline-color: var(--cream);
   }
 
   /* One column, as wide as the card and never wider: no text of a sheet widens it (ticket #40, the

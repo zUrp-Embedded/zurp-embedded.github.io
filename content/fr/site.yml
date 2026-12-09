@@ -74,7 +74,7 @@ product:
     label: 'Dossier {{product}}'
     measurements: Mesures
     status: État
-  repoLink: Dossier complet
+  repoLink: Dossier GitHub
   newTabArrow: ↗
   value: '{{value}} {{unit}}'
   factor: '×{{factor}}'
@@ -94,7 +94,7 @@ product:
     valid: VALABLE POUR LE SEUL COMMIT CI-DESSUS.
   section:
     separator: /
-    reference: '{{product}} / SECT. {{n}}'
+    reference: '{{product}} / {{repo}}'
   measurements:
     title: Mesures
     quantity: GRANDEUR

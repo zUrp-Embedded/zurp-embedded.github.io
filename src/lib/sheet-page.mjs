@@ -1,6 +1,5 @@
 // What the page of a product shows, part by part — the « Bureau of Measures » template's page of a
-// library (ticket #10): the cartouche, the name and its sentence, the repository link, the licences,
-// the install command, the measurement slip, the filing tabs, the blocks of its manual, the
+// library (ticket #10): the cartouche, the name and its sentence, the licences, the install command, the measurement slip, the filing tabs, the blocks of its manual, the
 // « Measurements » and « File status » sections. Computed from the product of the built catalog (src/data/catalog.ts) and the
 // texts of content/ (site.yml `product`, its `manual` the vocabulary of the manuals, catalog.yml
 // `statuses`, licences.yml); never a word of its own. The HTML of a block of the manual is
@@ -13,7 +12,8 @@
 //   - a part exists only when its datum does: no measurements, no slip, no « Measurements » section
 //     nor tab; no file status, no « File status » section nor « Status » tab; no install command, no
 //     install block; no file of a tab of the manual shown, no block of that tab nor its filing tab.
-//     « Full file » (the repository, `repo`) is always there, in the head of the file, never a tab;
+//     The link to the repository is in the reference of every block's band (ticket #115, below),
+//     never in the head of the file nor a tab: a page without a block has none;
 //   - the fields of the organisation are optional (zurp-o-matic.yml, the human's decision of
 //     2026-12-03): no tagline, no sentence under the name (`tagline` null); no category, no CLASS
 //     box in the cartouche — nothing stands in place of a field the sheet does not write;
@@ -31,7 +31,7 @@
 //     content/site.yml has one for it). The filing tabs are the blocks, one each, in their order, and
 //     nothing else (ticket #81, the human's choices of 2026-12-07): the page shows one block at a
 //     time, the one its tab opens; « Conditions » is no tab — its sentence stays in « Measurements »,
-//     anchored `conditions` —, and « Full file » left the row for the head;
+//     anchored `conditions` —, and the repository link is in each block's band;
 //   - the slip shows the FIRST measurement the sheet publishes (the sheet's order decides). With a
 //     comparison: the factor, two graduated rules on one scale (the larger value fills it), and who
 //     wins, said in words — the factor alone would read as the product winning; without one: the
@@ -41,7 +41,13 @@
 //   - the sections are numbered in the order of those present — their band says the number, the
 //     separator, the title (ticket #29: « 1 / Measurements », the mock-up « Bureau chaleureux ») —,
 //     and their reference carries the product's name in capitals, as the template's « ZE-014 / SECT.
-//     n » (no file number: « ZE-014 » was a placeholder);
+//     n » (no file number: « ZE-014 » was a placeholder), then, in place of « SECT. n » (ticket #115,
+//     the human's request of 2026-12-09: the number is already in « n / Title »), the link to the
+//     product's repository — « GREMLIN / FILE ON GITHUB ↗ »: the template `section.reference` writes
+//     `{{product}}` then `{{repo}}`, the link's text `repoLink` and `newTabArrow`, in a new tab. The
+//     sheet's band sticks from 640 px (ticket #104): the link stays at hand all through the reading,
+//     where the button of the head (« Full file ↗ », tickets #81 to #113) went at the first scroll —
+//     it is gone, and the page holds no other link to the repository;
 //   - the head of the product's column in the « Measurements » table is its name in capitals, as
 //     the three other heads are written (ticket #14).
 //   - measurements the sheet declares test data (`measurements.illustrative`, ticket #19) are shown
@@ -159,6 +165,11 @@ export function productPageTexts(site) {
   const fallback = texts.manual?.fallback ?? {};
   const wrong = Object.entries(fallback).filter(([, v]) => typeof v !== 'string' || v.trim() === '');
   if (wrong.length) throw new Error(`content: content/site.yml: ${wrong.map(([k]) => `\`product.manual.fallback.${k}\``).join(', ')} must be a non-empty text`);
+  // The reference of a block writes the name, then the repository link (ticket #115): the page has
+  // no other link to the repository.
+  const reference = texts.section.reference;
+  const [name, repo] = [PRODUCT_MARK, REPO_MARK].map((mark) => reference.search(mark));
+  if (name < 0 || repo < 0 || repo < name) throw new Error(`content: content/site.yml: \`product.section.reference\` is ${JSON.stringify(reference)}: it writes {{product}}, then {{repo}} (the link to the product's repository)`);
   manualContentOf(site);
   return texts;
 }
@@ -173,22 +184,35 @@ export const formatFactor = (factor, texts) => fill(texts.factor, { factor: fact
 const winsText = (comparison, product, texts) =>
   comparison.winner === 'tie' ? texts.tie : fill(texts.wins, { name: comparison.winner === 'product' ? product.name : comparison.name });
 
-/** The product's marker in the reference's template (content/site.yml `product.section.reference`). */
+/** The markers of the reference's template (content/site.yml `product.section.reference`): the product's name, the repository link. */
 const PRODUCT_MARK = /\{\{\s*product\s*\}\}/;
+const REPO_MARK = /\{\{\s*repo\s*\}\}/;
 
 /**
- * The reference of a block cut around the product's name (ticket #109: the band sets the name apart,
- * larger, « / SECT. n » as it was): the template's text before its first `{{product}}`, the name,
- * and the rest — each filled with the same view, so that the three, end to end, are exactly the
- * reference. A template without the marker is all `before`, the name and the rest empty.
+ * The reference of a block cut around the product's name and the link to its repository (ticket
+ * #109: the band sets the name apart, larger; ticket #115: the link in place of « SECT. n »): the
+ * template's text before its first `{{product}}`, the name, the text up to its first `{{repo}}`
+ * after it, the link, and the rest — each text filled with the same view, so that the parts, end to
+ * end, the link saying its text and its arrow, are exactly the reference. Without `{{product}}`, all
+ * is `before`, the name and the rest empty; without `{{repo}}` after the name, or without a link
+ * given, no link.
  * @param {string} template
  * @param {{ product: string, n: number }} view
- * @returns {{ before: string, name: string, after: string }}
+ * @param {{ href: string, text: string, arrow: string } | null} [link] the repository link
+ * @returns {{ before: string, name: string, after: string, link: { href: string, text: string, arrow: string } | null, end: string }}
  */
-export function referenceParts(template, view) {
+export function referenceParts(template, view, link = null) {
   const m = template.match(PRODUCT_MARK);
-  if (!m) return { before: fill(template, view), name: '', after: '' };
-  return { before: fill(template.slice(0, m.index), view), name: view.product, after: fill(template.slice(m.index + m[0].length), view) };
+  if (!m) return { before: fill(template, view), name: '', after: '', link: null, end: '' };
+  const rest = template.slice(m.index + m[0].length);
+  const r = link ? rest.match(REPO_MARK) : null;
+  return {
+    before: fill(template.slice(0, m.index), view),
+    name: view.product,
+    after: fill(r ? rest.slice(0, r.index) : rest, view),
+    link: r ? link : null,
+    end: r ? fill(rest.slice(r.index + r[0].length), view) : '',
+  };
 }
 
 /** A width on the slip's scale, in percent of the larger value. */
@@ -234,12 +258,14 @@ export function productPage(written, { texts, statuses, licences }) {
     ...manual.filter((b) => !lead.includes(b.id)),
     product.fileStatus && { kind: 'fileStatus', id: ANCHORS.status, title: t.fileStatus.title, tab: t.tabs.status },
   ].filter(Boolean);
+  // The link to the product's repository, in the reference of each block (ticket #115), in a new tab.
+  const repo = { href: product.repo, text: t.repoLink, arrow: t.newTabArrow };
   const blocks = present.map((s, i) => ({
     ...s,
     n: i + 1,
     separator: t.section.separator,
-    reference: fill(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
-    referenceParts: referenceParts(t.section.reference, { product: name.toUpperCase(), n: i + 1 }),
+    reference: fill(t.section.reference, { product: name.toUpperCase(), n: i + 1, repo: `${repo.text} ${repo.arrow}` }),
+    referenceParts: referenceParts(t.section.reference, { product: name.toUpperCase(), n: i + 1 }, repo),
   }));
   const sections = blocks.map(({ id, n, separator, title, reference, referenceParts: parts }) => ({ id, n, separator, title, reference, referenceParts: parts }));
   const numberOf = (id) => sections.find((s) => s.id === id) ?? null;
@@ -271,8 +297,6 @@ export function productPage(written, { texts, statuses, licences }) {
       // other block, no cap — none for a block alone).
       slices: Math.max(blocks.length - 1, 0),
     },
-    // « Full file ↗ », the product's repository, in a new tab: in the head of the file, after the sentence.
-    repo: { href: product.repo, text: t.repoLink, arrow: t.newTabArrow },
     slip: first && {
       title: t.slip.title,
       notice,

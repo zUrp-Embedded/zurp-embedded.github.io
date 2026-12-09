@@ -1151,9 +1151,11 @@ export const SHEET_STICKS_FROM = 640;
 /**
  * The parts of the sheet's band whose CSS gives its smallest height (src/components/v2/Block.astro):
  * its box, its number, its title, its reference — and the product's name in it, set apart, larger
- * (ticket #109), an inline box of the reference's line: the line is the taller of the two.
+ * (ticket #109), an inline box of the reference's line, and the repository link in it (ticket #115):
+ * the line is the tallest of the three. The link's size and line-height are the reference's unless it
+ * writes its own (inherited); its padding counts only when it is no inline box.
  */
-const SHEET_BAND_PARTS = { band: '.block-band', number: '.block-n', title: '.block-title', ref: '.block-ref', name: '.block-ref-name' };
+const SHEET_BAND_PARTS = { band: '.block-band', number: '.block-n', title: '.block-title', ref: '.block-ref', name: '.block-ref-name', link: '.block-ref-link' };
 
 /**
  * The value of a CSS length for a screen `width` px wide, in px: `<n>px`, `0`, a percentage of
@@ -1300,7 +1302,8 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     scroll margin the folder's gap and the sheet's band's height, the height measured
  *     (SHEET_BAND_HEIGHT, which the page's script overwrites: played at its CSS value and 100 px over)
  *     counted, the CSS value at least the band's smallest — its padding, one line of its title (its
- *     number's and its title's font-size × line-height), its row gap and its reference's line: the
+ *     number's and its title's font-size × line-height), its row gap and its reference's line (the
+ *     tallest of the reference's, the name's and the repository link's, SHEET_BAND_PARTS): the
  *     reference on a line of its own, as a long product name puts it at any width.
  * The text's own width is not computed: the bureau is held in the room the bar leaves it, its title
  * wrapping (the styles let it), so the bureau's box is that room.
@@ -1422,7 +1425,9 @@ export function langButtonProblems(css, where) {
         sheetMargin: rawAt(SHEET_ANCHORS, ['scroll-margin-top', 'scroll-margin-block-start'], width),
         sheetPad: sidesAt(SHEET_BAND_PARTS.band, 'padding', width),
         sheetGap: valueAt(SHEET_BAND_PARTS.band, ['gap', 'row-gap'], width),
-        lines: Object.fromEntries(['number', 'title', 'ref', 'name'].map((part) => [part, [valueAt(SHEET_BAND_PARTS[part], ['font-size'], width), valueAt(SHEET_BAND_PARTS[part], ['line-height'], width)]])),
+        lines: Object.fromEntries(['number', 'title', 'ref', 'name', 'link'].map((part) => [part, [valueAt(SHEET_BAND_PARTS[part], ['font-size'], width), valueAt(SHEET_BAND_PARTS[part], ['line-height'], width)]])),
+        linkDisplay: valueAt(SHEET_BAND_PARTS.link, ['display'], width),
+        linkPad: sidesAt(SHEET_BAND_PARTS.link, 'padding', width),
         propsAt: propsAt(width, pile),
       });
     }
@@ -1591,11 +1596,17 @@ export function langButtonProblems(css, where) {
           };
           const [number, title, ref, name] = ['number', 'title', 'ref', 'name'].map((part) => lineOf(p.lines[part]));
           const rowGap = lengthOf(splitTop(p.sheetGap ?? '0', ' ')[0], width, 0);
-          // The reference's line: its own, and the name's in it (ticket #109), the taller.
-          const refLine = ref === null || name === null ? null : Math.max(ref, name);
+          // The reference's line: its own, the name's in it (ticket #109) and the repository link's
+          // (ticket #115), the tallest — the link's size and line-height the reference's unless it
+          // writes its own, its padding counted when it is no inline box.
+          const link = lineOf([p.lines.link[0] ?? p.lines.ref[0], p.lines.link[1] ?? p.lines.ref[1]]);
+          const boxed = p.linkDisplay !== null && !/^(inline|contents|none)$/i.test(p.linkDisplay.trim());
+          const linkPad = boxed ? ['top', 'bottom'].map((side) => lengthOf(p.linkPad[side] ?? '0', width, 0)) : [0, 0];
+          const linkLine = link === null || linkPad.some((x) => x === null) ? null : link + linkPad[0] + linkPad[1];
+          const refLine = ref === null || name === null || linkLine === null ? null : Math.max(ref, name, linkLine);
           const smallest = [padTop, padBottom, number, title, refLine, rowGap].some((x) => x === null) ? null : padTop + padBottom + Math.max(number, title) + rowGap + refLine;
           const declared = lengthOf(p.sheetVar, width, 0);
-          if (smallest === null) fail(key('sheetread'), width, `${where}: ${at}${on} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`, \`${SHEET_BAND_PARTS.name}\`)`);
+          if (smallest === null) fail(key('sheetread'), width, `${where}: ${at}${on} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`, \`${SHEET_BAND_PARTS.name}\`, \`${SHEET_BAND_PARTS.link}\`)`);
           else if (declared === null || declared < smallest - 0.01) fail(key('sheetvar'), width, `${where}: ${at}${on} the height of the sheet's band the CSS declares (\`${FILE_BAND_ROOT}\` ${SHEET_BAND_HEIGHT}) is ${JSON.stringify(p.sheetVar)}, under the ${+smallest.toFixed(2)} px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it`);
           if (declared !== null && gap !== null) {
             for (const measured of [declared, declared + 100]) {

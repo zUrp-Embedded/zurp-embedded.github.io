@@ -87,8 +87,9 @@
 //     blocks' titles — the manual's among them, ticket #49 — numbered in order, each in its block's
 //     band; the band of the filing tabs (ticket #81) — exactly with a block, after the head, before
 //     the blocks — not a tab per block present, each to a block, nothing else in it but the product's
-//     name; and not exactly one repository link, « Full file ↗ » (content/site.yml) in a new tab, in
-//     the head right after the sentence (after the name without one), never in the band;
+//     name; and not the repository link, « FILE ON GITHUB ↗ » (content/site.yml) in a new tab, in the
+//     reference of each block's band after the product's name, in place of « SECT. n » — one per
+//     block, none in the head (the button « Full file ↗ » gone, ticket #115), none in the band;
 //   - for EVERY product (ticket #65, scripts/lib/check-page.mjs, pageTopProblems), read in each
 //     language of its page: its top is not the board, then the brown rule, then the head; the board
 //     does not hold exactly one poster, laid bare — its own when the catalog carries one, else the provisional
@@ -208,7 +209,9 @@
 //     PRODUCT_INK: the bands' titles 0.5 px, the name, the slip's figure, the stamp's word 0.45 px,
 //     the labels, licences and references 0.25 px, the body and the values none), or (ticket #109,
 //     referenceStyleProblems) the product's name in a block's reference is not set apart, larger or
-//     bolder, in the reference's mono and manila, on its baseline, « / SECT. n » 12 px in 500;
+//     bolder, in the reference's mono and manila, on its baseline, the rest 12 px in 500 — and
+//     (ticket #115) the repository link in it the reference's mono, 12 px in 500, manila at rest and
+//     under the pointer, in capitals, underlined under the pointer only;
 //   - (scripts/lib/check-slip.mjs, ticket #29) the measurement slip of a product page is not in its
 //     wrap, without its perforated strip (hidden from a screen reader) left of its sheet, its title
 //     not first on its sheet; or the CSS does not lay the strip's three pieces on the manila, the
@@ -268,7 +271,9 @@
 //     edged with ink, or another focus rule than the brown grounds' redraws a ring, or a brown
 //     ground's ring is not a solid ring of 2 px at least 3:1 on the shell's brown as rendered at its
 //     lightest — the rusty tile as dist/ serves it, under its veil and its grain at their most opaque
-//     and lightest (tickets #28, #76) —; a text of the footer, its stamp included, is under 4.5:1 on
+//     and lightest (tickets #28, #76) —, or the ring of the repository link on the band of a block is
+//     not a solid ring of 2 px at least 3:1 on its ink edge, else on the band's body at its lightest
+//     pixel (ticket #115, bandRingProblems); a text of the footer, its stamp included, is under 4.5:1 on
 //     the brown (that rendered brown and the brown token), at rest, under the pointer, focused or
 //     pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
 //     languages, the one shown and the others, in each form of the header, on its own tile's lightest
@@ -309,7 +314,7 @@ import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, pro
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
-import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
+import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
@@ -318,7 +323,7 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
-import { brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, fill, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -468,7 +473,7 @@ for (const p of catalog.products) {
 const count = (f) => catalog.products.filter(f).length;
 console.log(
   `Product pages: ${catalog.products.length} checked — measurements on ${count((p) => p.measurements)} (test data on ${count((p) => p.measurements?.illustrative)}), ` +
-    `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}, the blocks of a manual on ${count((p) => manualTabs(p))}; the repository link on each`,
+    `file status on ${count((p) => p.fileStatus)}, install command on ${count((p) => p.installCommand)}, the blocks of a manual on ${count((p) => manualTabs(p))}; the repository link in the reference of each block`,
 );
 
 // --- 6b. The poster on top of each product page: the product's own picture (ticket #65) ------------
@@ -552,6 +557,8 @@ const pixels = async (file) => {
 const measured = [];
 let brownGround = null;
 let shellGround = null;
+// The band of a block as dist/ serves it (ticket #115: the ring of the repository link on its body).
+let bandImage = null;
 let setGround = null;
 /** The shell's brown as rendered, as the messages name it. */
 const SHELL_GROUND_NAME = "the shell's brown as rendered at its lightest (the rusty tile, its veil, its grain)";
@@ -570,7 +577,10 @@ for (const { id, tile } of SHELL_TEXTURES) {
   const cropped = want.height !== source.height ? `, the declared crop of ${textureSource(id)}` : `, the size of ${textureSource(id)}`;
   if (out.width !== want.width || out.height !== want.height) errors.push(`dist/${texturePath(id)} is ${out.width} × ${out.height}, expected ${want.width} × ${want.height}${cropped}`);
   // The band: it ends on its cream edge, never on the rim under it (scripts/lib/check-block.mjs).
-  if (`/${texturePath(id)}` === BLOCK_TEXTURES.band) errors.push(...bandEdgeProblems(await pixels(abs), `dist/${texturePath(id)}`));
+  if (`/${texturePath(id)}` === BLOCK_TEXTURES.band) {
+    bandImage = await pixels(abs);
+    errors.push(...bandEdgeProblems(bandImage, `dist/${texturePath(id)}`));
+  }
   // Its transparency: an alpha channel exactly when its source has a pixel that is not opaque.
   const transparent = source.hasAlpha && !stats.isOpaque;
   if (out.hasAlpha !== transparent) errors.push(`dist/${texturePath(id)} ${out.hasAlpha ? 'has' : 'has no'} alpha channel, ${textureSource(id)} ${transparent ? 'has transparent pixels' : 'is opaque'}`);
@@ -728,6 +738,10 @@ console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette
 let stamped = 0;
 let specimens = 0;
 let pilled = 0;
+// The band's brown body at its lightest: the centre of its 9 parts (ticket #115).
+const bandSlice = bandSliceOf(sheetsCss);
+const bandBody = bandImage && bandSlice ? bandBodyLightest(bandImage, bandSlice) : null;
+if (!bandBody) errors.push(`the body of the band of a block (dist${BLOCK_TEXTURES.band}, inside its border-image-slice ${JSON.stringify(bandSlice)}) was not read: the ring of the repository link on it cannot be measured`);
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const css = `${sheetsCss}\n${inlineStyles(html)}`;
@@ -736,6 +750,7 @@ for (const f of pages) {
   if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
+  if (bandBody) errors.push(...bandRingProblems(css, bandBody, `dist/${f.rel}`));
   errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
   errors.push(...fileBandGroundProblems(css, `dist/${f.rel}`));
   errors.push(...fileTabJoinProblems(css, `dist/${f.rel}`));
@@ -754,7 +769,7 @@ for (const f of pages) {
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 if (brownGround && !shellGround) errors.push(`the grain of the shell's brown (SHELL_MATTER of scripts/lib/check-shell.mjs) cannot be read: the shell's texts and rings cannot be measured on its brown as rendered`);
 const creamOn = (ground) => contrast(parseColour(PALETTE.cream), ground).toFixed(2);
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the folders behind in a staircase and each closed tab one with its folder, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the ring of the repository link on the band of a block cream on its ink edge (the band's body at its lightest ${bandBody ? `${hexOf(bandBody)}: cream ${creamOn(bandBody)}:1` : '?'}); the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the folders behind in a staircase and each closed tab one with its folder, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;
@@ -803,4 +818,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link on its row, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link in the reference of each block, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');
