@@ -25,7 +25,7 @@
 //         print (the human, 2026-12-08: « on lit pas les détails du texte »): it is the larger part of
 //         the exhibit, and a click on it enlarges it;
 //       · ITS ENLARGED VIEW (ticket #90), in the page, without JavaScript: the certificate is the
-//         content of a native <button> (its name `home.certificateView.open`) whose `popovertarget`
+//         content of a native <button> whose `popovertarget`
 //         opens a `popover` (auto) over the page — the certificate at its native width, 1089 px, or
 //         the window's when narrower, never reduced to fit the window's height: the view scrolls
 //         down it. Its file is not fetched until the view opens (`loading="lazy"` under a closed
@@ -36,7 +36,12 @@
 //         certificate — both the browser's own, a popover's light dismiss and the dark layer —, the
 //         focus back on the certificate. A browser that does not know `popover` never shows the view
 //         (it shows only under `:popover-open`): the certificate stays at its page size, the button
-//         does nothing. Nothing opens with a transition: nothing moves;
+//         does nothing. Nothing opens with a transition: nothing moves. The button's accessible
+//         name says both what it does and what the certificate shows (ticket #126): an `aria-label`
+//         alone would hide the image's alt text, so the button is labelled by itself — its
+//         `aria-label`, `home.certificateView.open`, which accname takes for an element its own
+//         `aria-labelledby` names — then by its image — its alt text, `home.certificateAlt` —, both
+//         in the reader's language (`data-lang-attrs`), no text added on screen;
 //       · its REGISTRATION SLIP, straight, on paper: boxes of a label over its value (the family of a
 //         product page's cartouche: the label a cream tag on the rusty brown), in this order — ITEM,
 //         CLASS, OBJECT, MEDIUM, PROVENANCE, ON FILE AT (`home.registry`); the OBJECT box holds THE
@@ -149,8 +154,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       <div class="stage">
         <div class="clipboard" data-home-clipboard>
           <span class="clipboard-clip z2-brass-clip" aria-hidden="true" data-home-clip></span>
-          <button type="button" class="certificate-open" popovertarget="certificate-view" {...attributesOf({ 'aria-label': texts.view.open })} data-home-certificate-open>
-            <Image src={certificate} {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
+          <button type="button" id="certificate-open" class="certificate-open" popovertarget="certificate-view" aria-labelledby="certificate-open certificate-image" {...attributesOf({ 'aria-label': texts.view.open })} data-home-certificate-open>
+            <Image src={certificate} id="certificate-image" {...attributesOf({ alt: texts.certificateAlt })} {...shown} format="webp" quality={80} loading="eager" class="certificate" data-home-certificate />
           </button>
         </div>
         <div id="certificate-view" class="certificate-view" popover="auto" data-home-certificate-view>

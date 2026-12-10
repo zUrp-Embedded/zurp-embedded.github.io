@@ -14,6 +14,8 @@
 // certificateStyleProblems), the reflow of its texts (scripts/lib/check-reflow.mjs,
 // textsReflowCheck), the certificate's source and the texts of content/; tests 16 and 17 read dist/.
 // Test 20 (ticket #105): the clipboard bare, its clip on the certificate (clipboardStyleProblems).
+// Test 21 (ticket #126): the certificate's button named by what it does and by what the certificate
+// shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -29,10 +31,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { CERTIFICATE_WIDE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { CERTIFICATE_WIDE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
-import { textOf } from '../scripts/lib/check-shell.mjs';
+import { tags, textOf } from '../scripts/lib/check-shell.mjs';
 import { FULL_PLATE_MAX } from '../scripts/lib/check-shell.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { badgeStatus, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
@@ -401,9 +403,11 @@ const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH, view: VIEW
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
 const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
 const SIZES = '(min-width: 1240px) 726px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 48px), min(calc(100vw - 80px), 680px)';
-const CERT_IMG = `<img src="${cert(726)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(726)} 726w, ${cert(900)} 900w, ${cert(1089)} 1089w" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="726" height="963" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
-// The button the certificate is, its name in each language (the engine's data-lang-attrs).
-const OPEN = (img = CERT_IMG, attrs = `popovertarget="certificate-view" aria-label="${VIEW.en.open}" data-lang-attrs="{&quot;aria-label&quot;:{&quot;en&quot;:&quot;${VIEW.en.open}&quot;,&quot;fr&quot;:&quot;${VIEW.fr.open}&quot;}}"`) =>
+const CERT_IMG = `<img src="${cert(726)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(726)} 726w, ${cert(900)} 900w, ${cert(1089)} 1089w" id="certificate-image" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="726" height="963" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
+// The button the certificate is, labelled by itself (its aria-label, in each language: the engine's
+// data-lang-attrs) then by its image (its alt text): ticket #126.
+const LABELLED = 'id="certificate-open" aria-labelledby="certificate-open certificate-image"';
+const OPEN = (img = CERT_IMG, attrs = `popovertarget="certificate-view" ${LABELLED} aria-label="${VIEW.en.open}" data-lang-attrs="{&quot;aria-label&quot;:{&quot;en&quot;:&quot;${VIEW.en.open}&quot;,&quot;fr&quot;:&quot;${VIEW.fr.open}&quot;}}"`) =>
   `<button type="button" class="certificate-open" ${attrs} data-astro-cid-j data-home-certificate-open>${img}</button>`;
 // The enlarged view: the dark layer, the close button, the certificate at its native width.
 const FULL_IMG = `<img src="${cert(1089)}" alt="${ALT.replaceAll('&', '&amp;')}" loading="lazy" width="1089" height="1444" decoding="async" class="certificate certificate-full" data-astro-cid-j data-home-certificate-full>`;
@@ -563,6 +567,15 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'CONSULTÉ À', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués', 'aria-label="Agrandir le certificat"']) assert.ok(fr.includes(words), words);
   assert.match(fr, /data-home-certificate-close[^>]*>(\s|<[^>]*>)*Fermer(\s|<[^>]*>)*<\/button>/, 'the close button says Fermer to the French reader');
   assert.ok(!fr.includes('Memetic propulsion device'), 'no English value for the French reader');
+  // The certificate's button named, in each language, by what it does then by what the certificate
+  // shows (ticket #126): its aria-label, then its image's alt text, as accname joins them.
+  for (const lang of SITE_LANGS) {
+    const page = pageInLanguage(html, lang);
+    const all = tags(page);
+    const opener = all.find((x) => x.tag === 'button' && 'data-home-certificate-open' in x.attrs);
+    const words = siteContent(ROOT, lang).home;
+    assert.equal(accessibleNameOf(page, all, opener), `${textOf(words.certificateView.open)} ${textOf(words.certificateAlt)}`, lang);
+  }
   // The footer keeps its link to the organisation.
   assert.match(html, new RegExp(`<a href="${ORG.url}"[^>]*data-shell="org"`), 'the footer\'s link to the organisation');
   // The certificate's files: the page's, and its enlarged view's, at its native width.
@@ -594,7 +607,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, () => {
   const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
   try {
     cpSync(DIST, copy, { recursive: true });
@@ -622,7 +635,17 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
     writeFileSync(index, noFrenchOpen);
     r = run();
     assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate", expected "Agrandir le certificat" (read in fr)'), r.stderr);
+    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate Certificat d’homologation'), r.stderr);
+    assert.ok(r.stderr.includes('expected a name holding "Agrandir le certificat" (home.certificateView.open) (read in fr)'), r.stderr);
+    // The button named by its aria-label alone, as before ticket #126: the certificate's alt text is
+    // no longer in its name, in either language.
+    const labelOnly = html.replace(/(<button\b[^>]*) aria-labelledby="[^"]*"([^>]*data-home-certificate-open)/, '$1$2');
+    assert.notEqual(labelOnly, html, 'the button\'s aria-labelledby found');
+    writeFileSync(index, labelOnly);
+    r = run();
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate", expected a name holding "Homologation certificate'), r.stderr);
+    assert.ok(r.stderr.includes('the certificate\'s button is named "Agrandir le certificat", expected a name holding "Certificat d’homologation'), r.stderr);
     // The button no longer tied to its view.
     const untied = html.replace(/(<button\b[^>]*)popovertarget="certificate-view"([^>]*data-home-certificate-open)/, '$1$2');
     assert.notEqual(untied, html, 'the button\'s popovertarget found');
@@ -712,8 +735,8 @@ test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard re
   assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: '' })) })), /the enlarged view holds 0 close button\(s\)/);
   assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: CLOSE.replace(' popovertargetaction="hide"', '') })) })), /the close button does not hide the enlarged view \(popovertarget "certificate-view", popovertargetaction null\), expected "certificate-view" and "hide"/);
   // The names of the buttons: the reader's, in each language; missing, said.
-  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: VIEW.fr }), /the certificate's button is named "Enlarge the certificate", expected "Agrandir le certificat"[\s\S]*the close button says "Close", expected "Fermer"/);
-  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, 'popovertarget="certificate-view"')) })), /the certificate's button is named null, expected "Enlarge the certificate"/);
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: VIEW.fr }), /the certificate's button is named "Enlarge the certificate Homologation certificate[^"]*", expected a name holding "Agrandir le certificat" \(home\.certificateView\.open\)\n[\s\S]*the close button says "Close", expected "Fermer"/);
+  assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(OPEN(CERT_IMG, 'popovertarget="certificate-view"')) })), /the certificate's button is named "Homologation certificate[^"]*", expected a name holding "Enlarge the certificate" \(home\.certificateView\.open\)$/m);
   assert.match(exhibitProblems(page({ clipboard: CLIPBOARD(undefined, undefined, VIEW_EL({ close: CLOSE.replace(`>${VIEW.en.close}<`, '><') })) })), /the close button says "", expected "Close"/);
   assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: { open: VIEW.fr.open } }), /the names of the enlarged view's buttons are missing \(home\.certificateView: open "Agrandir le certificat", close null\)/);
   assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, view: undefined }), /the names of the enlarged view's buttons are missing/);
@@ -820,4 +843,39 @@ test('20. the clipboard bare (ticket #105, the human\'s decision of 2026-12-08, 
   assert.match(clip('top: -22px;', 'top: -2vw;'), /the certificate's clip cannot be laid out at a window of 320 px/);
   // Its height counts its border only in content-box.
   assert.match(clipboard(`${HOME_CSS}\n.clipboard-clip { box-sizing: content-box; }`), /bites 9\.0 px into the certificate/);
+});
+
+test('21. the certificate\'s button named by both what it does and what the certificate shows (ticket #126, accessibleNameOf, by accname): labelled by itself then by its image, in either order, it holds; its aria-label alone (before ticket #126), an aria-labelledby to itself alone, to its image alone, or to no element of the page, its content alone: each fails, naming the text it lacks', () => {
+  const page = (open) => homePage({ exhibit: EXHIBIT({ clipboard: CLIPBOARD(open) }) });
+  const nameOf = (html) => {
+    const all = tags(html);
+    return accessibleNameOf(html, all, all.find((x) => x.tag === 'button' && 'data-home-certificate-open' in x.attrs));
+  };
+  const named = (labelledby, label = `aria-label="${VIEW.en.open}"`) => OPEN(CERT_IMG, ['popovertarget="certificate-view"', 'id="certificate-open"', labelledby && `aria-labelledby="${labelledby}"`, label].filter(Boolean).join(' '));
+  // As the site builds it: itself (its aria-label), then its image (its alt text), joined by a space.
+  assert.equal(nameOf(page()), `${VIEW.en.open} ${ALT}`);
+  assert.equal(exhibitProblems(page()), '');
+  // The other order holds as well: the order is free.
+  assert.equal(nameOf(page(named('certificate-image certificate-open'))), `${ALT} ${VIEW.en.open}`);
+  assert.equal(exhibitProblems(page(named('certificate-image certificate-open'))), '');
+  // The aria-label alone, as before ticket #126: it hides the image's alt text.
+  const before = OPEN(CERT_IMG, `popovertarget="certificate-view" aria-label="${VIEW.en.open}"`);
+  assert.equal(nameOf(page(before)), VIEW.en.open);
+  assert.match(exhibitProblems(page(before)), /the certificate's button is named "Enlarge the certificate", expected a name holding "Homologation certificate[^"]*" \(the certificate's alt text, home\.certificateAlt\)$/m);
+  // Labelled by itself alone: its aria-label only.
+  assert.match(exhibitProblems(page(named('certificate-open'))), /the certificate's button is named "Enlarge the certificate", expected a name holding "Homologation/);
+  // Labelled by its image alone: the aria-label is no longer in the name.
+  assert.equal(nameOf(page(named('certificate-image'))), ALT);
+  assert.match(exhibitProblems(page(named('certificate-image'))), /the certificate's button is named "Homologation certificate[^"]*", expected a name holding "Enlarge the certificate" \(home\.certificateView\.open\)$/m);
+  // An aria-labelledby to no element of the page is ignored: the aria-label again.
+  assert.equal(nameOf(page(named('nowhere'))), VIEW.en.open);
+  assert.match(exhibitProblems(page(named('nowhere'))), /expected a name holding "Homologation/);
+  // Its content alone (no aria-label, no aria-labelledby): the image's alt text, without what it does.
+  assert.equal(nameOf(page(named(null, ''))), ALT);
+  // An empty aria-label is no name: its content's.
+  assert.equal(nameOf(page(named(null, 'aria-label=" "'))), ALT);
+  // Neither: both missing, both said.
+  assert.match(exhibitProblems(page(named(null, 'aria-label="Open"'))), /the certificate's button is named "Open", expected a name holding "Enlarge the certificate" \(home\.certificateView\.open\) and "Homologation certificate[^"]*" \(the certificate's alt text, home\.certificateAlt\)/);
+  // In French, the French reader's words: the English name fails.
+  assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, alt: 'Certificat d’homologation', view: VIEW.fr }), /expected a name holding "Agrandir le certificat" \(home\.certificateView\.open\) and "Certificat d’homologation" \(the certificate's alt text, home\.certificateAlt\)/);
 });

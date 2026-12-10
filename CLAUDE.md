@@ -464,7 +464,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   au moins dès 1280 px de fenêtre —, la fiche sur le tiers, ses cases l'une sous l'autre, centrée en
   hauteur face à lui ; en dessous, le certificat d'abord, 680 px de large au plus, puis la fiche (ses
   cases deux par deux à partir de 560 px). Un clic sur le certificat l'agrandit dans la page, sans
-  JavaScript : il est le contenu d'un `<button>` natif (son nom `home.certificateView.open`) dont le
+  JavaScript : il est le contenu d'un `<button>` natif (son nom accessible, ticket #126 : `home.certificateView.open`
+  puis le texte alternatif du certificat, le bouton nommé par lui-même puis par son image,
+  `aria-labelledby`, sans texte visible ajouté ; `accessibleNameOf` de `scripts/lib/check-home.mjs`) dont le
   `popovertarget` ouvre un `popover` (auto) par-dessus la page — le certificat à sa largeur native,
   1089 px, ou à celle de la fenêtre si elle est plus étroite, jamais réduit pour tenir en hauteur :
   la vue défile ; son fichier n'est chargé qu'à l'ouverture (`loading="lazy"`), le même fichier que

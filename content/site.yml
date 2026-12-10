@@ -99,8 +99,9 @@ home:
   # The alt text of the certificate (src/assets/home/nyan-cat-certificate.png): what it shows, not its
   # boxes one by one. The same on the page and in its enlarged view.
   certificateAlt: 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.'
-  # The certificate's enlarged view, over the page: `open`, the name of the button the certificate
-  # is (a click on it opens the view, its native width); `close`, the button that closes it, shown.
+  # The certificate's enlarged view, over the page: `open`, what the button the certificate is does
+  # (a click on it opens the view, its native width), its name followed by `certificateAlt`;
+  # `close`, the button that closes it, shown.
   certificateView:
     open: Enlarge the certificate
     close: Close

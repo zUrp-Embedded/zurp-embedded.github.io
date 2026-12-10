@@ -187,9 +187,13 @@ jobs:
     # sur TON runner : le rail, lui, abandonne son attente au bout de vingt minutes et n'a aucun
     # moyen d'arrêter ce qui tourne ici.
     #
-    # 15 min couvre deux exécutions d'une suite ordinaire avec une marge large. Si ta suite en
-    # demande plus, monte ce chiffre dans le même geste que l'image du job.
-    timeout-minutes: 15
+    # Les 15 min du gabarit couvrent deux exécutions d'une suite ordinaire. Celle de ce site ne
+    # tient pas dedans : deux passes (témoin puis mesure) d'environ 8 à 9 minutes chacune, et la
+    # sonde mourait au plafond pendant la passe de mesure (« context deadline exceeded » à 15 min,
+    # `probe-run-died`). 20 est le maximum utile : c'est la durée pendant laquelle le rail attend
+    # la sonde (ci-dessus). Au-delà, le job occuperait le runner pour un verdict que personne
+    # n'attend plus ; si 20 ne suffit pas, c'est la suite ou l'attente du rail qu'il faut revoir.
+    timeout-minutes: 20
     # Le script de la sonde est POSIX ; la commande de test, elle, est jouée en bash (`run_suite`).
     defaults:
       run:

@@ -32,8 +32,11 @@
 // proportions (1089 × 1444) to the pixel, its alt text the site's words of the reader's language
 // (`home.certificateAlt`). On a wide screen (CERTIFICATE_WIDE: a window of 1280 px) it is announced
 // at CERTIFICATE_WIDE.min px at least: the length of its `sizes` that window matches, and its `width`.
-// It is the content of a <button> (`data-home-certificate-open`) on the clipboard, named by the
-// reader's `home.certificateView.open` (its `aria-label`), whose `popovertarget` names the page's one
+// It is the content of a <button> (`data-home-certificate-open`) on the clipboard, whose accessible
+// name (ticket #126: accessibleNameOf, by accname — `aria-labelledby`, then `aria-label`, then its
+// content) holds both the reader's `home.certificateView.open` and the certificate's alt text, the
+// reader's `home.certificateAlt`: an `aria-label` alone would hide the image from a screen reader;
+// whose `popovertarget` names the page's one
 // element of that id: the enlarged view, a `popover` (auto: Escape and a click outside close it),
 // marked `data-home-certificate-view`. The view holds one image marked `data-home-certificate-full`,
 // a WebP re-encoded from the same source at its native width (its `width` and `height`, 1089 × 1444),
@@ -491,6 +494,27 @@ export function exhibitStyleProblems(css, where, img = {}) {
   return problems;
 }
 
+/** The text an element's content gives its name: its text, each image's alt text in its place. */
+const contentNameOf = (html) => textOf(html.replace(/<img\b[^>]*>/gi, (img) => ` ${tags(img)[0]?.attrs.alt ?? ''} `));
+
+/** An attribute's value as a name: null when it holds no text (accname ignores it then). */
+const nameAttribute = (value) => (value !== undefined && value.trim() ? value.trim() : null);
+
+/**
+ * The accessible name of an element (`open`, an element of `elementOf`) as accname computes it, for
+ * what the page builds: its `aria-labelledby` first — each element it names, in its order, by its
+ * `aria-label`, an image by its alt text, else by its content, the element itself included (accname
+ * does not follow `aria-labelledby` again from an element it names, so the element's own
+ * `aria-label` counts there), joined by a space —, else its `aria-label`, else its content.
+ */
+export function accessibleNameOf(html, all, open) {
+  const nameOf = (el) => nameAttribute(el.attrs['aria-label']) ?? (el.tag === 'img' ? (el.attrs.alt ?? '') : contentNameOf(elementOf(html, el).html));
+  const ids = (open.attrs['aria-labelledby'] ?? '').split(/\s+/).filter(Boolean);
+  const named = ids.map((id) => all.find((t) => t.attrs.id === id)).filter(Boolean);
+  if (named.length) return named.map(nameOf).map((n) => n.trim()).filter(Boolean).join(' ');
+  return nameOf(open).trim();
+}
+
 /**
  * The problems of the certificate's enlarged view (THE EXHIBIT, above): the button the certificate
  * is, the view it opens, its image, its close button.
@@ -505,7 +529,12 @@ function viewProblems(html, all, where, { img, onBoard, alt, view, certificate }
     return problems;
   }
   if (!('data-home-certificate-open' in opener.attrs)) problems.push(`${where}: the certificate's button is not marked data-home-certificate-open`);
-  if (view?.open && opener.attrs['aria-label'] !== textOf(view.open)) problems.push(`${where}: the certificate's button is named ${JSON.stringify(opener.attrs['aria-label'] ?? null)}, expected ${JSON.stringify(view.open)}`);
+  const parts = [[view?.open, 'home.certificateView.open'], [alt, "the certificate's alt text, home.certificateAlt"]].filter(([text]) => text);
+  if (parts.length) {
+    const name = accessibleNameOf(html, all, opener);
+    const missing = parts.filter(([text]) => !name.includes(textOf(text)));
+    if (missing.length) problems.push(`${where}: the certificate's button is named ${JSON.stringify(name)}, expected a name holding ${missing.map(([text, what]) => `${JSON.stringify(text)} (${what})`).join(' and ')}`);
+  }
   const id = opener.attrs.popovertarget;
   const targets = id ? all.filter((t) => t.attrs.id === id) : [];
   const target = targets.length === 1 ? targets[0] : null;
