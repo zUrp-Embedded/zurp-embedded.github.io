@@ -310,6 +310,19 @@ test('4c. the open tab one with the folder in front (tickets #102, #104): on the
   assert.match(join(TABS.replace('{margin-top:-1.5px;padding:var(--sheet-gap)', '{padding:var(--sheet-gap)')), /the folder \(`\.file-sheets`\) has 0 px of margin over it and a top edge of 1\.5 px: expected its top on the band's bottom — no margin, no edge, or its edge slid under the band by a margin of minus its width — else a line or a gap across, under the open tab/, 'the folder\'s top edge drawn under the open tab');
   assert.match(join(TABS.replace('{margin-top:-1.5px;padding:var(--sheet-gap)', '{margin-top:-4px;padding:var(--sheet-gap)')), /has -4 px of margin over it and a top edge of 1\.5 px: .* else the folder runs under the band/);
   assert.equal(join(TABS.replace('{margin-top:-1.5px;padding:var(--sheet-gap);border:1.5px solid var(--brown);', '{padding:var(--sheet-gap);border:1.5px solid var(--brown);border-top:0;')), '', 'no top edge and no margin: the folder of ticket #104');
+  // The sheet in its folder (ticket #104): no margin over the block shown, which would take it off
+  // its folder — under a media query too, by any of its longhands; none, or zero, passes.
+  const BLOCK = '.block[data-astro-cid-b]{position:relative;isolation:isolate;min-width:0;border-radius:10px}';
+  assert.equal(join(SITE_CSS + '.block{margin-top:0}'), '', 'the sources, a zero margin');
+  assert.equal(join(TABS + BLOCK), '', 'the block as Block.astro writes it');
+  assert.equal(join(TABS + '.block[data-astro-cid-b]{margin:0 auto 24px}'), '', 'a margin under it or across, none over it');
+  assert.match(join(TABS + BLOCK + '.block[data-astro-cid-b]{margin-top:12px}'), /`\.block` gives the sheet \(`\.block`\) 12 px of margin over it: expected none — the sheet lies in its folder by the folder's padding alone, else it comes off its folder, under the open tab/);
+  assert.match(join(SITE_CSS + '.block{margin-top:8px}'), /`\.block` gives the sheet \(`\.block`\) 8 px of margin over it/, 'on the styles of src/');
+  assert.match(join(TABS + '.file-sheets[data-astro-cid-x]>.block[data-astro-cid-b]{margin:4px 0 0}'), /`\.file-sheets > \.block` gives the sheet \(`\.block`\) 4 px of margin over it/);
+  assert.match(join(TABS + '@media (min-width:640px){.block[data-astro-cid-b]{margin-block-start:-6px}}'), /`\.block` \(@media \(min-width:640px\)\) gives the sheet \(`\.block`\) -6 px of margin over it/);
+  assert.match(join(TABS + '.block[data-astro-cid-b]{margin-block:2px 0}'), /gives the sheet \(`\.block`\) 2 px of margin over it/);
+  assert.match(join(TABS + '.block[data-astro-cid-b]{margin-top:auto}'), /gives the sheet \(`\.block`\) null px of margin over it/, 'what cannot be read is said');
+  assert.equal(join(TABS + '.block-band[data-astro-cid-b]{margin-top:12px}.block[data-astro-cid-b]:before{margin-top:4px}'), '', 'its band and its card are not the sheet');
   assert.match(join(TABS.replace('position:sticky;top:var(--shell-bar-h,95px);z-index:40;', 'position:sticky;top:var(--shell-bar-h,95px);')), /the folder's top edge \(`\.file-sheets`, 1\.5 px\) lies under the band, which has the position "sticky" and the z-index null: expected the band positioned over it/);
   // A closed tab with a join of its own, other than every tab's join with its folder (ticket #111,
   // filePileProblems'): it would be one with the folder in front.

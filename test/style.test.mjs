@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readFileSync } from 'node:fs';
 
-import { INSTALL_COMMAND, RESERVE, ROW_ENDS, TILTED, cssRules, fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
+import { INSTALL_COMMAND, RESERVE, ROW_ENDS, TILTED, TOP_POSTER, cssRules, fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -194,6 +194,12 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   assert.match(top(`${minified}.file-repo[data-astro-cid-p]{padding:6px 12px;background-color:var(--brown)}`), /`\.file-repo` still styled: the button « Full file ↗ » of the head is gone: the repository link is in the reference of each block's band \(ticket #115\)/);
   assert.match(top(`${minified}@media (max-width:640px){.head .file-repo:hover{text-decoration:underline}}`), /`\.head \.file-repo:hover` still styled/);
   assert.equal(top(`${minified}.file-repos[data-astro-cid-p]{color:red}`), '', 'another class is not the button');
+  // The label of the name in the band of the filing tabs is gone (ticket #109): its rule left in the
+  // styles fails, in any state, under a media query too.
+  assert.ok(!page.includes('.file-band-name'), 'no rule of the label in the page');
+  assert.match(top(`${minified}.file-band-name[data-astro-cid-p]{flex:none;font-family:var(--font-mono)}`), /`\.file-band-name` still styled: the label of the product's name in the band of the filing tabs is gone: the sheet's band says the name, its room is the row's reserve \(ticket #109\)/);
+  assert.match(top(`${minified}@media (max-width:639px){.file-band[data-astro-cid-p] .file-band-name[data-astro-cid-p]{display:none}}`), /`\.file-band \.file-band-name` still styled/);
+  assert.equal(top(`${minified}.file-band-names[data-astro-cid-p]{color:red}.file-band[data-astro-cid-p]{color:red}`), '', 'another class is not the label');
   // The head as it was before ticket #65 (a column beside the slip, left-aligned): every centring missing.
   const before = top(page.replace('align-items: center;\n    gap: 16px;\n    padding-top: 26px;\n    text-align: center;', 'gap: 16px;').replaceAll('justify-content: center;\n    gap: 10px 22px;', 'gap: 10px 22px;'));
   assert.match(before, /`\.head` has no align-items, expected center/);
@@ -232,6 +238,19 @@ test('8. the top of a product page (ticket #65): the head of the file centred at
   assert.match(top(`${minified}.mount[data-astro-cid-p]::after{content:""}`), /draws on its ::after/);
   assert.equal(top(`${minified}.mount[data-astro-cid-p]{padding:0;background:none;background-color:transparent;box-shadow:none;border:0;border-radius:4px}`), '', 'nothing drawn');
   assert.equal(top(`${minified}.board[data-astro-cid-p]:before{content:""}`), '', 'the rays are the board\'s, not the poster\'s');
+  // The poster itself, bare too (ticket #105): a frame moved from its place onto the image — by its
+  // class, by its tag inside the place, under a media query or a hover — fails; its corners, a rule
+  // that draws nothing, the site's own `img` rule, a focus ring, an image outside the place pass.
+  assert.equal(TOP_POSTER.cls, 'poster');
+  assert.match(top(`${minified}.poster[data-astro-cid-p]{border:3px solid var(--ink)}`), /the image in the poster's place \(`\.mount`\) is given border: 3px solid var\(--ink\) \(`\.poster`\): expected it bare, no ground, ring, padding, border nor outline/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p] .poster[data-astro-cid-p]{box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--orange)}`), /the image in the poster's place \(`\.mount`\) is given box-shadow: 0 0 0 3px var\(--ink\),0 0 0 5px var\(--orange\) \(`\.mount \.poster`\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p]>img{padding:14px;background-color:var(--brown)}`), /the image in the poster's place \(`\.mount`\) is given padding: 14px \(`\.mount>img`\)[\s\S]*is given background-color: var\(--brown\) \(`\.mount>img`\)/);
+  assert.match(top(`${minified}.mount[data-astro-cid-p] picture{background:var(--brown) url(/texture/brun-rouille.webp)}`), /the image in the poster's place \(`\.mount`\) is given background: var\(--brown\)/);
+  assert.match(top(`${minified}@media (max-width:860px){.board[data-astro-cid-p] .poster[data-astro-cid-p]:hover{outline:2px solid var(--orange)}}`), /the image in the poster's place \(`\.mount`\) is given outline: 2px solid var\(--orange\) \(`\.board \.poster:hover` \(@media \(max-width:860px\)\)\)/);
+  assert.equal(top(`${minified}.poster[data-astro-cid-p]{display:block;width:100%;border-radius:4px;background:none;box-shadow:none;padding:0;border:0}`), '', 'its corners, and what draws nothing');
+  assert.equal(top(`${minified}img{max-width:100%;border:0}.mount[data-astro-cid-p] img:focus-visible{outline:2px solid var(--orange)}`), '', 'the site\'s img rule, a focus ring');
+  assert.equal(top(`${minified}.mount[data-astro-cid-p]+img{border:2px solid var(--ink)}.poster-x{border:1px solid}.mount[data-astro-cid-p]:has(.poster){color:red}`), '', 'an image beside the place, another class, the place itself');
+  assert.equal(top(page), '', 'the page\'s own poster, its corners only');
 });
 
 // 9 ------------------------------------------------------------------------------------------------

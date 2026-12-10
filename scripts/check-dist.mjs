@@ -119,7 +119,9 @@
 //   - (ticket #65, scripts/lib/check-style.mjs, topStyleProblems) on a product page, the CSS it is
 //     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`) at every
 //     width, draw the rule as a brown line, or lay the poster bare — no ground, ring, padding, border
-//     nor rivet around it (`.mount`, ticket #105, bareProblems); (ticket #81, fileTabsRowProblems) the
+//     nor rivet around it (`.mount`, ticket #105, bareProblems), nor on the poster itself (`.poster`,
+//     an `img` in `.mount`, ticket #127), or a rule of a class gone is left (`.file-repo`,
+//     `.file-band-name`: TOP_GONE); (ticket #81, fileTabsRowProblems) the
 //     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
 //     shrinks; (ticket #109, fileBandReserveProblems) the room left empty on its left, a length of
@@ -299,8 +301,9 @@
 //     its top to its bottom, or its ground is not the paper laid on as a texture, or a tab lies on a
 //     flat colour or off the manila (tickets #96, #102, #104, fileBandGroundProblems), or the open
 //     tab is not one with the folder in front — its ground, its sides, its join down to the folder,
-//     no gap, no line —, or a closed tab has a join of its own besides every tab's (tickets #102, #104,
-//     #111, fileTabJoinProblems), or the folders behind are out of their staircase — a slice off its
+//     no gap, no line —, or a closed tab has a join of its own besides every tab's, or the sheet
+//     (`.block`) has a margin over it, off its folder (tickets #102, #104, #111, #127,
+//     fileTabJoinProblems), or the folders behind are out of their staircase — a slice off its
 //     depth's 4 px step, two at one level —, or a closed tab stands on no slice's top edge, or is not
 //     one with its folder — no join over the slice's edge, a line, a gap (tickets #102, #111,
 //     filePileProblems), or the folder is not manila under its paper, the sheet off its paper, the

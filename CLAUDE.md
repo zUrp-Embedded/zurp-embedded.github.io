@@ -164,7 +164,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-a11y.mjs`) ; la chemise (`.file-sheets`) suit la bande sans intervalle, aussi
   large qu'elle : `--manila` sous la tuile `papier-carte` multipliée (jamais la tuile seule, opaque,
   qui cacherait le manille), détourée tout autour du bord des onglets et des tranches (1,5 px de
-  `--brown`), ses coins du haut arrondis comme les leurs (6 px) — ticket #109, remarque de l'humain
+  `--brown`), ses coins du haut arrondis comme les leurs (6 px), ceux du bas de 6 px aussi (ses
+  quatre coins, un seul `border-radius` ; seuls ceux du haut sont tenus par la garde, qui les
+  compare aux tranches) — ticket #109, remarque de l'humain
   du 2026-12-08 : la chemise ouverte était coupée carrée, sans liseré ; son bord du haut glisse sous
   la bande (sa marge, moins sa largeur), et c'est la bande qui dessine le haut de la chemise, dans
   le flux comme collée (son `::before` : le liseré sur sa dernière ligne, par-dessus le bas des
@@ -174,7 +176,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de `scripts/lib/check-a11y.mjs`) ; la feuille (le bloc, sa carte
   papier et son bandeau rouille tels quels, `Block.astro` intact) y est posée, plus étroite, un écart
   de manille tout autour (`--sheet-gap` : 16 px dès 640 px, 8 px dessous ; `fileFolderProblems` de
-  `scripts/lib/check-a11y.mjs`) ; au bas de la bande, les dossiers de derrière, rangés en escalier
+  `scripts/lib/check-a11y.mjs`), par le padding de la chemise seul — aucune marge au-dessus du bloc
+  (`.block`), qui la décollerait de son dossier (`fileTabJoinProblems`) ; au bas de la bande, les dossiers de derrière, rangés en escalier
   (ticket #111, décisions de l'humain du 2026-12-08 : de vrais dossiers, un par section, chaque
   onglet sur sa tranche, l'escalier, un pas de 4 px) : une tranche (`[data-file-slice]`, sa
   profondeur, 1 la plus proche) par autre bloc, sans plafond — N − 1 pour N blocs, aucune pour un
@@ -202,7 +205,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   décision de l'humain du 2026-12-08 : rien ne bouge quand elle se colle ; la page ne marque plus
   l'état de la bande) ; aucune étiquette du nom du produit (ticket #109, décision de l'humain du
   2026-12-08 : le bandeau rouille, figé, le dit ; l'étiquette `[data-file-band-name]` de #96 et
-  #100 est retirée, et `check-page`, `check-tabs` échouent si elle revient) ; une seule rangée à
+  #100 est retirée, et `check-page`, `check-tabs` échouent si elle revient, `topStyleProblems` de
+  `scripts/lib/check-style.mjs` si sa règle `.file-band-name` reste dans les styles, `TOP_GONE`) ; une seule rangée à
   toute largeur, centrée tant qu'elle tient (marges auto du premier et du dernier onglet) dans la
   bande moins une réserve vide à sa gauche, là où était l'étiquette — les onglets là où l'humain
   les aimait (« calé à gauche ça ferait trop ordonné ») : `--file-band-reserve`, une longueur du
@@ -296,7 +300,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   avec des mesures, le bloc de titre sans rien d'autre), `posterPictureProblems` (l'image de l'affiche
   propre est celle de `brand/posters/<slug>.webp`, comparée en pixels par `scripts/check-dist.mjs`) et
   `topStyleProblems` de `scripts/lib/check-style.mjs` (le bloc de titre centré à toute largeur, le
-  filet brun, l'affiche à nu : rien de dessiné autour de `.mount`) ; le chevauchement réel et l'empilement à l'œil
+  filet brun, l'affiche à nu : rien de dessiné autour de `.mount`, ni sur l'image elle-même,
+  `.poster` ou un `img` dans `.mount` : `bareProblems`) ; le chevauchement réel et l'empilement à l'œil
   demandent un navigateur.
 - La source du catalogue est toujours nommée par `ZURP_CATALOG` : `github` (déploiement) ou
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
@@ -479,7 +484,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   relié à la vue, son image, ses libellés, le certificat annoncé à 680 px au moins dans ses `sizes`),
   `exhibitStyleProblems` (la colonne du certificat la plus large, sa largeur à 1280 px calculée
   depuis le CSS, le pitch à 22 px au plus), `certificateStyleProblems` et `clipboardStyleProblems`
-  (rien de dessiné autour du certificat, la pince sur son bord haut, 6 px au plus) de
+  (rien de dessiné autour du certificat ni sur lui — `.certificate`, un `img` dans `.clipboard` ;
+  le certificat de la vue agrandie à part —, la pince sur son bord haut, 6 px au plus) de
   `scripts/lib/check-home.mjs` la tiennent (lue une fois par langue), `scripts/lib/check-reflow.mjs`
   ses textes. Puis le Catalogue dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de

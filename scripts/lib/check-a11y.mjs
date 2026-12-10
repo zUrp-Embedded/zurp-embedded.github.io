@@ -93,7 +93,9 @@
 //     carries the same ground and the same sides, no line across, from the tab's bottom down to the
 //     row's at least: the row's bottom padding (the room of the ring, which keeps the tab's box over
 //     it) and the tab's margin, crossed. The row's bottom is the band's, and nothing lies between the
-//     band and the folder (the gap of the sheets, the margins, the folder's top border). Its place is
+//     band and the folder (the gap of the sheets, the margins, the folder's top border); the sheet
+//     itself (`.block`, ticket #104) lies in its folder by the folder's padding alone, no margin over
+//     it under any media query (a margin would take it off its folder). Its place is
 //     read from the CSS (`top`, `bottom`, `height`, `left`, `right`, against the tab's padding box).
 //     The join is read with the band in the page's flow, over the folder; stuck, it opens on the
 //     folder's top that covers the sheet's band (THE FOLDER);
@@ -1001,6 +1003,8 @@ export const SHEETS = '.sheets';
 export const FILE_SHEETS = '.file-sheets';
 /** The card of a block: its ground and its edge (src/components/v2/Block.astro). */
 export const CARD = '.block::before';
+/** The sheet, the block shown in the folder (src/components/v2/Block.astro): its class. */
+export const SHEET_CLASS = 'block';
 
 const BORDER_STYLES = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
 const BORDER_WIDTHS = { thin: 1, medium: 3, thick: 5 };
@@ -1080,7 +1084,9 @@ const sameGround = (a, b) => a.color === b.color && a.image === b.image && a.ble
  * is the band's (its height 100 %, the band without bottom padding), at least; and between the band
  * and the folder nothing: the sheets without gap, the band without margin under it, the folder without
  * margin nor border over it — or its top edge slid under the band, which is over it, by a margin of
- * exactly minus its width (ticket #109: the band draws it, fileFolderEdgeProblems). The geometry is read from the CSS: the tab's height and borders, its
+ * exactly minus its width (ticket #109: the band draws it, fileFolderEdgeProblems); and the sheet
+ * (`.block`, each rule whose subject it is, under any media query) without a margin over it: it lies
+ * in its folder by the folder's padding alone. The geometry is read from the CSS: the tab's height and borders, its
  * margin under it, the row's bottom padding, the join's `top`, `bottom`, `height`, `left`, `right`
  * (lengths, percentages of the tab's padding box). What cannot be read is said, never passed.
  * @param {string} css the site's stylesheets and the page's own styles
@@ -1162,6 +1168,19 @@ export function fileTabJoinProblems(css, where) {
     const position = lastOf(band, ['position']);
     const z = lastOf(band, ['z-index']);
     if (!/^(relative|absolute|sticky|fixed)$/i.test(position ?? '') || z === null || !/^\d+$/.test(z.trim()) || Number(z) <= 0) problems.push(`${where}: the folder's top edge (\`${FILE_SHEETS}\`, ${folderTop} px) lies under the band, which has the position ${JSON.stringify(position)} and the z-index ${JSON.stringify(z)}: expected the band positioned over it (a positive z-index), or its edge shows across, under the open tab`);
+  }
+
+  // The sheet in the folder (ticket #104): `--sheet-gap` under the folder's top, by the folder's
+  // padding alone — a margin over it, under any media query, would take it off its folder (or, below
+  // zero, pull it up under the band), and THE SHEET'S BAND, stuck at the gap under the band, would no
+  // longer lie where the sheet starts.
+  for (const r of rules) {
+    for (const s of r.selectors.map(unscoped)) {
+      const { compound, pseudo } = subject(s);
+      if (pseudo || !hasClass(compound, SHEET_CLASS)) continue;
+      const margin = sideOf(resolved(r.declarations), 'top', 'margin', ['margin-top', 'margin-block', 'margin-block-start']);
+      if (margin === null || Math.abs(margin) > 0.01) problems.push(`${where}: \`${s}\`${r.at.length ? ` (${r.at.join(' ')})` : ''} gives the sheet (\`.${SHEET_CLASS}\`) ${JSON.stringify(margin)} px of margin over it: expected none — the sheet lies in its folder by the folder's padding alone, else it comes off its folder, under the open tab`);
+    }
   }
 
   // The joins: on the open tab's selectors — over the join every tab has with its folder (ticket

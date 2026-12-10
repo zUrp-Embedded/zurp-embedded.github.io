@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-04
+**Dernière révision** : 2026-12-10
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -97,7 +97,8 @@ tampon MEASURED.
 **Mirage** (`repos/mirage/`) est le cas contraire : une lib dont la fiche porte des données de
 test et le déclare (`measurements.illustrative: true`), comme libcoadd avant son banc. Ses mesures
 — une où le produit gagne, une où la référence gagne, une sans comparaison — nomment des références
-fictives (Lorem Stack, Ipsum Coadd) ; sa page montre la mention `ILLUSTRATIVE DATA — NOT A
+fictives (Lorem Stack, Ipsum Coadd) ; la première, celle de la fiche agrafée, gagne d'un facteur 500,
+le seul du simulateur à 10 ou plus, que la page écrit entier (`×500`, jamais `×500.0`) ; sa page montre la mention `ILLUSTRATIVE DATA — NOT A
 MEASUREMENT` sur la fiche de mesure, le tampon SPECIMEN dans la section des mesures, et aucun
 tampon MEASURED. Elle n'a ni
 état du dossier, ni commande d'installation, ni release, ni manuel, ni licence ; son statut est

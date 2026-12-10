@@ -36,8 +36,8 @@ interface Props {
     separator: string;
     title: string;
     reference: string;
-    /** The reference cut around the product's name (src/lib/sheet-page.mjs, referenceParts): the name set apart in the band. */
-    referenceParts: { before: unknown; name: unknown; after: unknown };
+    /** The reference cut around the product's name and the link it carries (src/lib/sheet-page.mjs, referenceParts): the name set apart in the band, the link a link. */
+    referenceParts: { before: unknown; name: unknown; after: unknown; link?: { href: string; text: unknown; arrow: unknown } | null; end?: unknown };
     heads: string[];
     entries: Array<{ state: string; label: string; text: string }>;
   };

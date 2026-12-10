@@ -36,14 +36,22 @@
 //     below). A value read on the rules naming exactly the selector (scope aside): every value it is
 //     given, under any media query, is the expected one — no width un-centres the head. And no rule
 //     names a class of TOP_GONE, under any media query or state: the button « Full file ↗ » of the
-//     head (`.file-repo`) is gone, its link in the reference of each block's band (ticket #115).
+//     head (`.file-repo`) is gone, its link in the reference of each block's band (ticket #115); the
+//     label of the product's name in the band of the filing tabs (`.file-band-name`) is gone, the
+//     sheet's band says the name (ticket #109) — a rule left for an element the page no longer has.
 //   - BARE (bareProblems, ticket #105): an element laid bare — the poster's place on a product page
 //     (`.mount`), the certificate's clipboard on the home page (`.clipboard`, scripts/lib/check-home.mjs)
 //     — draws nothing around what it holds: no rule naming exactly its selector (scope aside), under
 //     any media query, gives it a ground (a `background`, `background-color` or `background-image`
 //     other than none or transparent), a ring (a `box-shadow` other than none), a padding (a side
 //     other than 0), a border or an outline (other than none or 0; `border-radius` is free), and no
-//     rule draws on its `::before` or `::after` (the rivets of the frame).
+//     rule draws on its `::before` or `::after` (the rivets of the frame). Nor on the image it holds
+//     (the poster, `.poster`; the certificate, `.certificate`): no rule whose subject is the image —
+//     its class, or an `img` or a `picture` inside the bare element — gives it a ground, a ring, a
+//     padding, a border nor an outline either, under any media query or state but focus (a focus
+//     ring is the button's, the certificate's `.certificate-open`, never a frame); a rule naming a
+//     class of elsewhere (the certificate of the enlarged view, `.certificate-view`,
+//     `.certificate-full`) is that other image's.
 //   - THE ROW OF THE FILING TABS (fileTabsRowProblems, ticket #81, the human's choice of 2026-12-07:
 //     one row that scrolls, never wrapping): the row (`.file-tabs`) is a row of flex that never wraps
 //     (no `flex-wrap` nor `flex-flow` wrap, under any media query) and scrolls across by itself
@@ -251,8 +259,13 @@ export const TOP_CENTRED = Object.freeze({
 });
 export const TOP_RULE = '.page-rule';
 export const TOP_MOUNT = '.mount';
-/** The classes of the head that are gone, each with why: no rule names them (ticket #115). */
-export const TOP_GONE = Object.freeze({ '.file-repo': 'the button « Full file ↗ » of the head is gone: the repository link is in the reference of each block\'s band (ticket #115)' });
+/** The poster in its place (src/pages/[slug]/index.astro): bare too (BARE, above). */
+export const TOP_POSTER = Object.freeze({ cls: 'poster' });
+/** The classes of the top of a product page that are gone, each with why: no rule names them (tickets #109, #115). */
+export const TOP_GONE = Object.freeze({
+  '.file-repo': 'the button « Full file ↗ » of the head is gone: the repository link is in the reference of each block\'s band (ticket #115)',
+  '.file-band-name': 'the label of the product\'s name in the band of the filing tabs is gone: the sheet\'s band says the name, its room is the row\'s reserve (ticket #109)',
+});
 const BROWN = /^(var\(--brown\)|#4a2e1b)$/i;
 
 /** The properties that draw around an element, and the values that draw nothing (BARE, above). */
@@ -265,15 +278,24 @@ const DRAWS = [
 
 /**
  * The problems of an element laid bare (BARE, above): a ground, a ring, a padding, a border or an
- * outline given on the rules naming exactly `selector`, or anything drawn on its ::before or ::after.
+ * outline given on the rules naming exactly `selector`, or anything drawn on its ::before or ::after;
+ * with `image`, the same given on the image it holds.
  * @param {string} css the stylesheets the page is served with, and its own styles
- * @param {string} selector the element's selector, as the source writes it (`.mount`)
+ * @param {string} selector the element's selector, as the source writes it (`.mount`), a class
  * @param {string} where the page, for the messages
  * @param {string} what the element, for the messages
+ * @param {{ cls: string, elsewhere?: string[] } | null} [image] the image it holds: its class
+ *   (`poster`), and the classes that say a rule is another image's (`certificate-view`)
  * @returns {string[]}
  */
-export function bareProblems(css, selector, where, what) {
+export function bareProblems(css, selector, where, what, image = null) {
   const problems = [];
+  const draw = (declarations, on, who = what) => {
+    for (const { property, value } of declarations) {
+      const draws = DRAWS.find(([p]) => p.test(property));
+      if (draws && !draws[1].test(value.trim().toLowerCase())) problems.push(`${where}: ${who} is given ${property}: ${value} (${on}): expected it bare, no ground, ring, padding, border nor outline`);
+    }
+  };
   for (const { selectors, declarations, at } of cssRules(css)) {
     const named = selectors.map(unscoped);
     const rule = (s) => `\`${s}\`${at.length ? ` (${at.join(' ')})` : ''}`;
@@ -282,13 +304,45 @@ export function bareProblems(css, selector, where, what) {
         problems.push(`${where}: ${what} draws on its ${s.slice(selector.length)} (${rule(s)}): expected nothing around it, no rivet`);
       }
     }
-    if (!named.includes(selector)) continue;
-    for (const { property, value } of declarations) {
-      const draws = DRAWS.find(([p]) => p.test(property));
-      if (draws && !draws[1].test(value.trim().toLowerCase())) problems.push(`${where}: ${what} is given ${property}: ${value} (${rule(selector)}): expected it bare, no ground, ring, padding, border nor outline`);
-    }
+    if (named.includes(selector)) draw(declarations, rule(selector));
+    if (!image) continue;
+    const onImage = named.find((s) => isImageOf(s, selector, image));
+    if (onImage) draw(declarations, rule(onImage), `the image in ${what}`);
   }
   return problems;
+}
+
+/** A compound names a class itself (never inside a functional pseudo-class: `:not()`, `:has()`, `:is()`…). */
+const namesClass = (compound, cls) => new RegExp(`\\.${cls}(?![-\\w])`).test(compound.replace(/:[\w-]+\((?:[^()]|\([^()]*\))*\)/g, ''));
+
+/**
+ * Whether a selector's subject is the image `image` holds inside the bare element `selector` (BARE,
+ * above): the image's class, or an `img` or a `picture` with the bare element among its ancestors —
+ * not a pseudo-element, not a state of focus, not a rule naming a class of `image.elsewhere`.
+ */
+function isImageOf(s, selector, image) {
+  if (/:focus/.test(s)) return false;
+  // Its compounds, each with the combinator before it (' ' a descendant, '>' a child, '+' '~' a sibling).
+  const tokens = splitTop(s.replace(/\s*([>+~])\s*/g, ' $1 '), ' ');
+  const compounds = [];
+  let comb = null;
+  for (const t of tokens) {
+    if (/^[>+~]$/.test(t)) comb = t;
+    else {
+      compounds.push({ compound: t, comb: comb ?? ' ' });
+      comb = null;
+    }
+  }
+  const subjectOf = compounds[compounds.length - 1];
+  if (!subjectOf || /::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter)\b/i.test(subjectOf.compound)) return false;
+  if ((image.elsewhere ?? []).some((cls) => compounds.some((c) => namesClass(c.compound, cls)))) return false;
+  if (namesClass(subjectOf.compound, image.cls)) return true;
+  if (!/^(img|picture)(?![-\w])/i.test(subjectOf.compound)) return false;
+  // Its ancestors: a compound before a descendant's or a child's combinator is one (of the subject's
+  // ancestors or siblings, so the subject's); before a sibling's, it is a sibling.
+  const bare = selector.replace(/^\./, '');
+  for (let i = compounds.length - 1; i > 0; i -= 1) if ((compounds[i].comb === ' ' || compounds[i].comb === '>') && namesClass(compounds[i - 1].compound, bare)) return true;
+  return false;
 }
 
 /**
@@ -322,8 +376,8 @@ export function topStyleProblems(css, where) {
   if (!rule.length) problems.push(`${where}: \`${TOP_RULE}\` draws no line (border-top), expected a brown rule between the board and the head`);
   for (const d of rule) if (!line(d)) problems.push(`${where}: \`${TOP_RULE}\` is given ${said(d)}, expected a solid line of 1.5 px at least in --brown`);
   // The poster, bare: no frame around it (ticket #105).
-  problems.push(...bareProblems(css, TOP_MOUNT, where, `the poster's place (\`${TOP_MOUNT}\`)`));
-  // What left the head (ticket #115): no rule names it, in any state.
+  problems.push(...bareProblems(css, TOP_MOUNT, where, `the poster's place (\`${TOP_MOUNT}\`)`, TOP_POSTER));
+  // What left the top of the page (tickets #109, #115): no rule names it, in any state.
   for (const [cls, why] of Object.entries(TOP_GONE)) {
     const naming = rules.flatMap((r) => r.selectors.map(unscoped)).filter((sel) => new RegExp(`${cls.replace('.', '\\.')}(?![-\\w])`).test(sel));
     if (naming.length) problems.push(`${where}: ${naming.map((sel) => `\`${sel}\``).join(', ')} still styled: ${why}`);

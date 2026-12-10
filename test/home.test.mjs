@@ -31,7 +31,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { CERTIFICATE_WIDE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { tags, textOf } from '../scripts/lib/check-shell.mjs';
@@ -828,6 +828,15 @@ test('20. the clipboard bare (ticket #105, the human\'s decision of 2026-12-08, 
   assert.match(clipboard(`${HOME_CSS}\n.clipboard[data-astro-cid-j]:after{content:''}`), /draws on its :after/, 'as Astro writes it');
   // What draws nothing passes.
   assert.equal(clipboard(`${HOME_CSS}\n.clipboard { background: none; box-shadow: none; padding: 0; border: 0; border-radius: 6px; }`), '');
+  // The certificate itself, bare too: the frame moved from the clipboard onto the image — by its
+  // class, by its tag in the clipboard, under a media query — fails; the certificate of the enlarged
+  // view is another image, and the focus ring is its button's.
+  assert.deepEqual(CLIPBOARD_IMAGE, { cls: 'certificate', elsewhere: ['certificate-view', 'certificate-full'] });
+  assert.match(clipboard(`${HOME_CSS}\n.certificate { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--orange); }`), /the image in the certificate's clipboard \(`\.clipboard`\) is given box-shadow: 0 0 0 3px var\(--ink\), 0 0 0 5px var\(--orange\) \(`\.certificate`\): expected it bare/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard img { padding: 12px; background-color: var(--brown); }`), /the image in the certificate's clipboard \(`\.clipboard`\) is given padding: 12px \(`\.clipboard img`\)[\s\S]*is given background-color: var\(--brown\) \(`\.clipboard img`\)/);
+  assert.match(clipboard(`${HOME_CSS}\n@media (min-width: 1024px) { .clipboard .certificate-open .certificate { border: 2px solid var(--ink); } }`), /the image in the certificate's clipboard \(`\.clipboard`\) is given border: 2px solid var\(--ink\) \(`\.clipboard \.certificate-open \.certificate` \(@media \(min-width: 1024px\)\)\)/);
+  assert.match(clipboard(`${HOME_CSS}\n.clipboard[data-astro-cid-j]>.certificate-open[data-astro-cid-j]>picture{outline:2px solid var(--orange)}`), /the image in the certificate's clipboard \(`\.clipboard`\) is given outline: 2px solid var\(--orange\) \(`\.clipboard>\.certificate-open>picture`\)/, 'as Astro writes it');
+  assert.equal(clipboard(`${HOME_CSS}\n.certificate-view .certificate { padding: 8px; background: var(--ink); }\n.certificate.certificate-full { border: 1px solid; }\n.certificate-open:focus-visible .certificate { outline: 2px solid var(--orange); }`), '', 'the enlarged view\'s certificate, a focus ring');
   // The clip: no longer on the certificate, deeper into it, not absolute, unreadable.
   const clip = (from, to) => {
     assert.ok(HOME_CSS.includes(from), from);

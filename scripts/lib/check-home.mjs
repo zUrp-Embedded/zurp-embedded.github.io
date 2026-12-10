@@ -61,8 +61,10 @@
 //
 // THE CLIPBOARD BARE (clipboardStyleProblems, ticket #105, the human's decision of 2026-12-08: the
 // rusty ground and its ring « ça sert à rien »): the clipboard (`.clipboard`) draws nothing around the
-// certificate — no ground, ring, padding, border nor outline, nothing on its ::before or ::after
-// (scripts/lib/check-style.mjs, bareProblems) —, and its brass clip (`.clipboard-clip`, absolute)
+// certificate — no ground, ring, padding, border nor outline, nothing on its ::before or ::after,
+// and none of them on the certificate itself (`.certificate`, an `img` or a `picture` in the
+// clipboard; the certificate of the enlarged view, `.certificate-view` and `.certificate-full`, aside;
+// the focus ring is its button's) (scripts/lib/check-style.mjs, bareProblems) —, and its brass clip (`.clipboard-clip`, absolute)
 // still bites the certificate's top edge, by CLIP_JAW px at most (its jaw over the certificate's worn
 // border, above any of its text, as before ticket #105) and more than none: at each width of
 // CLIP_WIDTHS, the cascade of the base rules and of the media queries that width matches gives the
@@ -198,6 +200,9 @@ export const PITCH_MAX = 22;
 
 /** The most the clip's jaw may cover of the certificate's top edge, px (ticket #105: as before, over its worn border only). */
 export const CLIP_JAW = 6;
+
+/** The certificate in its clipboard, bare too (src/pages/index.astro): its class, and those of the enlarged view's certificate, another image. */
+export const CLIPBOARD_IMAGE = Object.freeze({ cls: 'certificate', elsewhere: ['certificate-view', 'certificate-full'] });
 
 /** The widths of the window the clip's jaw is read at: each layout of the exhibit (stacked, the slip two by two, side by side). */
 export const CLIP_WIDTHS = Object.freeze([320, 560, 1024, 1280]);
@@ -594,7 +599,7 @@ function filedProblems(value, where, org) {
  * @returns {string[]}
  */
 export function clipboardStyleProblems(css, where) {
-  const problems = [...bareProblems(css, '.clipboard', where, 'the certificate\'s clipboard (`.clipboard`)')];
+  const problems = [...bareProblems(css, '.clipboard', where, 'the certificate\'s clipboard (`.clipboard`)', CLIPBOARD_IMAGE)];
   const rules = cssRules(css);
   // The value the cascade gives `property` (the last of `properties` set) on `subject` at `width` —
   // a selector, or those of an element's classes, in their order of rank.

@@ -605,8 +605,8 @@ test('11. test data (ticket #19, then #29): a sheet declaring its measurements i
   assert.equal('notice' in w.measurements, false, 'no notice in the section: its band is gone');
   assert.deepEqual(w.measurements.specimen, { word: SPECIMEN });
   assert.equal(w.measurements.stamp, null, 'test data are never stamped MEASURED');
-  assert.equal(w.slip.figure, '×2.5', 'the gap is deduced as for any measurement');
-  assert.deepEqual(w.measurements.rows.map((r) => [r.gap, r.winner]), [['×2.5', 'product'], ['×1.4', 'reference'], ['—', null]]);
+  assert.equal(w.slip.figure, '×500', 'the gap is deduced as for any measurement');
+  assert.deepEqual(w.measurements.rows.map((r) => [r.gap, r.winner]), [['×500', 'product'], ['×1.4', 'reference'], ['—', null]]);
   const g = productPage(GREMLIN, OPTIONS);
   assert.deepEqual([g.slip.notice, g.measurements.specimen], [null, null], 'measurements: no notice, no SPECIMEN');
   assert.deepEqual(g.measurements.stamp, { title: 'MEASURED', line: '2026-11-20 · 3f9c2e1' });
@@ -951,4 +951,36 @@ test('23. the picture of the poster on top (scripts/lib/check-page.mjs, posterPi
   // A file that is not in dist/.
   const missing = await posterPictureProblems(raw('kraken').replace(krakenImg, krakenImg.replace(/ src="[^"]*"/, ' src="/_astro/none.webp"')), KRAKEN, DIST, pixels);
   assert.match(missing.problems.join('\n'), /the poster's image \/_astro\/none\.webp is not a file of dist\//);
+});
+
+// 24 ------------------------------------------------------------------------------------------------
+test('24. a factor of 10 or more written whole on the built pages (dist/, ticket #117, then #127): Mirage\'s first measurement wins by ×500 — on its pinned slip and in its « Measurements » section, never « ×500.0 », in each language —; on every built page, every factor of 10 or more is a whole number, and one at least is built', { skip: !builtMirage && 'no dist/mirage/index.html: run the build first' }, () => {
+  const factor = MIRAGE.measurements.results[0].comparison.factor;
+  assert.ok(factor >= 10, `Mirage's first measurement wins by ${factor}: a factor of 10 or more is built`);
+  const whole = `×${factor.toFixed(0)}`;
+  assert.equal(whole, '×500');
+  for (const lang of ['en', 'fr']) {
+    const html = pageInLanguage(raw('mirage'), lang);
+    const [slip] = elementsWith(html, 'data-slip');
+    assert.deepEqual(elementsWith(slip.inner, 'data-slip-figure').map((el) => textOf(el.inner)), [whole], `the pinned slip's figure, in ${lang}`);
+    const [section] = elementsWith(html, 'data-measurements');
+    const [first] = elementsWith(section.inner, 'data-measure');
+    assert.deepEqual(elementsWith(first.inner, 'data-gap').map((el) => textOf(el.inner)), [whole], `the first row's gap, in ${lang}`);
+    assert.ok(!textOf(html).includes(`${whole}.0`), `no « ${whole}.0 » on the page, in ${lang}`);
+  }
+  // Every factor the built pages write (a figure or a gap starting with ×): from 10, whole.
+  const large = [];
+  for (const slug of WITH_DATA) {
+    const html = page(slug);
+    const factors = [...elementsWith(html, 'data-slip-figure'), ...elementsWith(html, 'data-gap')].map((el) => textOf(el.inner)).filter((t) => t.startsWith('×'));
+    for (const f of factors) {
+      const n = Number(f.slice(1));
+      assert.ok(Number.isFinite(n), `${slug}: the factor ${JSON.stringify(f)} is a number`);
+      if (n >= 10) {
+        assert.match(f, /^×\d+$/, `${slug}: the factor ${JSON.stringify(f)} is 10 or more, written whole`);
+        large.push(`${slug} ${f}`);
+      } else assert.match(f, /^×\d\.\d$/, `${slug}: the factor ${JSON.stringify(f)}, under 10, has one decimal`);
+    }
+  }
+  assert.ok(large.length >= 2, `a factor of 10 or more on a slip and in a section: ${large.join(', ')}`);
 });
