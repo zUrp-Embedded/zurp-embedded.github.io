@@ -40,7 +40,8 @@ export const SOCIAL_CARD_HEIGHT = 640;
 const FONT_FILE = resolve('src/assets/fonts/BlackOpsOne-Regular.ttf');
 const FONT = 'Black Ops One';
 
-// Palette: the --z2-* tokens of src/layouts/V2Layout.astro.
+// Palette: the engine's first theme (its soot wall, cream and red), kept for this card — the same
+// values as src/lib/signature-image.mjs.
 const SOOT = '#1b1a18';
 const CREAM_LIGHT = '#f4ead0';
 const CREAM_DIM = '#c9bb98';

@@ -1,7 +1,7 @@
 {
   "name": "zurp-embedded.github.io",
   "version": "0.1.0",
-  "description": "zUrp Embedded corporate site — low-tech, DIY, moon-shot embedded systems.",
+  "description": "zUrp Embedded corporate site — low-tech, DIY libraries and dev tools for embedded systems.",
   "type": "module",
   "scripts": {
     "dev": "astro dev",

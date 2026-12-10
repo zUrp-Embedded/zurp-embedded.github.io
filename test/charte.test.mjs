@@ -105,7 +105,7 @@ test('3. no parallel palette: every literal colour is one of the 12 (opaque) or 
   assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.name), ['black shadow', 'ink shadow', 'brown hatching', 'veil of the brown']);
   for (const e of PALETTE_EXCEPTIONS) assert.ok(e.reason && e.where, `${e.name}: its reason and where it is used`);
   assert.deepEqual(PALETTE_EXCEPTIONS.slice(0, 2).map((e) => e.properties), [['box-shadow', 'text-shadow', 'filter'], ['box-shadow', 'text-shadow', 'filter']], 'the shadows: a shadow, nothing else');
-  assert.match(PALETTE_EXCEPTIONS[2].reason, /^à arbitrer/);
+  assert.match(PALETTE_EXCEPTIONS[2].reason, /^admitted as rendered/, 'the hatching is admitted, no longer an open question');
   assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.selectors), [['.shell-full .shell-plate', '.shell-compact .shell-plate'], ['.shell-compact'], ['.state-out-of-scope'], ['.shell-ground']]);
   // Each exception holds at its place only: the same colour, in the same property, elsewhere fails —
   // a card's shadow is not the plate's (charte § 3: no card shadows).

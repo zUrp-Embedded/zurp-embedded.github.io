@@ -207,11 +207,12 @@ autre) : remplace-la par ce bloc, une dernière fois.
 tous les produits.
 
 **Qui écrit quoi.** Le **projet écrit le fond** de son README, dans les deux langues, et de
-`9_Assets/` : sa fiche, son manuel (§ 7), ses images. **L'architecte du site tient la forme** :
-cette norme, les blocs communs, et une relecture de forme avant la première publication du README et
-avant chaque release. Le projet lui envoie ses fichiers ; l'architecte du site renvoie des
-corrections de forme, jamais une réécriture du fond. En cas de désaccord, l'humain tranche. Le bloc
-d'en-tête et le bloc de pied de page ne sont ni écrits ni modifiés par le projet (ci-dessus).
+`9_Assets/` : sa fiche, son manuel (§ 7), ses images. **Les mainteneurs du site tiennent la
+forme** : cette norme, les blocs communs, et une relecture de forme avant la première publication du
+README et avant chaque release. Le projet leur envoie ses fichiers ; les mainteneurs du site
+renvoient des corrections de forme, jamais une réécriture du fond. En cas de désaccord, l'humain
+tranche. Le bloc d'en-tête et le bloc de pied de page ne sont ni écrits ni modifiés par le projet
+(ci-dessus).
 
 **Deux langues : le français, puis l'anglais.** Les deux parties portent les mêmes sections, dans le
 même ordre. De haut en bas :
@@ -294,9 +295,9 @@ assembler n'a pas de section Assembly.
 renvoie au détail : l'information brute reste dans les dossiers du dépôt (`1_Board/`, `2_Hardware/`,
 `3_3D-Models/`), le pas-à-pas complet dans l'onglet Assembly du manuel de la page produit (§ 7).
 
-**Le ton**, que relit l'architecte du site : une seule voix, « we » / « nous », comme le manifeste du
-site ; aucun texte qui vieillit (date relative, « cette semaine », numéro de version écrit dans la
-prose) — un état plutôt qu'une date. `Why <Nom>?` reste bâti uniquement sur des faits du dépôt.
+**Le ton**, que relisent les mainteneurs du site : une seule voix, « we » / « nous », comme le
+manifeste du site ; aucun texte qui vieillit (date relative, « cette semaine », numéro de version
+écrit dans la prose) — un état plutôt qu'une date. `Why <Nom>?` reste bâti uniquement sur des faits du dépôt.
 
 **Les images et la documentation.** Toute image est un chemin relatif vers `9_Assets/`, en WebP à la
 taille d'affichage ; l'original reste là où il est produit. Le détail technique vit dans `7_Docs/`,

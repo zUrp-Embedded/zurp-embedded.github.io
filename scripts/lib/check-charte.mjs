@@ -86,7 +86,7 @@ export const PALETTE_EXCEPTIONS = [
     properties: ['background', 'background-image'],
     selectors: ['.state-out-of-scope'],
     where: 'src/components/v2/FileStatusSection.astro: the hatching of an entry out of scope (`.state-out-of-scope`), `color-mix(in srgb, var(--brown) 16%, transparent)`',
-    reason: 'à arbitrer — a functional hatching (charte § 3 keeps them), in --brown made translucent: not one of the 12 opaque values; replacing it by a token would fill the stripes and change the rendering',
+    reason: 'admitted as rendered (the human validated it) — a functional hatching (charte § 3 keeps them), in --brown made translucent: not one of the 12 opaque values; replacing it by a token would fill the stripes and change the rendering',
   },
   {
     name: 'veil of the brown',
