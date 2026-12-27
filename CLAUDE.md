@@ -400,7 +400,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   site, « A zUrp Industries subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation
   dans le même onglet ; ni ligne de classement « … filed under … » ni accroche, retirées par l'humain
   le 2026-12-06 (`check-shell` échoue si l'une revient) — ; à
-  droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) et `rev` du commit
+  droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) en tampon dateur
+  (`27 DEC 2026`, `27 DÉC 2026` en français : `src/lib/stamp-line.mjs`, ses mois
+  `shell.footer.stamp.months` de `content/`, jamais l'`Intl` de la machine) et `rev` du commit
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
   `zurp-o-matic/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
   quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne

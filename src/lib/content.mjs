@@ -141,6 +141,7 @@ export const SHOWN_TEXTS = Object.freeze({
     'shell.footer.orgLink',
     'shell.footer.stamp.by',
     'shell.footer.stamp.line',
+    'shell.footer.stamp.months',
     'languages.label',
     'languages.names.*',
     'home.certificateAlt',

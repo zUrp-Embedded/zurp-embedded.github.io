@@ -343,7 +343,7 @@ import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
-import { LICENSE_KINDS, fill, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
+import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
 import { licenseBadgePath } from '../src/lib/license-badge.mjs';
@@ -351,7 +351,8 @@ import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
 import { PLACEHOLDER_IDS, placeholderFor, placeholderPath } from '../src/lib/placeholder-posters.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
-import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
+import { stampLines } from '../src/lib/stamp-line.mjs';
+import { ENGINE_SLUG, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
 
 const MAX_IMAGE_BYTES = 600 * 1024; // 614 400
 
@@ -536,8 +537,8 @@ const productOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p
 // and the commit built, read as the build read it (zurp-o-matic/build-stamp.mjs); a link to the engine's
 // page exactly when the catalog has one.
 const rev = shortRev(builtCommit({ root: repoRoot }));
-const dates = [buildDate(), buildDate(new Date(Date.now() - 864e5))];
-const stampLines = dates.map((date) => fill(site.shell.footer.stamp.line, { date, rev }));
+// One clock for every page and language of this check.
+const now = new Date();
 const engineHref = slugs.includes(ENGINE_SLUG) ? `/${ENGINE_SLUG}/` : null;
 // The paper tile's size, read at its source as it is served (ticket #116): the period the page's
 // paper and the copy over its seams are checked at.
@@ -555,7 +556,7 @@ const shellWant = (lang, home) => {
     owner: s.shell.footer.owner,
     orgLink: s.shell.footer.orgLink,
     orgUrl: s.org.url,
-    stamp: { by: s.shell.footer.stamp.by, engine: s.shell.footer.stamp.engine, lines: dates.map((date) => fill(s.shell.footer.stamp.line, { date, rev })), href: engineHref },
+    stamp: { by: s.shell.footer.stamp.by, engine: s.shell.footer.stamp.engine, lines: stampLines(s.shell.footer.stamp, { rev, now }), href: engineHref },
   };
 };
 for (const f of pages) {
@@ -623,7 +624,7 @@ for (const { id, tile } of SHELL_TEXTURES) {
     }
   }
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
+console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
 
 // --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
 for (const f of pages) {

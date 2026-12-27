@@ -30,7 +30,7 @@ import yaml from 'js-yaml';
 import { LANG_BOOT, LANG_STORAGE_KEY, LANG_STYLE } from '../zurp-o-matic/lang/page.mjs';
 import { SNAPSHOT_CONTRACT, artifactFile } from '../zurp-o-matic/catalog/loader.mjs';
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
-import { SHOWN_PROSE, SHOWN_TEXTS, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, siteTexts, translationProblems } from '../src/lib/content.mjs';
+import { SHOWN_PROSE, SHOWN_TEXTS, catalogContent, inlineMarkdown, readMarkdown, sectionTitle, siteContent, siteTexts, translationProblems } from '../src/lib/content.mjs';
 import { pageOptionsIn, productPage } from '../src/lib/sheet-page.mjs';
 import { PAGE_FIELDS, elementsWith, pageTopProblems, productPageProblems } from '../scripts/lib/check-page.mjs';
 import { textOf } from '../scripts/lib/check-install.mjs';
@@ -40,7 +40,8 @@ import { homeExhibitProblems } from '../scripts/lib/check-home.mjs';
 import { SITE_LANG, SITE_LANGS, fixedOf, inLanguage, inSiteLangs, pageLangsOf, siteLangOf, versionsOf, withSiteLangs } from '../src/lib/languages.mjs';
 import { sheetDataOf, withInterpretation } from '../src/lib/interpretation.mjs';
 import { groupsKept, langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
-import { ENGINE_SLUG, buildDate, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
+import { stampLine, stampLines } from '../src/lib/stamp-line.mjs';
+import { ENGINE_SLUG, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -356,7 +357,7 @@ test('10. every text a page takes from the site\'s sources is written in English
   const shownAt = (rel) => siteTexts(rel, ROOT).shown.map((t) => t.at);
   // The texts a reader of the pages reads, among them (criterion 2 of ticket #62): the shell, the
   // catalog's title and shelves, the cartouche, the titles of the blocks, the statuses.
-  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
+  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'shell.footer.stamp.months', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
     assert.ok(shownAt('site.yml').includes(at), `site.yml: ${at} is shown, and written in French`);
   }
   assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
@@ -520,7 +521,7 @@ function readerProblems(seen, lang, product) {
     owner: site.shell.footer.owner,
     orgLink: site.shell.footer.orgLink,
     orgUrl: site.org.url,
-    stamp: { by: site.shell.footer.stamp.by, engine: site.shell.footer.stamp.engine, lines: [buildDate(), buildDate(new Date(Date.now() - 864e5))].map((date) => fill(site.shell.footer.stamp.line, { date, rev })), href: existsSync(join(DIST, ENGINE_SLUG, 'index.html')) ? `/${ENGINE_SLUG}/` : null },
+    stamp: { by: site.shell.footer.stamp.by, engine: site.shell.footer.stamp.engine, lines: stampLines(site.shell.footer.stamp, { rev }), href: existsSync(join(DIST, ENGINE_SLUG, 'index.html')) ? `/${ENGINE_SLUG}/` : null },
   });
   const nav = elementsWith(seen, 'data-langs')[0];
   if (nav?.attrs['aria-label'] !== site.languages.label) problems.push(`${where}: the button is named ${JSON.stringify(nav?.attrs['aria-label'])}, expected ${JSON.stringify(site.languages.label)}`);
@@ -642,4 +643,55 @@ test('13. the site\'s texts in every language of the site as one value (inSiteLa
   // The page's texts of a product in French: its sections titled by content/fr/site.yml.
   const fr = productPage({ name: 'X', status: 'wip', slug: 'x', repo: 'https://x', release: null, measurements: null, fileStatus: [{ state: 'done', text: 't' }], manual: null }, pageOptionsIn(ROOT, 'fr'));
   assert.deepEqual([fr.blocks.map((b) => b.title), fr.cartouche.map((b) => [b.label, b.value])], [['État du dossier'], [['STATUT', 'En chantier'], ['RÉVISION', 'Aucune version']]]);
+});
+
+// 14 -----------------------------------------------------------------------------------------------
+/** The footer's stamp in a language of the site, as content/ writes it. */
+const stampIn = (lang) => siteContent(ROOT, lang).shell.footer.stamp;
+
+test('14. the date of the footer\'s stamp, as a date stamp prints it: the twelve months in English and in French, a day on two digits, the rev after it, the date alone without a commit; a list of months that is not twelve fails, named', () => {
+  // Every line expected here is written by hand.
+  const rev = 'b12d8cb';
+  const LINES = {
+    en: ['05 JAN 2027', '28 FEB 2027', '01 MAR 2027', '09 APR 2027', '10 MAY 2027', '30 JUN 2027', '14 JUL 2027', '31 AUG 2027', '02 SEP 2027', '11 OCT 2027', '20 NOV 2027', '27 DEC 2026'],
+    fr: ['05 JANV 2027', '28 FÉVR 2027', '01 MARS 2027', '09 AVR 2027', '10 MAI 2027', '30 JUIN 2027', '14 JUIL 2027', '31 AOÛT 2027', '02 SEPT 2027', '11 OCT 2027', '20 NOV 2027', '27 DÉC 2026'],
+  };
+  const DAYS = ['2027-01-05', '2027-02-28', '2027-03-01', '2027-04-09', '2027-05-10', '2027-06-30', '2027-07-14', '2027-08-31', '2027-09-02', '2027-10-11', '2027-11-20', '2026-12-27'];
+  for (const lang of SITE_LANGS) assert.deepEqual(DAYS.map((date) => stampLine(stampIn(lang), { date, rev: null })), LINES[lang], `${lang}, without a commit: the date alone`);
+  assert.equal(stampLine(stampIn('en'), { date: '2026-12-27', rev }), '27 DEC 2026 · rev b12d8cb');
+  assert.equal(stampLine(stampIn('fr'), { date: '2026-12-27', rev }), '27 DÉC 2026 · rév. b12d8cb');
+  assert.throws(() => stampLine({ ...stampIn('en'), months: ['JAN', 'FEB'] }, { date: '2027-01-05', rev }), /`shell\.footer\.stamp\.months` of site\.yml must list the twelve months, January first \(2\)/);
+});
+
+test('15. the guard of the stamp\'s date (scripts/lib/check-shell.mjs, given the lines of src/lib/stamp-line.mjs as scripts/check-dist.mjs gives them): the day of the build or the one before passes; the form YYYY-MM-DD, the English month shown to the French reader, or an older day is refused', () => {
+  const rev = 'b12d8cb';
+  /** What the guard says of the date of a stamp that reads `line`, on 1 January 2027 at 00:10 UTC, to a reader of `lang`. */
+  const dated = (line, lang, commit = rev) => {
+    const { by, engine } = stampIn(lang);
+    const stamp = { by, engine, lines: stampLines(stampIn(lang), { rev: commit, now: new Date('2027-01-01T00:10:00Z') }), href: null };
+    const html = `<html><body><footer data-shell="footer"><div data-shell="stamp"><span data-shell="stamp-by">${by}</span><span data-shell="stamp-engine">${engine}</span><span data-shell="stamp-line">${line}</span></div></footer></body></html>`;
+    return shellPageProblems(html, 'p', { home: false, name: 'n', title: 't', motto: ['m'], homeLabel: 'h', devise: 'd', owner: 'o', orgLink: 'l', orgUrl: 'u', stamp }).filter((p) => p.includes('dates the build'));
+  };
+  // Today, or yesterday — a build just before midnight, here across the year.
+  for (const line of ['01 JAN 2027 · rev b12d8cb', '31 DEC 2026 · rev b12d8cb']) assert.deepEqual(dated(line, 'en'), [], line);
+  for (const line of ['01 JANV 2027 · rév. b12d8cb', '31 DÉC 2026 · rév. b12d8cb']) assert.deepEqual(dated(line, 'fr'), [], line);
+  for (const line of ['01 JAN 2027', '31 DEC 2026']) assert.deepEqual(dated(line, 'en', null), [], `${line}, without a commit`);
+  const refused = (line, lang, commit) => {
+    const said = dated(line, lang, commit);
+    assert.equal(said.length, 1, `${lang}: ${line} is refused`);
+    assert.ok(said[0].includes(`the footer's stamp dates the build ${JSON.stringify(line)}, expected `), said[0]);
+  };
+  // The form of before, in either language, with or without a commit.
+  refused('2027-01-01 · rev b12d8cb', 'en');
+  refused('2026-12-31 · rev b12d8cb', 'en');
+  refused('2027-01-01 · rév. b12d8cb', 'fr');
+  refused('2027-01-01', 'en', null);
+  // The English month in the French line: the month alone differs, its « rév. » is French.
+  refused('01 JAN 2027 · rév. b12d8cb', 'fr');
+  refused('31 DEC 2026 · rév. b12d8cb', 'fr');
+  // Two days before, and a day on one digit.
+  refused('30 DEC 2026 · rev b12d8cb', 'en');
+  refused('1 JAN 2027 · rev b12d8cb', 'en');
+  // The guard of dist/ reads each page against these lines, in the reader's language.
+  assert.match(readFileSync(join(ROOT, 'scripts', 'check-dist.mjs'), 'utf8'), /const s = siteContent\(repoRoot, lang\);[\s\S]*?lines: stampLines\(s\.shell\.footer\.stamp, \{ rev, now \}\), href: engineHref/);
 });

@@ -33,7 +33,7 @@ const WANT = {
   owner: 'A zUrp Industries subsidiary',
   orgLink: 'GitHub · @zUrp-Embedded',
   orgUrl: 'https://github.com/zUrp-Embedded',
-  stamp: { by: 'Stamped & filed by', engine: 'zurp-o-matic', lines: ['2026-12-01 · rev 4218de0', '2026-11-30 · rev 4218de0'], href: '/zurp-o-matic/' },
+  stamp: { by: 'Stamped & filed by', engine: 'zurp-o-matic', lines: ['01 DEC 2026 · rev 4218de0', '30 NOV 2026 · rev 4218de0'], href: '/zurp-o-matic/' },
 };
 const PRODUCT = { ...WANT, home: false };
 
@@ -81,7 +81,7 @@ const FOOT_BANDS =
 // link to the engine's page, or a <div> when the catalog has none.
 const STAMP_INNER =
   '<span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-x7k2m>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-x7k2m>zurp-o-matic</span>' +
-  '<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-x7k2m>2026-12-01 · rev 4218de0</span>';
+  '<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-x7k2m>01 DEC 2026 · rev 4218de0</span>';
 const STAMP_LINK = `<a class="shell-stamp" href="/zurp-o-matic/" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</a>`;
 const STAMP_PLAIN = `<div class="shell-stamp" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</div>`;
 // The left side as it was before ticket #75 — a product page's filing line, then the site's motto —,
@@ -261,9 +261,9 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   // The stamp: its three lines, its date and rev, its link exactly when the engine has a page.
   assert.match(problems(page({ foot: footer().replace('Stamped &amp; filed by', 'Filed by') })), /the footer's stamp says "Filed by", expected "Stamped & filed by"/);
   assert.match(problems(page({ foot: footer().replace('>zurp-o-matic</span>', '>Astro</span>') })), /the footer's stamp names "Astro", expected "zurp-o-matic"/);
-  assert.match(problems(page({ foot: footer().replace('rev 4218de0', 'rev 0000000') })), /the footer's stamp dates the build "2026-12-01 · rev 0000000", expected "2026-12-01 · rev 4218de0" or "2026-11-30 · rev 4218de0"/);
-  assert.match(problems(page({ foot: footer().replace('2026-12-01', '2026-11-02') })), /dates the build "2026-11-02 · rev 4218de0"/);
-  assert.equal(problems(page({ foot: footer().replace('2026-12-01 · rev 4218de0', '2026-12-01') }), { ...WANT, stamp: { ...WANT.stamp, lines: ['2026-12-01', '2026-11-30'] } }), '', 'no rev when the build cannot read its commit');
+  assert.match(problems(page({ foot: footer().replace('rev 4218de0', 'rev 0000000') })), /the footer's stamp dates the build "01 DEC 2026 · rev 0000000", expected "01 DEC 2026 · rev 4218de0" or "30 NOV 2026 · rev 4218de0"/);
+  assert.match(problems(page({ foot: footer().replace('01 DEC 2026', '02 NOV 2026') })), /dates the build "02 NOV 2026 · rev 4218de0"/);
+  assert.equal(problems(page({ foot: footer().replace('01 DEC 2026 · rev 4218de0', '01 DEC 2026') }), { ...WANT, stamp: { ...WANT.stamp, lines: ['01 DEC 2026', '30 NOV 2026'] } }), '', 'no rev when the build cannot read its commit');
   assert.match(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) })), /the footer's stamp is a <div>, expected a link to the engine's page "\/zurp-o-matic\/"/);
   assert.match(problems(page({ foot: footer({ stamp: STAMP_LINK.replace('href="/zurp-o-matic/"', 'href="/zurp/"') }) })), /the footer's stamp is a link to "\/zurp\/", expected a link to the engine's page "\/zurp-o-matic\/"/);
   const noEngine = { ...WANT, stamp: { ...WANT.stamp, href: null } };

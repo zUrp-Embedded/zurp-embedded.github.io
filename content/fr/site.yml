@@ -26,6 +26,7 @@ shell:
     stamp:
       by: Tamponné & classé par
       line: '{{date}}{{#rev}} · rév. {{rev}}{{/rev}}'
+      months: [JANV, FÉVR, MARS, AVR, MAI, JUIN, JUIL, AOÛT, SEPT, OCT, NOV, DÉC]
 
 languages:
   label: Langue

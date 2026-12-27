@@ -71,10 +71,11 @@ shell:
   # The brown footer, in two sides. On the left, who we are, one line each, the same on every page:
   # the site's `name`, `owner`, and `orgLink`, the link to the GitHub organisation (`org.url`). On
   # the right, the stamp of the engine that files the catalog:
-  # `stamp.by`, `stamp.engine`, then `stamp.line` — `{{date}}` the day of the build (UTC,
-  # YYYY-MM-DD), `{{rev}}` the commit built, short; the part between `{{#rev}}` and `{{/rev}}` shows
-  # only when the build knows its commit. The footer sets the stamp in capitals; the stamp links to
-  # the engine's page when the catalog has one.
+  # `stamp.by`, `stamp.engine`, then `stamp.line` — `{{date}}` the day of the build (UTC),
+  # as a date stamp prints it (`27 DEC 2026`), `{{rev}}` the commit built, short; the part between
+  # `{{#rev}}` and `{{/rev}}` shows only when the build knows its commit —, and `stamp.months`, the
+  # twelve months of that date, in short, without a point, January first. The footer sets the stamp
+  # in capitals; the stamp links to the engine's page when the catalog has one.
   footer:
     owner: A zUrp Industries subsidiary
     orgLink: GitHub · @zUrp-Embedded
@@ -82,6 +83,7 @@ shell:
       by: Stamped & filed by
       engine: zurp-o-matic
       line: '{{date}}{{#rev}} · rev {{rev}}{{/rev}}'
+      months: [JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG, SEP, OCT, NOV, DEC]
 
 # The button of the languages, on every page (the site's texts are in English and in French: this
 # file and content/fr/site.yml; src/lib/languages.mjs): `label`, its name for screen readers;
