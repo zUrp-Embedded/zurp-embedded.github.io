@@ -192,7 +192,7 @@ export function widthsOf(css) {
  * The elements of a page, each { tag, classes, attrs, parent, text } — `text` its own text, its
  * children's left out —, in document order.
  */
-function elementsOf(html) {
+export function elementsOf(html) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
   const out = [];
   const stack = [];
@@ -217,7 +217,7 @@ function elementsOf(html) {
 }
 
 /** The path of a node from the root, the node last. */
-function pathOf(node) {
+export function pathOf(node) {
   if (!node.path) node.path = [...(node.parent ? pathOf(node.parent) : []), node];
   return node.path;
 }

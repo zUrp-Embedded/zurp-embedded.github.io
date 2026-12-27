@@ -16,6 +16,8 @@
 // Test 20 (ticket #105): the clipboard bare, its clip on the certificate (clipboardStyleProblems).
 // Test 21 (ticket #126): the certificate's button named by what it does and by what the certificate
 // shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
+// Tests 22 to 24 (ticket #143): the registration slip on perforated paper, square and straight
+// (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 24 reads dist/.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -31,7 +33,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from '../scripts/lib/check-home.mjs';
+import { CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
+import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { tags, textOf } from '../scripts/lib/check-shell.mjs';
@@ -505,7 +508,7 @@ test('13. the exhibit as the site builds it: no problem; a box missing, another 
 
 /** The <style> blocks of a source file of src/, as written. */
 const stylesOf = (file) => [...readFileSync(join(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-const HOME_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/components/v2/PosterTile.astro', 'src/pages/index.astro'].map(stylesOf).join('\n');
+const HOME_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/PerforatedStrip.astro', 'src/components/v2/Block.astro', 'src/components/v2/PosterTile.astro', 'src/pages/index.astro'].map(stylesOf).join('\n');
 const certificateCss = (css) => certificateStyleProblems(css, 'p').join('\n');
 
 test('14. the certificate whole: the styles of src/ crop it by no rule; an object-fit that crops, a clip, a mask, an object-position, a fixed height, a max-height, another aspect ratio — under any media query — each fails', () => {
@@ -887,4 +890,121 @@ test('21. the certificate\'s button named by both what it does and what the cert
   assert.match(exhibitProblems(page(named(null, 'aria-label="Open"'))), /the certificate's button is named "Open", expected a name holding "Enlarge the certificate" \(home\.certificateView\.open\) and "Homologation certificate[^"]*" \(the certificate's alt text, home\.certificateAlt\)/);
   // In French, the French reader's words: the English name fails.
   assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, alt: 'Certificat d’homologation', view: VIEW.fr }), /expected a name holding "Agrandir le certificat" \(home\.certificateView\.open\) and "Certificat d’homologation" \(the certificate's alt text, home\.certificateAlt\)/);
+});
+
+// 22 to 24 -----------------------------------------------------------------------------------------
+// The registration slip on perforated paper and the catalog two tiles wide, as src/pages/index.astro
+// lays them; the CSS holds the measurement slip's rules as well, as dist/'s stylesheets do.
+const STRIP = '<div class="holes" aria-hidden="true" data-home-strip><span class="holes-run"></span></div>';
+const SLIP_ON_PAPER = ({ strip = STRIP, list = SLIP(), after = '' } = {}) => `<div class="registry-wrap" data-home-slip><div class="registry-slip">${strip}${list}${after}</div></div>`;
+const SHELVES = (tiles = [2, 1]) => tiles.map((n) => `<section class="shelf"><h3 class="shelf-title">T</h3><div class="tiles">${'<a class="tile" href="/x/">x</a>'.repeat(n)}</div></section>`).join('');
+const CATALOG_IN = (tiles) => `<div class="catalog" data-home="catalog">${CATALOG.replace('data-block="body"></div>', `data-block="body"><div class="shelves">${SHELVES(tiles)}</div></div>`)}</div>`;
+const paperPage = ({ slip = SLIP_ON_PAPER(), tiles, after = CATALOG_IN(tiles) } = {}) => homePage({ exhibit: EXHIBIT({ slip }), after });
+const PAPER_CSS = `${HOME_CSS}\n${stylesOf('src/components/v2/MeasurementSlip.astro')}`;
+/** The sizes of the strip's three pieces (src/assets/matiere/fiche/; test/slip.test.mjs, test 3b, reads them). */
+const PIECES = { top: { width: 166, height: 133 }, step: { width: 166, height: 112 }, bottom: { width: 166, height: 132 } };
+/** `css` with `from`, written once in the rule `selector` (its first, in the sources), replaced by `to`. */
+const inRule = (css, selector, from, to = '') => {
+  const at = css.indexOf(`\n  ${selector} {`);
+  assert.ok(at >= 0, selector);
+  const end = css.indexOf('}', at);
+  const body = css.slice(at, end);
+  assert.equal(body.split(from).length, 2, `${selector} holds ${from} once`);
+  return css.slice(0, at) + body.replace(from, to) + css.slice(end);
+};
+
+test('22. the registration slip on perforated paper, held to the measurement slip\'s rules on its own elements: the sources pass; its strip absent, shown to a screen reader, among the boxes, after the list, or out of reach of its rules — the measurement slip\'s intact —, one of its pieces, a join, its tiers or its height lost, its sheet or its shadow sheet off its paper, a corner rounded, a tilt, a title: each fails', () => {
+  const slip = (html = paperPage(), css = PAPER_CSS) => registrySlipProblems(html, css, 'p', PIECES).join('\n');
+  assert.equal(slip(), '');
+  assert.equal(exhibitProblems(paperPage()), '', 'the exhibit, its slip on its paper');
+  // THE PAGE.
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '' }) })), /0 perforated strip\(s\) \[data-home-strip\]/);
+  assert.match(slip(paperPage({ slip: SLIP() })), /0 registration slip\(s\) \[data-home-slip\]/, 'the slip of before, a bare list');
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace(' aria-hidden="true"', '') }) })), /strip is not hidden from a screen reader/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace('</span>', 'o</span>') }) })), /strip holds a text/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', after: STRIP }) })), /does not hold a box holding its strip then its sheet, and nothing else/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ after: '<p class="slip-title">REGISTRY</p>' }) })), /and nothing else/, 'a title');
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', list: SLIP(STRIP + BOXES()) }) })), /does not hold a box holding its strip then its sheet/, 'the strip among the boxes');
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: SLIP(`<span class="rule"></span>${BOXES()}`) }) })), /list holds <span class="rule">, which is not one of its boxes/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: SLIP(BOXES().replace('<dt ', '<i></i><dt ')) }) })), /the box item holds <i>, <dt>, <dd>, expected a <dt> then a <dd>/);
+
+  // THE STRIP. Out of reach of its rules, the measurement slip's guards still pass on the same CSS.
+  const lost = slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace('class="holes"', 'class="strip"') }) }));
+  assert.match(lost, /the registration slip: the perforated strip \(`\.holes`, or its ::after\) has no top piece .* at every width read/);
+  assert.equal([...slipStyleProblems(PAPER_CSS, 'p'), ...perforationProblems(PAPER_CSS, 'p', PIECES)].join('\n'), '');
+  const css = (selector, from, to) => slip(undefined, inRule(PAPER_CSS, selector, from, to));
+  assert.match(css('.holes::after', ', url(/texture/fiche-perfo-bas.webp)'), /has no bottom piece/);
+  assert.match(css('.holes-run', 'bottom: 31px;', 'bottom: 32px;'), /stops 0\.19 px short of the run's end/, 'the light seam');
+  assert.match(css('.holes', 'container-type: size;'), /is not a size container/);
+  assert.match(slip(undefined, PAPER_CSS.replace(/@container [^{]*\{ \.holes-run \{[^}]*\} \}/g, '')), /has no tier \(@container\): its number is left to `round`/);
+  assert.match(slip(undefined, `${PAPER_CSS}\n@media (max-width: 559px) { .registry-slip .holes { display: none; } }`), /the registration slip's strip is not shown \(display: none\) — at (?!every)/);
+  assert.match(slip(undefined, `${PAPER_CSS}\n.registry-slip .holes { height: 120px; }`), /strip has height: 120px: it is not as high as the slip/);
+  assert.match(css('.registry-slip', 'display: flex;', 'display: flex; align-items: center;'), /is not a row of flex that stretches its items/);
+  assert.match(css('.registry-slip', 'display: flex;', 'display: flex; flex-direction: row-reverse;'), /is not a row of flex/, 'the strip on the right');
+
+  // THE SHEETS.
+  assert.match(css('.registry', 'url(/texture/fiche-papier.webp)', 'url(/texture/papier-carte.webp)'), /the slip's sheet \(`\.registry`\) has no piece \/texture\/fiche-papier\.webp/);
+  assert.match(css('.registry-wrap::before', 'var(--brown-light)', 'var(--brown)'), /the shadow sheet \(`\.registry-wrap::before`\) is edged/);
+  assert.match(css('.registry-wrap::before', 'inset: 6px 0 0 6px;', 'inset: 0;'), /shadow sheet .* is not offset down and right behind it/);
+
+  // SQUARE AND STRAIGHT, in any state, under any media query; the labels keep their corners.
+  for (const [selector, what] of [['.registry-wrap', 'slip'], ['.registry-slip', 'box'], ['.registry-slip .holes', 'strip'], ['.registry', 'sheet'], ['.registry-wrap::before', 'shadow sheet']]) {
+    assert.match(slip(undefined, `${PAPER_CSS}\n${selector} { border-radius: 6px; }`), new RegExp(`the registration slip's ${what} \\(.*\\) has border-radius: 6px, expected square corners`), selector);
+    assert.match(slip(undefined, `${PAPER_CSS}\n@media (min-width: 1024px) { ${selector} { transform: rotate(1.4deg); } }`), new RegExp(`the registration slip's ${what} \\(.*\\) has transform: rotate\\(1\\.4deg\\), expected it straight`), selector);
+  }
+  assert.match(slip(undefined, `${PAPER_CSS}\n.registry-slip:hover { border-top-left-radius: 2px; }`), /border-top-left-radius: 2px/);
+  assert.match(slip(undefined, `${PAPER_CSS}\n.registry-wrap { rotate: -1deg; }`), /has rotate: -1deg/);
+  assert.match(slip(undefined, `${PAPER_CSS}\n.exhibit { transform: rotate(1deg); }`), /holder <div class="exhibit"> .* expected it straight/);
+  assert.equal(slip(undefined, `${PAPER_CSS}\n.registry-slip { border-radius: 0; transform: rotate(0deg); }`), '');
+  assert.match(PAPER_CSS, /\.registry-label::before \{[^}]*border-radius: 3px;/);
+
+  // Its texts beside the strip: the list, an item of the row of flex, never as wide as a long word.
+  const reflow = (sheet) => textsReflowCheck(paperPage(), sheet, homeTexts({ registry: REGISTRY.en, pitch: PITCH, org: ORG }), 'p', 'a text of the registration slip');
+  assert.deepEqual(reflow(PAPER_CSS).problems, []);
+  assert.match(reflow(inRule(PAPER_CSS, '.registry', 'min-width: 0;')).problems.join('\n'), /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the row of flex <div\.registry-slip>/);
+});
+
+test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, two columns of 370 to 380 px on each shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns on a phone: each fails', () => {
+  const catalog = (css = PAPER_CSS, html = paperPage()) => catalogLayoutProblems(html, css, 'p').join('\n');
+  assert.deepEqual([CATALOG_WIDE, CATALOG_TILES], [[1024, 1280, 1920], { columns: 2, min: 370, max: 380 }]);
+  assert.equal(catalog(), '');
+  assert.equal(catalog(undefined, paperPage({ tiles: [1, 2, 3, 7] })), '');
+  const css = (selector, from, to) => catalog(inRule(PAPER_CSS, selector, from, to));
+  // The whole width, as before: three columns.
+  const whole = css('.catalog', 'max-width: 814px;');
+  for (const width of [1024, 1280, 1920]) assert.match(whole, new RegExp(`a shelf of the catalog has 3 column\\(s\\) of [\\d.]+ px at a window of ${width} px`));
+  assert.match(catalog(undefined, paperPage({ after: CATALOG })), /0 catalog\(s\) \[data-home="catalog"\]/);
+  assert.match(css('.catalog', '814px', '780px'), /has 2 column\(s\) of 359\.0 px at a window of 1024 px/);
+  assert.match(css('.catalog', '814px', '900px'), /has 2 column\(s\) of 419\.0 px/);
+  assert.match(css('.catalog', 'justify-self: center;'), /is not centred at a window of 1280 px: 36\.0 px on its left, 430\.0 px on its right/);
+  assert.equal(css('.catalog', 'justify-self: center;', 'margin: 0 auto;'), '', 'centred by its margins');
+  // A narrower window: the width it has, no more, no less.
+  assert.match(css('.catalog', 'width: 100%;', 'width: 814px;'), /does not take the width it has, up to 814\.0 px — at \d+ widths from 320 to 8\d\d px/);
+  assert.match(css('.catalog', 'width: 100%;', 'width: 80%;'), /does not take the width it has/);
+  const phone = PAPER_CSS.replace(/@media \(max-width: 360px\) \{\s*\.tiles \{[^}]*\}\s*\}/, '');
+  assert.notEqual(phone, PAPER_CSS);
+  assert.match(catalog(phone), /a tile of the catalog is wider than its shelf: it widens the page — at .*320/);
+  assert.match(css('.tiles', 'minmax(280px, 1fr)', 'minmax(120px, 1fr)'), /a shelf of the catalog has more than one column on a phone/);
+  // A value it does not read is said, never guessed.
+  assert.match(css('.catalog', '814px', 'fit-content'), /the catalog cannot be laid out from the CSS \(`\.catalog` max-width: fit-content is not read\)/);
+});
+
+test('24. the built home page: its slip on perforated paper and its catalog two tiles wide; its strip out of the scope of its rules fails though every rule is in the CSS', { skip: !built && 'no dist/: run the build first' }, () => {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
+  const slip = (page, sheet = css) => registrySlipProblems(page, sheet, 'p', PIECES).join('\n');
+  assert.equal(slip(html), '');
+  assert.equal(catalogLayoutProblems(html, css, 'p').join('\n'), '');
+  const strip = html.match(/<div\b[^>]*\sdata-home-strip\b[^>]*>/)[0];
+  const scope = strip.match(/data-astro-cid-[\w-]+/)[0];
+  assert.match(slip(html.replace(strip, strip.replace(scope, 'data-astro-cid-elsewhere'))), /has no top piece/);
+  assert.equal([...slipStyleProblems(css, 'p'), ...perforationProblems(css, 'p', PIECES)].join('\n'), '', 'the measurement slip\'s guards, on the same CSS');
+  // The home page's own rules lost: its shadow sheet, its catalog's width.
+  const gone = (re) => {
+    const out = css.replace(re, '');
+    assert.notEqual(out, css, String(re));
+    return out;
+  };
+  assert.match(slip(html, gone(/\.registry-wrap\[data-astro-cid-[\w-]+\]::?before\{[^}]*\}/)), /the shadow sheet \(`\.registry-wrap::before`\) has no piece/);
+  assert.match(catalogLayoutProblems(html, gone(/\.catalog\[data-astro-cid-[\w-]+\]\{[^}]*\}/), 'p').join('\n'), /3 column\(s\)/);
 });

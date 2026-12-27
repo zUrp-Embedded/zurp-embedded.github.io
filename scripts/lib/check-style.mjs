@@ -163,7 +163,7 @@ export function cssRules(css, at = []) {
 const hasClass = (selector, names) => names.some((n) => new RegExp(`\\.${n}(?![-\\w])`).test(selector));
 
 /** A non-zero angle in a CSS value (`rotate(0)`, `rotate(0deg)` are straight). */
-const tilts = (value) =>
+export const tilts = (value) =>
   [...value.matchAll(/\b(rotate[xyz]?|rotate3d|skew[xy]?|matrix(?:3d)?)\(([^)]*)\)/gi)].some(([, fn, args]) => {
     if (/^matrix/i.test(fn)) {
       const n = args.split(',').map(Number);

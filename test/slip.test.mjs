@@ -32,9 +32,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 /** The <style> blocks of a source file of src/, as written. */
 const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-const PAGE_FILES = ['src/pages/[slug]/index.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
+const PAGE_FILES = ['src/pages/[slug]/index.astro', 'src/components/v2/PerforatedStrip.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
 const SOURCE_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', ...PAGE_FILES].map(styles).join('\n');
-const SLIP_CSS = styles('src/components/v2/MeasurementSlip.astro');
+const SLIP_CSS = ['src/components/v2/PerforatedStrip.astro', 'src/components/v2/MeasurementSlip.astro'].map(styles).join('\n');
 
 /** The declarations of the rule `selector` (exactly, outside any at-rule) in `css`, as { property: value }, the last winning. */
 const rule = (css, selector) =>

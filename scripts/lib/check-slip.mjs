@@ -1,7 +1,9 @@
 // What the measurement slip of a product page must be in dist/: the slip of the mock-up « Bureau
 // chaleureux » v11 (the human's, 2026-11-30; ticket #29), src/components/v2/MeasurementSlip.astro,
 // recomposed from the pieces the human cut in the perforated panel (src/assets/matiere/fiche/, served
-// at /texture/<id>.webp by src/lib/shell-textures.mjs).
+// at /texture/<id>.webp by src/lib/shell-textures.mjs), its strip src/components/v2/PerforatedStrip.astro.
+// The home page's registration slip has the same strip, sheet and shadow sheet: scripts/lib/check-home.mjs
+// (registrySlipProblems) holds them to the same rules, on the rules that reach its own elements.
 //
 // Pure checks, called by scripts/check-dist.mjs on every product page with a slip and tested by
 // test/slip.test.mjs. Each returns the list of its problems, empty when the build keeps the rules. No
@@ -177,17 +179,19 @@ const layerOf = (bg, url) => bg.layers.find((l) => l.image && l.image.includes(u
 /** Whether a background-size stretches its piece to the box: `100% 100%`. */
 const stretched = (size) => splitTop(size ?? '', ' ').join(' ') === '100% 100%';
 
+/** The rules of a stylesheet, or those given, already read (cssRules, or a part of them). */
+const rulesOf = (css) => (typeof css === 'string' ? cssRules(css) : css);
+
 /**
- * The problems of the slip's pieces in the CSS a page with a slip is served with (THE STYLES, above).
- * @param {string} css every stylesheet of the page, concatenated
+ * The problems of the pieces of the perforated strip (THE PERFORATED STRIP, above).
+ * @param {string | ReturnType<typeof cssRules>} css the stylesheets, or the rules to read
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
-export function slipStyleProblems(css, where) {
+export function stripStyleProblems(css, where) {
   const problems = [];
-  const rules = cssRules(css);
+  const rules = rulesOf(css);
   const bg = (selector) => backgroundOf(declarationsOf(rules, selector));
-
   // The perforated strip: on the manila; its top and its bottom pieces; its run, the perforation
   // repeated round down outside the tiers (perforationProblems reads them).
   const strip = bg('.holes');
@@ -204,11 +208,46 @@ export function slipStyleProblems(css, where) {
     if (down !== 'round') problems.push(`${where}: the perforation (\`${run}\`) is repeated down \`${down}\`, expected \`round\`: a whole number of perforations, never one cut`);
     if (across !== 'no-repeat') problems.push(`${where}: the perforation (\`${run}\`) is repeated across \`${across}\`, expected \`no-repeat\`: one column of perforations`);
   }
+  return problems;
+}
 
+/** The problems of a slip's sheet, the rules of `selector`, on its paper (THE SHEET, above). */
+export function sheetStyleProblems(css, where, selector = '.sheet') {
+  const problems = [];
+  const rules = rulesOf(css);
   // The sheet, on its paper.
-  const sheet = bg('.sheet');
-  if (!layerOf(sheet, SLIP_PIECES.paper)) problems.push(`${where}: the slip's sheet (\`.sheet\`) has no piece ${SLIP_PIECES.paper}`);
-  if (sheet.colour !== PALETTE.paper) problems.push(`${where}: the slip's sheet (\`.sheet\`) lies on ${JSON.stringify(sheet.colour)}, expected the paper ${PALETTE.paper} under its piece`);
+  const sheet = backgroundOf(declarationsOf(rules, selector));
+  if (!layerOf(sheet, SLIP_PIECES.paper)) problems.push(`${where}: the slip's sheet (\`${selector}\`) has no piece ${SLIP_PIECES.paper}`);
+  if (sheet.colour !== PALETTE.paper) problems.push(`${where}: the slip's sheet (\`${selector}\`) lies on ${JSON.stringify(sheet.colour)}, expected the paper ${PALETTE.paper} under its piece`);
+  return problems;
+}
+
+/** The problems of a slip's shadow sheet, the rules of `selector` (THE SHADOW SHEET, above). */
+export function shadowSheetProblems(css, where, selector = '.slip-wrap::before') {
+  const problems = [];
+  const rules = rulesOf(css);
+  // The shadow sheet: the paper's piece, the --brown-light edge.
+  const shadow = declarationsOf(rules, selector);
+  if (!layerOf(backgroundOf(shadow), SLIP_PIECES.paper)) problems.push(`${where}: the shadow sheet (\`${selector}\`) has no piece ${SLIP_PIECES.paper}`);
+  const edge = shadow.filter((d) => d.property === 'border' || d.property === 'border-color').pop()?.value ?? '';
+  if (!splitTop(edge, ' ').some((t) => hexOf(t) === PALETTE['brown-light'])) problems.push(`${where}: the shadow sheet (\`${selector}\`) is edged ${JSON.stringify(edge || null)}, expected --brown-light`);
+  return problems;
+}
+
+/**
+ * The problems of the slip's pieces in the CSS a page with a slip is served with (THE STYLES, above).
+ * @param {string} css every stylesheet of the page, concatenated
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function slipStyleProblems(css, where) {
+  const problems = [];
+  const rules = cssRules(css);
+  const bg = (selector) => backgroundOf(declarationsOf(rules, selector));
+
+  // The perforated strip, then the sheet, on its paper.
+  problems.push(...stripStyleProblems(rules, where));
+  problems.push(...sheetStyleProblems(rules, where));
 
   // The title, on its piece stretched.
   const title = layerOf(bg('.slip-title'), SLIP_PIECES.title);
@@ -223,11 +262,8 @@ export function slipStyleProblems(css, where) {
     else if (!stretched(bar.size)) problems.push(`${where}: the bar \`${selector}\` is sized ${JSON.stringify(bar.size)}, expected stretched to its width, 100% 100%`);
   }
 
-  // The shadow sheet: the paper's piece, the --brown-light edge.
-  const shadow = declarationsOf(rules, '.slip-wrap::before');
-  if (!layerOf(backgroundOf(shadow), SLIP_PIECES.paper)) problems.push(`${where}: the shadow sheet (\`.slip-wrap::before\`) has no piece ${SLIP_PIECES.paper}`);
-  const edge = shadow.filter((d) => d.property === 'border' || d.property === 'border-color').pop()?.value ?? '';
-  if (!splitTop(edge, ' ').some((t) => hexOf(t) === PALETTE['brown-light'])) problems.push(`${where}: the shadow sheet (\`.slip-wrap::before\`) is edged ${JSON.stringify(edge || null)}, expected --brown-light`);
+  // The shadow sheet.
+  problems.push(...shadowSheetProblems(rules, where));
   return problems;
 }
 
@@ -272,7 +308,8 @@ function tierHeight(prelude) {
 /**
  * The problems of the perforation's geometry in the CSS a page with a slip is served with (THE
  * PERFORATION'S GEOMETRY, above).
- * @param {string} css every stylesheet of the page, concatenated
+ * @param {string | ReturnType<typeof cssRules>} css every stylesheet of the page, concatenated, or
+ *   the rules to read
  * @param {string} where the page, for the messages
  * @param {{ top: { width: number, height: number }, step: { width: number, height: number }, bottom: { width: number, height: number } }} pieces
  *   the sizes of the three pieces of the strip, in px (their sources')
@@ -280,7 +317,7 @@ function tierHeight(prelude) {
  */
 export function perforationProblems(css, where, pieces) {
   const problems = [];
-  const rules = cssRules(css);
+  const rules = rulesOf(css);
   const at = (selector) => rules.filter((r) => r.at.length === 0 && r.selectors.some((s) => bare(s) === selector)).flatMap((r) => r.declarations);
   const lastOf = (declarations, property) => declarations.filter((d) => d.property === property).pop()?.value ?? null;
   const width = px(lastOf(at('.holes'), 'width'));

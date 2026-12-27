@@ -271,7 +271,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   site a la phrase de cette langue) ; rien d'autre de caché que par les onglets : un bloc affiché se
   lit en entier sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
   installer n'a pas de bloc Setup sans `setup.*.md`. La fiche de mesure (`MeasurementSlip.astro`)
-  est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila (la pièce du
+  est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila
+  (`PerforatedStrip.astro`, le même composant pour la fiche d'enregistrement de l'accueil ; la pièce du
   haut, la perforation répétée un nombre entier de fois, jamais coupée, la pièce du bas ; les deux
   pièces posées par-dessus les extrémités de la perforation, sans jour ; le nombre compté par des
   paliers `@container` sur la hauteur de la bande, le plus proche entier à chaque hauteur, jamais
@@ -327,7 +328,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
   IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
   de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (le
-  certificat, la pince, la fiche d'enregistrement et ses étiquettes, le bouton qui
+  certificat, la pince, les étiquettes de la fiche d'enregistrement, le bouton qui
   ferme la vue agrandie : 6 px au plus)
   et, sur la page produit, aux
   petits éléments de la maquette (étiquettes, bloc INSTALL, onglets, cadre du tableau, puces, l'affiche : 6 px
@@ -457,8 +458,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   brun rouille, ni marge, ni anneau (ticket #105, comme l'affiche d'une page produit) —, une pince
   laiton droite (`.z2-brass-clip`, le dessin de pince du site) pincée sur son bord haut, sa mâchoire
   6 px au plus sur le certificat, au-dessus de
-  tout son texte ; à droite, sa **fiche d'enregistrement**, droite, sur papier, bordée
-  de brun : des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
+  tout son texte ; à droite, sa **fiche d'enregistrement**, un formulaire sur papier perforé, de la
+  matière de la fiche de mesure d'une page produit (ticket #143, choix de l'humain du 2026-12-27 :
+  resserrer la charte sur le bureau d'études des années 70) : la bande perforée sur son bord gauche,
+  sur toute sa hauteur (`PerforatedStrip.astro`), la feuille sur `fiche-papier`, la fiche d'ombre
+  décalée de 6 px derrière, tout à angles droits et sans inclinaison, sans titre, ni bandeau, ni
+  pince ; la feuille est la liste (`<dl>`), la bande à côté d'elle, jamais parmi ses cases ; dessus,
+  des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
   d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
   PROVENANCE, ON FILE AT (`home.registry` de `content/site.yml`, en français dans
   `content/fr/site.yml`, CONSULTÉ À) ; la case OBJECT porte l'accroche (`content/home/pitch.md`,
@@ -489,7 +495,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (rien de dessiné autour du certificat ni sur lui — `.certificate`, un `img` dans `.clipboard` ;
   le certificat de la vue agrandie à part —, la pince sur son bord haut, 6 px au plus) de
   `scripts/lib/check-home.mjs` la tiennent (lue une fois par langue), `scripts/lib/check-reflow.mjs`
-  ses textes. Puis le Catalogue dans un **bloc**
+  ses textes ; `registrySlipProblems` y tient la matière de la fiche : les gardes de la bande et des
+  feuilles de `scripts/lib/check-slip.mjs`, joués sur les seules règles qui atteignent ses propres
+  éléments (le CSS de toutes les pages est lu ensemble : par la classe seule, ils liraient la fiche de
+  mesure). Puis le Catalogue, large de deux tuiles et centré (ticket #143, choix de l'humain du
+  2026-12-27 : 814 px au plus, deux tuiles de 376 px, un troisième produit à la ligne ; le certificat
+  et sa fiche plus larges que lui, à dessein), la largeur disponible dans une fenêtre plus étroite, une
+  colonne au téléphone (`catalogLayoutProblems` de `scripts/lib/check-home.mjs`), dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
   papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
@@ -548,8 +560,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
-  d'enregistrement et ses six cases dans chaque langue, le pitch à 22 px au plus
-  (`scripts/lib/check-home.mjs`) —, cartes de partage, palette et
+  d'enregistrement et ses six cases dans chaque langue, sur papier perforé, à angles droits et droite,
+  le pitch à 22 px au plus —, son catalogue à deux colonnes de 370 à 380 px, centré, à 1024, 1280 et
+  1920 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, celui du lien vers
   le dépôt sur le bandeau d'un bloc crème sur son liseré d'encre à 3:1 au moins (sans liseré, lu sur

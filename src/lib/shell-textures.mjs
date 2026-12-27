@@ -15,9 +15,11 @@
 // src/assets/matiere/fiche/ — their sha256 are written in test/slip.test.mjs:
 //   - fiche-perfo-haut, fiche-perfo-pas, fiche-perfo-bas: the perforated strip on the slip's left
 //     edge — its top, one perforation (the panel's period, 112 px), its bottom;
+//     (src/components/v2/PerforatedStrip.astro);
 //   - fiche-papier: the slip's sheet (and the shadow sheet behind it); fiche-titre: the orange strip
 //     under the slip's title, stretched;
 //   - fiche-barre-brune, fiche-barre-orange: the bars of the reference and of the product.
+// The strip and the sheet are the home page's registration slip's too (src/pages/index.astro).
 // The pieces are opaque (RGBA, every pixel at 255): served without an alpha channel (src/pages/
 // texture/[id].webp.ts drops the alpha of an opaque source), drawn once each, quality 90.
 // src/pages/texture/[id].webp.ts serves each one re-encoded as a WebP at `texture/<id>.webp`, at its own

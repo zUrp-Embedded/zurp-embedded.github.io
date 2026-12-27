@@ -268,6 +268,14 @@
 //     certificate's column is not the widest, the CSS lays it out under 680 px at a window of 1280 px,
 //     or the pitch can pass 22 px; or (check-reflow.mjs, textsReflowCheck) a value of the slip, the
 //     pitch or the link can widen the page past 320 px;
+//   - (scripts/lib/check-home.mjs) the home page's registration slip is not its perforated strip
+//     (hidden from a screen reader) then its list, a valid one, and nothing else; or the rules that
+//     reach these very elements — not the measurement slip's of a product page — do not lay the strip
+//     as that slip's (its three pieces, its joins, its tiers), as high as the slip, the sheet and the
+//     shadow sheet on their paper; or one of them has a rounded corner or is tilted
+//     (registrySlipProblems); or the catalog has not two columns per shelf, a tile of 370 to 380 px,
+//     its block centred, at a window of 1024, 1280 and 1920 px, or does not take the width it has in a
+//     narrower one, in one column on a phone (catalogLayoutProblems);
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -332,7 +340,7 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems } from './lib/check-home.mjs';
+import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
@@ -750,8 +758,11 @@ if (found.has(HOME_PAGE)) {
   errors.push(...clipboardStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
   const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
   errors.push(...exhibitStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, { sizes }));
+  // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide ----------
+  errors.push(...registrySlipProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, stripPieces));
+  errors.push(...catalogLayoutProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

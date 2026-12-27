@@ -1,13 +1,13 @@
 // What the home page of dist/ must be: the zUrp Embedded plate as its visible title; under it, in
 // <main>, its exhibit — the certificate of the Nyan Cat on its clipboard, the larger part, enlarged
 // in the page by a click, its registration slip beside it, the pitch and the link to the GitHub
-// organisation in the slip — before the catalog; the pitch in vermilion.
+// organisation in the slip — before the catalog, two tiles wide; the pitch in vermilion.
 //
 // Pure checks, called by scripts/check-dist.mjs on dist/index.html and its CSS, and tested by
 // test/home.test.mjs (the plate, the exhibit, the certificate's style) and test/block.test.mjs (the
 // pitch). Each returns the list of its problems, empty when the page keeps its rule. No import but
-// scripts/lib/check-shell.mjs, check-style.mjs and check-charte.mjs (none with a dependency): the
-// tests run without the site's dependencies.
+// the other guards of scripts/lib/ (none with a dependency): the tests run without the site's
+// dependencies.
 //
 // THE PLATE (charte rév. C, § 2 and § 5): the page has exactly one <h1>, visible (not the
 // `z2-sr-only` class, no `hidden`, no `aria-hidden`), before the page's <main> (the exhibit and the
@@ -73,15 +73,46 @@
 // less the top paddings of the clipboard and of the certificate's button (`.certificate-open`) — the
 // certificate's top edge. A value it cannot read is a problem, never a guess.
 //
+// THE REGISTRATION SLIP'S MATTER (registrySlipProblems): a product page's measurement slip's, on
+// perforated paper. The guards of that slip (scripts/lib/check-slip.mjs) read the CSS by class, and
+// every page is checked against the stylesheets of all: on the home page they would read the
+// measurement slip's rules and pass on a slip that lost its own. So each element is found in the page
+// first, and only the rules that reach it — Astro's scope among their conditions, the cascade applied
+// — are given to those guards, at every width the media queries tell apart:
+//   - THE PAGE: one slip ([data-home-slip]), holding a box, holding the strip ([data-home-strip],
+//     hidden from a screen reader, without a text) then the sheet, the list itself
+//     (`data-home="registry"`), and nothing else: no title, no band, no clip. The list is a valid one:
+//     its children the boxes (`data-registry`), theirs a <dt> then a <dd>;
+//   - THE STRIP: its three pieces on the manila, its joins covered, its perforations counted by tiers
+//     (stripStyleProblems, perforationProblems); on the left edge and as high as the slip: the box a
+//     row of flex that stretches its items, the strip without a height, an order, a margin nor an
+//     alignment of its own;
+//   - THE SHEETS: the list on its paper, the shadow sheet (the slip's ::before) on the same, edged
+//     --brown-light (sheetStyleProblems, shadowSheetProblems), absolute, offset down and right;
+//   - SQUARE AND STRAIGHT: no rule, in any state and under any media query, rounds a corner of the
+//     slip, its box, its strip, its list or their ::before and ::after; none tilts them, nor what
+//     holds them up to <main>. The labels in the boxes keep their small corners.
+//
+// THE CATALOG, TWO TILES WIDE (catalogLayoutProblems), laid out from the CSS that reaches the page's
+// elements, from <main> down to each shelf's grid ([data-home="catalog"] > the block > … > `.tiles`):
+// at each window of CATALOG_WIDE, each shelf has CATALOG_TILES.columns columns, a tile
+// CATALOG_TILES.min to .max px wide, the block centred in the page. From 320 px, at the widths of
+// CATALOG_SWEEP and those the media queries tell apart, the block is as wide as its column or as that width, whichever is less; a tile is
+// never wider than its shelf; a phone (PHONE_MAX px at most) has one column. A value it cannot read is
+// a problem, never a guess.
+//
 // THE CERTIFICATE WHOLE (certificateStyleProblems): no rule whose subject is the certificate
 // (`.certificate`, under any media query or state) crops it or changes its proportions — no
 // `object-fit` but `contain`, no `object-position`, `clip-path`, `clip` nor mask, no `height` but
 // `auto`, no `max-height`, no `aspect-ratio` but its own (1089 / 1444, to the pixel). THE LIMIT: a
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
-import { FULL_PLATE_MAX, inner, tags, textOf } from './check-shell.mjs';
-import { bareProblems, cssRules, splitTop } from './check-style.mjs';
+import { FULL_PLATE_MAX, inner, lengthAt, tags, textOf } from './check-shell.mjs';
+import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
+import { higher, selectorMatches, specificity } from './check-a11y.mjs';
+import { elementsOf, pathOf, widthsOf } from './check-reflow.mjs';
+import { perforationProblems, sheetStyleProblems, shadowSheetProblems, stripStyleProblems } from './check-slip.mjs';
 
 /** The name of the plate's source file, without its extension (src/assets/brand/). */
 export const HOME_PLATE = 'zurp-embedded-plaque';
@@ -673,4 +704,330 @@ export function certificateStyleProblems(css, where, certificate = HOME_CERTIFIC
     }
   }
   return problems;
+}
+
+// --- The rules that reach an element of the page ---------------------------------------------------
+
+/** A state of an element, or of the page: such a rule is not the layout at rest. */
+const STATE = /:(hover|active|focus-visible|focus-within|focus|visited|target|popover-open)(?![-\w])/;
+
+/**
+ * The cascade of `css` on the elements of a page: `reaching(node, pseudo)`, the rules that reach the
+ * element (or its `::before`, `::after`), the winner last, each { at, state, declarations }; and
+ * `at(node, width, pseudo)`, those of them that apply at rest at a window `width` px wide, their
+ * @container kept in `at`.
+ */
+function cascadeOf(css) {
+  const rules = cssRules(css).flatMap(({ selectors, declarations, at }, order) =>
+    selectors.map((s) => {
+      const pseudo = s.match(/::?(before|after)$/i)?.[1].toLowerCase() ?? '';
+      const selector = pseudo ? s.replace(/::?(before|after)$/i, '') : s;
+      return { selector: selector || '*', pseudo, declarations, at, order, spec: specificity(s), state: STATE.test(s) };
+    }),
+  );
+  const known = new Map();
+  const reaching = (node, pseudo = '') => {
+    if (!known.has(node)) known.set(node, new Map());
+    const of = known.get(node);
+    if (!of.has(pseudo)) {
+      const path = pathOf(node);
+      const own = rules.filter((r) => r.pseudo === pseudo && selectorMatches(r.selector, path, path.length - 1));
+      own.sort((a, b) => higher(a.spec, b.spec) || a.order - b.order);
+      // A style="" wins over every rule.
+      if (!pseudo && node.attrs.style) own.push(...cssRules(`x{${node.attrs.style}}`).map((r) => ({ ...r, state: false })));
+      of.set(pseudo, own);
+    }
+    return of.get(pseudo);
+  };
+  // Each prelude read once per width; the rules of an element kept for the last width asked.
+  const met = new Map();
+  const meets = (prelude, width) => {
+    const key = `${width} ${prelude}`;
+    if (!met.has(key)) met.set(key, appliesAt([prelude], width));
+    return met.get(key);
+  };
+  const last = new Map();
+  const at = (node, width, pseudo = '') => {
+    const own = reaching(node, pseudo);
+    const kept = last.get(own);
+    if (kept?.width === width) return kept.rules;
+    const applied = own.filter((r) => !r.state && r.at.every((prelude) => meets(prelude, width))).map((r) => (r.at.length ? { ...r, at: r.at.filter((prelude) => /^@container\b/i.test(prelude)) } : r));
+    last.set(own, { width, rules: applied });
+    return applied;
+  };
+  /** The value the cascade gives the last set of `properties`, outside any @container, or null. */
+  const valueOf = (node, properties, width, pseudo = '') =>
+    at(node, width, pseudo).filter((r) => !r.at.length).flatMap((r) => r.declarations).filter((d) => properties.includes(d.property)).pop() ?? null;
+  return { reaching, at, valueOf };
+}
+
+/** Problems said once, each with the widths it was found at (every one of `widths`: said so). */
+function byWidth(widths) {
+  const found = new Map();
+  return {
+    say: (text, width) => (found.has(text) ? found.get(text).push(width) : found.set(text, [width])),
+    list: () => [...found].map(([text, at]) => `${text} — at ${at.length === widths.length ? 'every width read' : `${at.length > 6 ? `${at.length} widths from ${at[0]} to ${at[at.length - 1]}` : at.join(', ')} px`}`),
+  };
+}
+
+const lower = (d) => d?.value.trim().toLowerCase() ?? null;
+
+/** The four sides of a shorthand (`inset`, `margin`, `padding`): top, right, bottom, left. */
+const sidesOf = (value) => {
+  const [t, r = t, b = t, l = r] = tokensOf(value);
+  return { top: t, right: r, bottom: b, left: l };
+};
+
+/**
+ * The problems of the registration slip's matter (THE REGISTRATION SLIP'S MATTER, above).
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @param {Parameters<typeof perforationProblems>[2]} pieces the sizes of the strip's three pieces
+ * @returns {string[]}
+ */
+export function registrySlipProblems(html, css, where, pieces) {
+  const nodes = elementsOf(html);
+  const childrenOf = (node) => nodes.filter((n) => n.parent === node);
+  const marked = (name) => nodes.filter((n) => name in n.attrs);
+  const slips = marked('data-home-slip');
+  const strips = marked('data-home-strip');
+  const sheets = nodes.filter((n) => n.attrs['data-home'] === 'registry');
+  if (slips.length !== 1 || strips.length !== 1 || sheets.length !== 1) return [`${where}: ${slips.length} registration slip(s) [data-home-slip], ${strips.length} perforated strip(s) [data-home-strip], ${sheets.length} sheet(s) [data-home="registry"], expected one of each: the slip is its strip and its sheet`];
+  const [[wrap], [strip], [sheet]] = [slips, strips, sheets];
+  const box = strip.parent;
+
+  // THE PAGE.
+  const problems = [];
+  const held = childrenOf(box);
+  if (box.parent !== wrap || childrenOf(wrap).length !== 1 || held.length !== 2 || held[0] !== strip || held[1] !== sheet) {
+    return [`${where}: the registration slip does not hold a box holding its strip then its sheet, and nothing else (the box holds ${held.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ')})`];
+  }
+  if (strip.attrs['aria-hidden'] !== 'true') problems.push(`${where}: the registration slip's strip is not hidden from a screen reader (aria-hidden="true"): it says nothing`);
+  if (strip.text || nodes.some((n) => n.text && pathOf(n).includes(strip))) problems.push(`${where}: the registration slip's strip holds a text, expected none`);
+  if (sheet.tag !== 'dl') problems.push(`${where}: the registration slip's sheet is a <${sheet.tag}>, expected the list, a <dl>`);
+  for (const child of childrenOf(sheet)) {
+    if (!('data-registry' in child.attrs)) problems.push(`${where}: the registration slip's list holds <${child.tag} class="${child.attrs.class ?? ''}">, which is not one of its boxes`);
+    else if (childrenOf(child).map((n) => n.tag).join() !== 'dt,dd') problems.push(`${where}: the box ${child.attrs['data-registry']} holds ${childrenOf(child).map((n) => `<${n.tag}>`).join(', ') || 'nothing'}, expected a <dt> then a <dd>: the list is not a valid one`);
+  }
+
+  // THE STRIP and THE SHEETS, on the rules that reach them, named as the slip's guards read them.
+  const { reaching, at, valueOf } = cascadeOf(css);
+  const run = childrenOf(strip)[0] ?? null;
+  const sheetName = '.registry';
+  const shadowName = '.registry-wrap::before';
+  const parts = [
+    [strip, '', '.holes'],
+    [strip, 'before', '.holes::before'],
+    [strip, 'after', '.holes::after'],
+    ...(run ? [[run, '', '.holes-run']] : []),
+    [sheet, '', sheetName],
+    [wrap, 'before', shadowName],
+  ];
+  const widths = widthsOf(css);
+  const { say, list } = byWidth(widths);
+  for (const width of widths) {
+    const rules = parts.flatMap(([node, pseudo, name]) => at(node, width, pseudo).map((r) => ({ selectors: [name], declarations: r.declarations, at: r.at })));
+    const what = `${where}: the registration slip`;
+    for (const p of [...stripStyleProblems(rules, what), ...perforationProblems(rules, what, pieces), ...sheetStyleProblems(rules, what, sheetName), ...shadowSheetProblems(rules, what, shadowName)]) say(p, width);
+    for (const [node, name] of [[wrap, 'slip'], [box, 'box'], [strip, 'strip'], ...(run ? [[run, 'run of perforations']] : []), [sheet, 'sheet']]) {
+      for (const [property, off] of [['display', /^none$/], ['visibility', /^(hidden|collapse)$/], ['opacity', /^(0*\.)?0+%?$/]]) {
+        const v = lower(valueOf(node, [property], width));
+        if (v !== null && off.test(v)) say(`${what}'s ${name} is not shown (${property}: ${v})`, width);
+      }
+    }
+    // On the left edge, as high as the slip.
+    const flow = lower(valueOf(box, ['flex-direction', 'flex-flow'], width)) ?? 'row';
+    const items = lower(valueOf(box, ['align-items', 'place-items'], width)) ?? 'normal';
+    if (lower(valueOf(box, ['display'], width)) !== 'flex' || /column|reverse|\bwrap\b/.test(flow) || !/^(normal|stretch)$/.test(items)) say(`${what}'s box is not a row of flex that stretches its items (display: ${lower(valueOf(box, ['display'], width))}, ${flow}, align-items: ${items}): the strip is not as high as the slip, on its left edge`, width);
+    for (const [properties, rest] of [[['height', 'block-size'], /^auto$/], [['max-height', 'max-block-size'], /^none$/], [['align-self', 'place-self'], /^(auto|normal|stretch)$/], [['order'], /^0$/], [['margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-block', 'margin-inline'], /^0(px)?$/]]) {
+      const d = valueOf(strip, properties, width);
+      if (d && !rest.test(lower(d))) say(`${what}'s strip has ${d.property}: ${d.value}: it is not as high as the slip, on its left edge`, width);
+    }
+    // The shadow sheet, offset down and right, behind.
+    const inset = { top: null, left: null };
+    for (const d of at(wrap, width, 'before').filter((r) => !r.at.length).flatMap((r) => r.declarations)) {
+      if (d.property === 'inset') Object.assign(inset, { top: sidesOf(d.value).top, left: sidesOf(d.value).left });
+      else if (d.property in inset) inset[d.property] = d.value;
+    }
+    const placed = lower(valueOf(wrap, ['position'], width, 'before'));
+    if (placed !== 'absolute' || !(pxOf(inset.top ?? '') > 0) || !(pxOf(inset.left ?? '') > 0)) say(`${what}'s shadow sheet (\`${shadowName}\`) is not offset down and right behind it (position: ${placed}, top: ${inset.top}, left: ${inset.left})`, width);
+  }
+  problems.push(...list());
+
+  // SQUARE AND STRAIGHT, in every state, under every media query.
+  const matter = [[wrap, 'slip'], [box, 'box'], [strip, 'strip'], ...childrenOf(strip).map((n) => [n, 'run of perforations']), [sheet, 'sheet']];
+  const ruleName = (r, pseudo) => `\`${bare(r.selector ?? 'style=""')}${pseudo ? `::${pseudo}` : ''}\`${r.at.length ? ` ${r.at.join(' ')}` : ''}`;
+  for (const [node, name] of matter) {
+    for (const pseudo of ['', 'before', 'after']) {
+      const what = pseudo && node === wrap ? 'shadow sheet' : name;
+      for (const r of reaching(node, pseudo)) {
+        for (const d of r.declarations) {
+          if (/^border-([a-z]+-)*radius$/.test(d.property) && !tokensOf(d.value.replace(/\//g, ' ')).every((t) => /^(0*\.?0+(px|%|r?em)?|initial|unset|revert)$/i.test(t))) problems.push(`${where}: the registration slip's ${what} (${ruleName(r, pseudo)}) has ${d.property}: ${d.value}, expected square corners`);
+        }
+      }
+    }
+  }
+  const path = pathOf(sheet);
+  const main = path.findIndex((n) => n.tag === 'main');
+  const standing = [...path.slice(Math.max(main, 0)).filter((n) => !matter.some(([p]) => p === n)).map((n) => [n, `holder <${n.tag} class="${n.attrs.class ?? ''}">`]), ...matter];
+  for (const [node, name] of standing) {
+    for (const pseudo of ['', 'before', 'after']) {
+      if (pseudo && !matter.some(([p]) => p === node)) continue;
+      for (const r of reaching(node, pseudo)) {
+        for (const d of r.declarations) {
+          const turned = (d.property === 'transform' && (tilts(d.value) || /var\(/.test(d.value))) || (d.property === 'rotate' && (/var\(/.test(d.value) || tilts(`rotate(${tokensOf(d.value).pop()})`)));
+          if (turned) problems.push(`${where}: the registration slip's ${pseudo && node === wrap ? 'shadow sheet' : name} (${ruleName(r, pseudo)}) has ${d.property}: ${d.value}, expected it straight`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/** The windows the catalog is held two tiles wide at, px (the human's choice, 2026-12-27). */
+export const CATALOG_WIDE = Object.freeze([1024, 1280, 1920]);
+
+/** The columns of a shelf at those windows, and the width of a tile, px. */
+export const CATALOG_TILES = Object.freeze({ columns: 2, min: 370, max: 380 });
+
+/** The widths of the window the catalog's fit is read at besides, px: from, to, step — and every one the media queries tell apart. */
+export const CATALOG_SWEEP = Object.freeze({ from: 320, to: 1920, step: 10 });
+
+/** The widest window of a phone, px: one column. */
+export const PHONE_MAX = 480;
+
+/** The columns of a grid as wide as `width`, its gap `gap` px, from its `grid-template-columns`: { count, tile }, tile the width of one; null when it cannot be read. */
+function tracksIn(columns, width, gap, items) {
+  const repeat = columns.trim().match(/^repeat\(\s*(auto-fill|auto-fit|\d+)\s*,\s*([\s\S]+)\)$/i);
+  const track = (repeat ? repeat[2] : null)?.trim();
+  const minimum = track?.match(/^minmax\(\s*([^,]+),\s*1fr\s*\)$/i)?.[1];
+  const flexible = (t) => /^(1fr|minmax\(\s*0(px)?\s*,\s*1fr\s*\))$/i.test(t);
+  let count;
+  let least = 0;
+  if (!repeat) {
+    const tracks = tokensOf(columns);
+    if (!tracks.length || !tracks.every(flexible)) return null;
+    count = tracks.length;
+  } else if (/^\d+$/.test(repeat[1])) {
+    if (!flexible(track)) return null;
+    count = Number(repeat[1]);
+  } else {
+    least = minimum === undefined ? null : lengthAt(minimum, width, width);
+    if (!(least > 0)) return null;
+    count = Math.max(1, Math.floor((width + gap) / (least + gap)));
+    // auto-fit drops the columns no tile is in.
+    if (/^auto-fit$/i.test(repeat[1])) count = Math.max(1, Math.min(count, items));
+  }
+  return { count, tile: Math.max(least, (width - gap * (count - 1)) / count) };
+}
+
+/**
+ * The problems of the catalog's width, of its place and of its columns (THE CATALOG, TWO TILES WIDE,
+ * above).
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function catalogLayoutProblems(html, css, where) {
+  const nodes = elementsOf(html);
+  const catalogs = nodes.filter((n) => n.attrs['data-home'] === 'catalog');
+  if (catalogs.length !== 1) return [`${where}: ${catalogs.length} catalog(s) [data-home="catalog"], expected exactly one`];
+  const [catalog] = catalogs;
+  const blocks = nodes.filter((n) => n.attrs['data-block'] === 'block');
+  const grids = nodes.filter((n) => n.classes.includes('tiles') && pathOf(n).includes(catalog));
+  if (blocks.length !== 1 || !pathOf(blocks[0]).includes(catalog)) return [`${where}: ${blocks.length} block(s) on the page, expected exactly one, in the catalog [data-home="catalog"]`];
+  if (!grids.length) return [`${where}: the catalog holds no shelf of tiles (.tiles)`];
+  const { valueOf } = cascadeOf(css);
+
+  /** The box of `node` in a column `basis` px wide, `left` px from the window's: { left, width, content: { left, width } }. */
+  const boxOf = (node, basis, left, W) => {
+    const unread = (d) => {
+      throw new Error(`\`${node.classes.filter((c) => !/^astro-/.test(c)).map((c) => `.${c}`).join('') || node.tag}\` ${d.property}: ${d.value}`);
+    };
+    const read = (d, fallback, keywords = {}) => {
+      if (!d) return fallback;
+      const v = lower(d);
+      if (Object.hasOwn(keywords, v)) return keywords[v];
+      const px = lengthAt(v, W, basis);
+      return typeof px === 'number' && Number.isFinite(px) ? px : unread(d);
+    };
+    // One side of a shorthand or its longhand, the last set.
+    const side = (property, name) => {
+      const d = valueOf(node, [property, `${property}-inline`, `${property}-${name}`], W);
+      if (!d || d.property === `${property}-${name}`) return d;
+      const values = d.property === property ? sidesOf(d.value)[name] : (tokensOf(d.value)[name === 'left' ? 0 : 1] ?? tokensOf(d.value)[0]);
+      return { property: d.property, value: values };
+    };
+    const margins = ['left', 'right'].map((n) => read(side('margin', n), 0, { auto: 'auto' }));
+    const free = basis - margins.reduce((sum, m) => sum + (m === 'auto' ? 0 : m), 0);
+    const paddings = ['left', 'right'].map((n) => read(side('padding', n), 0));
+    const borders = ['left', 'right'].map((n) => {
+      const d = valueOf(node, ['border', `border-${n}`, 'border-width', `border-${n}-width`], W);
+      return d ? (pxOf(tokensOf(d.value).find((t) => pxOf(t) !== null) ?? '0') ?? 0) : 0;
+    });
+    if (lower(valueOf(node, ['box-sizing'], W)) !== 'border-box') unread({ property: 'box-sizing', value: lower(valueOf(node, ['box-sizing'], W)) });
+    const set = read(valueOf(node, ['width', 'inline-size'], W), null, { auto: null });
+    const most = read(valueOf(node, ['max-width', 'max-inline-size'], W), Infinity, { none: Infinity });
+    const inGrid = /^(inline-)?grid$/.test(lower(valueOf(node.parent, ['display'], W)) ?? '');
+    if (inGrid && tokensOf(valueOf(node.parent, ['grid-template-columns'], W)?.value ?? 'none').length > 1) unread(valueOf(node.parent, ['grid-template-columns'], W));
+    const width = Math.max(Math.min(set ?? free, most), read(valueOf(node, ['min-width', 'min-inline-size'], W), 0, { auto: 0 }));
+    // Its place in its column: its margins auto, else its justify-self in a grid.
+    const room = free - width;
+    const self = inGrid ? (tokensOf(lower(valueOf(node, ['justify-self', 'place-self'], W)) ?? lower(valueOf(node.parent, ['justify-items', 'place-items'], W)) ?? 'normal').pop()) : 'normal';
+    const autos = margins.filter((m) => m === 'auto').length;
+    const shift = autos ? (margins[0] === 'auto' ? Math.max(room, 0) / autos : 0) : self === 'center' ? room / 2 : /^(end|flex-end|right)$/.test(self) ? room : 0;
+    const x = left + (margins[0] === 'auto' ? 0 : margins[0]) + shift;
+    return { left: x, width, column: free, content: { left: x + borders[0] + paddings[0], width: width - borders[0] - borders[1] - paddings[0] - paddings[1] } };
+  };
+
+  /** The catalog and its shelves laid out at a window `W` px wide. */
+  const layout = (W) => {
+    let block = null;
+    const boxes = new Map(); // what the shelves share, laid out once
+    const shelves = grids.map((grid) => {
+      let at = { left: 0, width: W };
+      const path = pathOf(grid);
+      for (const node of path.slice(path.findIndex((n) => n.tag === 'main'))) {
+        const box = boxes.get(node) ?? boxOf(node, at.width, at.left, W);
+        boxes.set(node, box);
+        if (node === catalog) block = { column: box.column };
+        if (node === blocks[0]) block = { ...block, left: box.left, width: box.width };
+        at = box.content;
+      }
+      const columns = valueOf(grid, ['grid-template-columns'], W);
+      const gap = valueOf(grid, ['gap', 'column-gap', 'grid-gap'], W);
+      const tracks = columns && tracksIn(columns.value, at.width, gap ? (pxOf(tokensOf(gap.value).pop()) ?? NaN) : 0, nodes.filter((n) => n.parent === grid).length);
+      if (!tracks || !Number.isFinite(tracks.tile)) throw new Error(`\`.tiles\` grid-template-columns: ${columns?.value ?? 'none'}, gap: ${gap?.value ?? 'none'}`);
+      return { ...tracks, width: at.width };
+    });
+    return { block, shelves };
+  };
+
+  const { from, to, step } = CATALOG_SWEEP;
+  const widths = [...new Set([...widthsOf(css), ...Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)])].filter((W) => W <= to).sort((a, b) => a - b);
+  const { say, list } = byWidth(widths);
+  const problems = [];
+  try {
+    const most = layout(CATALOG_WIDE[CATALOG_WIDE.length - 1]).block.width;
+    for (const W of CATALOG_WIDE) {
+      const { block, shelves } = layout(W);
+      const right = W - block.left - block.width;
+      if (Math.abs(block.left - right) > 1) problems.push(`${where}: the catalog's block is not centred at a window of ${W} px: ${block.left.toFixed(1)} px on its left, ${right.toFixed(1)} px on its right`);
+      for (const s of new Set(shelves.map((x) => `${x.count} column(s) of ${x.tile.toFixed(1)} px`))) {
+        const { count, tile } = shelves.find((x) => `${x.count} column(s) of ${x.tile.toFixed(1)} px` === s);
+        if (count !== CATALOG_TILES.columns || tile < CATALOG_TILES.min || tile > CATALOG_TILES.max) problems.push(`${where}: a shelf of the catalog has ${s} at a window of ${W} px (the block ${block.width.toFixed(1)} px wide), expected ${CATALOG_TILES.columns} columns of ${CATALOG_TILES.min} to ${CATALOG_TILES.max} px`);
+      }
+    }
+    for (const W of widths) {
+      const { block, shelves } = layout(W);
+      if (Math.abs(block.width - Math.min(block.column, most)) > 1) say(`${where}: the catalog's block does not take the width it has, up to ${most.toFixed(1)} px`, W);
+      if (shelves.some((s) => s.tile > s.width + 0.01)) say(`${where}: a tile of the catalog is wider than its shelf: it widens the page`, W);
+      if (W <= PHONE_MAX && shelves.some((s) => s.count !== 1)) say(`${where}: a shelf of the catalog has more than one column on a phone`, W);
+    }
+  } catch (e) {
+    problems.push(`${where}: the catalog cannot be laid out from the CSS (${e.message} is not read)`);
+  }
+  return [...problems, ...list()];
 }

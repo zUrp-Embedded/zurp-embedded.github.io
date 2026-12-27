@@ -30,7 +30,7 @@ const styles = (file) =>
     .map((m) => m[1])
     .join('\n')
     .replace(/:global\(([^()]*)\)/g, '$1');
-const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro', 'src/components/v2/ManualSection.astro'];
+const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/PerforatedStrip.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro', 'src/components/v2/ManualSection.astro'];
 const SOURCE_CSS = SOURCES.map(styles).join('\n');
 
 /**

@@ -42,8 +42,12 @@
 //         `aria-label`, `home.certificateView.open`, which accname takes for an element its own
 //         `aria-labelledby` names — then by its image — its alt text, `home.certificateAlt` —, both
 //         in the reader's language (`data-lang-attrs`), no text added on screen;
-//       · its REGISTRATION SLIP, straight, on paper: boxes of a label over its value (the family of a
-//         product page's cartouche: the label a cream tag on the rusty brown), in this order — ITEM,
+//       · its REGISTRATION SLIP, square and straight, in the matter of a product page's measurement
+//         slip: the perforated strip on its left edge, as high as the slip
+//         (src/components/v2/PerforatedStrip.astro, shared with it), the sheet on fiche-papier, the
+//         shadow sheet offset behind — neither title, band nor clip. On the sheet, boxes of a label
+//         over its value (the family of a product page's cartouche: the label a cream tag on the
+//         rusty brown), the strip beside their list (<dl>), never among them, in this order — ITEM,
 //         CLASS, OBJECT, MEDIUM, PROVENANCE, ON FILE AT (`home.registry`); the OBJECT box holds THE
 //         PITCH, content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30),
 //         22 px at most and larger than the other values, which are quiet mono; the ON FILE AT box
@@ -58,14 +62,15 @@
 //     Every column has a minimum of 0 and every value breaks inside a word: no text widens the page
 //     past 320 px (scripts/lib/check-reflow.mjs, run on this page by scripts/check-dist.mjs);
 //   - THE CATALOG, a block (src/components/v2/Block.astro: the paper card capped by the brown wavy
-//     band, its title `site.home.catalogTitle`). In its body, one shelf per section (Libraries, Tools,
-//     Future), sections and their order read from content/catalog.yml (`sections`, each product's
+//     band, its title `site.home.catalogTitle`), two tiles wide and centred — narrower than the
+//     exhibit, on purpose —, or its column's width when that is narrower. In its body, one shelf per
+//     section (Libraries, Tools, Future), sections and their order read from content/catalog.yml (`sections`, each product's
 //     `section`), never listed here; a section with no product is not drawn; a section a sheet
 //     writes out of content/catalog.yml has its shelf after them, by name (src/lib/shelves.mjs).
 //     A shelf's title is its section's `title` (a section out of content/catalog.yml: its value, as
 //     written), Archivo 800, 16 px, the ink spread 0.25 px; under it its tiles
-//     (src/components/v2/PosterTile.astro) on an auto-fill grid. Inside a shelf, products keep the
-//     catalog's order (ticket #46: latest GitHub release first, then the products without a release by
+//     (src/components/v2/PosterTile.astro) on an auto-fill grid, a third product on a second row.
+//     Inside a shelf, products keep the catalog's order (ticket #46: latest GitHub release first, then the products without a release by
 //     name — zurp-o-matic/catalog/assemble.mjs). A product published without a poster shows on its
 //     tile the provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor).
 // The texts live in content/ (src/lib/content.mjs): this page only places them, each in every language
@@ -76,7 +81,8 @@
 // the button of the header. The catalog comes from src/data/catalog.ts (the product repositories). No
 // manifesto: the engine's was astro copy, the old site's is about LCARS. scripts/check-dist.mjs checks
 // the exhibit in each language — its enlarged view and the ON FILE AT box among it —, the
-// certificate's files, its style and the exhibit's geometry (scripts/lib/check-home.mjs), the
+// certificate's files, its style and the exhibit's geometry, the slip's matter (its strip, its sheets,
+// their square corners) and the catalog's two columns (scripts/lib/check-home.mjs), the
 // pitch's colour and the spread of the ink (check-home.mjs, check-block.mjs), and the block
 // (scripts/lib/check-block.mjs).
 //
@@ -84,6 +90,9 @@
 import { Image } from 'astro:assets';
 import V2Layout from '../layouts/V2Layout.astro';
 import Lang from '../components/v2/Lang.astro';
+// Before the block, on purpose: the stylesheet the build shares with the product pages is named after
+// the last shared module imported, Block (src/pages/[slug]/index.astro).
+import PerforatedStrip from '../components/v2/PerforatedStrip.astro';
 import Block from '../components/v2/Block.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
 import certificate from '../assets/home/nyan-cat-certificate.png';
@@ -168,51 +177,58 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
           </div>
         </div>
       </div>
-      <dl class="registry" data-home="registry">
-        {
-          BOXES.map((id) => (
-            <div class={`registry-box registry-${id}`} data-registry={id}>
-              <dt class="registry-label">
-                <Lang value={texts.registry[id].label} />
-              </dt>
-              {id === 'object' ? (
-                <dd class="pitch" data-home="pitch">
-                  <Lang value={texts.pitch} html />
-                </dd>
-              ) : id === 'filed' ? (
-                <dd class="registry-value">
-                  <a class="registry-link" href={org.url} data-home="org">
-                    <Lang value={texts.orgLink} />
-                  </a>
-                </dd>
-              ) : (
-                <dd class="registry-value">
-                  <Lang value={texts.registry[id].value} />
-                </dd>
-              )}
-            </div>
-          ))
-        }
-      </dl>
-    </div>
-    <Block id="catalog-title" title={texts.catalogTitle}>
-      <div class="shelves">
-        {
-          shelves.map((shelf) => (
-            <section class="shelf" aria-labelledby={shelf.anchor}>
-              <h3 id={shelf.anchor} class="shelf-title">
-                <Lang value={shelfTitle(shelf.id)} />
-              </h3>
-              <div class="tiles">
-                {shelf.tiles.map((t) => (
-                  <PosterTile {...t} />
-                ))}
-              </div>
-            </section>
-          ))
-        }
+      <div class="registry-wrap" data-home-slip>
+        <div class="registry-slip">
+          <PerforatedStrip data-home-strip />
+          <dl class="registry" data-home="registry">
+            {
+              BOXES.map((id) => (
+                <div class={`registry-box registry-${id}`} data-registry={id}>
+                  <dt class="registry-label">
+                    <Lang value={texts.registry[id].label} />
+                  </dt>
+                  {id === 'object' ? (
+                    <dd class="pitch" data-home="pitch">
+                      <Lang value={texts.pitch} html />
+                    </dd>
+                  ) : id === 'filed' ? (
+                    <dd class="registry-value">
+                      <a class="registry-link" href={org.url} data-home="org">
+                        <Lang value={texts.orgLink} />
+                      </a>
+                    </dd>
+                  ) : (
+                    <dd class="registry-value">
+                      <Lang value={texts.registry[id].value} />
+                    </dd>
+                  )}
+                </div>
+              ))
+            }
+          </dl>
+        </div>
       </div>
-    </Block>
+    </div>
+    <div class="catalog" data-home="catalog">
+      <Block id="catalog-title" title={texts.catalogTitle}>
+        <div class="shelves">
+          {
+            shelves.map((shelf) => (
+              <section class="shelf" aria-labelledby={shelf.anchor}>
+                <h3 id={shelf.anchor} class="shelf-title">
+                  <Lang value={shelfTitle(shelf.id)} />
+                </h3>
+                <div class="tiles">
+                  {shelf.tiles.map((t) => (
+                    <PosterTile {...t} />
+                  ))}
+                </div>
+              </section>
+            ))
+          }
+        </div>
+      </Block>
+    </div>
   </main>
 </V2Layout>
 
@@ -391,20 +407,47 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     cursor: pointer;
   }
 
-  /* THE REGISTRATION SLIP: straight, on paper, edged in brown; boxes of a label over its value, ruled
-     in brown — one column, two from 560 px (the OBJECT and ON FILE AT boxes across both), one again
-     beside the certificate, from 1024 px. */
-  .registry {
+  /* THE REGISTRATION SLIP, in the matter of a product page's measurement slip
+     (src/components/v2/MeasurementSlip.astro): square and straight, the perforated strip on its left
+     edge, then its sheet. The wrap holds the slip and, offset 6 px behind it, its shadow sheet. */
+  .registry-wrap {
+    position: relative;
     width: 100%;
     max-width: 640px;
     min-width: 0;
+    padding: 0 6px 6px 0;
+  }
+
+  .registry-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 6px 0 0 6px;
+    background-color: var(--paper);
+    background-image: url(/texture/fiche-papier.webp);
+    background-position: center;
+    background-size: cover;
+    border: 1.5px solid var(--brown-light);
+  }
+
+  /* The strip and the sheet side by side, the strip as high as the sheet. */
+  .registry-slip {
+    position: relative;
+    display: flex;
+    border: 2px solid var(--ink);
+  }
+
+  /* The sheet, the list itself: boxes of a label over its value, ruled in brown — one column, two from
+     560 px (the OBJECT and ON FILE AT boxes across both), one again beside the certificate, from
+     1024 px. */
+  .registry {
+    flex: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border: 1.5px solid var(--brown);
-    border-radius: 6px;
     background-color: var(--paper);
-    background-image: url(/texture/papier-carte.webp);
-    box-shadow: 4px 4px 0 var(--brown-light);
+    background-image: url(/texture/fiche-papier.webp);
+    background-position: center;
+    background-size: cover;
   }
 
   .registry-box {
@@ -509,8 +552,11 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       width: 100%;
     }
 
-    .registry {
+    .registry-wrap {
       max-width: none;
+    }
+
+    .registry {
       grid-template-columns: minmax(0, 1fr);
     }
 
@@ -527,6 +573,17 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     .registry-box.registry-class {
       border-top: 1.5px solid var(--brown);
     }
+  }
+
+  /* THE CATALOG, two tiles wide (the human's choice, 2026-12-27) and centred: 814 px, less the block's
+     paddings (44 px) and the gap between the tiles (18 px), is two tiles of 376 px. In a narrower
+     column, the column's width. The exhibit above it is wider, on purpose: the certificate has to be
+     read. */
+  .catalog {
+    justify-self: center;
+    width: 100%;
+    max-width: 814px;
+    min-width: 0;
   }
 
   .shelves {
