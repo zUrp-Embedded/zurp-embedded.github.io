@@ -451,6 +451,40 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(guide.includes(`| onglet | fichier | ce qu'il porte |\n|---|---|---|\n${rows}\n\n`), 'the table of § 7, row by row from the vocabulary');
   assert.ok(guide.includes(`: ${tabs.map((t) => `\`https://zurp-embedded.github.io/<slug>/#${t.id}\``).join(', ')}.\n`), 'the anchors of § 7');
   assert.ok(guide.includes('### Demander un onglet') && flat.includes("il le signale aux mainteneurs du site, en disant ce que la page porterait"), 'how to ask for a tab, or any page of a manual the site does not show');
+  // Ticket #140 (the human's decisions of 2026-12-26 and 27): one rule admits a section, a tab or a
+  // field of the sheet, said once, in a section of its own; the passages on each send to it by its
+  // title. Read on the guide as rendered: its four conditions, who answers, where the norm is written.
+  const RULE = 'Demander une section, un onglet ou un champ de fiche';
+  assert.equal(guide.split(`\n## ${RULE}\n`).length, 2, 'the rule of admission has its section, once');
+  const rule = flat.slice(flat.indexOf(`## ${RULE}`), flat.indexOf("## 1. README de l'organisation"));
+  for (const said of [
+    'une section du catalogue, un onglet du manuel, un champ de la fiche',
+    'La règle est la même pour les trois : un élément est admis s\'il remplit ces quatre conditions.',
+    "1. **Il n'existe pas déjà sous un autre nom.** Sinon, la réponse est d'utiliser celui qui existe.",
+    "2. **Son nom est général** : il peut servir à d'autres produits que celui qui le demande.",
+    '3. **Il a ses titres en anglais et en français**',
+    '4. **Sa place est fixée une fois pour toutes**, la même partout.',
+    'Les mainteneurs du site jugent une demande de forme',
+    "Une demande de fond — un nouveau statut, le rangement d'un produit — et la contestation d'une réponse vont au responsable de l'organisation, pas aux mainteneurs du site.",
+    'Dans la configuration du site (`zurp-o-matic.yml`, dans son dépôt) pour ce que la machine vérifie, dans ce guide pour le reste. Entre ce guide et un autre document, ce guide gagne.',
+    // What the site does meanwhile, not the same for the three.
+    "une section hors du vocabulaire est publiée telle qu'écrite, avec un avertissement, et un champ inconnu est ignoré et signalé",
+    "un onglet hors du vocabulaire n'est pas publié, et il est signalé",
+  ]) assert.ok(rule.includes(said), `the rule of admission says: ${said}`);
+  assert.doesNotMatch(rule, /architecte|agence|@/i, 'the rule names no agent and no address');
+  for (const condition of ['déjà sous un autre nom', "à d'autres produits que celui qui le demande", 'titres en anglais et en français', 'fixée une fois pour toutes']) {
+    assert.equal(flat.split(condition).length, 2, `said once in the whole guide: ${condition}`);
+  }
+  for (const [passage, sent] of [
+    ['a field the sheet does not know', `Un champ que le projet veut se demande (« ${RULE} », ci-dessous)`],
+    ['a section or a status out of the vocabulary', `une section que le projet veut se demande aux mainteneurs du site, un statut au responsable de l'organisation (« ${RULE} », ci-dessous)`],
+    ['« Demander un onglet »', `L'onglet est admis, ou non, selon la règle commune (« ${RULE} », avant le § 1)`],
+    ['a file out of the vocabulary', `un onglet que le projet veut se demande (« ${RULE} », avant le § 1)`],
+  ]) assert.ok(flat.includes(sent), `${passage}: sends to the rule`);
+  assert.ok(flat.includes("Tant que l'onglet n'existe pas, son fichier est signalé au build et n'est pas publié"), 'a tab not admitted yet: reported, not published');
+  // Ticket #138: the site is also rebuilt once a day; the guide's list of what triggers a build says it.
+  const triggers = flat.slice(flat.indexOf('Il tourne à chaque push sur `main` du site'), flat.indexOf('## Démarrer un projet'));
+  assert.ok(triggers.includes('une fois par jour (ce rebuild quotidien rattrape un signal perdu)'), 'the daily rebuild, in the list of the triggers');
   // Ticket #37: what the engine 2eff520 asks of a member and checks — its natures (a), the signal
   // workflow (b), the check in its CI (c), what the build compares with the kit (d) — read on the
   // guide as rendered, its line breaks folded (`flat`, above).
