@@ -52,10 +52,13 @@
 //
 // And one for the site itself, not linked by a README: the social card of the home page, and of any
 // page passing none (src/layouts/V2Layout.astro's default):
-//   https://zurp-embedded.github.io/brand/site-card.jpg            the whole plate on the page's
-//                                                                     cream, 1200 × 630 px JPEG (no
-//                                                                     transparency in JPEG: the cream
-//                                                                     is the ground)
+//   https://zurp-embedded.github.io/brand/site-card.jpg            the whole plate on the rusty
+//                                                                     brown of the site's header, the
+//                                                                     site's motto under it
+//                                                                     (`header.subtitle`), the header's
+//                                                                     three bands along the bottom,
+//                                                                     1200 × 630 px JPEG
+//                                                                     (src/lib/site-card.mjs)
 //
 // Plate and posters are WebP; the social cards are JPEG (GitHub's upload form takes PNG, JPG or
 // GIF). All well under the 614 400-byte ceiling of scripts/check-dist.mjs.
@@ -67,7 +70,9 @@
 //   src/pages/brand/social/[slug].jpg.ts        ← each product's `poster`, `name`, `slogan`
 //                                                 (composition: src/lib/social-card.ts)
 //   src/pages/brand/zurp-plate.webp.ts          ← src/assets/brand/zurp-embedded-plaque.png
-//   src/pages/brand/site-card.jpg.ts            ← src/assets/brand/zurp-embedded-plaque.png
+//   src/pages/brand/site-card.jpg.ts            ← src/assets/brand/zurp-embedded-plaque.png,
+//                                                 src/assets/matiere/brun-rouille.png, content/site.yml
+//                                                 (src/lib/site-card.mjs)
 //   src/pages/brand/signature.png.ts            ← content/site.yml (src/lib/signature-image.mjs)
 //   src/pages/brand/placeholders/[name].webp.ts ← src/assets/placeholders/<name>.png, the retouched
 //                                                 version, else src/lib/placeholder-posters.mjs +
@@ -84,7 +89,6 @@
 import { readFile } from 'node:fs/promises';
 import type { ImageMetadata } from 'astro';
 import { getConfiguredImageService, imageConfig } from 'astro:assets';
-import sharp from 'sharp';
 
 /** Published paths, relative to the site root. */
 export const brandPosterPath = (slug: string) => `brand/posters/${slug}.webp`;
@@ -96,11 +100,6 @@ export const SITE_CARD_PATH = 'brand/site-card.jpg';
 export const BRAND_POSTER_WIDTH = 600;
 /** The READMEs' plate (the 2172 × 724 plate, 3:1): ~400 px displayed, at double density. */
 export const BRAND_PLATE_WIDTH = 800;
-/** The site's social card: the usual 1200 × 630 of link unfurlers, the plate 1040 px wide in its middle. */
-export const SITE_CARD_SIZE = { width: 1200, height: 630 } as const;
-export const SITE_CARD_PLATE_WIDTH = 1040;
-/** The ground of the site's card: the page's cream (--cream, src/layouts/V2Layout.astro). */
-const CREAM = '#efe6d0';
 
 /** The original file of an imported image (see brandWebp: `fsPath` is the one property to read). */
 function sourcePath(image: ImageMetadata): string {
@@ -135,25 +134,4 @@ export async function brandWebp(image: ImageMetadata, width: number, quality: nu
     imageConfig,
   );
   return new Response(data, { headers: { 'Content-Type': 'image/webp' } });
-}
-
-/**
- * The site's social card: `image` (the plate) whole, scaled to SITE_CARD_PLATE_WIDTH, its proportions
- * kept, centred on the page's cream, as a JPEG Response. JPEG has no transparency: the plate's shape
- * lies on the cream, which is the ground the human chose for this card.
- */
-export async function siteCardJpeg(image: ImageMetadata): Promise<Response> {
-  const plate = await sharp(await readFile(sourcePath(image))).resize({ width: SITE_CARD_PLATE_WIDTH }).png().toBuffer();
-  const { height = 0 } = await sharp(plate).metadata();
-  const data = await sharp({ create: { ...SITE_CARD_SIZE, channels: 3, background: CREAM } })
-    .composite([
-      {
-        input: plate,
-        left: Math.round((SITE_CARD_SIZE.width - SITE_CARD_PLATE_WIDTH) / 2),
-        top: Math.round((SITE_CARD_SIZE.height - height) / 2),
-      },
-    ])
-    .jpeg({ quality: 82, mozjpeg: true })
-    .toBuffer();
-  return new Response(new Uint8Array(data), { headers: { 'Content-Type': 'image/jpeg' } });
 }

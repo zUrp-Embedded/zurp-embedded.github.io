@@ -277,7 +277,7 @@
 //     its block centred, at a window of 1024, 1280 and 1920 px, or does not take the width it has in a
 //     narrower one, in one column on a phone (catalogLayoutProblems);
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
-//     site's card (brand/site-card.jpg, the plate on the cream, src/lib/brand-images.ts), or a product
+//     site's card (brand/site-card.jpg, the plate on the rusty brown, src/lib/site-card.mjs), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
 //     dist/ serves the retired « Low-Tech & DIY » panel (brand/low-tech-diy.webp) or a page names it;
 //   - an image the home page or a product page shows (the `src` or a `srcset` candidate of an <img>
@@ -845,7 +845,7 @@ for (const f of pages) {
   }
   const path = decodeURIComponent(new URL(og, siteUrl).pathname).replace(/^\/+/, '');
   if (!existsSync(join(distDir, path))) errors.push(`dist/${f.rel}: its og:image ${og} is not a file of dist/`);
-  if (f.rel === HOME_PAGE && path !== SITE_CARD) errors.push(`dist/${f.rel}: its og:image is ${og}, expected the site's card /${SITE_CARD} (the plate on the cream)`);
+  if (f.rel === HOME_PAGE && path !== SITE_CARD) errors.push(`dist/${f.rel}: its og:image is ${og}, expected the site's card /${SITE_CARD} (the plate on the rusty brown)`);
   if (f.rel !== HOME_PAGE && path === SITE_CARD) errors.push(`dist/${f.rel}: its og:image is the site's card, expected its product's poster card`);
 }
 if (!existsSync(join(distDir, SITE_CARD))) errors.push(`missing file: dist/${SITE_CARD}, the site's social card`);

@@ -54,8 +54,9 @@ interface Props {
   description?: string;
   /**
    * Social card image. A product page passes its poster's JPEG. The default — the home page's card,
-   * and the fallback of a future page that passes none — is the whole plate on the page's cream, at
-   * its stable URL (src/lib/brand-images.ts, SITE_CARD_PATH), always in dist/.
+   * and the fallback of a future page that passes none — is the whole plate on the
+   * header's rusty brown (src/lib/site-card.mjs), at its stable URL (src/lib/brand-images.ts,
+   * SITE_CARD_PATH), always in dist/.
    */
   ogImage?: string;
   /** Home page: the full header, the plate as the page's title (src/components/v2/SiteHeader.astro). */

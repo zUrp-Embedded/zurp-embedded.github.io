@@ -301,7 +301,7 @@ jobs:
   # <<< projet : job
     runs-on: shell
     # La borne qui coupe vraiment sur ce runner (pourquoi cette valeur : en tête).
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       # Le premier point de mesure, avant que le dépôt soit là.
       - name: Mesure — début

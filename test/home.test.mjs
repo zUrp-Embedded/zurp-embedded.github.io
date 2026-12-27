@@ -20,6 +20,9 @@
 // (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 24 reads dist/.
 // Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
 // and their shelves, written out here.
+// Tests 26 to 29 (ticket #151): the site's social card (src/lib/site-card.mjs) — its ground, the tile,
+// the veil and the grain of the header, and its bands, each guard failing on the card it refuses; the
+// motto, its place under the plate, its text from content/, its size; its font, the vendored file.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -32,7 +35,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 import { CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
@@ -40,7 +43,9 @@ import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-sli
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { tags, textOf } from '../scripts/lib/check-shell.mjs';
-import { FULL_PLATE_MAX } from '../scripts/lib/check-shell.mjs';
+import { FULL_PLATE_MAX, SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
+import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
+import { GRAIN, VEIL, mottoLine, siteCardJpeg } from '../src/lib/site-card.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { badgeStatus, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
 import { shelvesOf } from '../src/lib/shelves.mjs';
@@ -55,7 +60,7 @@ const PLATE_SOURCE = join(ROOT, 'src', 'assets', 'brand', `${HOME_PLATE}.png`);
 const PLATE_SHA256 = '425383b7f47dd511ae2d72379c97dc6ab45998c6bc1f471668aa6f7e70ff59ac';
 const MAX_BYTES = 600 * 1024; // scripts/check-dist.mjs
 const PLATE_WIDTH = 800; // BRAND_PLATE_WIDTH, src/lib/brand-images.ts
-const CARD = { width: 1200, height: 630 }; // SITE_CARD_SIZE, src/lib/brand-images.ts
+const CARD = { width: 1200, height: 630 }; // SITE_CARD_SIZE, src/lib/site-card.mjs
 const CREAM = { r: 0xef, g: 0xe6, b: 0xd0 }; // --cream, src/layouts/V2Layout.astro
 const NAME = 'zUrp Embedded';
 // The provisional poster the simulator's Berserker, without a poster, shows (placeholderFor('berserker')).
@@ -153,30 +158,156 @@ test('5. /brand/zurp-plate.webp is the plate, 800 px wide, its proportions kept,
   assert.ok(same < 6 && same * 4 < other, `the plate differs from its source by ${same.toFixed(2)} per channel on average (from the plate mirrored: ${other.toFixed(2)})`);
 });
 
-test('6. /brand/site-card.jpg, the social card of the home page: the whole plate on the cream, 1200 × 630, under the ceiling', { skip: !built && 'no dist/: run the build first' }, async (t) => {
+// The site's social card (ticket #151), as src/lib/site-card.mjs lays it out, written here by hand.
+const CARD_FILE = join(DIST, 'brand', 'site-card.jpg');
+const CARD_PLATE = 1040; // px, PLATE_WIDTH
+const CARD_BANDS = [['cream', 8], ['orange', 24], ['cream', 5], ['mustard', 24], ['cream', 5], ['brown-light', 24]]; // from top to bottom
+const BROWN_HEIGHT = CARD.height - CARD_BANDS.reduce((sum, [, height]) => sum + height, 0); // 540 px over the bands
+
+/** The raw pixels of an image. */
+const pixelsOf = async (image) => {
+  const { data, info } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+};
+/** A copy of raw pixels with some repainted: `paint(x, y)` gives [r, g, b], or nothing to keep the pixel. */
+const repaint = (image, paint) => {
+  const data = Buffer.from(image.data);
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) paint(x, y)?.forEach((c, i) => (data[(y * image.width + x) * image.channels + i] = Math.round(c)));
+  }
+  return { ...image, data };
+};
+
+/**
+ * The ground the header draws, at each pixel of the card: the human's tile, then the veil and the grain
+ * as the guard of the shell reads them in the CSS of the site (SHELL_MATTER), by the CSS's formula of
+ * `overlay`. `over` paints the two layers over another ground than the tile.
+ */
+const headerGround = async () => {
+  const tile = await pixelsOf(join(ROOT, 'src', 'assets', 'matiere', 'brun-rouille.png'));
+  const grain = await pixelsOf(await sharp(Buffer.from(SHELL_MATTER.grain.svg)).ensureAlpha().png().toBuffer());
+  const at = (image, x, y) => {
+    const i = ((y % image.height) * image.width + (x % image.width)) * image.channels;
+    return [...image.data.subarray(i, i + image.channels)];
+  };
+  const over = (x, y, rgb) => {
+    const [r, g, b, a] = at(grain, x, y);
+    const alpha = (a / 255) * SHELL_MATTER.grain.opacity;
+    return rgb.map((c, i) => {
+      const under = (c + (SHELL_MATTER.veil.rgb[i] - c) * SHELL_MATTER.veil.alpha) / 255;
+      const s = [r, g, b][i] / 255;
+      return 255 * (under + ((under > 0.5 ? 1 - 2 * (1 - under) * (1 - s) : 2 * under * s) - under) * alpha);
+    });
+  };
+  return { ground: (x, y) => over(x, y, at(tile, x, y).slice(0, 3)), over };
+};
+
+// Where the card shows its ground alone, to its edges: beside the plate and its shadow, and over them.
+const BARE = { 'left edge': [0, 0, 60, BROWN_HEIGHT], 'right edge': [CARD.width - 60, 0, 60, BROWN_HEIGHT], 'top edge': [0, 0, CARD.width, 30] };
+const lightness = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+/** The problems of the card's ground: its colours the header's, its marks the tile's, at their size and place. */
+const groundProblems = (card, ground) =>
+  Object.entries(BARE).flatMap(([name, [left, top, width, height]]) => {
+    let [gapSum, n, a1, b1, a2, b2, ab] = [0, 0, 0, 0, 0, 0, 0];
+    for (let y = top; y < top + height; y++) {
+      for (let x = left; x < left + width; x++) {
+        const i = (y * card.width + x) * card.channels;
+        const got = [...card.data.subarray(i, i + 3)];
+        const want = ground(x, y);
+        gapSum += got.reduce((sum, c, k) => sum + Math.abs(c - want[k]), 0) / 3;
+        const [a, b] = [lightness(got), lightness(want)];
+        [n, a1, b1, a2, b2, ab] = [n + 1, a1 + a, b1 + b, a2 + a * a, b2 + b * b, ab + a * b];
+      }
+    }
+    const spread = Math.sqrt(Math.max(0, a2 - (a1 * a1) / n) * (b2 - (b1 * b1) / n));
+    const likeness = spread < 1 ? 0 : (ab - (a1 * b1) / n) / spread; // the correlation of the two
+    return [
+      ...(gapSum / n > 3.3 ? [`${name}: ${(gapSum / n).toFixed(2)} per channel from the header's brown`] : []),
+      ...(likeness < 0.7 ? [`${name}: not the marks of the tile (correlation ${likeness.toFixed(2)})`] : []),
+    ];
+  });
+
+/** The problems of the bands along the bottom edge: on several columns, the edges among them, each row its band's colour. */
+const bandsProblems = (card) => {
+  const colours = Object.fromEntries([...new Set(CARD_BANDS.map(([name]) => name))].map((name) => [name, parseColour(PALETTE[name])]));
+  return [0, 1, 299, 600, 901, CARD.width - 2, CARD.width - 1].flatMap((x) => {
+    let y = BROWN_HEIGHT;
+    return CARD_BANDS.flatMap(([name, height], i) => {
+      const { r, g, b } = colours[name];
+      const wrong = [];
+      for (const end = y + height; y < end; y++) {
+        const at = (y * card.width + x) * card.channels;
+        const far = Math.max(...[r, g, b].map((c, k) => Math.abs(card.data[at + k] - c)));
+        // Its first and last rows, where JPEG mixes two colours, with more room.
+        if (far > (y === end - height || y === end - 1 ? 40 : 16)) wrong.push(y);
+      }
+      return wrong.length ? [`column ${x}, band ${i + 1}: not ${name} on row(s) ${wrong.join(', ')}`] : [];
+    });
+  });
+};
+
+/** The box of the motto's cream letters, in the brown under row `from`; null without any. */
+const mottoBox = (card, from) => {
+  let [left, top, right, bottom] = [Infinity, Infinity, -1, -1];
+  for (let y = from; y < BROWN_HEIGHT - 2; y++) {
+    for (let x = 0; x < card.width; x++) {
+      const i = (y * card.width + x) * card.channels;
+      if (Math.min(...card.data.subarray(i, i + 3)) < 140) continue;
+      [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), y];
+    }
+  }
+  return right < 0 ? null : { left, top, right, bottom };
+};
+
+/**
+ * Where the plate is on a card: the row its file starts at (the closest to the source; its place moves by
+ * a few pixels with the height of the motto), and its visible box, its transparent margin left out.
+ */
+const plateOnCard = async (bytes) => {
+  const card = await pixelsOf(bytes);
+  const left = (CARD.width - CARD_PLATE) / 2;
+  const size = { width: CARD_PLATE, height: Math.round((CARD_PLATE * 724) / 2172), fit: 'fill' };
+  const [plate, mirror] = await Promise.all([false, true].map(async (flop) => pixelsOf(await sharp(PLATE_SOURCE).resize(size).flop(flop).png().toBuffer())));
+  const { ground } = await headerGround();
+  const brown = repaint({ data: Buffer.alloc(CARD.width * CARD.height * 3), ...CARD, channels: 3 }, ground);
+  /** The mean gap per channel between the card and `image` laid on the header's brown, its file's top at `top`. */
+  const gapAt = (top, image) => {
+    let sum = 0;
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const i = (y * image.width + x) * 4;
+        const at = ((top + y) * CARD.width + left + x) * 3;
+        const alpha = image.data[i + 3] / 255;
+        for (let c = 0; c < 3; c++) sum += Math.abs(card.data[at + c] - (image.data[i + c] * alpha + brown.data[at + c] * (1 - alpha)));
+      }
+    }
+    return sum / (image.width * image.height * 3);
+  };
+  let [top, same] = [0, Infinity];
+  for (let y = 40; y <= 100; y++) {
+    const here = gapAt(y, plate);
+    if (here < same) [top, same] = [y, here];
+  }
+  let [low, high, first, last] = [plate.width, 0, plate.height, 0];
+  for (let i = 0; i < plate.width * plate.height; i++) {
+    if (plate.data[i * 4 + 3] < 128) continue;
+    const [x, y] = [i % plate.width, Math.floor(i / plate.width)];
+    [low, high, first, last] = [Math.min(low, x), Math.max(high, x), Math.min(first, y), y];
+  }
+  return { top, same, mirrored: gapAt(top, mirror), box: { left: left + low, right: left + high, top: top + first, bottom: top + last } };
+};
+
+test('6. /brand/site-card.jpg, the social card of the home page: the whole plate on the header\'s rusty brown, 1200 × 630, under the ceiling', { skip: !built && 'no dist/: run the build first' }, async (t) => {
   const bytes = readFileSync(join(DIST, 'brand', 'site-card.jpg'));
   const card = await sharp(bytes).metadata();
   assert.equal(card.format, 'jpeg');
   assert.deepEqual([card.width, card.height], [CARD.width, CARD.height]);
   assert.ok(bytes.length <= MAX_BYTES, `${bytes.length} bytes > ${MAX_BYTES}`);
-  // The ground is the cream: every edge of the card, give or take JPEG.
-  const { data, info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
-  const px = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
-  for (const [x, y] of [[0, 0], [CARD.width - 1, 0], [0, CARD.height - 1], [CARD.width - 1, CARD.height - 1], [CARD.width / 2, 4], [CARD.width / 2, CARD.height - 5]]) {
-    const far = Math.max(...px(x, y).map((c, i) => Math.abs(c - [CREAM.r, CREAM.g, CREAM.b][i])));
-    assert.ok(far <= 6, `(${x}, ${y}) is ${px(x, y)}, not the cream`);
-  }
-  // The plate, whole, in its middle: the card's middle band is the plate laid on the cream at the
-  // same scale, not the plate mirrored.
-  const width = 1040; // SITE_CARD_PLATE_WIDTH
-  const height = Math.round((width * 724) / 2172);
-  const region = { left: (CARD.width - width) / 2, top: Math.round((CARD.height - height) / 2), width, height };
-  const raw = (image) => image.flatten({ background: CREAM }).raw().toBuffer();
-  const scaled = () => sharp(PLATE_SOURCE).resize({ width, height, fit: 'fill' });
-  const [got, want, mirrored] = await Promise.all([raw(sharp(bytes).extract(region)), raw(scaled()), raw(scaled().flop())]);
-  const [same, other] = [gap(got, want), gap(got, mirrored)];
-  t.diagnostic(`dist/brand/site-card.jpg: ${bytes.length} bytes; mean gap to the plate ${same.toFixed(2)}, to the plate mirrored ${other.toFixed(2)}`);
-  assert.ok(same < 8 && same * 3 < other, `the card's middle differs from the plate by ${same.toFixed(2)} (mirrored: ${other.toFixed(2)})`);
+  // The plate, whole, 1040 px wide in the middle of the width: the card is there the plate laid on the
+  // header's brown at the same scale, not the plate mirrored.
+  const { top, same, mirrored: other } = await plateOnCard(bytes);
+  t.diagnostic(`dist/brand/site-card.jpg: ${bytes.length} bytes; the plate's file from row ${top}; mean gap to the plate ${same.toFixed(2)}, to the plate mirrored ${other.toFixed(2)}`);
+  assert.ok(same < 8 && same * 3 < other, `the card differs from the plate by ${same.toFixed(2)} (mirrored: ${other.toFixed(2)})`);
   // The home page's card is it; a product page keeps its poster's.
   const og = (file) => readFileSync(join(DIST, file), 'utf8').match(/<meta property="og:image" content="([^"]*)"/)[1];
   assert.equal(og('index.html'), 'https://zurp-embedded.github.io/brand/site-card.jpg');
@@ -1034,4 +1165,119 @@ test('25. the sections of the catalog (ticket #145): `libraries`, `tools`, `homo
   );
   assert.deepEqual(shelvesOf(fr, products).map((s) => s.title), ['Bibliothèques', 'Outils', 'Homologation', 'À venir', 'archives']);
   assert.deepEqual(shelvesOf(en, products.filter((p) => p.section !== 'homologation')).map((s) => s.id), ['libraries', 'tools', 'future', 'archives'], 'no product, no shelf');
+});
+
+test('26. the ground and the bands of the site\'s social card (ticket #151): over the bands, to the edges, the tile of the header at its size under its veil and its grain — a plain cream, a plain brown, that brown under the veil and the grain, the tile moved: each fails; along the bottom, orange, mustard, light brown, capped and parted by cream, in the colours of the charter — two bands exchanged fail', { skip: !built && 'no dist/: run the build first' }, async () => {
+  assert.deepEqual([VEIL, GRAIN], [SHELL_MATTER.veil, { svg: SHELL_MATTER.grain.svg, opacity: SHELL_MATTER.grain.opacity }], 'the veil and the grain of the header');
+  assert.equal(SHELL_MATTER.grain.blend, 'overlay');
+  const card = await pixelsOf(CARD_FILE);
+  const { ground, over } = await headerGround();
+  assert.deepEqual(groundProblems(card, ground), []);
+  assert.deepEqual(bandsProblems(card), []);
+
+  const { r, g, b } = parseColour(PALETTE.brown);
+  const onBrown = (paint) => groundProblems(repaint(card, (x, y) => (y < BROWN_HEIGHT ? paint(x, y) : undefined)), ground);
+  for (const [name, paint] of Object.entries({
+    'the cream': () => [CREAM.r, CREAM.g, CREAM.b],
+    'the plain brown': () => [r, g, b],
+    'the plain brown, veiled and grained': (x, y) => over(x, y, [r, g, b]),
+    'the tile moved by 100 px': (x, y) => ground(x + 100, y),
+  })) {
+    assert.equal(onBrown(paint).filter((p) => p.includes('not the marks of the tile')).length, 3, `${name}: refused on each edge`);
+  }
+  assert.deepEqual(onBrown(ground), [], 'the header\'s ground itself passes');
+
+  // The orange and the mustard exchanged; the mustard and the light brown; a band that stops before the edge.
+  const row = (x, y) => [...card.data.subarray((y * card.width + x) * 3, (y * card.width + x) * 3 + 3)];
+  const exchanged = (one, other) => repaint(card, (x, y) => (y >= one && y < one + 24 ? row(x, y - one + other) : y >= other && y < other + 24 ? row(x, y - other + one) : undefined));
+  assert.match(bandsProblems(exchanged(548, 577)).join('\n'), /column 0, band 2: not orange[\s\S]*band 4: not mustard/);
+  assert.match(bandsProblems(exchanged(577, 606)).join('\n'), /column 0, band 4: not mustard[\s\S]*band 6: not brown-light/);
+  assert.match(bandsProblems(repaint(card, (x, y) => (x < 2 && y >= 548 && y < 572 ? [r, g, b] : undefined))).join('\n'), /^column 0, band 2: not orange[^\n]*\ncolumn 1, band 2: not orange[^\n]*$/);
+});
+
+test('27. the motto of the site\'s social card (ticket #151): cream, centred under the plate, touching neither it nor the bands, no wider than it; plate and motto centred over the bands within 10 px, on their visible pixels; the text of content/site.yml — another text gives another card, a long one stays as wide as the plate at most, on one line; built twice, the same bytes', { skip: !built && 'no dist/: run the build first' }, async (t) => {
+  const motto = siteContent(ROOT).header.subtitle;
+  const bytes = readFileSync(CARD_FILE);
+  assert.ok(bytes.equals(await siteCardJpeg(motto, { root: ROOT })), 'the card of dist/ is the one content/site.yml draws, drawn again: the same bytes');
+
+  const other = await siteCardJpeg('Talent optional. Quitting is.', { root: ROOT });
+  assert.ok(!bytes.equals(other), 'another text, another card');
+  const long = await siteCardJpeg(Array(3).fill(motto).join(' '), { root: ROOT });
+  for (const [name, card] of Object.entries({ 'dist/': bytes, 'another text': other, 'a long text': long })) {
+    const { box: plate } = await plateOnCard(card);
+    const text = mottoBox(await pixelsOf(card), plate.bottom + 4);
+    assert.ok(text, `${name}: a cream text under the plate`);
+    const [above, under] = [text.top - plate.bottom - 1, BROWN_HEIGHT - text.bottom - 1];
+    const off = (plate.top - under) / 2;
+    t.diagnostic(`${name}: motto ${text.right - text.left + 1} × ${text.bottom - text.top + 1} px, ${above} px under the plate, ${under} px over the bands; plate and motto ${off} px off the middle`);
+    assert.ok(above >= 10 && under >= 10, `${name}: ${above} px under the plate, ${under} px over the bands`);
+    assert.ok(Math.abs((text.left + text.right + 1) / 2 - CARD.width / 2) <= 3, `${name}: centred, from ${text.left} to ${text.right}`);
+    assert.ok(text.left >= plate.left && text.right <= plate.right, `${name}: from ${text.left} to ${text.right}, the plate from ${plate.left} to ${plate.right}`);
+    assert.ok(text.bottom - text.top < 30, `${name}: one line`);
+    assert.ok(Math.abs(off) <= 10, `${name}: ${off} px off the middle`);
+  }
+});
+
+test('28. the font of the site\'s social card (ticket #151): the file the human gave, its licence beside it; a missing font fails the drawing, naming the file', async () => {
+  const sha256 = (file) => createHash('sha256').update(readFileSync(join(ROOT, 'src', 'assets', 'fonts', file))).digest('hex');
+  assert.equal(sha256('Archivo-Expanded-ExtraBold.ttf'), '6ed8319e8e84dc3e1a95fb8604ccdb681be8d6321c2ad02d7df50ba4f01572cb');
+  assert.equal(sha256('Archivo-OFL.txt'), '108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b');
+  const missing = join(tmpdir(), 'no-such-directory', 'Archivo-Expanded-ExtraBold.ttf');
+  await assert.rejects(siteCardJpeg('Talent optional.', { root: ROOT, fontFile: missing }), (e) => e.message.includes(`font not found at ${missing}`));
+});
+
+/** The advance of each character of `text` in a TrueType file, in em: its `cmap` (format 4) and `hmtx` tables. */
+function advances(file, text) {
+  const font = readFileSync(file);
+  const table = Object.fromEntries(Array.from({ length: font.readUInt16BE(4) }, (_, i) => [font.toString('latin1', 12 + i * 16, 16 + i * 16), font.readUInt32BE(20 + i * 16)]));
+  const subtables = Array.from({ length: font.readUInt16BE(table.cmap + 2) }, (_, i) => table.cmap + font.readUInt32BE(table.cmap + 8 + i * 8));
+  const cmap = subtables.find((at) => font.readUInt16BE(at) === 4);
+  const segments = font.readUInt16BE(cmap + 6); // twice their number: the length of each of its arrays
+  const glyph = (code) => {
+    let end = cmap + 14;
+    while (font.readUInt16BE(end) < code) end += 2;
+    const start = end + segments + 2;
+    const delta = start + segments;
+    const range = delta + segments;
+    const [first, offset] = [font.readUInt16BE(start), font.readUInt16BE(range)];
+    assert.ok(first <= code, `the font has a glyph for ${String.fromCodePoint(code)}`);
+    const id = offset ? font.readUInt16BE(range + offset + (code - first) * 2) : code;
+    return (id + font.readUInt16BE(delta)) & 0xffff;
+  };
+  const metrics = font.readUInt16BE(table.hhea + 34);
+  const unitsPerEm = font.readUInt16BE(table.head + 18);
+  return [...text].map((c) => font.readUInt16BE(table.hmtx + 4 * Math.min(glyph(c.codePointAt(0)), metrics - 1)) / unitsPerEm);
+}
+
+test('29. the motto of the site\'s social card is set in the vendored font, not in the one Pango falls back to without a word (ticket #151): as wide as the advances written in the file, at 28 px, 0.18 em apart — on this machine, and on one whose fontconfig names a default family', async (t) => {
+  const file = join(ROOT, 'src', 'assets', 'fonts', 'Archivo-Expanded-ExtraBold.ttf');
+  // Upright letters only, which the font does not kern.
+  const texts = ['HHHHHHHHHH', 'MINIMUM', 'HINNEH'];
+  const here = [];
+  for (const text of texts) here.push((await mottoLine(text, { fontFile: file })).box.width);
+  // fontconfig is read once per process: another one, with another font installed, the default of any family.
+  const dir = mkdtempSync(join(tmpdir(), 'zurp-fonts-'));
+  let there;
+  try {
+    cpSync(join(ROOT, 'src', 'assets', 'fonts', 'DejaVuSansMono.ttf'), join(dir, 'DejaVuSansMono.ttf'));
+    const conf = join(dir, 'fonts.conf');
+    writeFileSync(conf, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>${dir}</dir><cachedir>${dir}</cachedir><match target="pattern"><edit name="family" mode="append" binding="same"><string>DejaVu Sans Mono</string></edit></match></fontconfig>`);
+    const script = `import { mottoLine } from ${JSON.stringify(pathToFileURL(join(ROOT, 'src', 'lib', 'site-card.mjs')).href)};
+      const widths = [];
+      for (const text of ${JSON.stringify(texts)}) widths.push((await mottoLine(text, { fontFile: ${JSON.stringify(file)} })).box.width);
+      console.log(JSON.stringify(widths));`;
+    const run = spawnSync(process.execPath, ['--input-type=module', '--eval', script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FONTCONFIG_FILE: conf } });
+    assert.equal(run.status, 0, run.stderr);
+    there = JSON.parse(run.stdout);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  for (const [i, text] of texts.entries()) {
+    const want = advances(file, text).reduce((sum, a) => sum + a * 28, 0) + (text.length - 1) * 0.18 * 28;
+    t.diagnostic(`${text}: ${here[i]} px, ${there[i]} px with a default family, ${want.toFixed(1)} px by the file`);
+    // The visible pixels stop short of the advances by the side bearings of the first and last letters.
+    for (const [name, width] of Object.entries({ here: here[i], 'with a default family': there[i] })) {
+      assert.ok(width <= want + 1 && width >= want - 6, `${text}, ${name}: ${width} px wide, ${want.toFixed(1)} px by the font's own advances`);
+    }
+  }
 });

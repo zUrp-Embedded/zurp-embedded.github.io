@@ -517,9 +517,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   licences et références 0,25 px, aucune sur le corps et les valeurs (`PRODUCT_INK`). `scripts/check-dist.mjs` contrôle les blocs, la
   diffusion, l'affiche et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
   que dessine
-  le code (cartes d'aperçu, signature PNG) gardent le dessin et la police vendue du moteur
-  (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires sont aux couleurs
-  du template (ci-dessous).
+  le code (cartes d'aperçu des produits, signature PNG) gardent le dessin et la police vendue du moteur
+  (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires et la carte de
+  partage du site sont aux couleurs du template (ci-dessous).
 - Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
   `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
@@ -544,8 +544,18 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   gardée). Elle est le titre (`h1`) de l'accueil, son texte alternatif le nom du site ; la même
   plaque est `brand/zurp-plate.webp` (800 px de large, transparente), au pied des README produit et
   dans l'en-tête du README de l'org, et la carte de partage de l'accueil et de toute page qui
-  n'est pas celle d'un produit, `brand/site-card.jpg` (la plaque sur le crème) — une page produit a
-  toujours la carte de son produit, avec ou sans affiche. `scripts/check-dist.mjs` contrôle
+  n'est pas celle d'un produit, `brand/site-card.jpg` — une page produit a
+  toujours la carte de son produit, avec ou sans affiche. Cette carte (ticket #151, choix de l'humain
+  du 2026-12-27, `src/lib/site-card.mjs`) porte la plaque, 1040 px de large, sur la matière de
+  l'en-tête — la tuile brun rouille à sa taille, son voile, son grain, sans le cadre usé —, la
+  baseline dessous (`header.subtitle` de `content/site.yml`, en anglais seulement, en capitales
+  crème, rétrécie si elle dépasse la plaque) et, au bord bas, les trois bandes de l'en-tête et leurs
+  filets crème ; plaque et baseline sont centrées en hauteur au-dessus des bandes. Son texte est posé
+  par sharp depuis `src/assets/fonts/Archivo-Expanded-ExtraBold.ttf`, demandée par
+  `Archivo Expanded ExtraBold,`, la virgule comprise (sans elle, Pango lit la fin du nom comme un
+  style et prend une autre police, sans erreur, là où fontconfig en nomme une par défaut) ; son fond
+  est calculé pixel par pixel, l'`overlay` de sharp assombrissant un calque translucide.
+  `scripts/check-dist.mjs` contrôle
   l'accueil (`scripts/lib/check-home.mjs`) et les cartes de partage. Le favicon, l'icône iOS et
   l'avatar restent tirés du sticker `src/assets/brand/Low_tech_DIY.png` (`src/lib/site-icons.ts`).
 
