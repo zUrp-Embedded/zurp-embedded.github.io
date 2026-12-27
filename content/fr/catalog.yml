@@ -7,6 +7,8 @@ sections:
     title: Bibliothèques
   - id: tools
     title: Outils
+  - id: homologation
+    title: Homologation
   - id: future
     title: À venir
 

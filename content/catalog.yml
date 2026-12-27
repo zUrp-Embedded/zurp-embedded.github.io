@@ -21,6 +21,8 @@ sections:
     title: Libraries
   - id: tools
     title: Tools
+  - id: homologation
+    title: Homologation
   - id: future
     title: Future
 

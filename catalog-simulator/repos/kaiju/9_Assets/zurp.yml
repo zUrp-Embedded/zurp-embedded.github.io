@@ -14,7 +14,7 @@ name: Kaiju
 tagline: Fully integrated harmonic alt-az mount for DSLR, like a SeeStar on steroids.
 slogan: Over-engineered by principle
 category: Mount
-section: tools           # libraries | tools | future
+section: tools           # libraries | tools | homologation | future
 status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
 
 description:

@@ -14,7 +14,7 @@ name: Maelstrom
 tagline: APS-C cooled astronomical camera, with Nikon D40 CCD sensor.
 slogan: Freeze the noise!
 category: Camera
-section: tools          # libraries | tools | future
+section: tools          # libraries | tools | homologation | future
 status: wip               # wip | future — devient « released » dès qu'une release existe sur GitHub
 basedOn: Cam86 / Cam87
 

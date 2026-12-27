@@ -25,7 +25,7 @@ slogan: Bend the glass to your will
 category:                 # écrite par langue (ticket #57) : le cartouche porte les deux
   en: Adapter
   fr: Adaptateur
-section: libraries          # libraries | tools | future
+section: libraries          # libraries | tools | homologation | future
 status: wip               # wip | future | released — écrit ici par décision de l'humain, jamais déduit d'une release (ticket #62)
 basedOn: Pinefeat
 

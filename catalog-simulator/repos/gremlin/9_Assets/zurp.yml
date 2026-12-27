@@ -11,7 +11,7 @@ name: Gremlin
 tagline: A streaming JSON parser for microcontrollers, in a few kilobytes of RAM.
 slogan: Small, fast and mean
 category: Library
-section: libraries          # libraries | tools | future
+section: libraries          # libraries | tools | homologation | future
 status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
 
 description:

@@ -19,7 +19,7 @@ tagline: >-
   it points.
 slogan: One eye to find them all
 category: Camera
-section: tools          # libraries | tools | future
+section: tools          # libraries | tools | homologation | future
 status: future            # wip | future | released — décidé par l'humain, jamais déduit d'une release
 basedOn: diofinder
 

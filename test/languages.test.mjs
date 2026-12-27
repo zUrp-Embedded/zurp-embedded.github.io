@@ -360,7 +360,7 @@ test('10. every text a page takes from the site\'s sources is written in English
   for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'shell.footer.stamp.months', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
     assert.ok(shownAt('site.yml').includes(at), `site.yml: ${at} is shown, and written in French`);
   }
-  assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
+  assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[homologation].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
   assert.deepEqual(shownAt('licences.yml'), ['software.stamp', 'software.unrecognised', 'hardware.stamp', 'hardware.unrecognised']);
   // What stays English, on purpose: the name, the <title>, the meta description, the README kit's, the images'.
   for (const at of ['name', 'tagline', 'product.title', 'signature']) assert.ok(!shownAt('site.yml').includes(at), at);

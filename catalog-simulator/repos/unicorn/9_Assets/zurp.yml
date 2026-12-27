@@ -15,7 +15,7 @@ name: Unicorn
 tagline: Small but effective controller for astronomical mount, in a Tic-Tac box size.
 slogan: Small but effective
 category: Controller
-section: libraries          # libraries | tools | future
+section: libraries          # libraries | tools | homologation | future
 status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
 basedOn: TeenAstro
 

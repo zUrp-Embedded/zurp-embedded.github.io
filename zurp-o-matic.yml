@@ -38,7 +38,7 @@ members:
 # out of them after the others, a status out of them by its value, as written.
 vocabulary:
   # The sections of the catalog, in display order (content/catalog.yml `sections`).
-  sections: [libraries, tools, future]
+  sections: [libraries, tools, homologation, future]
   # The statuses a sheet may declare (content/catalog.yml `statuses`).
   statuses: [wip, future, released]
   # The tabs a manual may have, in their order (content/site.yml `product.manual.tabs`): for the

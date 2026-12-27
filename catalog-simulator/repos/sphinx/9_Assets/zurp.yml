@@ -1,6 +1,6 @@
 # Fiche de démonstration du simulateur : Sphinx, un outil dont la fiche écrit une SECTION HORS DU
 # VOCABULAIRE de l'organisation (`vocabulary.sections` de zurp-o-matic.yml : libraries | tools |
-# future). Ce n'est pas un vrai produit.
+# homologation | future). Ce n'est pas un vrai produit.
 #
 # Le moteur la publie telle qu'écrite (le principe de l'humain du 2026-12-03 : on bloque le danger, on
 # signale l'inattention, on respecte l'intention), avec un avis `sheet-off-vocabulary` au rapport du
@@ -16,7 +16,7 @@ name: Sphinx
 tagline: A product whose sheet names a section the organisation does not have.
 slogan: Out of the list
 category: Tool
-section: observatories      # hors du vocabulaire, à dessein : libraries | tools | future
+section: observatories      # hors du vocabulaire, à dessein : libraries | tools | homologation | future
 status: wip                 # wip | future | released — décidé par l'humain, jamais déduit d'une release
 
 description:

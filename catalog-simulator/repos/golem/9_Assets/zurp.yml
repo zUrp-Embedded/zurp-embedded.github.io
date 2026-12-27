@@ -16,7 +16,7 @@ name: Golem
 tagline: A product whose sheet names a status the organisation does not have.
 slogan: Out of the list
 category: Library
-section: libraries          # libraries | tools | future
+section: libraries          # libraries | tools | homologation | future
 status: retired             # hors du vocabulaire, à dessein : wip | future | released
 
 description:

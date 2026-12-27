@@ -18,6 +18,8 @@
 // shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
 // Tests 22 to 24 (ticket #143): the registration slip on perforated paper, square and straight
 // (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 24 reads dist/.
+// Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
+// and their shelves, written out here.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -42,6 +44,7 @@ import { FULL_PLATE_MAX } from '../scripts/lib/check-shell.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { badgeStatus, catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent, statusLabel } from '../src/lib/content.mjs';
 import { shelvesOf } from '../src/lib/shelves.mjs';
+import { readConfig } from '../zurp-o-matic/config.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 
@@ -1007,4 +1010,28 @@ test('24. the built home page: its slip on perforated paper and its catalog two 
   };
   assert.match(slip(html, gone(/\.registry-wrap\[data-astro-cid-[\w-]+\]::?before\{[^}]*\}/)), /the shadow sheet \(`\.registry-wrap::before`\) has no piece/);
   assert.match(catalogLayoutProblems(html, gone(/\.catalog\[data-astro-cid-[\w-]+\]\{[^}]*\}/), 'p').join('\n'), /3 column\(s\)/);
+});
+
+test('25. the sections of the catalog (ticket #145): `libraries`, `tools`, `homologation`, `future`, the same list in zurp-o-matic.yml and in content/catalog.yml; « Homologation » in English and in French; a product in each, the shelves come in that order, a section out of the vocabulary after them all, a section without a product not drawn', () => {
+  // The orders and titles are written out, never read from the files they check.
+  const IDS = ['libraries', 'tools', 'homologation', 'future'];
+  assert.deepEqual(readConfig(ROOT).vocabulary.sections, IDS, 'zurp-o-matic.yml `vocabulary.sections`');
+  const [en, fr] = ['en', 'fr'].map((lang) => catalogContent(ROOT, lang).sections);
+  assert.deepEqual(en.map((s) => [s.id, s.title]), [['libraries', 'Libraries'], ['tools', 'Tools'], ['homologation', 'Homologation'], ['future', 'Future']]);
+  assert.deepEqual(fr.map((s) => [s.id, s.title]), [['libraries', 'Bibliothèques'], ['tools', 'Outils'], ['homologation', 'Homologation'], ['future', 'À venir']]);
+
+  // One product per section, given in another order; `archives` would come first by name.
+  const products = ['archives', 'future', 'homologation', 'tools', 'libraries'].map((section) => ({ slug: `in-${section}`, section }));
+  assert.deepEqual(
+    shelvesOf(en, products).map((s) => [s.title, s.anchor, s.products.map((p) => p.slug)]),
+    [
+      ['Libraries', 'shelf-libraries', ['in-libraries']],
+      ['Tools', 'shelf-tools', ['in-tools']],
+      ['Homologation', 'shelf-homologation', ['in-homologation']],
+      ['Future', 'shelf-future', ['in-future']],
+      ['archives', 'shelf-archives', ['in-archives']],
+    ],
+  );
+  assert.deepEqual(shelvesOf(fr, products).map((s) => s.title), ['Bibliothèques', 'Outils', 'Homologation', 'À venir', 'archives']);
+  assert.deepEqual(shelvesOf(en, products.filter((p) => p.section !== 'homologation')).map((s) => s.id), ['libraries', 'tools', 'future', 'archives'], 'no product, no shelf');
 });

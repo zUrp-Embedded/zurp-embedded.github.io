@@ -669,9 +669,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   se remplace en entier. Ce qu'il ne sait pas fournir se demande à zurp-o-matic.
 - Un catalogue vide fait échouer `scripts/check-dist.mjs` (« the built catalog holds no product ») :
   c'est voulu. Le build sur GitHub échoue tant qu'aucun dépôt de l'org n'a de `9_Assets/zurp.yml`.
-- Les sections du catalogue (`content/catalog.yml`) sont `libraries`, `tools`, `future` : une fiche
-  (y compris du simulateur) nomme l'une d'elles dans `section:`, sauf à dessein — Sphinx, au
-  simulateur, écrit `observatories`, et Golem le statut `retired` : les cas hors du vocabulaire.
+- Les sections du catalogue (`content/catalog.yml`) sont `libraries`, `tools`, `homologation`,
+  `future` : une fiche (y compris du simulateur) nomme l'une d'elles dans `section:`, sauf à
+  dessein — Sphinx, au simulateur, écrit `observatories`, et Golem le statut `retired` : les cas
+  hors du vocabulaire.
 - L'en-tête du README de l'org (`content/readme-kit/org-readme.md` : la plaque servie par le site,
   `brand/zurp-plate.webp`, trois badges) est écrit en clair, tel qu'il était avant le moteur, la
   plaque à la place de l'ancienne image ; `test/catalog.test.mjs` (test 10) compare le README généré

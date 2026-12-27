@@ -19,7 +19,7 @@ tagline: >-
   web UI in one box.
 slogan: Ghost in the sky
 category: Controller
-section: future           # libraries | tools | future
+section: future           # libraries | tools | homologation | future
 status: future            # wip | future | released — décidé par l'humain, jamais déduit d'une release
 
 description:

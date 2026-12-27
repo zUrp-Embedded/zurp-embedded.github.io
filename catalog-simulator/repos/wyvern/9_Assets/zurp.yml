@@ -15,7 +15,7 @@
 # Son affiche est celle de démonstration de Chimera et de Mirage (le même fichier).
 
 name: Wyvern
-section: tools           # libraries | tools | future
+section: tools           # libraries | tools | homologation | future
 status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
 
 poster: wyvern.png        # à côté de cette fiche

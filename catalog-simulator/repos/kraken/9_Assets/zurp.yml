@@ -14,7 +14,7 @@ name: Kraken
 tagline: Compact but efficient powerbox, in a Raspberry Pi case.
 slogan: Power to the people
 category: Powerbox
-section: libraries          # libraries | tools | future
+section: libraries          # libraries | tools | homologation | future
 status: wip               # wip | future | released — décidé par l'humain, jamais déduit d'une release
 basedOn: NAFAbox / Astralim
 
