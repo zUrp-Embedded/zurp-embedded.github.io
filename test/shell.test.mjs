@@ -30,7 +30,7 @@ const WANT = {
   motto: ['Measured.', 'Stamped.', 'Filed.'],
   homeLabel: 'zUrp Embedded — home',
   devise: 'Talent optional. Quitting isn’t.',
-  owner: 'A zUrp Industries subsidiary',
+  owner: 'A division of zUrp Industries.',
   orgLink: 'GitHub · @zUrp-Embedded',
   orgUrl: 'https://github.com/zUrp-Embedded',
   stamp: { by: 'Stamped & filed by', engine: 'zurp-o-matic', lines: ['01 DEC 2026 · rev 4218de0', '30 NOV 2026 · rev 4218de0'], href: '/zurp-o-matic/' },
@@ -95,7 +95,7 @@ const footer = ({ filed = '', devise = '', stamp = STAMP_LINK } = {}) =>
   filed +
   NAME +
   devise +
-  '<p data-shell="owner" data-astro-cid-x7k2m>A zUrp Industries subsidiary</p><p data-astro-cid-x7k2m><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-x7k2m>GitHub · @zUrp-Embedded</a></p></div> ' +
+  '<p data-shell="owner" data-astro-cid-x7k2m>A division of zUrp Industries.</p><p data-astro-cid-x7k2m><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-x7k2m>GitHub · @zUrp-Embedded</a></p></div> ' +
   `${stamp} </div> </footer>`;
 const MAIN = '<main class="home"><div class="exhibit" data-home="exhibit"><dl class="registry" data-home="registry"><div class="registry-box" data-registry="object"><dt class="registry-label">OBJECT</dt> <dd class="pitch" data-home="pitch">Pitch</dd></div></dl></div><div class="x"><span>Catalog</span></div></main>';
 const PRODUCT_MAIN = '<main class="z2-container"><h1>Basilisk</h1></main>';
@@ -239,7 +239,7 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   assert.match(problems(page({ foot: `${footer()}<div class="z2-stamp">abc</div>` })), /not the last element of <body>/);
   // The left side: each line, its text.
   assert.match(problems(page({ foot: footer().replace('>zUrp Embedded</p>', '>zUrp</p>') })), /the footer's site's name says "zUrp", expected "zUrp Embedded"/);
-  assert.match(problems(page({ foot: footer().replace('A zUrp Industries subsidiary', 'zUrp Industries') })), /owner says "zUrp Industries"/);
+  assert.match(problems(page({ foot: footer().replace('A division of zUrp Industries.', 'zUrp Industries') })), /owner says "zUrp Industries"/);
   assert.match(problems(page({ foot: footer().replace(/<p data-shell="owner"[^>]*>[^<]*<\/p>/, '') })), /0 owner\(s\) \[data-shell="owner"\] in the footer, expected 1/);
   // The link to the organisation: an <a>, to org.url, same tab, saying shell.footer.orgLink.
   assert.match(problems(page({ foot: footer().replace('https://github.com/zUrp-Embedded"', 'https://github.com/zUrp"') })), /footer's link goes to "https:\/\/github\.com\/zUrp"/);
@@ -254,7 +254,7 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   assert.equal(productProblems(productPage()), '', 'a product page: the same left side as the home page');
   assert.match(productProblems(productPage({ foot: footer({ filed: FILED }) })), /the footer has a filing line \[data-shell="filed"\] \("Basilisk & Co · filed under Libraries"\), expected none/);
   assert.match(problems(page({ foot: footer({ filed: FILED }) })), /the footer has a filing line \[data-shell="filed"\]/);
-  assert.match(productProblems(productPage({ foot: footer({ filed: FILED.replace(' data-shell="filed"', '') }) })), /the footer says « … filed under … », the filing line the human dropped[\s\S]*left side says ".*filed under Libraries.*", expected "zUrp Embedded A zUrp Industries subsidiary GitHub · @zUrp-Embedded" and nothing else/);
+  assert.match(productProblems(productPage({ foot: footer({ filed: FILED.replace(' data-shell="filed"', '') }) })), /the footer says « … filed under … », the filing line the human dropped[\s\S]*left side says ".*filed under Libraries.*", expected "zUrp Embedded A division of zUrp Industries\. GitHub · @zUrp-Embedded" and nothing else/);
   assert.match(problems(page({ foot: footer({ devise: FOOT_DEVISE }) })), /the footer has the motto of the site \[data-shell="devise"\] \("Talent optional\. Quitting isn’t\."\), expected none[\s\S]*the footer says the motto of the site "Talent optional\. Quitting isn’t\.", expected it nowhere in the footer/);
   assert.match(productProblems(productPage({ foot: footer({ devise: FOOT_DEVISE.replace(' data-shell="devise"', '') }) })), /the footer says the motto of the site "Talent optional\. Quitting isn’t\.", expected it nowhere in the footer/);
   assert.match(productProblems(productPage({ foot: footer({ filed: FILED, devise: FOOT_DEVISE }) })), /filing line[\s\S]*motto of the site/, 'the footer of before ticket #75');

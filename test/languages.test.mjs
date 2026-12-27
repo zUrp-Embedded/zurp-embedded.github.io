@@ -559,15 +559,23 @@ test('11. a French reader sees the site in French (the script of the built page 
     assert.deepEqual(readerProblems(browse(html, { languages: ['de-DE'] }).view(), 'en', product), [], `${where}, a German browser: English`);
     assert.deepEqual(readerProblems(browse(html, { script: false }).view(), 'en', product), [], `${where}, without JavaScript: English`);
   }
+  // The owner's line of the footer, on every page built: the human's two sentences, written here by
+  // hand, their point included, whatever content/ says.
+  const ownerSeen = (html, options) => elementsWith(browse(html, options).view(), 'data-shell', 'owner').map((e) => textOf(e.inner));
+  for (const [where, html] of [['index.html', homePage()], ...productSlugs().map((slug) => [slug, page(slug)])]) {
+    assert.deepEqual(ownerSeen(html, { languages: ['en-GB'] }), ['A division of zUrp Industries.'], `${where}, an English reader`);
+    assert.deepEqual(ownerSeen(html, { script: false }), ['A division of zUrp Industries.'], `${where}, without JavaScript`);
+    assert.deepEqual(ownerSeen(html, { languages: ['fr'] }), ['Une division de zUrp Industries.'], `${where}, a French reader`);
+  }
   // The French words, seen: a few written here by hand.
   const seen = browse(homePage(), { languages: ['fr'] }).view();
-  for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Bureau des mesures', 'Mesuré.', 'Une filiale de zUrp Industries', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
+  for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Bureau des mesures', 'Mesuré.', 'Une division de zUrp Industries.', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
   // (The English motto stays in the home page's meta description, the site's `tagline`, the same words: not a seen text.)
   // The certificate's alt text in French (ticket #84); its English one stays in the store of the
   // mechanism (`data-lang-attrs`), which no reader sees: left out of the words that must not show.
   assert.match(seen, /<img [^>]*alt="Certificat d’homologation du Bureau des mesures/, 'the French alt text of the certificate');
   const shown = seen.replace(/\sdata-lang-attrs="[^"]*"/g, '');
-  for (const words of ['Bureau of Measures', 'A zUrp Industries subsidiary', 'Libraries', 'We build embedded systems', 'Memetic propulsion device', 'Homologation certificate']) assert.ok(!shown.includes(words), `no ${words}`);
+  for (const words of ['Bureau of Measures', 'A division of zUrp Industries.', 'Libraries', 'We build embedded systems', 'Memetic propulsion device', 'Homologation certificate']) assert.ok(!shown.includes(words), `no ${words}`);
   const kraken = browse(page('kraken'), { languages: ['fr'] }).view();
   for (const words of ['>STATUT<', '>RÉVISION<', '>CLASSE<', '>En chantier<', '>Aucune version<']) assert.ok(kraken.includes(words), words);
   // No filing line in the footer any more, nor the site's motto, in either language (ticket #75).

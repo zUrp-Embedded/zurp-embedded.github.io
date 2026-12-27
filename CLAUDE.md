@@ -398,7 +398,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   validée par l'humain le 2026-12-06 (ticket #75, `design/entete-harmonisee/` de l'atelier) ;
   `scripts/check-dist.mjs` la contrôle sur chaque page (`scripts/lib/check-shell.mjs`). Le pied de
   page a deux côtés (maquette de l'humain) : à gauche l'identité, la même sur chaque page — le nom du
-  site, « A zUrp Industries subsidiary » et « GitHub · @zUrp-Embedded », lien vers l'organisation
+  site, « A division of zUrp Industries. » et « GitHub · @zUrp-Embedded », lien vers l'organisation
   dans le même onglet ; ni ligne de classement « … filed under … » ni accroche, retirées par l'humain
   le 2026-12-06 (`check-shell` échoue si l'une revient) — ; à
   droite le tampon « STAMPED & FILED BY ZURP-O-MATIC », la date du build (UTC) en tampon dateur

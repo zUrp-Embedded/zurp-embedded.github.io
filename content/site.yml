@@ -77,7 +77,7 @@ shell:
   # twelve months of that date, in short, without a point, January first. The footer sets the stamp
   # in capitals; the stamp links to the engine's page when the catalog has one.
   footer:
-    owner: A zUrp Industries subsidiary
+    owner: A division of zUrp Industries.
     orgLink: GitHub · @zUrp-Embedded
     stamp:
       by: Stamped & filed by
