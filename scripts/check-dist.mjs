@@ -40,6 +40,10 @@
 // Fails (exit 1) when:
 //   - an image file in dist/ weighs more than 600 KB (614 400 bytes);
 //   - dist/ does not hold exactly `index.html` + `<slug>/index.html` per product of the built catalog;
+//   - (scripts/lib/check-not-found.mjs) dist/404.html, the not-found page the three sites of zUrp
+//     Industries share, is missing or differs from it by a byte; another HTML file of dist/ links to
+//     it; or dist/ holds any other HTML file than those pages, it and the web bench of each product of
+//     the built catalog that has one. That page is not one of the site's: no other check of a page reads it;
 //   - a file is missing at a stable URL that the READMEs of the organisation and of the product
 //     repositories link (src/lib/brand-images.ts, src/lib/site-icons.ts — mirrored below):
 //       brand/avatar.png
@@ -354,6 +358,7 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
+import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoundPageProblems } from './lib/check-not-found.mjs';
 import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
@@ -464,8 +469,17 @@ console.log(`Catalog source of the build: ${catalog.read} — ${slugs.length} pr
 const expected = new Set([HOME_PAGE, ...slugs.map((s) => `${s}/index.html`)]);
 const found = new Set(files.map((f) => f.rel).filter((rel) => rel.endsWith('index.html')));
 for (const page of expected) if (!found.has(page)) errors.push(`missing page: dist/${page}`);
-for (const page of found) if (!expected.has(page)) errors.push(`unexpected page (no product of the catalog): dist/${page}`);
 console.log(`Pages: ${found.size} found, ${expected.size} expected`);
+
+// --- 2b. The not-found page the three sites share, no link to it, and no other HTML file -----------
+const siteHost = new URL(readConfig(repoRoot).site).host;
+const htmlFiles = files.filter((f) => isHtml(f.rel));
+const notFound = htmlFiles.find((f) => f.rel === NOT_FOUND_PAGE);
+errors.push(...notFoundPageProblems(notFound ? readFileSync(notFound.abs) : null));
+errors.push(...htmlFileProblems(htmlFiles.map((f) => f.rel), catalog.products));
+const linking = htmlFiles.filter((f) => f !== notFound);
+for (const f of linking) errors.push(...notFoundLinkProblems(readFileSync(f.abs, 'utf8'), f.rel, siteHost));
+console.log(`Not-found page: dist/${NOT_FOUND_PAGE} compared with the page the three sites share; ${linking.length} other HTML file(s) read, only the site's pages and the benches of the catalog allowed, none to link to it`);
 
 // --- 3. Files at the stable URLs the READMEs consume ----------------------------------------------
 const stable = [...FIXED_URLS, ...catalog.products.flatMap(productUrls)];
@@ -800,7 +814,6 @@ console.log('Home page: its title, the plate; its exhibit — the certificate wh
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];
 for (const f of sheets) errors.push(...charte(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
 const tokensOnce = oncePerCss(tokenProblems);
-const siteHost = new URL(readConfig(repoRoot).site).host;
 const stylesheets = new Map(files.filter((f) => f.rel.endsWith('.css')).map((f) => [f.rel, readFileSync(f.abs, 'utf8')]));
 const fontSite = { host: siteHost, read: (path) => stylesheets.get(path) ?? null };
 for (const f of pages) {
@@ -917,4 +930,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link in the reference of each block, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');
+console.log('\nOK: every image ≤ 600 KB, one page per product + home page, the shared not-found page and no other HTML file but the benches, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link in the reference of each block, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');

@@ -19,6 +19,7 @@ const LINES = [
   'Images in dist/: ',
   'Catalog source of the build: simulator (',
   'Pages: 15 found, 15 expected',
+  'Not-found page: dist/404.html compared with the page the three sites share; 16 other HTML file(s) read, ',
   'Stable README URLs: ',
   'Without a poster, the provisional poster its slug picks on its tile: berserker (shielded-antenna)',
   'Install: ESP Web Tools manifest: ',

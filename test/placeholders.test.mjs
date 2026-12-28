@@ -14,7 +14,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -112,7 +112,7 @@ test('4. the build writes each one at dist/brand/placeholders/<id>.webp, and not
   for (const id of PLACEHOLDER_IDS) await assertPoster(readFileSync(join(DIST, placeholderPath(id))), `dist/${placeholderPath(id)}`);
 });
 
-test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it; and when the not-found page is one byte off, a page links to it, or dist/ holds another HTML file', { skip: !built && 'no dist/: run the build first' }, async () => {
   const id = PLACEHOLDER_IDS[PLACEHOLDER_IDS.length - 1];
   await assertRefused([
     {
@@ -123,6 +123,34 @@ test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, an
         rmSync(file);
       },
       said: [`missing file at a stable README URL: dist/${placeholderPath(id)}`],
+    },
+    // The not-found page (scripts/lib/check-not-found.mjs).
+    {
+      what: 'the not-found page one byte off',
+      alter: (copy) => copy.edit('404.html', (html) => `${html}\n`),
+      said: ['dist/404.html is not the not-found page the three sites share, byte for byte'],
+    },
+    {
+      what: 'a link to it on the home page, on a product page and in a bench',
+      alter: (copy) => {
+        copy.edit('index.html', (html) => html.replace('</main>', '<a href="/404.html">x</a></main>'));
+        copy.edit('kraken/index.html', (html) => html.replace('</main>', '<a href="/404">x</a></main>'));
+        const bench = readdirSync(copy.path('basilisk/bench'), { recursive: true }).find((f) => f.endsWith('_bench.html'));
+        copy.edit(join('basilisk/bench', bench), (html) => html.replace('</body>', '<a href="/404.html">x</a></body>'));
+      },
+      said: [
+        'dist/index.html: a link to the not-found page, /404.html',
+        'dist/kraken/index.html: a link to the not-found page, /404 ',
+        /dist\/basilisk\/bench\/[^ ]+_bench\.html: a link to the not-found page, \/404\.html/,
+      ],
+    },
+    {
+      what: 'any other HTML file: at the root, a second 404.html in a folder, a page of no product',
+      alter: (copy) => {
+        mkdirSync(copy.path('stray'));
+        for (const file of ['stray.html', 'kraken/404.html', 'stray/index.html']) copyFileSync(copy.path('404.html'), copy.path(file));
+      },
+      said: ['stray.html', 'kraken/404.html', 'stray/index.html'].map((file) => `unexpected HTML file: dist/${file} — `),
     },
   ]);
 });

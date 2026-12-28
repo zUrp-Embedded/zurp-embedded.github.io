@@ -106,7 +106,7 @@ test('4. the plate\'s ring on the brown, read in the CSS served: at least 3:1 on
   assert.match(brownRingProblems(before, ground, 'dist').join('\n'), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1 on the lightest pixel of the rusty tile/);
 });
 
-test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing; and when the not-found page is missing', { skip: !built && 'no dist/: run the build first' }, async () => {
   await assertRefused([
     {
       what: 'the cream paper at quality 80',
@@ -142,6 +142,12 @@ test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again,
         rmSync(copy.path(join('_astro', font)));
       },
       said: [/the font \/_astro\/ibm-plex-sans-variable-greek\.[^ ]+\.woff2 is not a file of dist\//],
+    },
+    // The not-found page (scripts/lib/check-not-found.mjs); one byte off: test/placeholders.test.mjs, test 5.
+    {
+      what: 'the not-found page missing from dist/',
+      alter: (copy) => rmSync(copy.path('404.html')),
+      said: ['missing page: dist/404.html, the not-found page the three sites share'],
     },
   ]);
 });
