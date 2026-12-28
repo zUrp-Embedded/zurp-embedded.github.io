@@ -69,7 +69,7 @@ const NAME = 'zUrp Embedded';
 const BERSERKER_DRAWING = 'shielded-antenna';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
-const PLATE_SIZES = '(max-width: 401.98px) calc(100vw - 120px), (max-width: 639.98px) 282px, (max-width: 717.98px) calc(100vw - 268px), 450px';
+const PLATE_SIZES = '(max-width: 401.98px) calc(100vw - 120px), (max-width: 719.98px) 282px, 450px';
 const IMG = `<img src="${v(900)}" srcset="${v(450)} 450w, ${v(900)} 900w, ${v(1350)} 1350w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="900" height="300" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
@@ -104,6 +104,9 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   assert.match(problems(page({ h1: H1.replace(` sizes="${PLATE_SIZES}"`, '') })), /shown "" wide/);
   // The width of before ticket #156, those of the three columns' plate, and the charter's widest: the plate is never shown at them.
   for (const width of [420, 440, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 450px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
+  // The step between the header's two versions, 720 px (ticket #168): the sizes of before it, or a step elsewhere, announce a width the plate has not.
+  assert.match(problems(page({ h1: H1.replace(PLATE_SIZES, '(max-width: 401.98px) calc(100vw - 120px), (max-width: 639.98px) 282px, (max-width: 717.98px) calc(100vw - 268px), 450px') })), /^p: the plate's sizes announce 450 px at a window of 719 px, where the full header shows it 282 px wide$/);
+  assert.match(problems(page({ h1: H1.replace('719.98px', '1023.98px') })), /^p: the plate's sizes announce 282 px at a window of 720 px, where the full header shows it 450 px wide$/);
   assert.equal(FULL_PLATE_MAX, 450, 'the width common to the three sites, the human\'s of 2026-12-27');
   const moved = page({ h1: '' }).replace('<main class="home">', `<main class="home">${H1}`);
   assert.match(problems(moved), /comes after <main>/);

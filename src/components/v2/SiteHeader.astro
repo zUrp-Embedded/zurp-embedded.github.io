@@ -28,10 +28,12 @@
 //     capitals, centred in the room of two lines (one in English, two in French: one height for
 //     both); under it the SERVICE PLATE, the bureau in a double cream rule (the footer's stamp's): its
 //     title `shell.header.title`, then the lines of `shell.header.motto` on one row. Under it, a cream
-//     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. Under
-//     640 px, tighter: the plate and the button of the languages beside it a centred group, the service
-//     plate its title alone, on one line (the motto's lines in the page, not displayed), the same
-//     bands and rules in 14 px. It scrolls away with the page;
+//     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. It has
+//     TWO VERSIONS and nothing between them (the human's, 2026-12-28, ticket #168): this one, the same
+//     at every width from 720 px, and under 720 px a smaller one: the plate 282 px wide, centred on the
+//     page, the button of the languages on its right — the two a centred group on a phone, which has no
+//     room for more —, the service plate its title alone, on one line (the motto's lines in the page,
+//     not displayed), the same bands and rules in 14 px. It scrolls away with the page;
 //   - THE COMPACT BAR: on the brown, square, full width, 100 px high with its bands: the plate 168 px
 //     wide (120 px under 640 px), a link to `/`, then the bureau — the title, and under it, parted by a
 //     cream rule, the motto's lines on one row (hidden under 640 px, where the title goes on a second
@@ -49,25 +51,26 @@
 //
 // THE MEASURES, common to the three sites of zUrp Industries (Astronomics, Embedded, SoftWorks), the
 // human's of 2026-12-27 (ticket #156): the full header, from the top of the page to the bottom of its
-// bands, 375 px high on a computer (from 1024 px), 350 on a tablet, 225 under 640 px, whatever the
-// language; its plate 450 × 150 px, under 640 px 282 × 94 at most; the compact bar 100 px; the button
-// 44 × 32 px a choice. scripts/lib/check-shell.mjs computes each from the CSS built.
+// bands, 375 px high from 720 px, 225 under it (the step the human's, 2026-12-28, ticket #168), whatever
+// the language; its plate 450 × 150 px, under 720 px 282 × 94 at most; the compact bar 100 px; the
+// button 44 × 32 px a choice. scripts/lib/check-shell.mjs computes each from the CSS built.
 //
 // THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro) is part of the header, as the
 // human wanted it on 2026-12-07 (ticket #79): fixed IN the header, never over the page. Each form
 // draws its own, after its brown ground and before its bands — the full header one, the compact bar
 // one —, and the engine's mechanism keeps them alike (it marks every `data-lang-choice` of the page
 // and hears a click on any of them). Each is placed by the rules `.lang-choices` below, against its
-// form (positioned, as wide as the window). From 640 px, its two choices side by side, its right edge
-// is that of a centred 1140 px column, in either form — on a narrower window, 34 px from the window's:
-// right inside the sides of the full header's worn frame (12 px of cream, 22 px of frame), which the
-// other two sites do not have —, and its top 30 px down, in either form, the height common to the
-// three sites (the human's, 2026-12-28, ticket #167): it does not jump from one form to the other.
-// Under 640 px, one over the other on the right of the full header's plate, centred on it, 34 px down;
-// side by side in the bar's top right corner. The full header's scrolls away with it; the bar's sits in
-// its brown, hidden and inert with the bar at the top of the home page. Neither form puts anything under
-// it: the full header's plate narrows beside it, the bar keeps 160 px on its right. Without JavaScript
-// it does nothing, and no button shows (LangHead.astro).
+// form (positioned, as wide as the window). In the wide version of each form — the full header's from
+// 720 px, the bar's from 640 px —, its two choices side by side, its right edge is that of a centred
+// 1140 px column — on a narrower window, 34 px from the window's: right inside the sides of the full
+// header's worn frame (12 px of cream, 22 px of frame), which the other two sites do not have —, and
+// its top 30 px down, the height common to the three sites (the human's, 2026-12-28, ticket #167): from
+// 720 px it does not jump from one form to the other. In the full header under 720 px, one over the
+// other on the right of the plate, centred on it, 34 px down; in the bar under 640 px, side by side in
+// its top right corner. The full header's scrolls away with it; the bar's sits in its brown, hidden and
+// inert with the bar at the top of the home page. Neither form puts anything under it but, on a window
+// of 720 px with a classic scrollbar, 1.5 px of the clear margin of the plate's picture: the bar keeps
+// 160 px on its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the motto of the site
 // `header.subtitle`, the title `shell.header.title`, the motto's lines `shell.header.motto`, the
@@ -103,10 +106,10 @@ const { homeLabel, devise, title, motto } = inSiteLangs((lang) => {
   return { homeLabel: header.homeLabel, devise: header.subtitle, title: shell.header.title, motto: shell.header.motto };
 });
 
-// The plate's files: the full header shows it 450 px wide (100vw less the button's room on both its
-// sides under 718 px; under 640 px, 282 px, or 100vw less the button's room and the frame), the compact
-// bar 168 px (120 px under 640 px); every width at double and triple density as well.
-const full = { widths: [450, 900, 1350], width: 900, sizes: '(max-width: 401.98px) calc(100vw - 120px), (max-width: 639.98px) 282px, (max-width: 717.98px) calc(100vw - 268px), 450px' };
+// The plate's files: the full header shows it 450 px wide (under 720 px, 282 px, or 100vw less the
+// button's room and the frame), the compact bar 168 px (120 px under 640 px); every width at double and
+// triple density as well.
+const full = { widths: [450, 900, 1350], width: 900, sizes: '(max-width: 401.98px) calc(100vw - 120px), (max-width: 719.98px) 282px, 450px' };
 const compact = { widths: [168, 336, 504], width: 336, sizes: '(max-width: 639.98px) 120px, 168px' };
 // The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
 const Bar = home ? 'div' : 'header';
@@ -410,7 +413,8 @@ const Bar = home ? 'div' : 'header';
    * (scripts/lib/check-shell.mjs). THE HEIGHTS (ticket #156): every row has its height, the plate's
    * whatever its width and the motto's whatever its lines, so that the header's is the same in every
    * language — here 319 px of brown (12 + 150 + 9 + 38 + 9 + 83 + 18), 375 with the 12 px of cream over
-   * it and the 44 px of bands; tighter on a tablet and on a phone (below).
+   * it and the 44 px of bands. These rules are the version of every width from 720 px (ticket #168): the
+   * other one, under 720 px, is one block, below.
    */
   .shell-full-inner {
     max-width: 1240px;
@@ -428,13 +432,15 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The plate's row: 150 px high, the plate centred in it. Under 718 px the plate narrows, to stay 6 px
-   * clear of the button on its right (128 px from the window's edge, the frame's 34 and its own 94):
-   * 268 px less than the window, 192 less than the row.
+   * The plate's row: 150 px high, the plate centred in it. The plate and the button on its right (its
+   * left edge 128 px from the page's: 34 and its own 94) are 6 px apart on a page of 718 px. A window of
+   * 720 px with a classic scrollbar leaves the page 703 to 705: the plate's box then goes 1.5 px at most
+   * under the button, less than the clear margin of its picture (some 8 px at this size) — accepted by
+   * the human (ticket #168), rather than a plate that narrows.
    */
   .shell-full-title {
     margin: 0;
-    width: min(100% - 192px, 450px);
+    width: 450px;
     height: 150px;
     display: grid;
     align-items: center;
@@ -598,7 +604,8 @@ const Bar = home ? 'div' : 'header';
    * height common to the three sites (the human's, 2026-12-28, ticket #167): in the bar, not centred in
    * the brown; on the full header, with which it scrolls, on the inner edge of the frame's top, which
    * shows down to 30.4 px, and up to 4 px over it where it thickens into the corner, on a window under
-   * some 1264 px — accepted, its focus ring on the frame too. Under 640 px, below, each form has its own.
+   * some 1264 px — accepted, its focus ring on the frame too. On a narrow screen, below, each form has
+   * its own: the full header under 720 px, the bar under 640 px.
    * scripts/lib/check-shell.mjs computes, from this CSS, that it never covers the plate, the motto, the
    * bureau nor more of the frame (langButtonProblems).
    */
@@ -610,51 +617,30 @@ const Bar = home ? 'div' : 'header';
     width: 94px;
   }
 
-  /* A tablet: the full header 350 px high — 294 px of brown (10 + 150 + 6 + 36 + 6 + 72 + 14). */
-  @media (max-width: 1023.98px) {
-    .shell-full-inner {
-      padding: 10px 26px 14px;
-      gap: 6px;
-    }
-    .shell-devise {
-      min-height: 36px;
-      font-size: 13px;
-      line-height: 18px;
-    }
-    .shell-full .shell-office {
-      gap: 4px;
-      padding: 8px 22px;
-    }
-    .shell-full .shell-title {
-      font-size: 26px;
-    }
-    .shell-full .shell-motto {
-      font-size: 12px;
-      line-height: 18px;
-    }
-  }
-
   /*
-   * Under 640 px, THE FULL HEADER 225 px high: 199 px of brown (10 + 94 + 6 + 30 + 6 + 38 + 15), its
-   * bands in 14 px — the same bands, the same rules, thinner here alone: the footer's keep theirs. The
-   * plate and the button beside it are a centred group: the plate, 282 px at most, 6 px, the button's
-   * 44 px (the 50 px on the right of the plate's row), the group 1 px clear of the worn frame on a
-   * screen it does not fit (under 402 px, the plate narrowing with it). The two choices one over the
-   * other, 70 px, 34 px down, right inside the frame: the middle of the plate's row (22 px down, 94 px
-   * high), on which the plate is centred at every width. The service plate: its title alone, on one
-   * line, its verbs in the page but not displayed.
-   * THE COMPACT BAR in two rows — the plate, the button in the corner on its right, then the title
-   * across, its verbs hidden: 8 + 40 + 8 + 16 + 9 px, the 81 px of brown of the wide bar.
-   * 640 px itself is a wide screen.
+   * THE FULL HEADER under 720 px, its one other version (ticket #168; 720 px itself has the wide one):
+   * 225 px high — 199 px of brown (10 + 94 + 6 + 30 + 6 + 38 + 15), its bands in 14 px: the same bands,
+   * the same rules, thinner here alone, the footer's keep theirs. The plate, 282 px at most, then 6 px
+   * on its right the button, its two choices one over the other, 44 px wide and 70 px high, 34 px down,
+   * right inside the frame: the middle of the plate's row (22 px down, 94 px high), on which the plate
+   * is centred at every width. Across, on a page of
+   *   - 452 px and more, the plate is centred on the page: its row, itself centred, has the button's
+   *     50 px on its right and as much on its left;
+   *   - 402 to 452 px, the button keeps 35 px from the page's edge (1 px clear of the worn frame) and the
+   *     plate its 6 px from it: the 50 px on the left go one by one, 1 px of the page moving it 1 px;
+   *   - 402 px and less, none is left: the plate and the button are a centred group, the plate narrowing
+   *     with the screen.
+   * The service plate: its title alone, on one line, its verbs in the page but not displayed.
    */
-  @media (max-width: 639.98px) {
+  @media (max-width: 719.98px) {
     .shell-full-inner {
       padding: 10px 23px 15px;
+      gap: 6px;
     }
     .shell-full-title {
-      width: min(100%, 332px);
+      width: min(100%, 382px);
       height: 94px;
-      padding-right: 50px;
+      padding: 0 50px 0 clamp(0px, 100% - 332px, 50px);
     }
     .shell-devise {
       min-height: 30px;
@@ -683,13 +669,21 @@ const Bar = home ? 'div' : 'header';
     }
     .shell-full .lang-choices {
       top: 34px;
-      right: max(35px, calc(50% - 166px));
+      right: max(35px, calc(50% - 191px));
       width: 44px;
       flex-direction: column;
     }
     .shell-full .lang-choice {
       flex: none;
     }
+  }
+
+  /*
+   * THE COMPACT BAR under 640 px, a step of its own (640 px itself is a wide screen), in two rows — the
+   * plate, the button in the corner on its right, then the title across, its verbs hidden:
+   * 8 + 40 + 8 + 16 + 9 px, the 81 px of brown of the wide bar.
+   */
+  @media (max-width: 639.98px) {
     .shell-compact-inner {
       padding: 8px max(16px, env(safe-area-inset-right, 0px)) 9px max(16px, env(safe-area-inset-left, 0px));
       flex-wrap: wrap;

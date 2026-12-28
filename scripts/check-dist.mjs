@@ -176,7 +176,7 @@
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
 //     header's title, colour and size the bands, stick or fix the compact bar, draw the service plate
-//     in its double cream rule and the bar's verbs under its title from 640 px; or it does not lay
+//     in its double cream rule and the bar's verbs under its title from 640 px (its own step); or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
 //     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
 //     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
@@ -185,13 +185,16 @@
 //     languages is placed against the window (position fixed or sticky, under any selector) and not
 //     against its form of the header, or shows without JavaScript (ticket #79), or (ticket #156, the
 //     measures common to the three sites of zUrp Industries) is not two choices of 44 × 32 px, 6 px
-//     apart, on the right edge of a centred 1140 px column from 640 px (34 px from the window's on a
-//     narrower one), its top 30 px down in either form (ticket #167), under it beside the full
-//     header's plate and in the bar's corner, or — computed from the CSS at every width from 320 to
-//     1600 px and at 1920 — the full header's covers its worn frame (from 640 px, more than 0.4 px of
-//     its top edge as it shows, 4 px in its thickened corner), its plate or what lies under it,
-//     or the bar's lies out of the bar's brown or on its plate, title or verbs; or the full header is not 375, 350 or 225 px high, its plate 450 px wide
-//     (270 to 282 on a phone), the bar 100 px high; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     apart, on the right edge of a centred 1140 px column, its top 30 px down (ticket #167), from
+//     720 px in the full header and from 640 px in the bar (34 px from the window's on a narrower
+//     one), under it beside the full header's plate and in the bar's corner, or — computed from the
+//     CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn frame
+//     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
+//     plate as it shows or what lies under it, or the bar's lies out of the bar's brown or on its
+//     plate, title or verbs; or the full header is not in two versions and nothing between them
+//     (ticket #168): from 720 px 375 px high, its plate 450 px wide, the same at every width, and
+//     under it 225 px high, its plate 282 px wide (270 at least at 390 px), centred on the page from
+//     460 px, a centred group with the button up to 402; or the bar is not 100 px high; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band

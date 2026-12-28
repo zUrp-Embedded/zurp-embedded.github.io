@@ -180,7 +180,7 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
 export const BROWN_FOCUS = [
   { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), on the shell\'s brown' },
   { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), on the shell\'s brown' },
-  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it and, in the full header from 640 px, on the dark top edge of its worn frame' },
+  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it and, in the full header from 720 px, on the dark top edge of its worn frame' },
   // On the band of a block (ticket #115): the ring keeps the light grounds' ink edge, read on it (bandRingProblems).
   { selector: '.block-ref-link:focus-visible', token: 'cream', ground: 'band', edge: 'ink', where: 'the repository link in the reference of a block\'s band (Block.astro), on the band\'s grainy brown, edged with ink' },
 ];

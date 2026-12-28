@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-import { BAR_COLUMN, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_PLATE_MAX, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, PLATE_RATIO, PLATE_WIDTHS, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, TALLEST_BAR, WIDE_FROM, headerMeasureProblems, langButtonProblems, lengthAt, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, FULL_PLATE_MAX, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_GAP, PLATE_GROUPED_TO, PLATE_RATIO, PLATE_WIDTHS, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, TALLEST_BAR, WIDE_FROM, headerMeasureProblems, langButtonProblems, lengthAt, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { readFileSync } from 'node:fs';
@@ -304,7 +304,7 @@ const CSS =
   '.shell-office{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:0}' +
   '.shell-full{position:relative;display:block;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}' +
   '.shell-full-inner{max-width:1240px;margin:0 auto;padding:12px 26px 18px;display:grid;grid-template-columns:1fr;align-items:center;justify-items:center;gap:9px}.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}' +
-  '.shell-full-title{margin:0;width:min(100% - 192px,450px);height:150px;display:grid;align-items:center;line-height:0}' +
+  '.shell-full-title{margin:0;width:450px;height:150px;display:grid;align-items:center;line-height:0}' +
   '.shell-full .shell-plate{filter:drop-shadow(0 2px 1px rgba(0,0,0,.55))}' +
   '.shell-devise{margin:0;max-width:480px;min-height:38px;display:grid;align-content:center;color:var(--cream);font-size:14px;line-height:19px;text-align:center}' +
   '.shell-full .shell-office{max-width:100%;gap:6px;padding:10px 22px 8px;border:4px double var(--cream)}' +
@@ -318,10 +318,9 @@ const CSS =
   '.shell-fade{position:fixed;opacity:var(--shell-p,0);transform:translateY(calc((var(--shell-p,0) - 1)*12px));visibility:hidden}' +
   '.shell-fade.is-shown{visibility:visible}' +
   '.lang-choices{position:absolute;top:30px;right:max(34px,50% - 570px);z-index:1;width:94px}' +
-  '@media (width<=1023.98px){.shell-full-inner{gap:6px;padding:10px 26px 14px}.shell-devise{min-height:36px;font-size:13px;line-height:18px}.shell-full .shell-office{gap:4px;padding:8px 22px}.shell-full .shell-title{font-size:26px}.shell-full .shell-motto{font-size:12px;line-height:18px}}' +
-  '@media (width<640px){.shell-full-inner{padding:10px 23px 15px}.shell-full-title{width:min(100%,332px);height:94px;padding-right:50px}.shell-devise{min-height:30px;font-size:clamp(10px,2.8vw,11px);line-height:15px}.shell-full .shell-office{padding:5px 6px}.shell-full .shell-title{font-size:clamp(13px,6.3vw - 7.1px,20px);line-height:20px}.shell-full .shell-motto{display:none}' +
-  '.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}.shell-full .lang-choices{top:34px;right:max(35px,50% - 166px);flex-direction:column;width:44px}.shell-full .lang-choice{flex:none}' +
-  '.shell-compact-inner{padding:8px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-content:flex-start;gap:8px 16px}.shell-compact .shell-home{width:120px}.shell-compact .shell-office{flex:1 0 100%}.shell-compact .shell-title{font-size:16px}.shell-compact .shell-motto{display:none}.shell-compact .lang-choices{top:10px;right:20px}}' +
+  '@media (width<=719.98px){.shell-full-inner{gap:6px;padding:10px 23px 15px}.shell-full-title{width:min(100%,382px);height:94px;padding:0 50px 0 clamp(0px,100% - 332px,50px)}.shell-devise{min-height:30px;font-size:clamp(10px,2.8vw,11px);line-height:15px}.shell-full .shell-office{padding:5px 6px}.shell-full .shell-title{font-size:clamp(13px,6.3vw - 7.1px,20px);line-height:20px}.shell-full .shell-motto{display:none}' +
+  '.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}.shell-full .lang-choices{top:34px;right:max(35px,50% - 191px);flex-direction:column;width:44px}.shell-full .lang-choice{flex:none}}' +
+  '@media (width<=639.98px){.shell-compact-inner{padding:8px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-content:flex-start;gap:8px 16px}.shell-compact .shell-home{width:120px}.shell-compact .shell-office{flex:1 0 100%}.shell-compact .shell-title{font-size:16px}.shell-compact .shell-motto{display:none}.shell-compact .lang-choices{top:10px;right:20px}}' +
   '@media (forced-colors:active){.shell-full .shell-title{background-image:none;-webkit-text-fill-color:currentColor}}' +
   '@media (prefers-reduced-motion:reduce){.shell-fade{transform:none}}' +
   '.shell-foot-bands[data-astro-cid-x7k2m],.shell-foot[data-astro-cid-x7k2m]{margin-left:max(12px,env(safe-area-inset-left,0px));margin-right:max(12px,env(safe-area-inset-right,0px))}' +
@@ -503,15 +502,16 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
   assert.match(css('.shell-full-inner{grid-auto-flow:column}'), /in columns again \(grid-auto-flow: column\)/);
   assert.match(css('@media (prefers-reduced-motion:reduce){.shell-full-inner{grid-template-columns:1fr auto}}'), /`\.shell-full-inner` \(@media \(prefers-reduced-motion:reduce\)\) sets the full header in columns again/);
   assert.match(without('display:grid;grid-template-columns:1fr;', 'display:flex;'), /at 375 px the full header \(`\.shell-full-inner` display\) is "flex", expected a grid[\s\S]*at 1280 px the full header \(`\.shell-full-inner` display\) is "flex"[\s\S]*in columns again \(display: flex\)/);
-  assert.equal(css('.shell-full-inner{grid-template-columns:repeat(1,1fr)}@media (min-width:861px){.shell-full-inner{gap:10px;padding:13px 40px 18px}}'), '', 'one column, written another way; a wide screen spaced otherwise, within the 5 px');
+  assert.equal(css('.shell-full-inner{grid-template-columns:repeat(1,1fr)}@media (min-width:720px){.shell-full-inner{gap:10px;padding:13px 40px 18px}}'), '', 'one column, written another way; the wide version spaced otherwise, within the 5 px');
+  assert.match(css('@media (min-width:861px){.shell-full-inner{gap:10px;padding:13px 40px 18px}}'), /`\.shell-full-inner` \(@media \(min-width:861px\)\) gives the full header a step more, held at 861–1920 px/, 'the same on a wide screen alone: a third version (test 12b)');
   // Centred; the plate's width, 450 px on a wide screen (test 12b: its measures).
   assert.match(without('align-items:center;justify-items:center;gap:9px', 'align-items:center;gap:9px'), /at 375 px the full header's plate, title and motto \(`\.shell-full-inner` justify-items\) are null, expected centred[\s\S]*at 1280 px/);
   assert.match(css('@media (min-width:861px){.shell-full-inner{justify-items:start}}'), /at 1280 px the full header's plate, title and motto .* are "start", expected centred/);
   assert.equal(css('.shell-full-inner{place-items:center}'), '');
-  assert.match(without('width:min(100% - 192px,450px);'), /at 768 px the full header's plate cannot be measured \(`\.shell-full-title` width null,[\s\S]*at 1280 px the full header's plate cannot be measured/);
-  assert.match(without('width:min(100%,332px);'), /at 390 px the full header's plate \(`\.shell-full-title` width "min\(100% - 192px,450px\)"\) is 78 px wide, expected 270 to 282 px/);
+  assert.match(without('width:450px;'), /at 1280 px the full header's plate cannot be measured \(`\.shell-full-title` width null,[\s\S]*at 768 px the full header's plate cannot be measured/);
+  assert.match(without('width:min(100%,382px);'), /at 460 px the full header's plate \(`\.shell-full-title` width "450px"\) is 290 px wide, expected 282 px/);
   assert.match(css('@media (min-width:861px){.shell-full-title{width:540px}}'), /at 1280 px the full header's plate \(`\.shell-full-title` width "540px"\) is 540 px wide, expected 450 px/);
-  assert.doesNotMatch(css('@media (min-width:861px){.shell-full-title{width:540px}}'), /at (390|430|768) px the full header's plate/);
+  assert.doesNotMatch(css('@media (min-width:861px){.shell-full-title{width:540px}}'), /at (390|430|768) px the full header's plate \(/);
   // The title, the motto and the site's motto centred; the motto with no rule beside it; the service
   // plate a double cream rule, one column.
   assert.match(without('line-height:19px;text-align:center}', 'line-height:19px}'), /at 375 px the motto of the site \(`\.shell-devise` text-align\) is null, expected centred \(center\) under the plate[\s\S]*at 1280 px/);
@@ -558,11 +558,12 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
   assert.match(css('.shell-compact .shell-motto{font-size:18px}'), /compact bar's motto \(`\.shell-compact \.shell-motto` font-size "18px"\) is not smaller than its title/);
 });
 
-test('12b. the measures of the full header common to the three sites (ticket #156, the human\'s of 2026-12-27), computed from the CSS: 375 px high at 1280, 350 at 768, 225 at 390 and 430, 5 px either way, whatever the language, no higher under 390; its plate 450 px wide, 270 to 282 at 390, narrower under; its bands 14 px in all under 640 px; its verbs shown from 640 px — each value off fails', () => {
-  assert.deepEqual(HEADER_HEIGHTS, { 390: 225, 430: 225, 768: 350, 1280: 375 });
+test('12b. the measures of the full header common to the three sites (ticket #156, the human\'s of 2026-12-27) in two versions and nothing between them (ticket #168, the human\'s of 2026-12-28), computed from the CSS: 375 px high from 720 px, 225 under, 5 px either way, whatever the language, no higher under 390; its plate 450 px wide, 282 under 720 px, 270 to 282 at 390, narrower under; its bands 14 px in all and its verbs hidden under 720 px; the same sizes at every width from 720 px, no step more — each value off fails', () => {
+  assert.deepEqual(HEADER_HEIGHTS, { 320: 225, 360: 225, 390: 225, 430: 225, 460: 225, 640: 225, 719: 225, 720: 375, 768: 375, 1023: 375, 1024: 375, 1280: 375, 1920: 375 });
+  assert.equal(FULL_FROM, 720);
   assert.equal(HEADER_SLACK, 5);
   assert.equal(FULL_PLATE_MAX, 450);
-  assert.deepEqual(PLATE_WIDTHS, { 390: [270, 282], 430: [270, 282], 768: [450, 450], 1280: [450, 450] });
+  assert.deepEqual(PLATE_WIDTHS, { 390: [270, 282], 430: [270, 282], 460: [282, 282], 640: [282, 282], 719: [282, 282], 720: [450, 450], 768: [450, 450], 1023: [450, 450], 1024: [450, 450], 1280: [450, 450], 1920: [450, 450] });
   assert.equal(HEADER_BANDS_NARROW.reduce((n, [, h]) => n + h, 0), 14);
   assert.deepEqual(HEADER_BANDS_NARROW.map(([c]) => c), HEADER_BANDS.map(([c]) => c), 'the same bands, in the same order');
   assert.equal(FOOTER_BANDS.reduce((n, [, h]) => n + h, 0), 44, 'the footer\'s keep their height');
@@ -573,35 +574,59 @@ test('12b. the measures of the full header common to the three sites (ticket #15
   };
   assert.equal(measures(), '');
   // The heights: within 5 px either way, past it at each of the widths — a gap, a row, a padding, a line.
-  assert.equal(measures('@media (width>=1024px){.shell-full-inner{padding-bottom:23px}}'), '', 'on a computer 5 px more');
-  assert.match(measures('@media (width>=1024px){.shell-full-inner{padding-bottom:24px}}'), /^p: at 1280 px the full header is 381 px high, from the top of the page to the bottom of its bands, expected 375 px, 5 px either way \(the measures common to the three sites\)$/);
-  assert.match(measures('@media (width<=1023.98px){.shell-full-title{height:140px}}'), /at 768 px the full header is 340 px high, .* expected 350 px/);
-  assert.match(measures('@media (width<640px){.shell-full .shell-office{padding:12px 8px}}'), /at 390 px the full header is 239 px high, .* expected 225 px[\s\S]*at 430 px/);
+  assert.equal(measures('@media (width>=720px){.shell-full-inner{padding-bottom:23px}}'), '', 'in the wide version 5 px more');
+  const higher = measures('@media (width>=720px){.shell-full-inner{padding-bottom:24px}}').split('\n');
+  assert.equal(higher[0], 'p: at 1280 px the full header is 381 px high, from the top of the page to the bottom of its bands, expected 375 px, 5 px either way (the measures common to the three sites)');
+  assert.deepEqual(higher.map((l) => l.match(/^p: at (.*?) the full header is 381 px high/)?.[1]), ['1280 px', '720 px', '720 px with a 17 px scrollbar', '768 px', '1023 px', '1024 px', '1920 px']);
+  assert.match(measures('@media (width>=720px){.shell-full-title{height:140px}}'), /at 768 px the full header is 365 px high, .* expected 375 px/);
+  assert.match(measures('@media (width<720px){.shell-full .shell-office{padding:12px 8px}}'), /at 390 px the full header is 239 px high, .* expected 225 px[\s\S]*at 320 px[\s\S]*at 430 px[\s\S]*at 640 px[\s\S]*at 719 px/);
   assert.match(without('.shell-full .shell-title{font-size:30px;', '.shell-full .shell-title{font-size:48px;'), /at 1280 px the full header is 393 px high/, 'the title\'s line counts');
   // The header of before ticket #156 on a phone: its bands of 44 px, its verbs, the plate under the button.
   assert.match(without('.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}'), /at 320 px the full header's bands are \[\["cream",10\],.*\], expected \[\["cream",3\],\["orange",3\],\["cream",1\],\["mustard",3\],\["cream",1\],\["brown-light",3\]\][\s\S]*at 390 px the full header is 255 px high/);
-  assert.match(measures('.shell-full .shell-band-h2{height:1px}'), /at 640 px the full header's bands are/, 'from 640 px, the bands of before');
-  assert.match(without('.shell-full .shell-motto{display:none}'), /at 320 px the full header's verbs \(`\.shell-full \.shell-motto` display\) are shown, expected shown from 640 px and hidden under it, the title alone on the service plate/);
-  assert.match(measures('@media (width<=1023.98px){.shell-full .shell-motto{display:none}}'), /at 640 px the full header's verbs .* are hidden/);
+  assert.match(measures('.shell-full .shell-band-h2{height:1px}'), /at 720 px the full header's bands are/, 'from 720 px, the bands of before');
+  assert.match(without('.shell-full .shell-motto{display:none}'), /at 320 px the full header's verbs \(`\.shell-full \.shell-motto` display\) are shown, expected shown from 720 px and hidden under it, the title alone on the service plate[\s\S]*at 640 px[\s\S]*at 719 px/);
+  assert.match(measures('@media (width<=1023.98px){.shell-full .shell-motto{display:none}}'), /at 720 px the full header's verbs .* are hidden/);
   // One height for both languages: the motto's room, two lines, the text centred in it.
   assert.match(without('min-height:38px;', 'min-height:19px;'), /at 1280 px the room of the motto of the site \(`\.shell-devise` min-height\) is 19 px, its lines 19 px high, .*: expected two lines, the text centred in them — one line in English, two in French, one height for the header/);
   assert.match(without('align-content:center;'), /at 390 px the room of the motto of the site .* its text laid null/);
   assert.match(without('font-size:clamp(10px,2.8vw,11px)', 'font-size:clamp(8px,2.8vw,11px)'), /at 320 px the letters of the motto of the site \(`\.shell-devise` font-size\) are "clamp\(8px,2\.8vw,11px\)", expected 10 px at least/);
   // The title on one line of the service plate, at the narrowest too.
   assert.match(without('clamp(13px,6.3vw - 7.1px,20px)', 'clamp(16px,5.1vw,20px)'), /at 320 px the full header's title \(`\.shell-full \.shell-title` font-size, 16\.32 px\) is 256\.2 px wide, over the 230 px of the service plate: expected on one line[\s\S]*at 390 px/, 'measured on two lines by the browsers under 407 px');
-  assert.match(measures('@media (width<640px){.shell-full .shell-office{padding:5px 30px}}'), /at 320 px the full header's title .* over the 182 px of the service plate/);
+  assert.match(measures('@media (width<720px){.shell-full .shell-office{padding:5px 30px}}'), /at 320 px the full header's title .* over the 182 px of the service plate/);
   // No higher under 390 px than at 390, the plate narrower.
   assert.match(measures('@media (width<=360px){.shell-full-inner{padding-bottom:16px}}'), /at 320 px the full header is 226 px high, more than at 390 px \(225 px\)[\s\S]*at 360 px/);
   assert.match(measures('@media (width<=360px){.shell-full-title{width:332px;padding:0}}'), /at 360 px the full header's plate is 290 px wide, no narrower than at 390 px: it narrows with the screen/);
   // The plate: its width at each width, centred in its row.
-  assert.match(without('min(100% - 192px,450px)', 'min(100% - 192px,420px)'), /at 768 px the full header's plate .* is 420 px wide, expected 450 px[\s\S]*at 1280 px/, 'the plate of before ticket #156');
-  assert.match(without('min(100%,332px)', 'min(100%,300px)'), /at 390 px the full header's plate .* is 250 px wide, expected 270 to 282 px/);
-  assert.match(without('min(100%,332px);height:94px;padding-right:50px', '100%;height:94px;padding-right:50px'), /at 430 px the full header's plate .* is 310 px wide, expected 270 to 282 px/);
+  assert.match(without('width:450px;height:150px', 'width:420px;height:150px'), /at 1280 px the full header's plate .* is 420 px wide, expected 450 px[\s\S]*at 768 px/, 'the plate of before ticket #156');
+  assert.match(without('width:450px;height:150px', 'width:min(100% - 192px,450px);height:150px'), /at 720 px with a 17 px scrollbar the full header's plate .* is 435 px wide, expected 450 px/, 'the plate that narrowed beside the button, before ticket #168: only a scrollbar tells it');
+  assert.match(without('min(100%,382px)', 'min(100%,350px)'), /at 460 px the full header's plate .* is 250 px wide, expected 282 px/);
+  assert.match(without('padding:0 50px 0 clamp(0px,100% - 332px,50px)', 'padding:0 50px 0 0'), /at 430 px the full header's plate .* is 310 px wide, expected 270 to 282 px/);
   assert.match(without('height:150px;display:grid;align-items:center', 'height:150px;display:grid'), /at 1280 px the full header's plate is not centred in its row/);
-  assert.match(measures('@media (width<640px){.shell-full-title{align-items:start}}'), /at 390 px the full header's plate is not centred in its row \(`\.shell-full-title`, a height of its own\): expected a grid, align-items: center/);
+  assert.match(measures('@media (width<720px){.shell-full-title{align-items:start}}'), /at 390 px the full header's plate is not centred in its row \(`\.shell-full-title`, a height of its own\): expected a grid, align-items: center/);
   assert.match(without('line-height:19px;'), /at 1280 px the full header's height cannot be computed from its CSS/);
+  // TWO VERSIONS (ticket #168): the step of a tablet of before, as it was, then any other, whatever it changes and wherever it lies.
+  const TABLET = '.shell-full-inner{gap:6px;padding:10px 26px 14px}.shell-devise{min-height:36px;font-size:13px;line-height:18px}.shell-full .shell-office{gap:4px;padding:8px 22px}.shell-full .shell-title{font-size:26px}.shell-full .shell-motto{font-size:12px;line-height:18px}';
+  const tablet = measures(`@media (width>=720px) and (width<=1023.98px){${TABLET}}`);
+  assert.match(tablet, /`\.shell-full-inner` \(@media \(width>=720px\) and \(width<=1023\.98px\)\) gives the full header a step more, held at 720–1023 px: expected two versions, one from 720 px, one under it, and nothing between them/);
+  assert.match(tablet, /at 768 px the full header is 350 px high, .* expected 375 px/);
+  assert.match(tablet, /at 1023 px the full header has not the sizes it has at 1280 px \(height: 350, at 1280 px 375;/);
+  const step = (rule, held) => assert.ok(measures(rule).includes(`gives the full header a step more, held at ${held} px: expected two versions`), `${rule}: ${measures(rule)}`);
+  step('@media (width<=1023.98px){.shell-full .shell-title{letter-spacing:0}}', '320–1023');
+  step('@media (min-width:1700px){.shell-devise{color:var(--mustard)}}', '1700–1920');
+  step('@media (width>=1400px){.lang-choices{right:60px}}', '1400–1920');
+  step('@media (width<=721px){.shell-full .shell-plate{opacity:.9}}', '320–721');
+  step('@media (width<640px){.shell-full-title{width:300px}}', '320–639');
+  step('@media (width>=640px){.shell-band-h2{height:2px}}', '640–1920');
+  // On a query on the size it cannot read in px of width: refused, not passed over.
+  for (const query of ['(max-width:60em)', '(max-height:500px)', '(orientation:portrait)', '(width<600px) and (hover:hover)']) assert.match(measures(`@media ${query}{.shell-full .shell-title{letter-spacing:0}}`), /gives the full header a step that cannot be read as a width in px/, query);
+  assert.match(measures('@container (width>900px){.shell-full .shell-title{letter-spacing:0}}'), /cannot be read as a width in px/);
+  // Not a step: the wide version written under its own query, a preference, the bar's and the footer's own.
+  assert.equal(measures('@media (width>=720px){.shell-full .shell-title{letter-spacing:0}}@media (prefers-reduced-motion:reduce){.shell-full .shell-title{letter-spacing:0}}@media (width<=900px){.shell-compact .shell-title{letter-spacing:0}.shell-foot .shell-title{letter-spacing:0}.shell-inner{gap:0}}'), '');
+  // No size that follows the window from 720 px, within the 5 px as it may be.
+  assert.match(without('.shell-full .shell-title{font-size:30px;', '.shell-full .shell-title{font-size:clamp(28px,2.6vw,30px);'), /at 768 px the full header has not the sizes it has at 1280 px \(height: 373, at 1280 px 375;[^\n]*expected one version, the same at every width from 720 px/);
+  assert.match(without('min-height:38px;display:grid;align-content:center;color:var(--cream);font-size:14px', 'min-height:38px;display:grid;align-content:center;color:var(--cream);font-size:clamp(12px,1.2vw,14px)'), /at 1023 px the full header has not the sizes it has at 1280 px \(letters: /, 'the letters of the motto, its height the same');
   // shellStyleProblems runs it on every page.
-  assert.match(css('@media (width>=1024px){.shell-full-inner{padding-bottom:24px}}'), /at 1280 px the full header is 381 px high/);
+  assert.match(css('@media (width>=720px){.shell-full-inner{padding-bottom:24px}}'), /at 1280 px the full header is 381 px high/);
 });
 
 test('13. nothing between the bands, and the brown ground never anything but the brown under its tile: no gap, padding nor margin parting the bands; no rule, under any selector or media query, giving the ground another background', () => {
@@ -636,9 +661,11 @@ test('13. nothing between the bands, and the brown ground never anything but the
   assert.equal(css('.shell-ground{background-size:auto}'), '');
 });
 
-test('14. the button of the languages, computed from the CSS (tickets #75, #79, #156, #167): placed against its form of the header, never against the window, hidden without JavaScript; two choices of 44 × 32 px, 6 px apart; from 640 px its right edge that of a centred 1140 px column, 34 px from the window\'s at least, and its top 30 px down, in either form; under it beside the full header\'s plate, centred on it, and in the bar\'s corner; at every width from 320 to 1600 px and at 1920, the full header\'s off its worn frame — but the bite of its top edge accepted from 640 px —, its plate and what lies under it, the bar\'s within its brown and off its plate, title and verbs; the bar 100 px high; the anchors under the bar', () => {
+test('14. the button of the languages, computed from the CSS (tickets #75, #79, #156, #167, #168): placed against its form of the header, never against the window, hidden without JavaScript; two choices of 44 × 32 px, 6 px apart; from 720 px in the full header, from 640 px in the bar, its right edge that of a centred 1140 px column, 34 px from the window\'s at least, and its top 30 px down; under it beside the full header\'s plate, centred on it, the plate centred on the page from 460 px, the two a centred group up to 402, no jump between, and in the bar\'s corner; at every width from 320 to 1600 px and at 1920, the full header\'s off its worn frame — but the bite of its top edge accepted from 720 px —, its plate as it shows and what lies under it, the bar\'s within its brown and off its plate, title and verbs; the bar 100 px high; the anchors under the bar', () => {
   assert.deepEqual([WIDE_FROM, BUTTON_EDGE, BUTTON_COLUMN, BAR_COLUMN, FRAME, PLATE_RATIO, BAR_TALL], [640, 34, 1140, 1240, { cream: 12, band: 22 }, 3, 100]);
   assert.deepEqual([BUTTON_TOP, FRAME_TOP], [30, { plain: 30.4, corner: 34, thick: 17, across: 758, bite: { plain: 0.4, corner: 4 } }]);
+  assert.deepEqual([FULL_FROM, PLATE_CENTRED_FROM, PLATE_GROUPED_TO, PLATE_GAP, SCROLLBAR], [720, 460, 402, 6, 17]);
+  assert.deepEqual(PLATE_CLEAR, { left: 41, right: 39, across: 2172 });
   assert.deepEqual(BUTTON_NARROW, { top: 10, right: 20 });
   assert.deepEqual(CHOICE, { count: 2, width: 44, height: 32, gap: 6 });
   assert.deepEqual(BUTTON_IN, { full: '.shell-full .lang-choices', bar: '.shell-compact .lang-choices' });
@@ -651,6 +678,7 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.equal(lengthAt('max(34px,50% - 570px)', 1280), 70);
   assert.equal(lengthAt('max(34px, calc(50% - 570px))', 1600), 230);
   assert.equal(lengthAt('min(100% - 192px,450px)', 640, 564), 372);
+  assert.equal(lengthAt('clamp(0px,100% - 332px,50px)', 430, 360), 28);
   assert.equal(lengthAt('max(16px,env(safe-area-inset-left,0px))', 390), 16);
   assert.equal(lengthAt('clamp(16px,2.6vw,34px)', 1000), 26.000000000000004);
   assert.equal(lengthAt('calc((100% - 20px) / 2)', 420), 200);
@@ -671,50 +699,63 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   // Hidden without JavaScript, on every screen: outside any at-rule.
   assert.match(button('', CSS.replace('html:not([data-lang-shown]) .lang-choices{display:none}', '')), /no rule `html:not\(\[data-lang-shown\]\) \.lang-choices \{ display: none \}`: without JavaScript the button of the languages, which does nothing then, would show/);
   assert.match(button('', CSS.replace('html:not([data-lang-shown]) .lang-choices{display:none}', '@media (width<640px){html:not([data-lang-shown]) .lang-choices{display:none}}')), /no rule `html:not/);
-  // From 640 px, on the right edge of a centred 1140 px column, 34 px from the window's at least — in either form.
-  assert.match(button('.lang-choices{right:16px}'), /at 640 px the full header's button of the languages: its right edge is 16 px from the window's, expected 34 px \(right inside the full header's worn frame\) — and so at 640–1600, 1920 px[\s\S]*at 640 px the compact bar's button/);
+  // From 720 px in the full header, from 640 px in the bar, on the right edge of a centred 1140 px column, 34 px from the window's at least.
+  assert.match(button('.lang-choices{right:16px}'), /at 640 px the compact bar's button of the languages: its right edge is 16 px from the window's, expected 34 px \(right inside the full header's worn frame\) — and so at 640–1600, 1920 px[\s\S]*at 720 px the full header's button of the languages: its right edge is 16 px from the window's, expected 34 px \(right inside the full header's worn frame\) — and so at 720–1600, 1920 px/);
   assert.match(button('.lang-choices{right:34px}'), /at 1209 px the full header's button of the languages: its right edge is 34 px from the window's, expected 34\.5 px \(the edge of a centred 1140 px column\) — and so at 1209–1600, 1920 px/);
-  assert.match(button('.lang-choices{right:max(48px,50% - 572px)}'), /at 640 px the full header's button of the languages: its right edge is 48 px from the window's, expected 34 px .* — and so at 640–1235, 1237–1600, 1920 px/, 'its place of before ticket #156');
+  assert.match(button('.lang-choices{right:max(48px,50% - 572px)}'), /at 720 px the full header's button of the languages: its right edge is 48 px from the window's, expected 34 px .* — and so at 720–1235, 1237–1600, 1920 px/, 'its place of before ticket #156');
   assert.match(button('.shell-compact .lang-choices{right:60px}'), /at 640 px the compact bar's button of the languages: its right edge is 60 px/, 'the same in the bar');
   assert.doesNotMatch(button('.shell-compact .lang-choices{right:60px}'), /full header's button of the languages: its right edge/, 'the full header keeps its own');
-  assert.match(button('@media (width<=640px){.shell-full .lang-choices{right:24px}}'), /at 640 px the full header's button of the languages: its right edge is 24 px/, '640 px itself is a wide screen');
+  assert.match(button('@media (width<=720px){.shell-full .lang-choices{right:24px}}'), /at 720 px the full header's button of the languages: its right edge is 24 px/, '720 px itself is a wide screen');
+  assert.match(button('@media (width<=640px){.shell-compact .lang-choices{right:24px}}'), /at 640 px the compact bar's button of the languages: its right edge is 24 px/, 'in the bar, 640 px itself');
   assert.match(button('.lang-choices{right:-20px}'), /goes out of the window: the page would scroll across/);
-  // From 640 px, 30 px down in either form (ticket #167): each height it had, and that of the other two sites, refused in each.
-  for (const [form, name] of [['.shell-full', "the full header's"], ['.shell-compact', "the compact bar's"]]) {
+  // In the wide version of either form, 30 px down (ticket #167): each height it had, and that of the other two sites, refused in each.
+  for (const [form, name, from] of [['.shell-full', "the full header's", 720], ['.shell-compact', "the compact bar's", 640]]) {
     for (const top of [24, 24.5, 29, 31, 34]) {
-      const said = button(`@media (width>=640px){${form} .lang-choices{top:${top}px}}`);
-      assert.ok(said.includes(`at 640 px ${name} button of the languages lies ${top} px down, expected 30 px, in either form of the header (the height common to the three sites) — and so at 640–1600, 1920 px`), `${form} ${top}: ${said}`);
-      assert.equal(said.match(/px down, expected 30 px/g).length, 1, 'the other form keeps its own');
+      const said = button(`@media (width>=${from}px){${form} .lang-choices{top:${top}px}}`);
+      assert.ok(said.includes(`at ${from} px ${name} button of the languages lies ${top} px down, expected 30 px, in either form of the header (the height common to the three sites) — and so at ${from}–1600, 1920 px`), `${form} ${top}: ${said}`);
+      assert.deepEqual([...new Set(said.match(/the (full header|compact bar)'s button of the languages lies [\d.]+ px down, expected 30 px/g))].length, 1, 'the other form keeps its own');
     }
   }
-  // Under 640 px the full header's keeps its 34 px, right inside the frame.
-  assert.match(button('', CSS.replace('.shell-full .lang-choices{top:34px;', '.shell-full .lang-choices{')), /lies on the full header's worn frame .* — and so at 320–639 px[\s\S]*at 320 px the full header's button of the languages lies 30 px down, expected 34 px, right inside the worn frame — and so at 320–639 px/);
+  // Under 720 px the full header's keeps its 34 px, right inside the frame.
+  assert.match(button('', CSS.replace('.shell-full .lang-choices{top:34px;', '.shell-full .lang-choices{')), /lies on the full header's worn frame .* — and so at 320–719 px[\s\S]*at 320 px the full header's button of the languages lies 30 px down, expected 34 px, right inside the worn frame — and so at 320–719 px/);
+  // The bar's own step, 640 px: not the full header's.
+  assert.match(button('', CSS.replace('@media (width<=639.98px){.shell-compact-inner', '@media (width<=719.98px){.shell-compact-inner')), /at 640 px the compact bar's button of the languages: its right edge is 20 px from the window's, expected 34 px .* — and so at 640–719 px/);
   // Under 640 px, in the bar's corner.
   assert.match(button('@media (width<640px){.shell-compact .lang-choices{right:48px}}'), /at 320 px the compact bar's button of the languages lies 10 px down and 48 px from the window's right edge, expected 10 px and 20 px — and so at 320–639 px/);
   assert.match(button('@media (width<640px){.shell-compact .lang-choices{top:14px}}'), /at 320 px the compact bar's button of the languages lies 14 px down and 20 px/);
   // Its choices: 44 × 32 px, 6 px apart, side by side — one over the other beside the full header's plate.
   assert.match(button('', CSS.replace('min-width:0;height:32px', 'min-width:0;height:28px')), /at 320 px the full header's button of the languages: its choices are 44 × 28 px, 6 px apart, expected 44 × 32 px, 6 px apart — and so at 320–1600, 1920 px[\s\S]*the compact bar's button/);
-  assert.match(button('.lang-choices{width:100px}'), /at 640 px the full header's button of the languages: its choices are 47 × 32 px, 6 px apart/);
+  assert.match(button('.lang-choices{width:100px}'), /at 720 px the full header's button of the languages: its choices are 47 × 32 px, 6 px apart/);
   assert.match(button('.lang-choices{gap:4px}'), /its choices are 45 × 32 px, 4 px apart/);
-  assert.match(button('@media (width<640px){.shell-full .lang-choices{flex-direction:row;width:94px}}'), /at 320 px the full header's button of the languages: its choices are side by side, expected one over the other, beside the plate \(a flex column\) — and so at 320–639 px/);
+  assert.match(button('@media (width<720px){.shell-full .lang-choices{flex-direction:row;width:94px}}'), /at 320 px the full header's button of the languages: its choices are side by side, expected one over the other, beside the plate \(a flex column\) — and so at 320–719 px/);
   assert.match(button('.shell-compact .lang-choices{flex-direction:column;width:44px}'), /at 320 px the compact bar's button of the languages: its choices are one over the other, expected side by side/);
-  assert.match(button('', CSS.replace('.shell-full .lang-choice{flex:none}', '')), /at 320 px the full header's button of the languages: its choices, one over the other, are not `flex: none`: their basis of 0 would drop their 32 px of height — and so at 320–639 px/);
-  // The full header's: off the worn frame — its 12 px of cream then its 22 px band; from 640 px its top edge counted as it shows —, off the plate and what lies under it.
+  assert.match(button('', CSS.replace('.shell-full .lang-choice{flex:none}', '')), /at 320 px the full header's button of the languages: its choices, one over the other, are not `flex: none`: their basis of 0 would drop their 32 px of height — and so at 320–719 px/);
+  // The full header's: off the worn frame — its 12 px of cream then its 22 px band; from 720 px its top edge counted as it shows —, off the plate and what lies under it.
   assert.match(button('.shell-full .lang-choices{top:20px}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 20–90\) lies on the full header's worn frame \(its 22 px band, 12 px from the window's edge\) — and so at 320–1600, 1920 px/);
-  assert.match(button('@media (width<640px){.shell-full .lang-choices{right:20px}}'), /at 320 px, at the top of the home page, the button of the languages \(x 256–300, y 34–104\) lies on the full header's worn frame/);
-  assert.match(button('@media (width>=640px){.shell-full .lang-choices{top:24px}}'), /at 640 px, at the top of the home page, .* lies on the full header's worn frame/, 'the 24 px of the other two sites');
-  for (const top of [28, 29, 29.8]) assert.match(button(`@media (width>=640px){.shell-full .lang-choices{top:${top}px}}`), /at 640 px, at the top of the home page, .* lies on the full header's worn frame .* — and so at 640–1600, 1920 px/, `${top} px: more of the frame than its top edge may lose`);
-  assert.match(button('@media (width>=640px){.shell-full .lang-choices{right:20px}}'), /at 640 px, at the top of the home page, the button of the languages \(x 526–620, y 30–62\) lies on the full header's worn frame .* — and so at 640–1600, 1920 px/, 'its side');
-  assert.match(button('@media (width>=640px){.shell-full .lang-choices{right:33px}}'), /\(x 513–607, y 30–62\) lies on the full header's worn frame/, 'its side, whose whole band counts');
+  assert.match(button('@media (width<720px){.shell-full .lang-choices{right:20px}}'), /at 320 px, at the top of the home page, the button of the languages \(x 256–300, y 34–104\) lies on the full header's worn frame/);
+  assert.match(button('@media (width>=720px){.shell-full .lang-choices{top:24px}}'), /at 720 px, at the top of the home page, .* lies on the full header's worn frame/, 'the 24 px of the other two sites');
+  for (const top of [28, 29, 29.8]) assert.match(button(`@media (width>=720px){.shell-full .lang-choices{top:${top}px}}`), /at 720 px, at the top of the home page, .* lies on the full header's worn frame .* — and so at 720–1600, 1920 px/, `${top} px: more of the frame than its top edge may lose`);
+  assert.match(button('@media (width>=720px){.shell-full .lang-choices{right:20px}}'), /at 720 px, at the top of the home page, the button of the languages \(x 606–700, y 30–62\) lies on the full header's worn frame .* — and so at 720–1600, 1920 px/, 'its side');
+  assert.match(button('@media (width>=720px){.shell-full .lang-choices{right:33px}}'), /\(x 593–687, y 30–62\) lies on the full header's worn frame/, 'its side, whose whole band counts');
   assert.match(button('', CSS.replace('border:22px solid', 'border:18px solid')), /the worn frame \(`\.shell-framed::after` border\) is "18px solid[^"]*", expected 22px wide/);
-  assert.match(button('@media (width>=640px){.shell-full .lang-choices{top:40px}}'), /at 640 px the full header's button of the languages lies 40 px down, expected 30 px, .* — and so at 640–1600, 1920 px/);
-  assert.match(button('', CSS.replace('min(100% - 192px,450px)', 'min(100%,450px)')), /at 640 px, at the top of the home page, the button of the languages \(x 512–606, y 30–62\) covers the full header's plate \(x 95–545, y 22–172\) — and so at 640–705 px/, 'the plate that does not narrow beside it');
-  assert.match(button('@media (width<640px){.shell-full-title{padding-right:0}}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 34–104\) covers the full header's plate \(x 35–285, /, 'the plate without the button\'s room');
+  assert.match(button('@media (width>=720px){.shell-full .lang-choices{top:40px}}'), /at 720 px the full header's button of the languages lies 40 px down, expected 30 px, .* — and so at 720–1600, 1920 px/);
+  // The plate: what shows of it, the clear margin of its picture not counted — 720 px with a classic scrollbar puts 1.5 px of it under the button, accepted (ticket #168); its pixels, never.
+  assert.match(button('', CSS.replace('width:450px;height:150px', 'width:470px;height:150px')), /at 720 px with a 17 px scrollbar, at the top of the home page, the button of the languages \(x 575–669, y 30–62\) covers the full header's plate \(x 125\.4–578\.1, y [\d.–]+, the clear margin of its picture not counted\) — and so at 720–726 px/, 'a plate 10 px nearer');
+  assert.match(button('', CSS.replace('@media (width<=719.98px){.shell-full-inner', '@media (width<=639.98px){.shell-full-inner')), /at 640 px, at the top of the home page, the button of the languages \(x 512–606, y 30–62\) covers the full header's plate \(x 103\.5–536\.9, y 24–174, the clear margin of its picture not counted\) — and so at 640–689 px/, 'the wide version from 640 px: the plate that does not narrow beside it');
+  assert.match(button('@media (width>=720px){.shell-full-title{padding-left:16px;width:466px}}'), /at 720 px with a 17 px scrollbar, at the top of the home page, .* covers the full header's plate/, 'the plate pushed to the button');
+  assert.match(button('@media (width<720px){.shell-full-title{padding-right:0}}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 34–104\) covers the full header's plate \(x 39\.7–280\.5, /, 'the plate without the button\'s room');
   assert.match(button('.shell-full .lang-choices{top:180px}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 180–250\) reaches under the full header's plate, where its motto and its service plate lie \(from y 122\) — and so at 320–1600, 1920 px/, 'beside the plate, but down by the motto of the site');
-  // Under 640 px: centred on the plate, the two a centred group.
-  assert.match(button('@media (width<640px){.shell-full-inner{padding-top:30px}}'), /at 320 px the full header's button of the languages \(x 241–285, y 34–104\) is 20 px over the middle of the plate .*: expected centred on it — and so at 320–639 px/);
-  assert.match(button('@media (width<640px){.shell-full .lang-choices{right:35px}}'), /at \d+ px the full header's plate .* and its button of the languages .* are not a centred group, the button on the right of the plate/, 'its edge fixed, the group off centre on a wider phone');
-  assert.match(button('', CSS.replace('min(100%,332px)', 'min(100%,600px)')), /at 571 px the full header's plate is 451 px wide, expected 450 px at most — and so at 571–639 px/);
+  // Under 720 px: centred on the plate, 6 px on its right.
+  assert.match(button('@media (width<720px){.shell-full-inner{padding-top:30px}}'), /at 320 px the full header's button of the languages \(x 241–285, y 34–104\) is 20 px over the middle of the plate .*: expected centred on it — and so at 320–719 px/);
+  assert.match(button('@media (width<720px){.shell-full .lang-choices{right:35px}}'), /at 455 px the full header's button of the languages \(x 376–420, y 34–104\) is 7\.5 px from the plate \(x 86\.5–368\.5, .*\), expected 6 px on its right — and so at 455–719 px/, 'its edge fixed, the button left behind by the plate on a wider page');
+  assert.match(button('', CSS.replace('min(100%,382px)', 'min(100%,650px)')), /at 621 px the full header's plate is 451 px wide, expected 450 px at most — and so at 621–719 px/);
+  // The plate centred on the page, from 460 px and in the wide version; the two a centred group up to 402 px; no jump between.
+  const v156 = CSS.replace('width:min(100%,382px);height:94px;padding:0 50px 0 clamp(0px,100% - 332px,50px)', 'width:min(100%,332px);height:94px;padding:0 50px 0 0').replace('50% - 191px', '50% - 166px');
+  assert.notEqual(v156, CSS);
+  assert.match(button('', v156), /^p: at 460 px the full header's plate \(x 64–346, .*\) is 25 px left of the middle of the page, expected centred on it from 460 px — and so at 460–719 px$/, 'the centred group of ticket #156 at every width');
+  assert.match(button('@media (width>=720px){.shell-full-title{padding-right:50px;width:500px}}'), /at 720 px the full header's plate .* is 25 px left of the middle of the page, expected centred on it .* — and so at 720–1600, 1920 px/);
+  assert.match(button('@media (width>=460px) and (width<=719.98px){.shell-full-title{width:382px;padding-left:50px}.shell-full .lang-choices{right:calc(50% - 191px)}}', v156), /^p: at 460 px the full header's plate or its button of the languages is 25\.5 px from its place at 459 px \(the plate x 63\.5–345\.5, .*, then x 89–371, .*\): expected no jump, 1 px at most$/, 'the two places, with nothing between');
+  assert.match(button('@media (width<=402px){.shell-full-title{padding-right:60px}.shell-full .lang-choices{right:45px}}'), /at 320 px the full header's plate \(x 35–225, .*\) and its button of the languages \(x 231–275, .*\) are not a centred group, the button on the right of the plate \(5 px off\) — and so at 320–402 px/);
   // The bar's: within its brown, off its plate and its bureau.
   assert.match(button('.shell-compact .lang-choices{top:60px}'), /at 320 px, the compact bar there, the button of the languages \(y 60–92\) is not within the bar's brown \(0–81 px at least\) — and so at 320–1600, 1920 px/);
   assert.match(button('@media (width>=640px){.shell-compact .lang-choices{top:10px}}'), /at 640 px the compact bar's button of the languages lies 10 px down, expected 30 px, .* — and so at 640–1600, 1920 px/);
@@ -754,6 +795,21 @@ test('14a. the top edge of the worn frame as it shows (FRAME_TOP, ticket #167), 
   assert.ok(inner.at(-FRAME_TOP.thick) > FRAME_TOP.plain, 'the thickened part begins there');
   // So the button, 30 px down, covers what is accepted, no less, no more.
   assert.deepEqual([FRAME_TOP.plain - BUTTON_TOP, FRAME_TOP.corner - BUTTON_TOP].map((v) => +v.toFixed(1)), [FRAME_TOP.bite.plain, FRAME_TOP.bite.corner]);
+});
+
+test('14a bis. the clear margin of the plate\'s picture (PLATE_CLEAR, ticket #168), read in the picture: no pixel is drawn in it, the first column in from it holds one; at 720 px with a classic scrollbar the button lies over less than it', async () => {
+  const file = resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/brand/zurp-embedded-plaque.png');
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const drawn = (x) => {
+    for (let y = 0; y < info.height; y++) if (data[(y * info.width + x) * info.channels + 3] > 0) return true;
+    return false;
+  };
+  const columns = Array.from({ length: info.width }, (_, x) => drawn(x));
+  assert.deepEqual(PLATE_CLEAR, { left: columns.indexOf(true), right: info.width - 1 - columns.lastIndexOf(true), across: info.width });
+  const page = FULL_FROM - SCROLLBAR;
+  const under = page / 2 + FULL_PLATE_MAX / 2 - (page - BUTTON_EDGE - 2 * CHOICE.width - CHOICE.gap);
+  assert.equal(under, 1.5);
+  assert.ok(under < (FULL_PLATE_MAX * PLATE_CLEAR.right) / PLATE_CLEAR.across);
 });
 
 test('14b. the band of a product page\'s filing tabs under the bar (ticket #81), computed from the CSS: the bar\'s height the CSS declares is the bar\'s at every width (100 px), the band sticks right there, its height the one the anchors count, and the anchors land under both; the sources as written pass, each value off fails', () => {
@@ -900,7 +956,7 @@ test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #7
   assert.match(css('.shell-ground:before{filter:saturate(.7) brightness(.9)}'), /`\.shell-ground:before` changes a ground of the shell \(filter/);
   assert.match(css('.shell-framed:after{mix-blend-mode:overlay}'), /`\.shell-framed:after` changes a ground of the shell \(mix-blend-mode: overlay\)/);
   assert.match(css('@media (width<640px){.shell-ground:before{opacity:.3}}'), /`\.shell-ground:before` changes a ground of the shell \(opacity: \.3\)/);
-  assert.equal(css('@media (width<640px){.shell-full .shell-ground:before{opacity:.45;mix-blend-mode:overlay}}'), '', 'the same layer at its value');
+  assert.equal(css('@media (width<720px){.shell-full .shell-ground:before{opacity:.45;mix-blend-mode:overlay}}'), '', 'the same layer at its value');
 });
 
 // The page's paper as one sheet (ticket #116, THE PAPER of src/layouts/V2Layout.astro): the sources as

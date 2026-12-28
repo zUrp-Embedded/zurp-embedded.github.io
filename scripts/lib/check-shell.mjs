@@ -81,7 +81,7 @@
 //   - the full header's title (`.shell-full .shell-title`): the pits' texture (SHELL_TEXTURES.wear)
 //     clipped to its letters;
 //   - each band's class its colour, each height class its height, at every width — but in the full
-//     header under 640 px, where the same bands and rules are HEADER_BANDS_NARROW, 14 px in all
+//     header under 720 px, where the same bands and rules are HEADER_BANDS_NARROW, 14 px in all
 //     (ticket #156): no other rule sets a band's height, so the footer's keep theirs —; nothing between
 //     the bands — no gap nor padding in a band block (`.shell-bands`, `.shell-foot-bands`), no margin on a band
 //     (`.shell-band-…`), under any media query;
@@ -103,8 +103,10 @@
 //     human's of 2026-12-27), computed from the CSS: the full header's height, from the top of the page
 //     to the bottom of its bands, at HEADER_HEIGHTS' widths, no higher under 390 px than at 390, the
 //     same in every language (its motto's room two lines, whatever it takes); its plate's width at
-//     PLATE_WIDTHS' widths, narrowing under 390 px; under 640 px its service plate the title alone, the
-//     verbs not displayed, shown from 640 px;
+//     PLATE_WIDTHS' widths, narrowing under 390 px; under 720 px its service plate the title alone, the
+//     verbs not displayed, shown from 720 px; and TWO VERSIONS, nothing between them (ticket #168, the
+//     human's of 2026-12-28): one from FULL_FROM (720) px, the same sizes at every width, one under it —
+//     no rule of the full header under a step of its own;
 //   - the title in Archivo, at 900, at 125 % (`expanded`) — `.shell-full .shell-title` and
 //     `.shell-compact .shell-title`, or `.shell-title` they inherit from;
 //   - the compact bar from WIDE_FROM (640) px up, 640 px itself included, as a screen of 640 and one of
@@ -129,13 +131,16 @@
 //   - THE BUTTON OF THE LANGUAGES (langButtonProblems, tickets #75 and #79): placed against its form of
 //     the header (absolute, the full header positioned), never against the window (no position fixed
 //     or sticky for it, under any selector or media query), hidden without JavaScript; its two choices
-//     44 × 32 px, 6 px apart; from 640 px up side by side, in either form its right edge that of a
+//     44 × 32 px, 6 px apart; from 720 px in the full header, from 640 px in the bar, side by side, its
+//     right edge that of a
 //     centred 1140 px column, 34 px from the window's when it is narrower (right inside the sides of
 //     the full header's worn frame), and its top 30 px down (ticket #167);
-//     under 640 px, in the full header one over the other, centred on the plate, the two a centred group, in the bar side by side, 10 px down and 20 px from the right; and,
+//     under 720 px, in the full header, one over the other on the right of the plate, centred on it, the
+//     plate centred on the page from 460 px, the two a centred group up to 402, no jump between; under
+//     640 px, in the bar, side by side, 10 px down and 20 px from the right; and,
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
-//     plate, what lies under the plate and its worn frame — but, from 640 px, 0.4 px of the frame's top
-//     edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
+//     plate as it shows (PLATE_CLEAR), what lies under the plate and its worn frame — but, from 720 px,
+//     0.4 px of the frame's top edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
 //     scrolls with the header, the bar's within its brown and off its plate, title and verbs,
 //     the bar 100 px high with its bands, a product page's
 //     anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
@@ -158,7 +163,7 @@ export const HEADER_BANDS = [
   ['brown-light', 10],
 ];
 /**
- * The same bands under WIDE_FROM px (ticket #156): the full header's alone, thinner by the styles (the
+ * The same bands under FULL_FROM px (ticket #156): the full header's alone, thinner by the styles (the
  * same classes: `.shell-full .shell-band-h10`, `.shell-full .shell-band-h2`), 14 px in all.
  */
 export const HEADER_BANDS_NARROW = [
@@ -181,9 +186,9 @@ export const FOOTER_BANDS = [...HEADER_BANDS].reverse();
 /** The widest the full header's plate is shown, px (the human's, 2026-12-27, common to the three sites: 450 × 150). */
 export const FULL_PLATE_MAX = 450;
 /** The full header's plate by the window's width, px: [the narrowest, the widest] it may be there (ticket #156). */
-export const PLATE_WIDTHS = { 390: [270, 282], 430: [270, 282], 768: [450, 450], 1280: [450, 450] };
+export const PLATE_WIDTHS = { 390: [270, 282], 430: [270, 282], 460: [282, 282], 640: [282, 282], 719: [282, 282], 720: [450, 450], 768: [450, 450], 1023: [450, 450], 1024: [450, 450], 1280: [450, 450], 1920: [450, 450] };
 /** The full header's height by the window's width, px, from the top of the page to the bottom of its bands, HEADER_SLACK px either way (ticket #156). */
-export const HEADER_HEIGHTS = { 390: 225, 430: 225, 768: 350, 1280: 375 };
+export const HEADER_HEIGHTS = { 320: 225, 360: 225, 390: 225, 430: 225, 460: 225, 640: 225, 719: 225, 720: 375, 768: 375, 1023: 375, 1024: 375, 1280: 375, 1920: 375 };
 export const HEADER_SLACK = 5;
 /**
  * The width of the full header's title on one line, in its own font-size: « BUREAU OF MEASURES », the
@@ -191,7 +196,7 @@ export const HEADER_SLACK = 5;
  */
 export const TITLE_EMS = 15.7;
 /** The widths the title's line is read at (headerMeasureProblems): the references, and each side of the styles' steps. */
-export const TITLE_AT = [320, 360, 390, 402, 430, 480, 639, 640, 768, 1023, 1024, 1280];
+export const TITLE_AT = [320, 360, 390, 402, 430, 480, 639, 640, 719, 720, 768, 1023, 1024, 1280];
 /** The compact bar's height, its bands included, px: at every width, its title on one line (ticket #156). */
 export const BAR_TALL = 100;
 /** The screens the full header is read on: one under the 860 px where it had three columns, one over it. Stacked on both. */
@@ -944,7 +949,7 @@ export function shellStyleProblems(css, where) {
     const got = valueOf(`.shell-band-h${h}`, ['height']);
     if (got !== `${h}px`) problems.push(`${where}: the bands of \`.shell-band-h${h}\` are ${JSON.stringify(got)} high, expected ${h}px`);
   }
-  // Thinner in the full header alone, under WIDE_FROM px (headerMeasureProblems reads how much): any
+  // Thinner in the full header alone, under FULL_FROM px (headerMeasureProblems reads how much): any
   // other rule of a band's height would be the footer's, or the bar's, too.
   for (const { selectors, declarations, at } of rules) {
     for (const s of selectors) {
@@ -1146,19 +1151,21 @@ export function shellStyleProblems(css, where) {
 }
 
 /**
- * What the full header's height and its plate's place are computed from, as a screen `width` px wide
- * draws them: each length in px, null when it is not written or cannot be read.
+ * What the full header's height and its plate's place are computed from, as a window `width` px wide
+ * draws them on a page of `page` px (the window, less a classic scrollbar): each length in px, null when
+ * it is not written or cannot be read.
  * @param {(selector: string, properties: string[]) => string | null} value the value, resolved, the CSS gives there
  * @param {(selector: string, property: string) => Record<string, string>} sides the sides of a box property there
  * @param {number} width
+ * @param {number} [page]
  */
-function plateAt(value, sides, width) {
+function plateAt(value, sides, width, page = width) {
   const inner = sides('.shell-full-inner', 'padding');
   const [padTop, padLeft, padRight] = [inner.top, inner.left, inner.right].map((v) => lengthAt(v ?? '0', width));
   // The column of the full header: the window less its cream, 1240 px at most, less its paddings.
-  const maxWidth = lengthAt(value('.shell-full-inner', ['max-width']) ?? `${width}px`, width);
+  const maxWidth = lengthAt(value('.shell-full-inner', ['max-width']) ?? `${page}px`, width);
   if ([padTop, padLeft, padRight, maxWidth].includes(null)) return null;
-  const column = Math.min(width - 2 * FRAME.cream, maxWidth) - padLeft - padRight;
+  const column = Math.min(page - 2 * FRAME.cream, maxWidth) - padLeft - padRight;
   // The plate's row (`.shell-full-title`, the <h1>), centred in it: its width, its paddings beside the plate, its height.
   const rowWidth = lengthAt(value('.shell-full-title', ['width']), width, column);
   const row = sides('.shell-full-title', 'padding');
@@ -1170,9 +1177,45 @@ function plateAt(value, sides, width) {
   // In a row of a height of its own, the plate is centred: a grid, `align-items: center`.
   const centred = value('.shell-full-title', ['height']) === null || (value('.shell-full-title', ['display']) === 'grid' && value('.shell-full-title', ['align-items', 'place-items'])?.split(' ')[0] === 'center');
   if (height === null) return null;
-  const left = width / 2 - Math.min(rowWidth, column) / 2 + rowLeft;
+  const left = page / 2 - Math.min(rowWidth, column) / 2 + rowLeft;
   const top = FRAME.cream + padTop + rowTop + (height - rowTop - rowBottom - plateHeight) / 2;
   return { left, right: left + plateWidth, top, bottom: top + plateHeight, width: plateWidth, height: plateHeight, rowBottom: FRAME.cream + padTop + height, centred };
+}
+
+/** Every width the steps of the full header are looked for at, px. */
+const STEP_WIDTHS = Array.from({ length: 1920 - 320 + 1 }, (_, i) => 320 + i);
+/** A selector of the full header, or of what it shares with the bar (`.shell-title`, `.lang-choices`…) — not the bar's own, nor the footer's. */
+const OF_FULL_HEADER = /\.shell-(full|devise|title|motto|office|home|plate|ground|framed|bands?)(?![a-z])|\.lang-choices?(?![\w-])|\[data-(shell|home-plate|langs?)(?![a-z])/;
+const NOT_FULL_HEADER = /\.shell-(compact|stick|fade|foot|inner)(?![a-z])/;
+/** An at-rule that depends on the room there is, whatever it is written in. */
+const OF_SIZE = /width|height|inline-size|block-size|aspect-ratio|orientation|@container/i;
+
+/**
+ * The full header has two versions and nothing between them (ticket #168): a rule of it under a media
+ * query on the width holds at every width from FULL_FROM px or at none, and at every width under it or
+ * at none. A query on the size that cannot be read as one on the width, in px, is refused: whether it is
+ * a step more cannot be told.
+ * @param {ReturnType<typeof cssRules>} rules
+ * @param {string} where
+ */
+function headerStepProblems(rules, where) {
+  const problems = [];
+  for (const { selectors, at } of rules) {
+    const sized = at.filter((prelude) => OF_SIZE.test(prelude));
+    if (!sized.length) continue;
+    const mine = selectors.map(bare).filter((s) => OF_FULL_HEADER.test(s) && !NOT_FULL_HEADER.test(s));
+    if (!mine.length) continue;
+    const said = `${where}: \`${mine.join(', ')}\` (${at.join(' ')})`;
+    const held = STEP_WIDTHS.filter((w) => sized.every((prelude) => widthMeets(prelude, w)));
+    if (!held.length) {
+      problems.push(`${said} gives the full header a step that cannot be read as a width in px met from 320 to 1920 px: expected two versions, the step at ${FULL_FROM} px`);
+      continue;
+    }
+    const [under, from] = [held.filter((w) => w < FULL_FROM).length, held.filter((w) => w >= FULL_FROM).length];
+    const all = STEP_WIDTHS.filter((w) => w < FULL_FROM).length;
+    if ((under && under !== all) || (from && from !== STEP_WIDTHS.length - all)) problems.push(`${said} gives the full header a step more, held at ${spans(held)} px: expected two versions, one from ${FULL_FROM} px, one under it, and nothing between them`);
+  }
+  return problems;
 }
 
 /**
@@ -1186,10 +1229,14 @@ function plateAt(value, sides, width) {
  *     would need the page drawn;
  *   - its plate is PLATE_WIDTHS' wide there, FULL_PLATE_MAX px at most at any width, and narrower at
  *     320 and 360 px than at 390, centred in its row;
- *   - its bands are HEADER_BANDS from WIDE_FROM px, HEADER_BANDS_NARROW under it;
+ *   - from FULL_FROM px it is one version (ticket #168): every length read — the heights, the plate, the
+ *     letters — is at 720 px (with a classic scrollbar too), 768, 1023, 1024 and 1920 px what it is at
+ *     1280; and no rule of the full header is under a step of its own, at any width from 320 to 1920 px
+ *     (headerStepProblems);
+ *   - its bands are HEADER_BANDS from FULL_FROM px, HEADER_BANDS_NARROW under it;
  *   - its title holds on one line in the service plate (TITLE_EMS times its font-size, in the plate's
  *     room), at the widths of TITLE_AT;
- *   - under WIDE_FROM px the service plate holds the title alone — the verbs (`.shell-full
+ *   - under FULL_FROM px the service plate holds the title alone — the verbs (`.shell-full
  *     .shell-motto`) not displayed —, from it both; the letters of the site's motto are 10 px at least.
  * @param {string} css every stylesheet of the page, concatenated
  * @param {string} where the page, for the messages
@@ -1225,12 +1272,13 @@ export function headerMeasureProblems(css, where) {
     return { value, sides };
   };
   const bandsAt = (value) => HEADER_BANDS.map(([colour, h]) => [colour, lengthAt(value(`.shell-full .shell-band-h${h}`, ['height']) ?? value(`.shell-band-h${h}`, ['height']), 0)]);
-  for (const width of [320, WIDE_FROM - 1, WIDE_FROM, 1280]) {
+  problems.push(...headerStepProblems(rules, where));
+  for (const width of [320, WIDE_FROM, FULL_FROM - 1, FULL_FROM, 1280]) {
     const { value } = readerAt(width);
-    const [got, want] = [bandsAt(value), width < WIDE_FROM ? HEADER_BANDS_NARROW : HEADER_BANDS];
+    const [got, want] = [bandsAt(value), width < FULL_FROM ? HEADER_BANDS_NARROW : HEADER_BANDS];
     if (JSON.stringify(got) !== JSON.stringify(want)) say(`at ${width} px the full header's bands are ${JSON.stringify(got)}, expected ${JSON.stringify(want)} ([colour, height in px], top to bottom)`);
     const shown = (value('.shell-full .shell-motto', ['display']) ?? value('.shell-motto', ['display'])) !== 'none';
-    if (shown !== width >= WIDE_FROM) say(`at ${width} px the full header's verbs (\`.shell-full .shell-motto\` display) are ${shown ? 'shown' : 'hidden'}, expected shown from ${WIDE_FROM} px and hidden under it, the title alone on the service plate`);
+    if (shown !== width >= FULL_FROM) say(`at ${width} px the full header's verbs (\`.shell-full .shell-motto\` display) are ${shown ? 'shown' : 'hidden'}, expected shown from ${FULL_FROM} px and hidden under it, the title alone on the service plate`);
     const letters = lengthAt(value('.shell-devise', ['font-size']), width);
     if (letters === null || letters < 10) say(`at ${width} px the letters of the motto of the site (\`.shell-devise\` font-size) are ${JSON.stringify(value('.shell-devise', ['font-size']))}, expected 10 px at least`);
   }
@@ -1255,10 +1303,11 @@ export function headerMeasureProblems(css, where) {
     return /^[\d.]+$/.test(line) ? (size === null ? null : size * Number(line)) : lengthAt(line, width);
   };
   const measured = {};
-  for (const width of [390, 320, 360, 430, 768, 1280]) {
+  // 390 px first, what the narrower ones are held against; 1280 px before the widths of its version.
+  for (const [width, page] of [390, 320, 360, 430, 460, 640, FULL_FROM - 1, 1280, FULL_FROM, [FULL_FROM, FULL_FROM - SCROLLBAR], 768, 1023, 1024, 1920].map((w) => (Array.isArray(w) ? w : [w, w]))) {
     const { value, sides } = readerAt(width);
-    const at = `at ${width} px`;
-    const plate = plateAt(value, sides, width);
+    const at = `at ${width} px${page === width ? '' : ` with a ${width - page} px scrollbar`}`;
+    const plate = plateAt(value, sides, width, page);
     if (!plate) {
       say(`${at} the full header's plate cannot be measured (\`.shell-full-title\` width ${JSON.stringify(value('.shell-full-title', ['width']))}, its paddings and \`.shell-full-inner\`'s): expected lengths`);
       continue;
@@ -1281,7 +1330,14 @@ export function headerMeasureProblems(css, where) {
     if (room < 2 * line - 0.01 || !/^center\b/.test(value('.shell-devise', ['align-content', 'place-content']) ?? '')) say(`${at} the room of the motto of the site (\`.shell-devise\` min-height) is ${room} px, its lines ${+line.toFixed(2)} px high, its text laid ${JSON.stringify(value('.shell-devise', ['align-content', 'place-content']))}: expected two lines, the text centred in them — one line in English, two in French, one height for the header`);
     const [bottom, officeTop, officeBottom] = parts.slice(-3);
     const height = plate.rowBottom + gap + Math.max(room, 2 * line) + gap + 2 * rule + officeTop + title + verbs + officeBottom + bottom + bandsAt(value).reduce((n, [, h]) => n + (h ?? 0), 0);
-    measured[width] = { height, plate: plate.width };
+    // The sizes of the version: what it is read from, and the letters its lines do not tell.
+    const letters = ['.shell-devise', '.shell-full .shell-title', '.shell-full .shell-motto'].map((s) => lengthAt(value(s, ['font-size']), width));
+    const sizes = { height, plate: plate.width, 'top of the plate': plate.top, 'gaps, lines, paddings and rule': parts, letters };
+    measured[width] ??= sizes;
+    if (width >= FULL_FROM && measured[1280]) {
+      const off = Object.keys(sizes).filter((k) => JSON.stringify(sizes[k]) !== JSON.stringify(measured[1280][k]));
+      if (off.length) say(`${at} the full header has not the sizes it has at 1280 px (${off.map((k) => `${k}: ${JSON.stringify(sizes[k])}, at 1280 px ${JSON.stringify(measured[1280][k])}`).join('; ')}): expected one version, the same at every width from ${FULL_FROM} px`);
+    }
     const want = HEADER_HEIGHTS[width];
     if (want !== undefined && Math.abs(height - want) > HEADER_SLACK + 0.01) say(`${at} the full header is ${+height.toFixed(1)} px high, from the top of the page to the bottom of its bands, expected ${want} px, ${HEADER_SLACK} px either way (the measures common to the three sites)`);
     const [low, high] = PLATE_WIDTHS[width] ?? [0, FULL_PLATE_MAX];
@@ -1296,13 +1352,27 @@ export function headerMeasureProblems(css, where) {
 
 // --- The button of the languages, and what it must never cover (ticket #75) -----------------------
 
-/** From this width up, the headers show their verbs and the button is on BUTTON_COLUMN's edge (640 px itself included). */
+/** From this width up, the compact bar shows its verbs and its button is on BUTTON_COLUMN's edge (640 px itself included). */
 export const WIDE_FROM = 640;
-/** The centred column whose right edge is the button's, from WIDE_FROM px, px (the human's, 2026-12-27, common to the three sites). */
+/** From this width up, the full header is in its wide version, under it in its narrow one (720 px itself is wide; the human's, 2026-12-28, ticket #168). */
+export const FULL_FROM = 720;
+/** From this width up to FULL_FROM, the full header's plate is centred on the page, px (ticket #168). */
+export const PLATE_CENTRED_FROM = 460;
+/** Up to this width, the plate and the button on its right are a centred group, px: between the two, the plate slides from one place to the other. */
+export const PLATE_GROUPED_TO = 402;
+/** What parts the plate from the button on its right under FULL_FROM px, px. */
+export const PLATE_GAP = 6;
+/**
+ * The clear margin of the plate's picture (src/assets/brand/zurp-embedded-plaque.png), in columns of its
+ * `across`: no pixel of them is drawn, on the left nor on the right. The button may lie over it, never
+ * over what shows of the plate. test/shell.test.mjs reads these measures in the picture.
+ */
+export const PLATE_CLEAR = { left: 41, right: 39, across: 2172 };
+/** The centred column whose right edge is the button's, in the wide version of each form, px (the human's, 2026-12-27, common to the three sites). */
 export const BUTTON_COLUMN = 1140;
 /** The button's right edge from the window's when that column is wider, px: the smallest over the 32 asked that clears the sides of the full header's worn frame (12 px of cream, 22 px of frame). */
 export const BUTTON_EDGE = 34;
-/** The button's top from WIDE_FROM px, in either form of the header, px from the window's (the human's, 2026-12-28, common to the three sites: ticket #167). */
+/** The button's top in the wide version of either form of the header, px from the window's (the human's, 2026-12-28, common to the three sites: ticket #167). */
 export const BUTTON_TOP = 30;
 /** The button's place in the bar under WIDE_FROM px: from the top and from the window's right edge, px. */
 export const BUTTON_NARROW = { top: 10, right: 20 };
@@ -1318,7 +1388,7 @@ export const FRAME = { cream: 12, band: 22 };
  * inner edge comes (a quarter opaque at least), px from the top of the page, but where it
  * thickens into the right corner, on the last `thick` of the `across` columns stretched between the
  * corners, where it comes down to `corner`.
- * `bite`: what the button of the languages may cover of each from WIDE_FROM px, px (ticket #167).
+ * `bite`: what the button of the languages may cover of each from FULL_FROM px, px (ticket #167).
  * test/shell.test.mjs reads these measures in the picture.
  */
 export const FRAME_TOP = { plain: 30.4, corner: 34, thick: 17, across: 758, bite: { plain: 0.4, corner: 4 } };
@@ -1489,22 +1559,26 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     brown ground it follows; without JavaScript, not displayed (BUTTON_NO_SCRIPT, outside any at-rule:
  *     the mechanism's root not marked);
  *   - its choices are CHOICE's (ticket #156): two of 44 × 32 px, 6 px apart, side by side (a flex row
- *     sharing its width) — but in the full header under WIDE_FROM px, where they are one over the other
+ *     sharing its width) — but in the full header under FULL_FROM px, where they are one over the other
  *     (a flex column, its choices `flex: none`: a basis of 0 would drop their height);
- *   - from WIDE_FROM px up, in either form, its right edge is that of a centred BUTTON_COLUMN px
- *     column, BUTTON_EDGE px from the window's at least: both forms are as wide as the window, so
- *     `right` reads the same in each; its top is BUTTON_TOP px down (ticket #167); under
- *     that width, in the bar, it is at BUTTON_NARROW; on every screen, inside the window (no scroll across);
+ *   - from FULL_FROM px up in the full header, from WIDE_FROM px in the bar, its right edge is that of a
+ *     centred BUTTON_COLUMN px column, BUTTON_EDGE px from the window's at least: both forms are as wide
+ *     as the window, so `right` reads the same in each; its top is BUTTON_TOP px down (ticket #167); under
+ *     WIDE_FROM px, in the bar, it is at BUTTON_NARROW; on every screen, inside the window (no scroll across);
  *   - computed at every width of BUTTON_WIDTHS, from the CSS's values — the full header's 12 px of
  *     cream and its 22 px worn frame, its plate (plateAt: PLATE_RATIO, centred in its row) under its
  *     paddings, the motto of the site and the service plate under the plate's row, after its gap; the
  *     compact bar's paddings, min-height, gap, plate, and its bureau beside the plate or, when it
  *     wraps, on a row of its own —, the FULL HEADER'S button (BUTTON_IN.full top) covers neither the
- *     plate, nor what lies under the plate, nor the frame's band — but, from WIDE_FROM px, on its top
- *     edge, counted as it shows, FRAME_TOP.bite at most — the same at any scroll: it scrolls with the
- *     header; under WIDE_FROM px it lies right inside the frame, FRAME's 34 px down, centred on the
- *     plate, and the two are a centred group; and the BAR'S (BUTTON_IN.bar) lies within the bar's
- *     brown, and covers neither its plate nor its bureau (the title and the verbs);
+ *     plate as it shows (its box less PLATE_CLEAR), nor what lies under the plate, nor the frame's band —
+ *     but, from FULL_FROM px, on its top edge, counted as it shows, FRAME_TOP.bite at most — the same at
+ *     any scroll: it scrolls with the header; the plate is centred on the page from FULL_FROM px, and under it from PLATE_CENTRED_FROM;
+ *     under FULL_FROM px the button lies right inside the frame, FRAME's 34 px down, centred on the
+ *     plate, PLATE_GAP px on its right; up to PLATE_GROUPED_TO px the two are a centred group, and from
+ *     there to the plate centred neither moves by more than 1 px from a width to the next. The full
+ *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
+ *     its wide version: 703 to 719 px, in windows of 720 to 736; and the BAR'S (BUTTON_IN.bar) lies
+ *     within the bar's brown, and covers neither its plate nor its bureau (the title and the verbs);
  *   - the bar is BAR_TALL px high with its bands, at every width, its title on one line; on two, on a
  *     narrow screen, TALLEST_BAR px at most (what paperProblems counts);
  *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
@@ -1690,7 +1764,7 @@ export function langButtonProblems(css, where) {
       }
     }
   }
-  for (const width of [320, WIDE_FROM - 1, WIDE_FROM, 1280]) {
+  for (const width of [320, WIDE_FROM - 1, WIDE_FROM, FULL_FROM - 1, FULL_FROM, 1280]) {
     for (const form of ['full', 'bar']) {
       const position = valueAt(BUTTON_IN[form], ['position'], width) ?? valueAt('.lang-choices', ['position'], width);
       if (position !== 'absolute') say(`${where}: at ${width} px the button of the ${form === 'full' ? 'full header' : 'compact bar'} (\`${BUTTON_IN[form]}\` position) is ${JSON.stringify(position)}, expected absolute: placed against its form of the header, never in the flow of the page nor against the window`);
@@ -1707,16 +1781,23 @@ export function langButtonProblems(css, where) {
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
   if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
 
-  for (const width of BUTTON_WIDTHS) {
-    const at = `at ${width} px`;
-    const edge = Math.max(0, (width - BAR_COLUMN) / 2);
-    const wide = width >= WIDE_FROM;
+  // Each window, the page as wide; then the wide version's windows whose page a classic scrollbar makes narrower than any of theirs.
+  const screens = [...BUTTON_WIDTHS.map((w) => [w, w]), ...Array.from({ length: SCROLLBAR }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR])];
+  // The plate and the button at the window before, under FULL_FROM px.
+  let before = null;
+  for (const [width, page] of screens) {
+    const barred = page !== width;
+    const at = barred ? `at ${width} px with a ${width - page} px scrollbar` : `at ${width} px`;
+    const edge = Math.max(0, (page - BAR_COLUMN) / 2);
+    // The full header's failures, said apart with a scrollbar.
+    const failFull = (kind, text) => fail(barred ? `${kind} scrollbar` : kind, width, text);
     // The button, in each form.
     const v = valuesAt(width);
     const boxes = {};
-    for (const form of ['full', 'bar']) {
-      const right = px(v[form].right, width, `the button's right (\`${BUTTON_IN[form]}\`)`);
-      const navWidth = px(v[form].width, width, `the button's width (\`${BUTTON_IN[form]}\`)`);
+    for (const form of barred ? ['full'] : ['full', 'bar']) {
+      const wide = width >= (form === 'full' ? FULL_FROM : WIDE_FROM);
+      const right = px(v[form].right, width, `the button's right (\`${BUTTON_IN[form]}\`)`, page);
+      const navWidth = px(v[form].width, width, `the button's width (\`${BUTTON_IN[form]}\`)`, page);
       const top = px(v[form].top, width, `the button's top (\`${BUTTON_IN[form]}\`)`, 0);
       const choice = px(v[form].height, width, `the height of a choice (\`.lang-choice\`)`);
       const gap = px(v[form].gap, width, `what parts the choices (\`${BUTTON_IN[form]}\` gap)`);
@@ -1726,18 +1807,18 @@ export function langButtonProblems(css, where) {
       const { column: stacked } = v[form];
       const size = [stacked ? navWidth : (navWidth - (CHOICE.count - 1) * gap) / CHOICE.count, choice];
       const wantStacked = form === 'full' && !wide;
-      if (v[form].display !== 'flex' || stacked !== wantStacked) fail(`stack-${form}`, width, `${where}: ${at} ${name}: its choices are ${v[form].display !== 'flex' ? `display ${JSON.stringify(v[form].display)}` : stacked ? 'one over the other' : 'side by side'}, expected ${wantStacked ? 'one over the other, beside the plate' : 'side by side'} (a flex ${wantStacked ? 'column' : 'row'})`);
-      if (stacked && !v[form].rigid) fail(`rigid-${form}`, width, `${where}: ${at} ${name}: its choices, one over the other, are not \`flex: none\`: their basis of 0 would drop their ${CHOICE.height} px of height`);
-      if (Math.abs(size[0] - CHOICE.width) > 0.01 || Math.abs(size[1] - CHOICE.height) > 0.01 || Math.abs(gap - CHOICE.gap) > 0.01) fail(`size-${form}`, width, `${where}: ${at} ${name}: its choices are ${+size[0].toFixed(2)} × ${+size[1].toFixed(2)} px, ${gap} px apart, expected ${CHOICE.width} × ${CHOICE.height} px, ${CHOICE.gap} px apart`);
+      if (v[form].display !== 'flex' || stacked !== wantStacked) failFull(`stack-${form}`, `${where}: ${at} ${name}: its choices are ${v[form].display !== 'flex' ? `display ${JSON.stringify(v[form].display)}` : stacked ? 'one over the other' : 'side by side'}, expected ${wantStacked ? 'one over the other, beside the plate' : 'side by side'} (a flex ${wantStacked ? 'column' : 'row'})`);
+      if (stacked && !v[form].rigid) failFull(`rigid-${form}`, `${where}: ${at} ${name}: its choices, one over the other, are not \`flex: none\`: their basis of 0 would drop their ${CHOICE.height} px of height`);
+      if (Math.abs(size[0] - CHOICE.width) > 0.01 || Math.abs(size[1] - CHOICE.height) > 0.01 || Math.abs(gap - CHOICE.gap) > 0.01) failFull(`size-${form}`, `${where}: ${at} ${name}: its choices are ${+size[0].toFixed(2)} × ${+size[1].toFixed(2)} px, ${gap} px apart, expected ${CHOICE.width} × ${CHOICE.height} px, ${CHOICE.gap} px apart`);
       const navHeight = stacked ? CHOICE.count * choice + (CHOICE.count - 1) * gap : choice;
-      const wantRight = Math.max(BUTTON_EDGE, (width - BUTTON_COLUMN) / 2);
+      const wantRight = Math.max(BUTTON_EDGE, (page - BUTTON_COLUMN) / 2);
       if (wide && Math.abs(right - wantRight) > 0.01) {
-        fail(`edge-${form}`, width, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${wantRight} px (${wantRight > BUTTON_EDGE ? `the edge of a centred ${BUTTON_COLUMN} px column` : `right inside the full header's worn frame`})`);
+        failFull(`edge-${form}`, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${wantRight} px (${wantRight > BUTTON_EDGE ? `the edge of a centred ${BUTTON_COLUMN} px column` : `right inside the full header's worn frame`})`);
       }
-      if (wide && Math.abs(top - BUTTON_TOP) > 0.01) fail(`top-${form}`, width, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down, expected ${BUTTON_TOP} px, in either form of the header (the height common to the three sites)`);
+      if (wide && Math.abs(top - BUTTON_TOP) > 0.01) failFull(`top-${form}`, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down, expected ${BUTTON_TOP} px, in either form of the header (the height common to the three sites)`);
       if (!wide && form === 'bar' && (Math.abs(right - BUTTON_NARROW.right) > 0.01 || Math.abs(top - BUTTON_NARROW.top) > 0.01)) fail('narrow-bar', width, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down and ${+right.toFixed(2)} px from the window's right edge, expected ${BUTTON_NARROW.top} px and ${BUTTON_NARROW.right} px`);
-      boxes[form] = { left: width - right - navWidth, right: width - right, top, bottom: top + navHeight };
-      if (boxes[form].left < 0 || boxes[form].right > width) fail(`out-${form}`, width, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
+      boxes[form] = { left: page - right - navWidth, right: page - right, top, bottom: top + navHeight };
+      if (boxes[form].left < 0 || boxes[form].right > page) failFull(`out-${form}`, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
     }
     const rest = boxes.full;
     const shown = boxes.bar;
@@ -1746,39 +1827,55 @@ export function langButtonProblems(css, where) {
     const { fullPad } = v;
     px(fullPad.top, width, `the full header's padding-top (\`.shell-full-inner\`)`);
     const fullGap = lengthOf(splitTop(v.fullGap ?? '0', ' ')[0], width) ?? 0;
-    const plate = plateAt((selector, properties) => valueAt(selector, properties, width), (selector, property) => sidesAt(selector, property, width), width);
+    const plate = plateAt((selector, properties) => valueAt(selector, properties, width), (selector, property) => sidesAt(selector, property, width), width, page);
     if (!plate) fail('read plate', width, `${where}: ${at} the full header's plate cannot be placed (\`.shell-full-title\` width ${JSON.stringify(valueAt('.shell-full-title', ['width'], width))}, its paddings and \`.shell-full-inner\`'s): the button's place cannot be computed`);
     if (rest && plate) {
-      if (plate.width > FULL_PLATE_MAX + 0.01) fail('platemax', width, `${where}: ${at} the full header's plate is ${+plate.width.toFixed(1)} px wide, expected ${FULL_PLATE_MAX} px at most`);
+      const wide = width >= FULL_FROM;
+      // What shows of the plate: its box less the clear margin of its picture.
+      const drawn = { ...plate, left: plate.left + (plate.width * PLATE_CLEAR.left) / PLATE_CLEAR.across, right: plate.right - (plate.width * PLATE_CLEAR.right) / PLATE_CLEAR.across };
+      if (plate.width > FULL_PLATE_MAX + 0.01) failFull('platemax', `${where}: ${at} the full header's plate is ${+plate.width.toFixed(1)} px wide, expected ${FULL_PLATE_MAX} px at most`);
       const band = FRAME.cream + FRAME.band;
-      // Its top edge: the whole band under WIDE_FROM px; from there what shows of it, less what the
+      // Its top edge: the whole band under FULL_FROM px; from there what shows of it, less what the
       // button may cover — thicker on its last columns, before the right corner.
-      const thickFrom = width - band - ((width - 2 * band) * FRAME_TOP.thick) / FRAME_TOP.across;
+      const thickFrom = page - band - ((page - 2 * band) * FRAME_TOP.thick) / FRAME_TOP.across;
       const topEdge = wide
         ? [
             { left: FRAME.cream, right: thickFrom, top: FRAME.cream, bottom: FRAME_TOP.plain - FRAME_TOP.bite.plain },
-            { left: thickFrom, right: width - FRAME.cream, top: FRAME.cream, bottom: FRAME_TOP.corner - FRAME_TOP.bite.corner },
+            { left: thickFrom, right: page - FRAME.cream, top: FRAME.cream, bottom: FRAME_TOP.corner - FRAME_TOP.bite.corner },
           ]
-        : [{ left: FRAME.cream, right: width - FRAME.cream, top: FRAME.cream, bottom: band }];
+        : [{ left: FRAME.cream, right: page - FRAME.cream, top: FRAME.cream, bottom: band }];
       const bands = [
         ...topEdge,
         { left: FRAME.cream, right: band, top: FRAME.cream, bottom: Infinity },
-        { left: width - band, right: width - FRAME.cream, top: FRAME.cream, bottom: Infinity },
+        { left: page - band, right: page - FRAME.cream, top: FRAME.cream, bottom: Infinity },
       ];
-      if (bands.some((b) => overlap(rest, b))) fail('frame', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
-      if (overlap(rest, plate)) fail('plate', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) covers the full header's plate (${boxText(plate)})`);
+      if (bands.some((b) => overlap(rest, b))) failFull('frame', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
+      if (overlap(rest, drawn)) failFull('plate', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) covers the full header's plate (${boxText(drawn)}, the clear margin of its picture not counted)`);
       // Under the plate, in its one column: the motto of the site, then the service plate.
       const under = plate.rowBottom + fullGap;
-      if (rest.bottom > under) fail('under', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its motto and its service plate lie (from y ${+under.toFixed(1)})`);
-      // Under WIDE_FROM px: right inside the frame, centred on the plate, the two a centred group.
+      if (rest.bottom > under) failFull('under', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its motto and its service plate lie (from y ${+under.toFixed(1)})`);
+      // The plate, centred on the page: from FULL_FROM px, and under it from PLATE_CENTRED_FROM px.
+      const aside = (plate.left + plate.right - page) / 2;
+      if (width >= PLATE_CENTRED_FROM && Math.abs(aside) > 1.01) failFull('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${PLATE_CENTRED_FROM} px`);
+      // Under FULL_FROM px: right inside the frame, centred on the plate, on its right; the two a
+      // centred group on a phone, and no jump from there to the plate centred.
       if (!wide) {
-        if (Math.abs(rest.top - band) > 1.01) fail('top', width, `${where}: ${at} the full header's button of the languages lies ${+rest.top.toFixed(2)} px down, expected ${band} px, right inside the worn frame`);
+        if (Math.abs(rest.top - band) > 1.01) failFull('top', `${where}: ${at} the full header's button of the languages lies ${+rest.top.toFixed(2)} px down, expected ${band} px, right inside the worn frame`);
         const off = (rest.top + rest.bottom - plate.top - plate.bottom) / 2;
-        if (Math.abs(off) > 1.01) fail('beside', width, `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
-        const aside = (plate.left + rest.right - width) / 2;
-        if (rest.left < plate.right || Math.abs(aside) > 1.01) fail('group', width, `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not a centred group, the button on the right of the plate (${+Math.abs(aside).toFixed(1)} px off)`);
+        if (Math.abs(off) > 1.01) failFull('beside', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
+        const gap = rest.left - plate.right;
+        if (Math.abs(gap - PLATE_GAP) > 1.01) failFull('gap', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+gap.toFixed(1)} px from the plate (${boxText(plate)}), expected ${PLATE_GAP} px on its right`);
+        const group = (plate.left + rest.right - page) / 2;
+        if (width <= PLATE_GROUPED_TO && (gap < 0 || Math.abs(group) > 1.01)) failFull('group', `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not a centred group, the button on the right of the plate (${+Math.abs(group).toFixed(1)} px off)`);
+        if (before && before.width === width - 1) {
+          const moved = Math.max(...['left', 'right'].flatMap((side) => [Math.abs(plate[side] - before.plate[side]), Math.abs(rest[side] - before.rest[side])]));
+          if (moved > 1.01) failFull('jump', `${where}: ${at} the full header's plate or its button of the languages is ${+moved.toFixed(1)} px from its place at ${width - 1} px (the plate ${boxText(before.plate)}, then ${boxText(plate)}): expected no jump, 1 px at most`);
+        }
+        before = { width, plate, rest };
       }
     }
+    // The bar does not change with the full header's version: read on the windows alone.
+    if (barred) continue;
 
     // Once the bar is there: within its brown, off its plate and its bureau.
     const { barPad } = v;
