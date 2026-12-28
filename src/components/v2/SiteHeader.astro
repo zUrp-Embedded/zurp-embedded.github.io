@@ -24,17 +24,19 @@
 // design/entete-harmonisee/ of the workshop: the house's plate, its motto, then the plate of its service):
 //   - THE FULL HEADER, home page only: set in the page with a 12 px cream margin, on the brown, one
 //     column at every width (the human's, 2026-12-05), centred: the plate (the page's one <h1>, a link
-//     to `/`), at most 420 px wide; right under it the motto of the site `header.subtitle`, in
-//     wide-tracked capitals; under it the SERVICE PLATE, the bureau in a double cream rule (the
-//     footer's stamp's): its title `shell.header.title`, then the lines of `shell.header.motto` on one
-//     row (wrapping on a narrow screen). Under 760 px the plate comes down under the button of the
-//     languages (below). Under it, a cream rule then the orange, mustard and light brown bands, 10 px
-//     each, parted by 2 px cream rules. It scrolls away with the page;
-//   - THE COMPACT BAR: on the brown, square, full width: the plate 168 px wide (120 px under 640 px), a
-//     link to `/`, then the bureau — the title, and under it, parted by a cream rule, the motto's lines
-//     on one row (hidden under 640 px, where the title goes on a second row, under the plate); at least
-//     76 px of brown, its right side left to the button of the languages; then a 4 px cream band and
-//     the three bands, 5 px each, touching. On a product page it is the page's header, sticky at the
+//     to `/`), 450 px wide; right under it the motto of the site `header.subtitle`, in wide-tracked
+//     capitals, centred in the room of two lines (one in English, two in French: one height for
+//     both); under it the SERVICE PLATE, the bureau in a double cream rule (the footer's stamp's): its
+//     title `shell.header.title`, then the lines of `shell.header.motto` on one row. Under it, a cream
+//     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. Under
+//     640 px, tighter: the plate and the button of the languages beside it a centred group, the service
+//     plate its title alone, on one line (the motto's lines in the page, not displayed), the same
+//     bands and rules in 14 px. It scrolls away with the page;
+//   - THE COMPACT BAR: on the brown, square, full width, 100 px high with its bands: the plate 168 px
+//     wide (120 px under 640 px), a link to `/`, then the bureau — the title, and under it, parted by a
+//     cream rule, the motto's lines on one row (hidden under 640 px, where the title goes on a second
+//     row, under the plate); 81 px of brown, its right side left to the button of the languages; then
+//     a 4 px cream band and the three bands, 5 px each, touching. On a product page it is the page's header, sticky at the
 //     top of the screen, the band of the filing tabs sticking under it (`--shell-bar-h`, below). On
 //     the home page it is a second, fixed bar after the full header, invisible and inert at the top
 //     of the page; it fades in over 100 px of scroll and the fade ends when its
@@ -45,17 +47,26 @@
 // (scripts/lib/check-shell.mjs fails the build otherwise). Under prefers-reduced-motion the bar
 // switches at the same point, with no fade and no slide.
 //
+// THE MEASURES, common to the three sites of zUrp Industries (Astronomics, Embedded, SoftWorks), the
+// human's of 2026-12-27 (ticket #156): the full header, from the top of the page to the bottom of its
+// bands, 375 px high on a computer (from 1024 px), 350 on a tablet, 225 under 640 px, whatever the
+// language; its plate 450 × 150 px, under 640 px 282 × 94 at most; the compact bar 100 px; the button
+// 44 × 32 px a choice. scripts/lib/check-shell.mjs computes each from the CSS built.
+//
 // THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro) is part of the header, as the
 // human wanted it on 2026-12-07 (ticket #79): fixed IN the header, never over the page. Each form
 // draws its own, after its brown ground and before its bands — the full header one, the compact bar
 // one —, and the engine's mechanism keeps them alike (it marks every `data-lang-choice` of the page
 // and hears a click on any of them). Each is placed by the rules `.lang-choices` below, against its
-// form (positioned, as wide as the window): its right edge 48 px from the window's (from the bar's
-// 1240 px column on a wider screen), in either form, so it does not jump from one to the other. The
-// full header's lies on its brown 40 px down, clear of its worn frame, and scrolls away with it; the
-// bar's sits in its brown, hidden and inert with the bar at the top of the home page. Neither form puts
-// anything under it: the full header's plate comes down under it under 760 px, the bar keeps 158 px on
-// its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
+// form (positioned, as wide as the window). From 640 px, its two choices side by side, its right edge
+// is that of a centred 1140 px column, in either form, so it does not jump from one to the other; on a
+// narrower window, 34 px from the window's: right inside the full header's worn frame (12 px of cream,
+// 22 px of frame), which the other two sites do not have. Under 640 px, one over the other on the right
+// of the full header's plate, centred on it; side by side in the bar's top right corner. The full
+// header's lies 34 px down, right inside the frame, and scrolls away with it; the bar's sits in its
+// brown, hidden and inert with the bar at the top of the home page. Neither form puts anything under
+// it: the full header's plate narrows beside it, the bar keeps 160 px on its right. Without JavaScript
+// it does nothing, and no button shows (LangHead.astro).
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the motto of the site
 // `header.subtitle`, the title `shell.header.title`, the motto's lines `shell.header.motto`, the
@@ -91,10 +102,10 @@ const { homeLabel, devise, title, motto } = inSiteLangs((lang) => {
   return { homeLabel: header.homeLabel, devise: header.subtitle, title: shell.header.title, motto: shell.header.motto };
 });
 
-// The plate's files: the full header shows it up to 420 px wide (the width of its column, 100vw
-// less 76 px of cream margin and padding, under 496 px), the compact bar 168 px (120 px under
-// 640 px); every width at double and triple density as well.
-const full = { widths: [420, 840, 1260], width: 840, sizes: '(max-width: 496px) calc(100vw - 76px), 420px' };
+// The plate's files: the full header shows it 450 px wide (100vw less the button's room on both its
+// sides under 718 px; under 640 px, 282 px, or 100vw less the button's room and the frame), the compact
+// bar 168 px (120 px under 640 px); every width at double and triple density as well.
+const full = { widths: [450, 900, 1350], width: 900, sizes: '(max-width: 401.98px) calc(100vw - 120px), (max-width: 639.98px) 282px, (max-width: 717.98px) calc(100vw - 268px), 450px' };
 const compact = { widths: [168, 336, 504], width: 336, sizes: '(max-width: 639.98px) 120px, 168px' };
 // The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
 const Bar = home ? 'div' : 'header';
@@ -393,25 +404,39 @@ const Bar = home ? 'div' : 'header';
     padding: 12px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
   }
 
-  /* One column at every width, centred: the plate, the motto of the site, the service plate (scripts/lib/check-shell.mjs). */
+  /*
+   * One column at every width, centred: the plate, the motto of the site, the service plate
+   * (scripts/lib/check-shell.mjs). THE HEIGHTS (ticket #156): every row has its height, the plate's
+   * whatever its width and the motto's whatever its lines, so that the header's is the same in every
+   * language — here 319 px of brown (12 + 150 + 9 + 38 + 9 + 83 + 18), 375 with the 12 px of cream over
+   * it and the 44 px of bands; tighter on a tablet and on a phone (below).
+   */
   .shell-full-inner {
     max-width: 1240px;
     margin: 0 auto;
-    padding: 14px 26px 20px;
+    padding: 12px 26px 18px;
     display: grid;
     grid-template-columns: 1fr;
     align-items: center;
     justify-items: center;
-    gap: 14px;
+    gap: 9px;
   }
 
   .shell-full-inner > * {
     opacity: calc(1 - var(--shell-p, 0));
   }
 
+  /*
+   * The plate's row: 150 px high, the plate centred in it. Under 718 px the plate narrows, to stay 6 px
+   * clear of the button on its right (128 px from the window's edge, the frame's 34 and its own 94):
+   * 268 px less than the window, 192 less than the row.
+   */
   .shell-full-title {
     margin: 0;
-    width: min(100%, 420px);
+    width: min(100% - 192px, 450px);
+    height: 150px;
+    display: grid;
+    align-items: center;
     line-height: 0;
   }
 
@@ -419,16 +444,22 @@ const Bar = home ? 'div' : 'header';
     filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.55)) drop-shadow(4px 8px 12px rgba(0, 0, 0, 0.45));
   }
 
-  /* The motto of the site (`header.subtitle`), right under the plate: Archivo, wide-tracked capitals. */
+  /*
+   * The motto of the site (`header.subtitle`), right under the plate: Archivo, wide-tracked capitals,
+   * centred in the room of two lines — the English takes one, the French two.
+   */
   .shell-devise {
     margin: 0;
-    max-width: 440px;
+    max-width: 480px;
+    min-height: 38px;
+    display: grid;
+    align-content: center;
     color: var(--cream);
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 800;
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 19px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     text-align: center;
@@ -440,13 +471,13 @@ const Bar = home ? 'div' : 'header';
   .shell-full .shell-office {
     max-width: 100%;
     gap: 6px;
-    padding: 12px 22px 10px;
+    padding: 10px 22px 8px;
     border: 4px double var(--cream);
   }
 
   /* Cream ink worn by the pits, with a slight spread of the ink and its print shadow. */
   .shell-full .shell-title {
-    font-size: clamp(24px, 3.4vw, 30px);
+    font-size: 30px;
     background-color: var(--cream);
     background-image: url(/texture/usure-lettres.webp);
     -webkit-background-clip: text;
@@ -455,10 +486,10 @@ const Bar = home ? 'div' : 'header';
     filter: drop-shadow(0 0 0.8px var(--cream)) drop-shadow(2px 2px 0 var(--ink));
   }
 
-  /* The verbs under the title, on one row, wrapping on a narrow screen. */
+  /* The verbs under the title, on one row. */
   .shell-full .shell-motto {
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 21px;
     letter-spacing: 0.16em;
     text-shadow: 1.5px 1.5px 0 var(--ink);
   }
@@ -478,14 +509,15 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * One row: the plate, then the bureau. Its right padding is the room of the button of the
-   * languages, fixed over it (below): 48 px from the column's edge, the button's 94 px, 16 px of
-   * brown before the bureau — 158 px. At least 76 px of brown: the button, 28 px high, centred in it.
+   * languages, laid over it (below): 50 px at most from the column's edge, the button's 94 px, 16 px
+   * of brown before the bureau — 160 px. 81 px of brown, 100 with the bands (ticket #156): the button,
+   * 32 px high, centred in the brown.
    */
   .shell-compact-inner {
     max-width: 1240px;
-    min-height: 76px;
+    min-height: 81px;
     margin: 0 auto;
-    padding: 8px 158px 8px max(16px, env(safe-area-inset-left, 0px));
+    padding: 8px 160px 8px max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     align-items: center;
     gap: 6px 16px;
@@ -527,22 +559,16 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * The height of the sticky bar, `--shell-bar-h`, under which the band of a product page's filing
-   * tabs sticks (ticket #81, src/pages/[slug]/index.astro): 95 px from 640 px (76 px of brown, 19 px of
-   * bands), 97 px under it (two rows: 8 + 40 + 6 + 16 + 8 px of brown, the bands) — 113 px when its
-   * title takes two lines, which no media query tells: the script below measures the bar and writes its
-   * height on the root, whatever it is. A link the bar would cover lands under the bar and the band
+   * tabs sticks (ticket #81, src/pages/[slug]/index.astro): 100 px at every width (ticket #156), 81 px
+   * of brown and 19 px of bands — 116 px on a narrow screen when its title takes two lines, which no
+   * media query tells: the script below measures the bar and writes its height on the root, whatever
+   * it is. A link the bar would cover lands under the bar and the band
    * (`--file-band-h`, the page's; none on a page without it), not behind them, with some room.
    * scripts/lib/check-shell.mjs computes the bar at every width against these values.
    */
   html:has(.shell-stick) {
-    --shell-bar-h: 95px;
+    --shell-bar-h: 100px;
     scroll-padding-top: calc(var(--shell-bar-h) + var(--file-band-h, 0px) + 16px);
-  }
-
-  @media (max-width: 639.98px) {
-    html:has(.shell-stick) {
-      --shell-bar-h: 97px;
-    }
   }
 
   .shell-fade {
@@ -564,52 +590,113 @@ const Bar = home ? 'div' : 'header';
    * THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro, its look in LangHead.astro), one in
    * each form of the header, placed against it — never against the window (ticket #79): the full
    * header (positioned, above) and the bar (fixed or sticky) are both as wide as the
-   * window, so one rule puts its right edge 48 px from the window's — from the edge of the bar's
-   * 1240 px column on a wider screen: 50% - 620 px + 48 px —, 94 px wide (its choices share it), over
-   * the brown ground it follows. On the full header it lies 40 px down, under the 12 px of cream and
-   * the 22 px of the worn frame, and scrolls with it; in the bar it is centred in the brown: 24 px down
-   * in its 76 px. scripts/lib/check-shell.mjs computes, from this CSS, that it never covers the
-   * plate, the motto, the bureau nor the frame (langButtonProblems).
+   * window, so one rule puts its right edge on that of a centred 1140 px column (50% - 570 px: 70 px
+   * from the window's at 1280), and 34 px from the window's under 1208 px, the smallest that clears
+   * the full header's worn frame (12 px of cream, 22 px of frame); 94 px wide (two choices of 44, 6 px
+   * apart), over the brown ground it follows. On the full header it lies 34 px down, right inside the
+   * frame, and scrolls with it; in the bar it is centred in the brown: 24.5 px down in its 81 px.
+   * scripts/lib/check-shell.mjs computes, from this CSS, that it never covers the plate, the motto, the
+   * bureau nor the frame (langButtonProblems).
    */
   .lang-choices {
     position: absolute;
-    right: max(48px, calc(50% - 572px));
+    right: max(34px, calc(50% - 570px));
     z-index: 1;
     width: 94px;
   }
 
   .shell-full .lang-choices {
-    top: 40px;
+    top: 34px;
   }
 
   .shell-compact .lang-choices {
-    top: 24px;
+    top: 24.5px;
   }
 
-  /*
-   * Under 760 px, the button would lie on the full header's plate: the plate comes down under it
-   * (40 + 28 px, then 8 px of brown: 76 px from the top of the page, 64 px into the frame).
-   */
-  @media (max-width: 759.98px) {
+  /* A tablet: the full header 350 px high — 294 px of brown (10 + 150 + 6 + 36 + 6 + 72 + 14). */
+  @media (max-width: 1023.98px) {
     .shell-full-inner {
-      padding-top: 64px;
+      padding: 10px 26px 14px;
+      gap: 6px;
+    }
+    .shell-devise {
+      min-height: 36px;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .shell-full .shell-office {
+      gap: 4px;
+      padding: 8px 22px;
+    }
+    .shell-full .shell-title {
+      font-size: 26px;
+    }
+    .shell-full .shell-motto {
+      font-size: 12px;
+      line-height: 18px;
     }
   }
 
   /*
-   * Under 640 px: the compact bar in two rows — the plate, the button beside it on the right (centred
-   * on the plate's 40 px: 14 px down), then the title across, its verbs hidden; the service plate
-   * tighter. 640 px itself is a wide screen: its verbs shown, its button at 48 px.
+   * Under 640 px, THE FULL HEADER 225 px high: 199 px of brown (10 + 94 + 6 + 30 + 6 + 38 + 15), its
+   * bands in 14 px — the same bands, the same rules, thinner here alone: the footer's keep theirs. The
+   * plate and the button beside it are a centred group: the plate, 282 px at most, 6 px, the button's
+   * 44 px (the 50 px on the right of the plate's row), the group 1 px clear of the worn frame on a
+   * screen it does not fit (under 402 px, the plate narrowing with it). The two choices one over the
+   * other, 70 px, 34 px down, right inside the frame: the middle of the plate's row (22 px down, 94 px
+   * high), on which the plate is centred at every width. The service plate: its title alone, on one
+   * line, its verbs in the page but not displayed.
+   * THE COMPACT BAR in two rows — the plate, the button in the corner on its right, then the title
+   * across, its verbs hidden: 8 + 40 + 8 + 16 + 9 px, the 81 px of brown of the wide bar.
+   * 640 px itself is a wide screen.
    */
   @media (max-width: 639.98px) {
+    .shell-full-inner {
+      padding: 10px 23px 15px;
+    }
+    .shell-full-title {
+      width: min(100%, 332px);
+      height: 94px;
+      padding-right: 50px;
+    }
+    .shell-devise {
+      min-height: 30px;
+      font-size: clamp(10px, 2.8vw, 11px);
+      line-height: 15px;
+      /* Tracked as wide as the screen lets the French hold on two lines. */
+      letter-spacing: clamp(0.4px, 1vw - 2.8px, 1.1px);
+    }
     .shell-full .shell-office {
-      padding: 10px 14px 8px;
+      padding: 5px 6px;
+    }
+    /* On one line in its rule, which leaves it the window less 90 px; its words, in either language,
+       are under 15.7 times its size wide: a classic scrollbar, which `100vw` counts, fits too. */
+    .shell-full .shell-title {
+      font-size: clamp(13px, 6.3vw - 7.1px, 20px);
+      line-height: 20px;
+    }
+    .shell-full .shell-motto {
+      display: none;
+    }
+    .shell-full .shell-band-h10 {
+      height: 3px;
+    }
+    .shell-full .shell-band-h2 {
+      height: 1px;
+    }
+    .shell-full .lang-choices {
+      right: max(35px, calc(50% - 166px));
+      width: 44px;
+      flex-direction: column;
+    }
+    .shell-full .lang-choice {
+      flex: none;
     }
     .shell-compact-inner {
-      min-height: 0;
-      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding: 8px max(16px, env(safe-area-inset-right, 0px)) 9px max(16px, env(safe-area-inset-left, 0px));
       flex-wrap: wrap;
       align-content: flex-start;
+      gap: 8px 16px;
     }
     .shell-compact .shell-home {
       width: 120px;
@@ -617,11 +704,15 @@ const Bar = home ? 'div' : 'header';
     .shell-compact .shell-office {
       flex: 1 0 100%;
     }
+    .shell-compact .shell-title {
+      font-size: 16px;
+    }
     .shell-compact .shell-motto {
       display: none;
     }
     .shell-compact .lang-choices {
-      top: 14px;
+      top: 10px;
+      right: 20px;
     }
   }
 

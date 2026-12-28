@@ -164,7 +164,7 @@ const TABS =
   'html:has(.file-band){--file-band-h:54px;--sheet-gap:16px;--sheet-band-h:68px}@media (width<=639.98px){html:has(.file-band){--sheet-gap:8px}}' +
   '.sheets[data-astro-cid-x]{display:flex;flex-direction:column;gap:0}' +
   FOLDER_CSS +
-  `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,95px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;padding:0 6px;${BAND_GROUND}}` +
+  `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,100px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;padding:0 6px;${BAND_GROUND}}` +
   FOLDER_EDGE +
   FOLDER_CORNERS +
   `.file-slice[data-astro-cid-x]{position:absolute;z-index:-1;bottom:0;left:10px;right:10px;height:5.5px;border:1.5px solid var(--brown);border-bottom:0;border-radius:6px 6px 0 0;${BEHIND}}` +
@@ -323,7 +323,7 @@ test('4c. the open tab one with the folder in front (tickets #102, #104): on the
   assert.match(join(TABS + '.block[data-astro-cid-b]{margin-block:2px 0}'), /gives the sheet \(`\.block`\) 2 px of margin over it/);
   assert.match(join(TABS + '.block[data-astro-cid-b]{margin-top:auto}'), /gives the sheet \(`\.block`\) null px of margin over it/, 'what cannot be read is said');
   assert.equal(join(TABS + '.block-band[data-astro-cid-b]{margin-top:12px}.block[data-astro-cid-b]:before{margin-top:4px}'), '', 'its band and its card are not the sheet');
-  assert.match(join(TABS.replace('position:sticky;top:var(--shell-bar-h,95px);z-index:40;', 'position:sticky;top:var(--shell-bar-h,95px);')), /the folder's top edge \(`\.file-sheets`, 1\.5 px\) lies under the band, which has the position "sticky" and the z-index null: expected the band positioned over it/);
+  assert.match(join(TABS.replace('position:sticky;top:var(--shell-bar-h,100px);z-index:40;', 'position:sticky;top:var(--shell-bar-h,100px);')), /the folder's top edge \(`\.file-sheets`, 1\.5 px\) lies under the band, which has the position "sticky" and the z-index null: expected the band positioned over it/);
   // A closed tab with a join of its own, other than every tab's join with its folder (ticket #111,
   // filePileProblems'): it would be one with the folder in front.
   assert.ok(TABS.includes(CLOSED_JOIN), 'every tab\'s join with its folder, which the open one replaces');
@@ -395,7 +395,7 @@ const BLOCK_BAND_CSS =
   '.block-band[data-astro-cid-b]{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 22px 15px;margin-bottom:4px;color:var(--cream)}' +
   '.block-band[data-astro-cid-b]:before{content:"";position:absolute;inset:0;z-index:-1;border-image-source:url(/texture/bandeau.webp)}';
 const SHEET_COVER = `content:"";position:absolute;z-index:-2;top:calc(-1*var(--sheet-gap));left:calc(-1*var(--sheet-gap));right:calc(-1*var(--sheet-gap));height:calc(var(--sheet-gap) + 14px);${FOLDER_GROUND}`;
-const SHEET_STUCK = 'position:sticky;top:calc(var(--shell-bar-h,95px) + var(--file-band-h) + var(--sheet-gap));z-index:2';
+const SHEET_STUCK = 'position:sticky;top:calc(var(--shell-bar-h,100px) + var(--file-band-h) + var(--sheet-gap));z-index:2';
 const SHEET_CSS =
   `${TABS}${BLOCK_BAND_CSS}.file-sheets>.block>.block-band{background-color:var(--brown)}.file-sheets>.block>.block-band:after{${SHEET_COVER}}` +
   `@media (width>=640px){.file-sheets>.block>.block-band{${SHEET_STUCK}}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}`;

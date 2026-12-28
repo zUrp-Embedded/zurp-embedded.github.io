@@ -183,11 +183,14 @@
 //     filters a ground of the shell but by those layers, each at its value, or rounds a corner of the
 //     shell but the frame's; or the button of the
 //     languages is placed against the window (position fixed or sticky, under any selector) and not
-//     against its form of the header, or shows without JavaScript (ticket #79), or is not 48 px from
-//     the window's right edge (from the bar's 1240 px column's on a wider screen) from 640 px, or —
-//     computed from the CSS at every width from 320 to 1600 px — the full header's covers its worn
+//     against its form of the header, or shows without JavaScript (ticket #79), or (ticket #156, the
+//     measures common to the three sites of zUrp Industries) is not two choices of 44 × 32 px, 6 px
+//     apart, on the right edge of a centred 1140 px column from 640 px (34 px from the window's on a
+//     narrower one), under it beside the full header's plate and in the bar's corner, or — computed
+//     from the CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn
 //     frame, its plate or what lies under it, or the bar's lies out of the bar's brown or on its
-//     plate, title or verbs; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     plate, title or verbs; or the full header is not 375, 350 or 225 px high, its plate 450 px wide
+//     (270 to 282 on a phone), the bar 100 px high; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
@@ -252,7 +255,7 @@
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
-//     from src/assets/brand/zurp-embedded-plaque.png, shown 440 to 760 px wide on a wide screen;
+//     from src/assets/brand/zurp-embedded-plaque.png, shown 450 px wide on a wide screen;
 //   - (tickets #84 and #90, scripts/lib/check-home.mjs, homeExhibitProblems) the home page, read in
 //     each language of the site, has not in <main>, before its catalog's block, its one exhibit: the
 //     clipboard with its clip and the certificate — the page's one image marked

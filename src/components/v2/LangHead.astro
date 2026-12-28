@@ -14,8 +14,9 @@
 //     charte's palette and fonts only (scripts/lib/check-charte.mjs), square — no rounded corner out
 //     of the template's list —: it lies on the shell's brown (its place is the shell's,
 //     src/components/v2/SiteHeader.astro), so each choice is cream on the rusty tile edged with cream,
-//     the one shown cream with brown letters (the human's mock-up of 2026-12-06), opaque; 28 px high,
-//     the 94 px of the button shared by its choices; its focus ring the brown grounds' cream ring,
+//     the one shown cream with brown letters (the human's mock-up of 2026-12-06), opaque; 44 × 32 px,
+//     6 px apart (ticket #156, the size common to the three sites of zUrp Industries): 32 px high, the
+//     94 px of the button shared by its two choices; its focus ring the brown grounds' cream ring,
 //     alone (scripts/lib/check-a11y.mjs, BROWN_FOCUS; the text at 4.5:1, langChoiceContrastProblems);
 //     WITHOUT JAVASCRIPT no button shows (ticket #79): it would do nothing — the root is not marked
 //     (`data-lang-shown`, the engine's LANG_ATTRIBUTES.root), and the button is not displayed
@@ -51,7 +52,7 @@ html:not([data-lang-shown]) .lang-choices {
 .lang-choice {
   flex: 1 1 0;
   min-width: 0;
-  height: 28px;
+  height: 32px;
   padding: 0;
   cursor: pointer;
   border: 1.5px solid var(--cream);

@@ -569,7 +569,7 @@ test('10. the top of the page (ticket #14, then #29, then #65, then #81): a fili
   assert.deepEqual(w.tabs.anchors.map((a) => a.text), ['Measurements', 'Status']);
   // The band sticks under the bar, its height the one the shell's anchors count.
   const band = styleOf(PAGE, '.file-band');
-  assert.deepEqual([band.position, band.top, band.height], ['sticky', 'var(--shell-bar-h, 95px)', 'var(--file-band-h)']);
+  assert.deepEqual([band.position, band.top, band.height], ['sticky', 'var(--shell-bar-h, 100px)', 'var(--file-band-h)']);
   // The head of the file under the board, centred, every part on its own line (ticket #65); the
   // slip on the board beside the poster, each column of the board shrinking alone below its width.
   const head = styleOf(PAGE, '.head');
