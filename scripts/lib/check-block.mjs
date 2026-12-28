@@ -38,9 +38,8 @@
 // reference's (PRODUCT_INK); its focus ring is scripts/lib/check-a11y.mjs's (BROWN_FOCUS).
 // THE INK (inkProblems): the spread of the ink, `0 0 <r> currentColor` in a text-shadow, at the
 // human's dosage (2026-11-30) — on each selector of INK its radius, and on each one of NO_INK (running
-// text and values) none, under any media query; the full header's title keeps its 0.8 px, the
-// first layer `drop-shadow(0 0 0.8px …)` of its filter (its letters are a clipped texture: a
-// text-shadow would cover it). On a product page (ticket #29), the same dosage on its own parts:
+// text and values, and the cream texts on the shell's brown — the header's words, the head of the
+// registration slip —, which have their print shadow alone) none, under any media query. On a product page (ticket #29), the same dosage on its own parts:
 // PRODUCT_INK and PRODUCT_NO_INK — the bands' titles and numbers 0.5 px (the slip's title too, as the
 // mock-up inks it), the name, the slip's figure and the stamp's word 0.45 px, the labels, the slip's
 // wordings, the licences and the references 0.25 px, the body and the values none.
@@ -131,8 +130,11 @@ export const INK = {
   '.registry-label': 0.25,
 };
 
+/** The cream texts on the shell's brown (ticket #174): the header's motto and small print, the title and the verbs of the registration slip's head. */
+export const SHELL_NO_INK = ['.shell-devise', '.shell-small-print', '.bureau-title', '.bureau-motto'];
+
 /** Running text and values: no spread of the ink — the pitch and the registration slip's values among them. */
-export const NO_INK = ['.pitch', '.tile-tagline', '.registry-value'];
+export const NO_INK = ['.pitch', '.tile-tagline', '.registry-value', ...SHELL_NO_INK];
 
 /**
  * The spread of the ink on a product page (src/pages/[slug]/index.astro, Block.astro,
@@ -163,9 +165,6 @@ export const PRODUCT_INK = {
 
 /** The body and the values of a product page: no spread of the ink — the text of its manual and its line of the fall-back language among them (ticket #49). */
 export const PRODUCT_NO_INK = ['.tagline', '.cartouche-value', '.field-value', '.rule-value', '.conditions', '.entry-text', '.num', '.stamp-line', '.illustrative', '.manual-text', '.manual-fallback'];
-
-/** The full header's title: its spread, the first drop-shadow of its filter. */
-export const TITLE_SPREAD = { selector: '.shell-full .shell-title', radius: 0.8 };
 
 /** A selector as the sources write it: Astro's scope dropped, `::before` with two colons, spaces normalised. */
 const bare = (selector) =>
@@ -210,14 +209,6 @@ export function spreadOf(textShadow) {
     if (lengths.length === 3 && lengths[0] === 0 && lengths[1] === 0 && (colours.length === 0 || (colours.length === 1 && /^currentcolor$/i.test(colours[0])))) return lengths[2];
   }
   return null;
-}
-
-/** The radius of the first drop-shadow of a filter if it is not offset — `drop-shadow(0 0 <r> …)` —, or null. */
-function dropSpreadOf(filter) {
-  const m = filter?.match(/drop-shadow\(([^()]*(?:\([^()]*\)[^()]*)*)\)/i);
-  if (!m) return null;
-  const lengths = splitTop(m[1], ' ').map(px).filter((n) => n !== null);
-  return lengths.length >= 3 && lengths[0] === 0 && lengths[1] === 0 ? lengths[2] : null;
 }
 
 /**
@@ -382,11 +373,10 @@ function referenceLinkProblems(rules, ref, where) {
  * The problems of the spread of the ink in the CSS a page is served with (THE INK, above).
  * @param {string} css every stylesheet of the page, concatenated
  * @param {string} where the page, for the messages
- * @param {{ ink?: Record<string, number>, none?: string[], title?: boolean }} [scope] the selectors
- *   to read (INK, NO_INK) and whether the full header's title is on the page
+ * @param {{ ink?: Record<string, number>, none?: string[] }} [scope] the selectors to read (INK, NO_INK)
  * @returns {string[]}
  */
-export function inkProblems(css, where, { ink = INK, none = NO_INK, title = false } = {}) {
+export function inkProblems(css, where, { ink = INK, none = NO_INK } = {}) {
   const problems = [];
   const rules = cssRules(css);
   for (const [selector, radius] of Object.entries(ink)) {
@@ -404,11 +394,6 @@ export function inkProblems(css, where, { ink = INK, none = NO_INK, title = fals
         if (spreadOf(shadow) !== null) problems.push(`${where}: \`${bare(s)}\` spreads the ink of running text (text-shadow ${shadow}): running text and values have none`);
       }
     }
-  }
-  if (title) {
-    const filter = last(declarationsOf(rules, TITLE_SPREAD.selector), ['filter']);
-    const got = dropSpreadOf(filter);
-    if (got === null || Math.abs(got - TITLE_SPREAD.radius) > 1e-6) problems.push(`${where}: the full header's title (\`${TITLE_SPREAD.selector}\` filter ${JSON.stringify(filter)}) spreads its ink ${got === null ? 'not at all' : `${got}px`}, expected a first layer drop-shadow(0 0 ${TITLE_SPREAD.radius}px …)`);
   }
   return problems;
 }

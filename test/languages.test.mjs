@@ -126,9 +126,10 @@ test('2. every page holds the site\'s texts in English and in French — the hom
     assert.deepEqual(pageLanguages(html), ['en', 'fr'], `${where}: the site's languages`);
     assert.ok(/data-lang-choice="en"/.test(html) && /data-lang-choice="fr"/.test(html), `${where}: the button`);
     assert.ok(html.includes(`<style>${LANG_STYLE}</style>`) && scriptOf(html), `${where}: the mechanism`);
-    // The shell's title, a text of the site: both languages, French hidden without JavaScript.
-    const title = html.match(/<p class="shell-title"[^>]*data-shell="title"[^>]*>([\s\S]*?)<\/p>/)[1];
-    assert.deepEqual(spans(title), [['en', false, en.shell.header.title], ['fr', true, fr.shell.header.title]], where);
+    // The header's small print, a text of the site, in every form of the header: both languages, French hidden without JavaScript.
+    const prints = [...html.matchAll(/<p class="shell-small-print"[^>]*data-shell="small-print"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+    assert.equal(prints.length, html === home ? 2 : 1, where);
+    for (const print of prints) assert.deepEqual(spans(print), [['en', false, en.header.smallPrint], ['fr', true, textOf(fr.header.smallPrint)]], where);
   }
   // A product written once: its fields once, as written — no group of their own.
   const kraken = page('kraken');
@@ -357,7 +358,7 @@ test('10. every text a page takes from the site\'s sources is written in English
   const shownAt = (rel) => siteTexts(rel, ROOT).shown.map((t) => t.at);
   // The texts a reader of the pages reads, among them (criterion 2 of ticket #62): the shell, the
   // catalog's title and shelves, the cartouche, the titles of the blocks, the statuses.
-  for (const at of ['header.homeLabel', 'header.subtitle', 'shell.header.title', 'shell.header.motto', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'shell.footer.stamp.months', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
+  for (const at of ['header.homeLabel', 'header.subtitle', 'header.smallPrint', 'home.bureau.title', 'home.bureau.motto', 'shell.footer.owner', 'shell.footer.stamp.by', 'shell.footer.stamp.line', 'shell.footer.stamp.months', 'languages.label', 'home.catalogTitle', 'home.placeholderAlt', 'product.poster.alt', 'product.poster.provisional', 'product.cartouche.status', 'product.cartouche.revision', 'product.cartouche.noRelease', 'product.cartouche.class', 'product.measurements.title', 'product.fileStatus.title', 'product.manual.tabs[overview].title', 'product.manual.tabs[usage].title', 'product.manual.fallback.fr', 'product.repoLink']) {
     assert.ok(shownAt('site.yml').includes(at), `site.yml: ${at} is shown, and written in French`);
   }
   assert.deepEqual(shownAt('catalog.yml'), ['sections[libraries].title', 'sections[tools].title', 'sections[homologation].title', 'sections[future].title', 'statuses.wip.label', 'statuses.future.label', 'statuses.released.label']);
@@ -366,7 +367,7 @@ test('10. every text a page takes from the site\'s sources is written in English
   for (const at of ['name', 'tagline', 'product.title', 'signature']) assert.ok(!shownAt('site.yml').includes(at), at);
   // Read in French: the French of each text a page shows, the rest the English file's.
   const [en, fr] = SITE_LANGS.map((lang) => siteContent(ROOT, lang));
-  assert.deepEqual([fr.shell.header.title, fr.shell.header.motto, fr.home.catalogTitle], ['Bureau des mesures', ['Mesuré.', 'Tamponné.', 'Classé.'], 'Catalogue']);
+  assert.deepEqual([fr.home.bureau.title, fr.home.bureau.motto, fr.home.catalogTitle], ['Bureau des mesures', ['Mesuré.', 'Tamponné.', 'Classé.'], 'Catalogue']);
   // The footer's filing line is gone with its text (ticket #75): no page shows it.
   for (const site of [en, fr]) assert.ok(!Object.hasOwn(site.shell.footer, 'filed'), 'shell.footer.filed is no text of the site any more');
   assert.ok(!shownAt('site.yml').includes('shell.footer.filed'));
@@ -381,10 +382,10 @@ test('10. every text a page takes from the site\'s sources is written in English
     const frSite = join(root, 'content', 'fr', 'site.yml');
     const written = readFileSync(frSite, 'utf8');
     writeFileSync(frSite, written.replace('    title: Bureau des mesures\n', ''));
-    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`shell.header.title` missing']);
-    assert.throws(() => siteContent(root, 'fr'), /content\/fr\/site\.yml: `shell\.header\.title` missing/);
+    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`home.bureau.title` missing']);
+    assert.throws(() => siteContent(root, 'fr'), /content\/fr\/site\.yml: `home\.bureau\.title` missing/);
     writeFileSync(frSite, written.replace('      - Classé.\n', ''));
-    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`shell.header.motto` must be a list of 3 non-empty texts']);
+    assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`home.bureau.motto` must be a list of 3 non-empty texts']);
     writeFileSync(frSite, `${written}name: zUrp Embarqué\n`);
     assert.deepEqual(translationProblems('site.yml', 'fr', root), ['`name` is no text a page shows in content/site.yml (SHOWN_TEXTS)']);
     const frCatalog = join(root, 'content', 'fr', 'catalog.yml');
@@ -514,10 +515,10 @@ function readerProblems(seen, lang, product) {
   const problems = shellPageProblems(seen, where, {
     home: !product,
     name: site.name,
-    title: site.shell.header.title,
-    motto: site.shell.header.motto,
     homeLabel: site.header.homeLabel,
     devise: site.header.subtitle,
+    smallPrint: site.header.smallPrint,
+    bureau: site.home.bureau,
     owner: site.shell.footer.owner,
     orgLink: site.shell.footer.orgLink,
     orgUrl: site.org.url,
@@ -532,7 +533,7 @@ function readerProblems(seen, lang, product) {
     if (pitch !== want) problems.push(`${where}: the pitch says ${JSON.stringify(pitch)}, expected ${JSON.stringify(want)}`);
     // The exhibit (tickets #84 and #90): the certificate's alt text, the names of its enlarged view's
     // buttons and the registration slip's boxes, its link to the organisation among them, in the reader's words.
-    problems.push(...homeExhibitProblems(seen, where, { alt: site.home.certificateAlt, registry: site.home.registry, pitch: want, view: site.home.certificateView, org: { url: site.org.url, link: site.shell.footer.orgLink } }));
+    problems.push(...homeExhibitProblems(seen, where, { alt: site.home.certificateAlt, bureau: site.home.bureau, registry: site.home.registry, pitch: want, view: site.home.certificateView, org: { url: site.org.url, link: site.shell.footer.orgLink } }));
     const shelves = [...seen.matchAll(/<h3 id="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => [textOf(m[2]), sectionTitle(sections, m[1])]);
     for (const [said, title] of shelves) if (said !== title) problems.push(`${where}: a shelf is titled ${JSON.stringify(said)}, expected ${JSON.stringify(title)}`);
     if (!shelves.length) problems.push(`${where}: no shelf`);
@@ -569,17 +570,20 @@ test('11. a French reader sees the site in French (the script of the built page 
   }
   // The French words, seen: a few written here by hand.
   const seen = browse(homePage(), { languages: ['fr'] }).view();
-  for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Bureau des mesures', 'Mesuré.', 'Une division de zUrp Industries.', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
+  for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Ça marche à tous les coups, 60,0\u00a0% du temps.', 'Bureau des mesures', 'Mesuré.', 'Une division de zUrp Industries.', 'Tamponné &amp; classé par', 'Catalogue', 'Bibliothèques', 'Nous construisons des systèmes embarqués']) assert.ok(seen.includes(words), words);
   // (The English motto stays in the home page's meta description, the site's `tagline`, the same words: not a seen text.)
   // The certificate's alt text in French (ticket #84); its English one stays in the store of the
   // mechanism (`data-lang-attrs`), which no reader sees: left out of the words that must not show.
   assert.match(seen, /<img [^>]*alt="Certificat d’homologation du Bureau des mesures/, 'the French alt text of the certificate');
   const shown = seen.replace(/\sdata-lang-attrs="[^"]*"/g, '');
-  for (const words of ['Bureau of Measures', 'A division of zUrp Industries.', 'Libraries', 'We build embedded systems', 'Memetic propulsion device', 'Homologation certificate']) assert.ok(!shown.includes(words), `no ${words}`);
+  for (const words of ['Bureau of Measures', 'A division of zUrp Industries.', 'Libraries', 'We build embedded systems', 'Works every time', 'Ink, rust and rainbow on manila', 'Homologation certificate']) assert.ok(!shown.includes(words), `no ${words}`);
   const kraken = browse(page('kraken'), { languages: ['fr'] }).view();
   for (const words of ['>STATUT<', '>RÉVISION<', '>CLASSE<', '>En chantier<', '>Aucune version<']) assert.ok(kraken.includes(words), words);
-  // No filing line in the footer any more, nor the site's motto, in either language (ticket #75).
-  for (const words of ['classé sous', 'filed under', 'On n’a pas besoin', 'Talent optional.']) assert.ok(!kraken.includes(words), `no ${words} on a product page`);
+  // The bar of a product page says the site's motto and its small print, never the Bureau, which is the
+  // home page's (ticket #174).
+  for (const words of ['On n’a pas besoin d’être bon quand on n’abandonne jamais.', 'Ça marche à tous les coups, 60,0\u00a0% du temps.']) assert.ok(kraken.includes(words), words);
+  // No filing line in the footer any more, in either language (ticket #75).
+  for (const words of ['classé sous', 'filed under', 'Talent optional.', 'Works every time', 'Bureau des mesures', 'Bureau of Measures']) assert.ok(!kraken.includes(words), `no ${words} on a product page`);
 
   // The button primes over the browser, and the choice is kept from page to page.
   const storage = {};
@@ -593,7 +597,7 @@ test('11. a French reader sees the site in French (the script of the built page 
 
   // A French version taken out of the page: the French reader sees no title, a label in English — caught.
   const noTitle = homePage().replaceAll('<span class="lang-version" lang="fr" data-lang-off>Bureau des mesures</span>', '');
-  assert.match(readerProblems(browse(noTitle, { languages: ['fr'] }).view(), 'fr', null).join('\n'), /the title says "", expected "Bureau des mesures"/);
+  assert.match(readerProblems(browse(noTitle, { languages: ['fr'] }).view(), 'fr', null).join('\n'), /title .* says \[""\], expected \["Bureau des mesures"\]/);
   const noLabel = page('kraken').replace('<span class="lang-version" lang="fr" data-lang-off>STATUT</span>', '').replace('data-lang-group="en fr"> <span class="lang-version" lang="en">STATUS</span>', 'data-lang-group="en"> <span class="lang-version" lang="en">STATUS</span>');
   assert.notEqual(noLabel, page('kraken'));
   assert.match(readerProblems(browse(noLabel, { languages: ['fr'] }).view(), 'fr', products.kraken).join('\n'), /the cartouche's status is labelled \["STATUS"\], expected "STATUT"/);

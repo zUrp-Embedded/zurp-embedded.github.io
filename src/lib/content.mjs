@@ -129,14 +129,13 @@ export function markdownParagraphs(text) {
  * The texts a page shows, per YAML file of content/: each one written in every language of the site,
  * in content/<lang>/<file> for a language other than English. A path names keys from the file's top,
  * `*` any key, `[]` any item of a list (addressed by its `id`, else by its rank); a text is a string,
- * or a list of strings (the motto's lines: as many in each language).
+ * or a list of strings (the Bureau's verbs: as many in each language).
  */
 export const SHOWN_TEXTS = Object.freeze({
   'site.yml': Object.freeze([
     'header.homeLabel',
     'header.subtitle',
-    'shell.header.title',
-    'shell.header.motto',
+    'header.smallPrint',
     'shell.footer.owner',
     'shell.footer.orgLink',
     'shell.footer.stamp.by',
@@ -146,6 +145,8 @@ export const SHOWN_TEXTS = Object.freeze({
     'languages.names.*',
     'home.certificateAlt',
     'home.certificateView.*',
+    'home.bureau.title',
+    'home.bureau.motto',
     'home.registry.*.*',
     'home.catalogTitle',
     'home.placeholderAlt',

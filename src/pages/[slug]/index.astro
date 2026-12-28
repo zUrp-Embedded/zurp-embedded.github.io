@@ -675,7 +675,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      most, centred, its padding-left) — `100vw` counts a classic scrollbar, which the window's grid
      does not: on a wide screen the columns then lie half a scrollbar off (8.5 px at 17 px), inside
      their full 19 px. Down the window it cannot follow the band as it scrolls: the mask has no rows.
-     Stuck, the band lies between 100 and 188 px under the window's top (the bar, 116 px at most, the
+     Stuck, the band lies between 100 and 172 px under the window's top (the bar, 100 px, the
      band, 67.5 px at most, its corners), and neither layer has a seam there — the first layer's lie
      at 0 and every tile down, the copy's half a tile further. In the flow, a row seam of the first
      layer can cross the band, and the copy's rows near it stop at the band's edge: impossible in CSS
@@ -1155,9 +1155,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *     rounded corners are the band of the tabs' (THE TOP OF THE FOLDER IN FRONT, ticket #109): its
    *     top edge across the band's bottom, its corners, its sides down to the folder's, which run on
    *     beside the cover, and the page's paper outside the corners.
-   * Under 640 px the band does not stick: at 320 × 568, the bar (100 px, 116 with its title on two
-   * lines), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
-   * 65 px; three with a title on two lines, 88 px) would take 227 to 266 px, 40 to 47 % of the screen
+   * Under 640 px the band does not stick: at 320 × 568, the bar (100 px), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
+   * 65 px; three with a title on two lines, 88 px) would take 227 to 250 px, 40 to 44 % of the screen
    * — past the 40 % the brief allows. The cover and the brown are laid at every width: they only
    * paint.
    * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under

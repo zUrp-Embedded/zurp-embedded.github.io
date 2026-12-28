@@ -12,7 +12,7 @@
 // THE PLATE (charte rév. C, § 2 and § 5): the page has exactly one <h1>, visible (not the
 // `z2-sr-only` class, no `hidden`, no `aria-hidden`), before the page's <main> (the exhibit and the
 // shelves stay under it) — the shell's full header holds it (src/components/v2/SiteHeader.astro;
-// its order, plate, motto, bands, is scripts/lib/check-shell.mjs's). In it, exactly one image, the
+// its order, plate, motto, small print, bands, is scripts/lib/check-shell.mjs's). In it, exactly one image, the
 // one marked `data-home-plate`, inside a link to `/`; its alt text is the site's name
 // (content/site.yml `name`); every file of it — its `src` and each `srcset` candidate — is a WebP
 // re-encoded by Astro from the plate, the source file named HOME_PLATE
@@ -28,7 +28,8 @@
 // page (scripts/check-dist.mjs reads it once per language of the site): in <main>, before its first
 // block (the catalog), exactly one exhibit (`data-home="exhibit"`) holding, in this order, the
 // clipboard (`data-home-clipboard`, bare since ticket #105: clipboardStyleProblems) — its brass clip (`data-home-clip`) and the certificate — and the
-// registration slip (`data-home="registry"`). The certificate is the page's one image marked
+// registration slip (`data-home-slip`): its head, the Bureau of Measures, then its list
+// (`data-home="registry"`). The certificate is the page's one image marked
 // `data-home-certificate`; every file of it is a WebP the build re-encoded from HOME_CERTIFICATE's
 // source (`/_astro/nyan-cat-certificate.<hash>.webp`), its `width` and `height` the source's
 // proportions (1089 × 1444) to the pixel, its alt text the site's words of the reader's language
@@ -44,8 +45,12 @@
 // a WebP re-encoded from the same source at its native width (its `width` and `height`, 1089 × 1444),
 // fetched only when shown (`loading="lazy"`), the same alt text; and a button that hides it
 // (`popovertarget` its id, `popovertargetaction="hide"`, `data-home-certificate-close`), its text the
-// reader's `home.certificateView.close`. The slip holds exactly the boxes of REGISTRY_BOXES, in that
-// order, each a label (<dt>) over its value (<dd>), both the site's words of the reader's language
+// reader's `home.certificateView.close`. The slip has one head, before its list (`data-home="bureau"`,
+// ticket #174, the human's choice of 2026-12-28): the Bureau's title (`data-home="bureau-title"`,
+// `home.bureau.title`) then its verbs (`data-home="bureau-motto"`, one `data-home="bureau-line"` each,
+// `home.bureau.motto`), and no other text. The list holds exactly the boxes of REGISTRY_BOXES, in that
+// order — neither ITEM nor CLASS, which the certificate says beside it, in the page nor in the site's
+// texts (`home.registry`) —, each a label (<dt>) over its value (<dd>), both the site's words of the reader's language
 // (`home.registry`); the OBJECT box's value is the pitch (`data-home="pitch"`), its text the reader's
 // content/<lang>/home/pitch.md; the FILED box's (ON FILE AT) is one link, to the organisation
 // (`org.url`, exactly), its text the reader's `shell.footer.orgLink`, in the same tab, as the
@@ -81,9 +86,9 @@
 // measurement slip's rules and pass on a slip that lost its own. So each element is found in the page
 // first, and only the rules that reach it — Astro's scope among their conditions, the cascade applied
 // — are given to those guards, at every width the media queries tell apart:
-//   - THE PAGE: one slip ([data-home-slip]), holding a box, holding the strip ([data-home-strip],
-//     hidden from a screen reader, without a text) then the sheet, the list itself
-//     (`data-home="registry"`), and nothing else: no title, no band, no clip. The list is a valid one:
+//   - THE PAGE: one slip ([data-home-slip]), holding its head ([data-home="bureau"]) then a box, holding
+//     the strip ([data-home-strip], hidden from a screen reader, without a text) then the sheet, the list
+//     itself (`data-home="registry"`), and nothing else: no other title, no band, no clip. The list is a valid one:
 //     its children the boxes (`data-registry`), theirs a <dt> then a <dd>;
 //   - THE STRIP: its three pieces on the manila, its joins covered, its perforations counted by tiers
 //     (stripStyleProblems, perforationProblems); on the left edge and as high as the slip: the box a
@@ -91,8 +96,18 @@
 //     alignment of its own;
 //   - THE SHEETS: the list on its paper, the shadow sheet (the slip's ::before) on the same, edged
 //     --brown-light (sheetStyleProblems, shadowSheetProblems), absolute, offset down and right;
+//   - THE HEAD (bureauProblems, ticket #174): on the shell's brown — the element carries `.shell-ground`,
+//     whose matter scripts/lib/check-shell.mjs holds, and no other rule gives it a ground —; as wide as the
+//     box under it and touching it: the slip a plain block, its head and its box in its flow, neither
+//     with a width, a margin, an offset nor a shift of its own, their side edges alike, no edge at the
+//     head's bottom, where the box's own begins; so the strip begins under it. Its double rule BUREAU_RULE:
+//     two solid cream lines of 1 px, the border of its one child and that child's ::before, a gap
+//     of brown between them, 7 px of brown between the head's edge and the first on every side; never
+//     `double`, which WebKit on macOS draws as one thick line. Its title in Archivo at 900, 125 %, on one
+//     line at every width from 320 px, with a classic scrollbar too (BUREAU_TITLE_EMS times its size, in
+//     what the slip leaves it), and smaller than the header's motto from FULL_FROM px;
 //   - SQUARE AND STRAIGHT: no rule, in any state and under any media query, rounds a corner of the
-//     slip, its box, its strip, its list or their ::before and ::after; none tilts them, nor what
+//     slip, its head, its box, its strip, its list or their ::before and ::after; none tilts them, nor what
 //     holds them up to <main>. The labels in the boxes keep their small corners.
 //
 // THE CATALOG, TWO TILES WIDE (catalogLayoutProblems), laid out from the CSS that reaches the page's
@@ -123,7 +138,7 @@
 // `auto`, no `max-height`, no `aspect-ratio` but its own (1089 / 1444, to the pixel). THE LIMIT: a
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
-import { FULL_FROM, FULL_PLATE_MAX, PLATE_WIDTHS, inner, lengthAt, tags, textOf } from './check-shell.mjs';
+import { FULL_FROM, FULL_PLATE_MAX, PLATE_WIDTHS, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, tags, textOf } from './check-shell.mjs';
 import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
@@ -241,8 +256,17 @@ export function pitchProblems(css, where) {
 /** The certificate of the home page (ticket #84): its source file's name without its extension (src/assets/home/), its size. */
 export const HOME_CERTIFICATE = Object.freeze({ name: 'nyan-cat-certificate', width: 1089, height: 1444 });
 
-/** The boxes of the registration slip, in their order: ITEM, CLASS, OBJECT (the pitch), MEDIUM, PROVENANCE, ON FILE AT (the link to the organisation). */
-export const REGISTRY_BOXES = Object.freeze(['item', 'class', 'object', 'medium', 'provenance', 'filed']);
+/** The boxes of the registration slip, in their order: OBJECT (the pitch), MEDIUM, PROVENANCE, ON FILE AT (the link to the organisation). */
+export const REGISTRY_BOXES = Object.freeze(['object', 'medium', 'provenance', 'filed']);
+
+/** The double rule of the slip's head (ticket #174), px: the brown between its edge and the first line, a line, the brown between the two. */
+export const BUREAU_RULE = Object.freeze({ inside: 7, line: 1, gap: [1, 3] });
+
+/**
+ * The width of the head's title on one line, in its own font-size: « BUREAU OF MEASURES », the wider of
+ * its two languages, in Archivo 900 at 125 %, as Chromium and WebKit draw it (15.6 to 15.7).
+ */
+export const BUREAU_TITLE_EMS = 15.7;
 
 /** The certificate on a wide screen (ticket #90): at a window this wide, at least this many px. */
 export const CERTIFICATE_WIDE = Object.freeze({ window: 1280, min: 680 });
@@ -269,14 +293,14 @@ const elementOf = (html, open) => ({ ...open, ...inner(html, open) });
  * The problems of the home page's exhibit (THE EXHIBIT, above), as the reader of one language sees it.
  * @param {string} html the home page, its groups of languages resolved for that reader
  * @param {string} where the page, for the messages
- * @param {{ alt: string, registry: Record<string, { label: string, value?: string }>, pitch: string, view: { open: string, close: string }, org: { url: string, link: string }, certificate?: { name: string, width: number, height: number } }} want
+ * @param {{ alt: string, bureau: { title: string, motto: string[] }, registry: Record<string, { label: string, value?: string }>, pitch: string, view: { open: string, close: string }, org: { url: string, link: string }, certificate?: { name: string, width: number, height: number } }} want
  *   the site's words in the reader's language: the certificate's alt text (`home.certificateAlt`),
- *   the slip's boxes (`home.registry`), the pitch's text (content/<lang>/home/pitch.md), the names of
+ *   the slip's head (`home.bureau`), its boxes (`home.registry`), the pitch's text (content/<lang>/home/pitch.md), the names of
  *   the enlarged view's buttons (`home.certificateView`), the organisation's address and link text
  *   (`org.url`, `shell.footer.orgLink`)
  * @returns {string[]}
  */
-export function homeExhibitProblems(html, where, { alt, registry, pitch, view, org, certificate = HOME_CERTIFICATE }) {
+export function homeExhibitProblems(html, where, { alt, bureau, registry, pitch, view, org, certificate = HOME_CERTIFICATE }) {
   const problems = [];
   const all = tags(html);
   const mainOpen = all.find((t) => t.tag === 'main');
@@ -324,7 +348,23 @@ export function homeExhibitProblems(html, where, { alt, registry, pitch, view, o
   }
   problems.push(...viewProblems(html, all, where, { img, onBoard, alt, view, certificate }));
 
-  // The registration slip: its boxes, in order, each a label over its value.
+  // The registration slip's head: the Bureau, its title over its verbs, before the list, and nothing else.
+  const heads = all.filter((t) => t.attrs['data-home'] === 'bureau');
+  if (heads.length !== 1) problems.push(`${where}: ${heads.length} head(s) of the registration slip [data-home="bureau"], expected exactly one, the Bureau ${JSON.stringify(bureau?.title ?? null)}`);
+  else {
+    const head = elementOf(html, heads[0]);
+    if (head.at < clipboard.close || head.close > slip.at) problems.push(`${where}: the Bureau [data-home="bureau"] is not between the certificate and the list of the registration slip: expected at the head of the slip`);
+    const said = (value) => all.filter((t) => t.at > head.at && t.at < head.close && t.attrs['data-home'] === value).map((t) => textOf(inner(html, t).html));
+    const [title, motto, lines] = ['bureau-title', 'bureau-motto', 'bureau-line'].map(said);
+    if (!bureau?.title || JSON.stringify(title) !== JSON.stringify([textOf(bureau.title)])) problems.push(`${where}: the Bureau's title [data-home="bureau-title"] says ${JSON.stringify(title)}, expected ${JSON.stringify([bureau?.title ?? null])}`);
+    if (!bureau?.motto?.length || motto.length !== 1 || JSON.stringify(lines) !== JSON.stringify(bureau.motto.map(textOf))) problems.push(`${where}: the Bureau's verbs [data-home="bureau-line"] are ${JSON.stringify(lines)}, expected ${JSON.stringify(bureau?.motto ?? null)}, in one [data-home="bureau-motto"]`);
+    const whole = textOf([bureau?.title, ...(bureau?.motto ?? [])].join(' '));
+    if (textOf(head.html) !== whole) problems.push(`${where}: the Bureau says ${JSON.stringify(textOf(head.html))}, expected ${JSON.stringify(whole)}, its title then its verbs, and nothing else`);
+  }
+
+  // Its boxes, in order, each a label over its value; the site's texts hold no other.
+  const written = Object.keys(registry ?? {}).filter((id) => !REGISTRY_BOXES.includes(id));
+  if (written.length) problems.push(`${where}: the site's texts hold the box(es) ${written.map((id) => `home.registry.${id}`).join(', ')}, which the registration slip has not`);
   const boxes = all.filter((t) => t.at > slip.at && t.at < slip.close && 'data-registry' in t.attrs).map((t) => elementOf(html, t));
   const ids = boxes.map((b) => b.attrs['data-registry']);
   if (JSON.stringify(ids) !== JSON.stringify(REGISTRY_BOXES)) problems.push(`${where}: the registration slip's boxes are ${JSON.stringify(ids)}, expected ${JSON.stringify(REGISTRY_BOXES)}, in that order`);
@@ -817,12 +857,13 @@ export function registrySlipProblems(html, css, where, pieces) {
   if (slips.length !== 1 || strips.length !== 1 || sheets.length !== 1) return [`${where}: ${slips.length} registration slip(s) [data-home-slip], ${strips.length} perforated strip(s) [data-home-strip], ${sheets.length} sheet(s) [data-home="registry"], expected one of each: the slip is its strip and its sheet`];
   const [[wrap], [strip], [sheet]] = [slips, strips, sheets];
   const box = strip.parent;
+  const head = childrenOf(wrap)[0] ?? null;
 
   // THE PAGE.
   const problems = [];
   const held = childrenOf(box);
-  if (box.parent !== wrap || childrenOf(wrap).length !== 1 || held.length !== 2 || held[0] !== strip || held[1] !== sheet) {
-    return [`${where}: the registration slip does not hold a box holding its strip then its sheet, and nothing else (the box holds ${held.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ')})`];
+  if (box.parent !== wrap || childrenOf(wrap).length !== 2 || head?.attrs['data-home'] !== 'bureau' || childrenOf(wrap)[1] !== box || wrap.text || held.length !== 2 || held[0] !== strip || held[1] !== sheet) {
+    return [`${where}: the registration slip does not hold its head [data-home="bureau"] then a box holding its strip then its sheet, and nothing else (it holds ${childrenOf(wrap).map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ')}, the box ${held.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ')})`];
   }
   if (strip.attrs['aria-hidden'] !== 'true') problems.push(`${where}: the registration slip's strip is not hidden from a screen reader (aria-hidden="true"): it says nothing`);
   if (strip.text || nodes.some((n) => n.text && pathOf(n).includes(strip))) problems.push(`${where}: the registration slip's strip holds a text, expected none`);
@@ -875,9 +916,10 @@ export function registrySlipProblems(html, css, where, pieces) {
     if (placed !== 'absolute' || !(pxOf(inset.top ?? '') > 0) || !(pxOf(inset.left ?? '') > 0)) say(`${what}'s shadow sheet (\`${shadowName}\`) is not offset down and right behind it (position: ${placed}, top: ${inset.top}, left: ${inset.left})`, width);
   }
   problems.push(...list());
+  problems.push(...bureauProblems({ nodes, wrap, head, box, widths }, { reaching, valueOf }, css, where));
 
   // SQUARE AND STRAIGHT, in every state, under every media query.
-  const matter = [[wrap, 'slip'], [box, 'box'], [strip, 'strip'], ...childrenOf(strip).map((n) => [n, 'run of perforations']), [sheet, 'sheet']];
+  const matter = [[wrap, 'slip'], [head, 'head'], ...childrenOf(head).map((n) => [n, 'double rule']), [box, 'box'], [strip, 'strip'], ...childrenOf(strip).map((n) => [n, 'run of perforations']), [sheet, 'sheet']];
   const ruleName = (r, pseudo) => `\`${bare(r.selector ?? 'style=""')}${pseudo ? `::${pseudo}` : ''}\`${r.at.length ? ` ${r.at.join(' ')}` : ''}`;
   for (const [node, name] of matter) {
     for (const pseudo of ['', 'before', 'after']) {
@@ -903,6 +945,177 @@ export function registrySlipProblems(html, css, where, pieces) {
       }
     }
   }
+  return problems;
+}
+
+/**
+ * The problems of the slip's head, the Bureau (THE HEAD, above), on the rules that reach it, its slip and
+ * its box.
+ */
+function bureauProblems({ nodes, wrap, head, box, widths }, { reaching, valueOf }, css, where) {
+  const childrenOf = (node) => nodes.filter((n) => n.parent === node);
+  const what = `${where}: the head of the registration slip`;
+  const problems = [];
+  const ruleName = (r) => `\`${bare(r.selector ?? 'style=""')}\`${r.at.length ? ` ${r.at.join(' ')}` : ''}`;
+  // On the shell's brown, by its class, and by nothing else.
+  if (!(head.attrs.class ?? '').split(/\s+/).includes('shell-ground')) problems.push(`${what} is not on the shell's brown (class shell-ground)`);
+  for (const r of reaching(head)) {
+    if (/(^|[\s>+~])\.shell-ground$/.test(bare(r.selector ?? ''))) continue;
+    for (const d of r.declarations) {
+      if (/^background(-|$)/.test(d.property)) problems.push(`${what} (${ruleName(r)}) has ${d.property}: ${d.value}, expected the shell's brown (\`.shell-ground\`) and nothing over it`);
+      if (['opacity', 'filter', 'mix-blend-mode'].includes(d.property)) problems.push(`${what} (${ruleName(r)}) has ${d.property}: ${d.value}, which changes the shell's brown: expected none`);
+    }
+  }
+  const frames = childrenOf(head);
+  if (frames.length !== 1) return [...problems, `${what} holds ${frames.length} element(s), expected one, its double rule around its title and its verbs`];
+  const [frame] = frames;
+  const titles = nodes.filter((n) => n.attrs['data-home'] === 'bureau-title');
+  if (titles.length !== 1 || titles[0].parent !== frame) return [...problems, `${what} has not its one title [data-home="bureau-title"] in its double rule`];
+  const [title] = titles;
+  // Never `double`, in any state, under any media query: on the head, its rule, or their pseudo-elements.
+  for (const node of [head, frame]) for (const pseudo of ['', 'before', 'after']) for (const r of reaching(node, pseudo)) for (const d of r.declarations) {
+    if (/^(border|outline)/.test(d.property) && /\bdouble\b/i.test(d.value)) problems.push(`${what} (${ruleName(r)}) has ${d.property}: ${d.value}: WebKit on macOS draws \`double\` as one thick line, expected two lines of ${BUREAU_RULE.line} px`);
+  }
+
+  const { say, list } = byWidth(widths);
+  /** The four sides a box property takes at a width, its shorthand then its longhands: px, null unreadable. */
+  const sidesAt = (node, property, width, initial = '0') => {
+    const out = { top: initial, right: initial, bottom: initial, left: initial };
+    for (const r of reaching(node)) {
+      if (r.state || !appliesAt(r.at, width)) continue;
+      for (const d of r.declarations) {
+        if (d.property === property) Object.assign(out, sidesOf(d.value));
+        else if (d.property.startsWith(`${property}-`)) {
+          const [first, last = first] = tokensOf(d.value);
+          const side = d.property.slice(property.length + 1);
+          if (side === 'block') Object.assign(out, { top: first, bottom: last });
+          else if (side === 'inline') Object.assign(out, { left: first, right: last });
+          else if (side in out) out[side] = d.value;
+        }
+      }
+    }
+    return out;
+  };
+  /** The four edges at a width: { width (px, null unreadable), style, colour } a side. */
+  const edgesAt = (node, width, pseudo = '') => {
+    const none = { width: 'medium', style: 'none', colour: 'currentcolor' };
+    const out = Object.fromEntries(['top', 'right', 'bottom', 'left'].map((side) => [side, { ...none }]));
+    const read = (value) => {
+      const edge = { ...none };
+      for (const t of tokensOf(value)) {
+        if (/^(none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset)$/i.test(t)) edge.style = t.toLowerCase();
+        else if (/^(thin|medium|thick)$/i.test(t) || pxOf(t) !== null) edge.width = t;
+        else edge.colour = t;
+      }
+      return edge;
+    };
+    for (const r of reaching(node, pseudo)) {
+      if (r.state || !appliesAt(r.at, width)) continue;
+      for (const d of r.declarations) {
+        const m = d.property.match(/^border(?:-(top|right|bottom|left))?(?:-(width|style|color))?$/);
+        if (!m) continue;
+        const [, side, part] = m;
+        const key = part === 'color' ? 'colour' : part;
+        if (side) out[side] = part ? { ...out[side], [key]: d.value.trim() } : read(d.value);
+        else if (part) for (const [s, v] of Object.entries(sidesOf(d.value))) out[s] = { ...out[s], [key]: v };
+        else for (const s of Object.keys(out)) out[s] = read(d.value);
+      }
+    }
+    for (const e of Object.values(out)) e.width = /^(none|hidden)$/.test(e.style) ? 0 : pxOf(e.width);
+    return out;
+  };
+  const cream = (colour) => {
+    const v = colour.trim().toLowerCase();
+    return (/^var\(\s*--([\w-]+)\s*\)$/.test(v) ? PALETTE[v.match(/--([\w-]+)/)[1]] : v) === PALETTE.cream;
+  };
+  for (const width of widths) {
+    const read = (node, properties, pseudo = '') => lower(valueOf(node, properties, width, pseudo));
+    // As wide as the box, and touching it: a plain block, its two children in its flow.
+    const display = read(wrap, ['display']);
+    if (display !== null && display !== 'block') say(`${what}: its slip is display ${display}, expected a plain block, the head over the box and nothing between them`, width);
+    for (const [node, name] of [[head, 'head'], [box, 'box under it']]) {
+      const margins = Object.entries(sidesAt(node, 'margin', width)).filter(([, v]) => pxOf(v) !== 0);
+      if (margins.length) say(`${what}: the ${name} has the margin ${margins.map(([side, v]) => `${side} ${v}`).join(', ')}, expected none: the head is as wide as the box and touches it`, width);
+      for (const [properties, rest] of [[['width', 'inline-size'], /^(auto|100%)$/], [['max-width', 'max-inline-size'], /^(none|100%)$/], [['min-width', 'min-inline-size'], /^(auto|0(px)?)$/], [['position'], /^(static|relative)$/], [['float'], /^none$/], [['translate'], /^none$/], [['transform'], /^(none|rotate\(0(deg|turn|rad)?\))$/], [['scale'], /^(none|1)$/], [['inset', 'top', 'right', 'bottom', 'left', 'inset-block', 'inset-inline', 'inset-block-start', 'inset-block-end'], /^(auto|0(px)?)(\s+(auto|0(px)?))*$/]]) {
+        const v = read(node, properties);
+        if (v !== null && !rest.test(v)) say(`${what}: the ${name} has ${properties[0]}: ${v}: the head is no longer as wide as the box, or no longer touches it`, width);
+      }
+    }
+    for (const [node, name] of [[head, 'it'], [frame, 'its double rule'], [title, 'its title']]) {
+      for (const [property, off] of [['display', /^none$/], ['visibility', /^(hidden|collapse)$/], ['opacity', /^(0*\.)?0+%?$/]]) {
+        const v = read(node, [property]);
+        if (v !== null && off.test(v)) say(`${what}: ${name} is not shown (${property}: ${v})`, width);
+      }
+    }
+    const [mine, theirs] = [edgesAt(head, width), edgesAt(box, width)];
+    if (mine.bottom.width !== 0) say(`${what} has a bottom edge of ${mine.bottom.width} px, expected none: the box's own top edge closes it`, width);
+    if (!(theirs.top.width > 0)) say(`${what}: the box under it has no top edge, expected the slip's edge under the head`, width);
+    for (const side of ['left', 'right']) if (mine[side].width === null || mine[side].width !== theirs[side].width) say(`${what} has a ${side} edge of ${mine[side].width} px, the box under it ${theirs[side].width} px: expected the same, one edge down the slip`, width);
+    // The double rule: the brown inside the edge, a line, the brown between, a line.
+    for (const [side, v] of Object.entries(sidesAt(head, 'padding', width))) if (pxOf(v) !== BUREAU_RULE.inside) say(`${what} leaves ${v} of brown between its ${side} edge and its double rule (padding), expected ${BUREAU_RULE.inside}px`, width);
+    for (const [name, edges] of [['first', edgesAt(frame, width)], ['second', edgesAt(frame, width, 'before')]]) {
+      for (const [side, e] of Object.entries(edges)) if (e.width !== BUREAU_RULE.line || e.style !== 'solid' || !cream(e.colour)) say(`${what}: the ${name} line of its double rule is ${e.width}px ${e.style} ${e.colour} on the ${side}, expected ${BUREAU_RULE.line}px solid cream`, width);
+    }
+    const content = read(frame, ['content'], 'before');
+    const placed = read(frame, ['position'], 'before');
+    const inset = read(frame, ['inset'], 'before');
+    const gaps = inset === null ? [null] : Object.values(sidesOf(inset)).map((v) => pxOf(v));
+    const [least, most] = BUREAU_RULE.gap;
+    if (content === null || /^(none|normal)$/.test(content) || placed !== 'absolute' || read(frame, ['position']) !== 'relative' || gaps.some((g) => g === null || g !== gaps[0] || g < least || g > most)) say(`${what}: the second line of its double rule is not laid inside the first (its ::before: content ${content}, position ${placed}, inset ${inset}, in a rule of position ${read(frame, ['position'])}): expected ${least} to ${most} px of brown between the two, the same on every side`, width);
+    // Its title.
+    for (const [property, ok, want] of [['font-family', (v) => /^(var\(--font-display\)|['"]?archivo['"]?(,|$))/.test(v ?? ''), 'Archivo (var(--font-display))'], ['font-weight', (v) => v === '900', '900'], ['font-stretch', (v) => v === '125%' || v === 'expanded', '125%']]) {
+      const v = read(title, [property]);
+      if (!ok(v)) say(`${what}: its title has the ${property} ${v}, expected ${want}`, width);
+    }
+  }
+  problems.push(...list());
+
+  // The title on one line, laid out from the CSS: the page's column, the exhibit's, the slip's, less every
+  // edge and padding on the way to it; and smaller than the header's motto.
+  const wraps = new Map();
+  const fail = (kind, width, text) => (wraps.has(kind) ? wraps.get(kind).widths.push(width) : wraps.set(kind, { text, widths: [width] }));
+  const path = pathOf(title);
+  const main = path.findIndex((n) => n.tag === 'main');
+  const devise = nodes.find((n) => n.attrs['data-shell'] === 'devise' && pathOf(n).some((p) => p.attrs['data-shell'] === 'header'));
+  for (const scrollbar of [0, SCROLLBAR]) {
+    for (const width of WORDS_WIDTHS) {
+      const px = (v, basis) => lengthAt(v, width, basis);
+      let room = width - scrollbar;
+      for (const [i, node] of path.entries()) {
+        if (i < main || room === null) continue;
+        const holder = i > main ? path[i - 1] : null;
+        const columns = holder && valueOf(holder, ['display'], width)?.value === 'grid' ? tokensOf(valueOf(holder, ['grid-template-columns'], width)?.value ?? '1fr') : ['1fr'];
+        if (columns.length > 1) {
+          // Its track, in fr: the exhibit's certificate and slip.
+          const fr = columns.map(frOf);
+          const gap = px(tokensOf(valueOf(holder, ['gap', 'column-gap'], width)?.value ?? '0').pop());
+          const at = childrenOf(holder).indexOf(path[i]);
+          room = fr.includes(null) || gap === null || at >= fr.length ? null : ((room - gap * (fr.length - 1)) * fr[at]) / fr.reduce((a, b) => a + b, 0);
+          if (room === null) break;
+        }
+        const own = valueOf(node, ['width'], width)?.value ?? 'auto';
+        const cap = valueOf(node, ['max-width'], width)?.value ?? 'none';
+        const outer = Math.min(own === 'auto' ? room : (px(own, room) ?? NaN), cap === 'none' ? Infinity : (px(cap, room) ?? NaN));
+        const pads = sidesAt(node, 'padding', width);
+        const edges = edgesAt(node, width);
+        const taken = [px(pads.left, room), px(pads.right, room), edges.left.width, edges.right.width];
+        room = Number.isNaN(outer) || taken.includes(null) ? null : outer - taken.reduce((a, b) => a + b, 0);
+      }
+      const size = px(valueOf(title, ['font-size'], width)?.value ?? null);
+      const spacing = valueOf(title, ['letter-spacing'], width)?.value ?? 'normal';
+      const at = `at ${width} px${scrollbar ? ` with a ${scrollbar} px scrollbar` : ''}`;
+      if (room === null || size === null || !/^(normal|0(px|em)?)$/.test(spacing)) {
+        fail(`read ${scrollbar}`, width, `${what}: ${at} the room of its title, its size or its tracking cannot be read: whether it holds on one line is not known`);
+        continue;
+      }
+      if (size * BUREAU_TITLE_EMS > room) fail(`line ${scrollbar}`, width, `${what}: ${at} its title is ${+(size * BUREAU_TITLE_EMS).toFixed(1)} px wide (${+size.toFixed(2)} px), over the ${+room.toFixed(1)} px it has: expected on one line`);
+      if (width < FULL_FROM || !devise) continue;
+      const motto = px(valueOf(devise, ['font-size'], width)?.value ?? null);
+      if (motto === null || motto <= size) fail(`size ${scrollbar}`, width, `${what}: ${at} its title is ${+size.toFixed(2)} px, the motto of the full header ${motto === null ? 'unreadable' : `${+motto.toFixed(2)} px`}: expected the motto larger`);
+    }
+  }
+  if (!devise) problems.push(`${what}: no motto [data-shell="devise"] in the full header to hold its title against`);
+  for (const { text, widths: at } of wraps.values()) problems.push(at.length > 1 ? `${text} — and so at ${at.length} widths, up to ${at.at(-1)} px` : text);
   return problems;
 }
 

@@ -658,7 +658,7 @@ test('11. test data (ticket #19, then #29): a sheet declaring its measurements i
 // 12 ------------------------------------------------------------------------------------------------
 const builtMirage = existsSync(join(DIST, 'mirage', 'index.html'));
 
-test('12. the built page of Mirage (dist/): the notice, as text, in its slip only; the SPECIMEN stamp, the word alone, in its « Measurements » section; no MEASURED on it but the motto of the header; Gremlin\'s built page keeps its stamp and has neither', { skip: !builtMirage && 'no dist/mirage/index.html: run the build first' }, () => {
+test('12. the built page of Mirage (dist/): the notice, as text, in its slip only; the SPECIMEN stamp, the word alone, in its « Measurements » section; no MEASURED on it; Gremlin\'s built page keeps its stamp and has neither', { skip: !builtMirage && 'no dist/mirage/index.html: run the build first' }, () => {
   const html = page('mirage');
   assert.equal(problems(raw('mirage'), MIRAGE), '');
   const [slip] = elementsWith(html, 'data-slip');
@@ -681,7 +681,7 @@ test('12. the built page of Mirage (dist/): the notice, as text, in its slip onl
   assert.match(specimens[0].attrs.class, /\bspecimen-stamp\b/);
   assert.equal(elementsWith(html, 'data-stamp').length, 0);
   assert.doesNotMatch(html, /class="[^"]*\bmeasured-stamp\b/);
-  // MEASURED is the motto of every page's header (content/site.yml `shell`), never a stamp here.
+  // MEASURED is one of the Bureau's verbs, on the home page alone (`home.bureau`), never a stamp here.
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
   assert.doesNotMatch(textOf(main), /\bMEASURED\b/, 'no MEASURED in the page\'s <main>');
 

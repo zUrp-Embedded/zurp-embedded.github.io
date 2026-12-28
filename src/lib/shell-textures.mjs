@@ -1,15 +1,16 @@
 // The textures of the site's matter: the shell's (src/components/v2/SiteHeader.astro, Footer.astro,
 // src/layouts/V2Layout.astro) and the blocks' (src/components/v2/Block.astro) — the matter of the
-// « Bureau chaleureux » mock-up the human validated on 2026-11-30, six files of the workshop
+// « Bureau chaleureux » mock-up the human validated on 2026-11-30, files of the workshop
 // (design/matiere/p0/) kept in src/assets/matiere/ byte for byte — never retouched; their sha256 are
 // written in test/shell.test.mjs.
 //   - brun-rouille: the repeatable tile of the brown surfaces (the headers' and the footer's ground);
 //   - papier-creme: the repeatable tile of the page's ground;
 //   - papier-carte: the repeatable tile of a block's paper card;
 //   - cadre-use: the worn frame, in 9 parts (`border-image`), its centre transparent;
-//   - usure-lettres: the pits of the letters of the full header's title, on transparency;
 //   - bandeau: the brown band with a wavy lower edge capping a block, in 9 parts (`border-image`) —
 //     served CROPPED, the one texture that is not served at its source's size (`crop`, below).
+// A sixth file of theirs, usure-lettres.png (the pits of worn letters), is kept there as it is and not
+// served: no page has worn letters since the Bureau left the header (ticket #174).
 // And the pieces of the measurement slip (src/components/v2/MeasurementSlip.astro, ticket #29), cut by
 // the human in the perforated panel of the workshop (design/matiere/fiche/), kept byte for byte in
 // src/assets/matiere/fiche/ — their sha256 are written in test/slip.test.mjs:
@@ -38,7 +39,7 @@
 // (its PNG 1.74/1.30), 1.24/1.27 for the rust (1.21/1.25), 1.78/1.32 for the card (1.75/1.29), the
 // grain at 99 % of the source's, 106 to 134 KB each (lossless: 390 to 457 KB; quality 95 brings the
 // paper's seam to 2.0). scripts/check-dist.mjs measures each tile served (scripts/lib/check-texture.mjs:
-// its seam at most twice its grain, its grain at least 70 % of its source's). The frame, the pits and
+// its seam at most twice its grain, its grain at least 70 % of its source's). The frame and
 // the band are drawn once, not repeated edge to edge: quality 90.
 //
 // THE BAND'S CROP, the one exception to « at its source's size ». The human's bandeau.png (1063 × 84)
@@ -64,7 +65,6 @@ export const SHELL_TEXTURES = [
   { id: 'papier-creme', tile: true, webp: { quality: 100 } },
   { id: 'papier-carte', tile: true, webp: { quality: 100 } },
   { id: 'cadre-use', tile: false, webp: { quality: 90, alphaQuality: 100 } },
-  { id: 'usure-lettres', tile: false, webp: { quality: 90, alphaQuality: 100 } },
   { id: 'bandeau', tile: false, webp: { quality: 90, alphaQuality: 100 }, crop: { height: 80 } },
   { id: 'fiche-perfo-haut', dir: 'fiche', tile: false, webp: PIECE },
   { id: 'fiche-perfo-pas', dir: 'fiche', tile: false, webp: PIECE },

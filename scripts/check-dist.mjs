@@ -161,11 +161,11 @@
 //     characters, or the slip's COMMIT field loses the whole commit (scripts/lib/check-page.mjs);
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
 //     shell of the « Bureau chaleureux » mock-up, laid out as the human validated it on 2026-12-06
-//     (ticket #75): its header — on the brown ground, the zUrp Embedded plate linking to `/` (alt
-//     text the site's name), then the bureau, the title over the motto's lines of content/site.yml
-//     `shell.header`, then its bands, and nothing else said: the framed full header on the home page,
-//     the plate in its <h1>, right under it the site's motto (`header.subtitle`), the bureau in a
-//     service plate, followed by the inert compact bar that fades in; the square, sticky compact bar
+//     and on 2026-12-28 (ticket #174): its header — on the brown ground, the zUrp Embedded plate linking to `/` (alt
+//     text the site's name), then the site's motto (`header.subtitle` of content/site.yml) and its small
+//     print (`header.smallPrint`, to the character), then its bands, and nothing else said, the Bureau
+//     of Measures least of all, shown or hidden: the framed full header on the home page,
+//     the plate in its <h1>, followed by the inert compact bar that fades in; the square, sticky compact bar
 //     on a product page —; the button of the languages in each form of the header, after its brown
 //     ground, before its bands, and nowhere else (ticket #79); at its foot the
 //     bands reversed, then the framed brown footer in two sides (ticket #35): on its left the site's
@@ -174,9 +174,13 @@
 //     (zurp-o-matic/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
 //     catalog has that product; nothing else said; or a page (or any text file of dist/) says « filed
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
-//     and the shell on the rusty tile, frame and round the full header and the footer, wear the full
-//     header's title, colour and size the bands, stick or fix the compact bar, draw the service plate
-//     in its double cream rule and the bar's verbs under its title from 640 px (its own step); or it does not lay
+//     and the shell on the rusty tile, frame and round the full header and the footer, colour and size the bands, stick or fix the compact bar, set
+//     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
+//     640 px (its own step); or (headerWordsProblems, ticket #174) those words, in a language of the
+//     site, laid out from the CSS at a width from 320 to 1600 px or at 1920, with a classic scrollbar or
+//     without: the motto on more than two lines, the small print on more than one in the full header from
+//     720 px, on more than two elsewhere, either out of its room, the small print no smaller than the
+//     motto; or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
 //     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
 //     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
@@ -191,10 +195,12 @@
 //     CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn frame
 //     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
 //     plate as it shows or what lies under it, or the bar's lies out of the bar's brown or on its
-//     plate, title or verbs; or the full header is not in two versions and nothing between them
+//     plate or its words; or the full header is not in two versions and nothing between them
 //     (ticket #168): from 720 px 375 px high, its plate 450 px wide, the same at every width, and
 //     under it 225 px high, its plate 282 px wide (270 at least at 390 px), centred on the page from
-//     460 px, a centred group with the button up to 402; or the bar is not 100 px high; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     460 px, a centred group with the button up to 402; or its words are not centred in the height the
+//     plate leaves, or its motto not 26 px at 1280 px; or the bar is not 100 px high, its motto on two
+//     lines; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
@@ -230,8 +236,8 @@
 //     the card on the paper under its tile with its 1.5 px brown edge and 10 px corners, the title
 //     cream, the reference manila; or, on the home page, the spread of the ink is not the human's
 //     dosage (0 0 <r> currentColor: the block's title 0.5 px, a tile's name 0.45 px, a shelf's title
-//     and the reference 0.25 px, the pitch and the taglines none, the full header's title its
-//     drop-shadow of 0.8 px), or the pitch is not vermilion (scripts/lib/check-home.mjs); or, on a
+//     and the reference 0.25 px, the pitch, the taglines and the cream texts on
+//     the shell's brown none), or the pitch is not vermilion (scripts/lib/check-home.mjs); or, on a
 //     product page, the spread of the ink is not the same dosage on its parts (ticket #29,
 //     PRODUCT_INK: the bands' titles 0.5 px, the name, the slip's figure, the stamp's word 0.45 px,
 //     the labels, licences and references 0.25 px, the body and the values none), or (ticket #109,
@@ -268,8 +274,9 @@
 //     text `home.certificateAlt` of the reader's language, announced 680 px wide at least at a window
 //     of 1280 px, the content of the button, named `home.certificateView.open`, that opens its
 //     enlarged view: a popover holding the certificate at its native width, lazy, and its close
-//     button, `home.certificateView.close` —, then the registration slip, its boxes ITEM, CLASS,
-//     OBJECT, MEDIUM, PROVENANCE, ON FILE AT in that order, each a label over its value in the
+//     button, `home.certificateView.close` —, then the registration slip: its head, the Bureau
+//     (`home.bureau`, its title then its verbs, ticket #174), then its boxes
+//     OBJECT, MEDIUM, PROVENANCE, ON FILE AT in that order and no other, in the page nor in content/, each a label over its value in the
 //     reader's words (`home.registry`), the OBJECT's value the pitch of the reader's language, the ON
 //     FILE AT's the link to `org.url`, its text `shell.footer.orgLink`; or a rule crops the
 //     certificate or changes its proportions (certificateStyleProblems); or (clipboardStyleProblems,
@@ -279,8 +286,12 @@
 //     certificate's column is not the widest, the CSS lays it out under 680 px at a window of 1280 px,
 //     or the pitch can pass 22 px; or (check-reflow.mjs, textsReflowCheck) a value of the slip, the
 //     pitch or the link can widen the page past 320 px;
-//   - (scripts/lib/check-home.mjs) the home page's registration slip is not its perforated strip
-//     (hidden from a screen reader) then its list, a valid one, and nothing else; or the rules that
+//   - (scripts/lib/check-home.mjs) the home page's registration slip is not its head, the
+//     Bureau, then its perforated strip
+//     (hidden from a screen reader) beside its list, a valid one, and nothing else; or its head is not on
+//     the shell's brown, as wide as the slip and touching it, in its double rule — two cream lines of 1 px,
+//     7 px inside its edge, never `double` —, its title on one line from 320 px and smaller than the
+//     header's motto from 720 px; or the rules that
 //     reach these very elements — not the measurement slip's of a product page — do not lay the strip
 //     as that slip's (its three pieces, its joins, its tiers), as high as the slip, the sheet and the
 //     shadow sheet on their paper; or one of them has a rounded corner or is tilted
@@ -357,7 +368,7 @@ import { installArtifactProblems, installDistProblems } from './lib/check-instal
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
 import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
-import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
+import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, headerWordsProblems, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
 import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
@@ -365,12 +376,12 @@ import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs
 import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
-import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
+import { SITE_LANG, SITE_LANGS, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
 import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoundPageProblems } from './lib/check-not-found.mjs';
 import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
-import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -607,17 +618,22 @@ const shellWant = (lang, home) => {
   return {
     home,
     name: s.name,
-    title: s.shell.header.title,
-    motto: s.shell.header.motto,
     homeLabel: s.header.homeLabel,
     devise: s.header.subtitle,
+    smallPrint: s.header.smallPrint,
+    bureau: s.home.bureau,
     owner: s.shell.footer.owner,
     orgLink: s.shell.footer.orgLink,
     orgUrl: s.org.url,
     stamp: { by: s.shell.footer.stamp.by, engine: s.shell.footer.stamp.engine, lines: stampLines(s.shell.footer.stamp, { rev, now }), href: engineHref },
   };
 };
-const shellOnce = oncePerCss(shellStyleProblems);
+// The header's words, in each language of the site, laid out from the CSS (ticket #174).
+const headerWords = Object.fromEntries(SITE_LANGS.map((lang) => {
+  const { subtitle, smallPrint } = siteContent(repoRoot, lang).header;
+  return [lang, { devise: subtitle, smallPrint }];
+}));
+const shellOnce = oncePerCss((css, where) => [...shellStyleProblems(css, where), ...headerWordsProblems(css, where, headerWords)]);
 const paperOnce = oncePerCss((css, where) => paperProblems(css, where, paperTile));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
@@ -685,7 +701,7 @@ for (const { id, tile } of SHELL_TEXTURES) {
     }
   }
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
+console.log(`Shell: header and footer checked on ${pages.length} page(s), the header's words laid out in ${SITE_LANGS.join(' and ')} at every width, the Bureau in none, the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
 
 // --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
 const blockOnce = oncePerCss(blockStyleProblems);
@@ -698,7 +714,7 @@ for (const f of pages) {
   errors.push(...problemsInEachLanguage(html, (page, lang) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [siteContent(repoRoot, siteLangOf(lang)).home.catalogTitle] } : {})));
   if (/\bdata-block="block"/.test(html)) errors.push(...blockOnce(css, `dist/${f.rel}`));
   if (home) {
-    errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
+    errors.push(...inkProblems(css, `dist/${f.rel}`));
     errors.push(...pitchProblems(css, `dist/${f.rel}`));
   } else {
     errors.push(...productInkOnce(css, `dist/${f.rel}`));
@@ -757,6 +773,7 @@ const homeWant = (lang) => {
   const s = siteContent(repoRoot, lang);
   return {
     alt: s.home.certificateAlt,
+    bureau: s.home.bureau,
     registry: s.home.registry,
     pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', repoRoot, lang))),
     view: s.home.certificateView,
@@ -818,7 +835,7 @@ if (found.has(HOME_PAGE)) {
   errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
   errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip headed by the Bureau, one line of title at every width, with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];
@@ -876,6 +893,7 @@ for (const f of pages) {
   const css = cssOf(html);
   errors.push(...ringsOnce(css, `dist/${f.rel}`));
   if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
+  if (shellGround) errors.push(...shellWordsContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`, { bureau: f.rel === HOME_PAGE }));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
   if (bandBody) errors.push(...bandRingOnce(css, `dist/${f.rel}`));
@@ -892,7 +910,7 @@ for (const f of pages) {
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
 if (brownGround && !shellGround) errors.push(`the grain of the shell's brown (SHELL_MATTER of scripts/lib/check-shell.mjs) cannot be read: the shell's texts and rings cannot be measured on its brown as rendered`);
 const creamOn = (ground) => contrast(parseColour(PALETTE.cream), ground).toFixed(2);
-console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the footer at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the ring of the repository link on the band of a block cream on its ink edge (the band's body at its lightest ${bandBody ? `${hexOf(bandBody)}: cream ${creamOn(bandBody)}:1` : '?'}); the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the folders behind in a staircase and each closed tab one with its folder, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
+console.log(`Accessibility: the focus ring orange edged with ink on ${pages.length} page(s), every text of the header, of the footer and of the Bureau at 4.5:1 in every state on ${pages.length} page(s), the footer's texts and the rings on the shell's brown as rendered at its lightest ${shellGround ? `${hexOf(shellGround)} (the grain at ${SHELL_MATTER.grain.opacity}: cream ${creamOn(shellGround)}:1; at the setting's ${SHELL_MATTER.grain.set}, ${hexOf(setGround)}: cream ${creamOn(setGround)}:1)` : '?'}, the button's texts and the pills on the rusty tile's lightest pixel ${brownGround ? `#${brownGround.map((c) => c.toString(16).padStart(2, '0')).join('')}` : '?'}; the ring of the repository link on the band of a block cream on its ink edge (the band's body at its lightest ${bandBody ? `${hexOf(bandBody)}: cream ${creamOn(bandBody)}:1` : '?'}); the filing tabs never clipped, their band opaque on the paper's texture and every tab on the manila under a texture, the open tab one with the folder in front, the folders behind in a staircase and each closed tab one with its folder, the loose sheet in its manila folder and its band stuck opaque over its body, every table with its header cells, the « File status » table named, on ${pages.length - 1} product page(s); the « MEASURED » stamp at 4.5:1 on ${stamped}, the « SPECIMEN » stamp on ${specimens}; the pills of the file status at 4.5:1 on ${pilled}`);
 
 // --- 10c. The languages: every page in each language of the site, the mechanism, no French without JavaScript --
 let multilingual = 0;

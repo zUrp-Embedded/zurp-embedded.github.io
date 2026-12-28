@@ -83,7 +83,7 @@ const CSS =
   '.tile-tagline[data-astro-cid-t]{display:block;font-size:15px;color:var(--ink-softer)}' +
   '.registry-label[data-astro-cid-j]{position:relative;color:var(--cream);font-family:var(--font-display);font-weight:800;font-size:12px;text-shadow:0 0 .25px currentColor}' +
   '.registry-value[data-astro-cid-j]{font-family:var(--font-mono);font-size:14px;color:var(--ink-soft)}' +
-  '.shell-full .shell-title{background-image:url(/texture/usure-lettres.webp);filter:drop-shadow(0 0 .8px var(--cream)) drop-shadow(2px 2px 0 var(--ink))}';
+  '.shell-full .shell-devise{text-shadow:2px 2px 0 var(--ink)}.shell-small-print{text-shadow:1px 1px 0 var(--ink)}.bureau-title[data-astro-cid-j]{text-shadow:1.5px 1.5px 0 var(--ink)}';
 const blockCss = (css) => blockStyleProblems(css, 'p').join('\n');
 const without = (from, to = '') => {
   assert.ok(CSS.includes(from), `the CSS of the test holds ${from}`);
@@ -116,11 +116,11 @@ test('2. the CSS of a block: the band drawn with its asset, filled, its middle r
   assert.match(blockCss(without('color:var(--manila)', 'color:var(--cream)')), /`\.block-ref` is "var\(--cream\)", expected manila/);
 });
 
-const ink = (css, title = true) => inkProblems(css, 'p', { title }).join('\n');
+const ink = (css) => inkProblems(css, 'p').join('\n');
 
-test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px, a tile\'s name 0.45 px, a shelf\'s title, the reference and the registration slip\'s labels 0.25 px, the full header\'s title its 0.8 px drop-shadow; none on the pitch, the slip\'s values nor the taglines', () => {
+test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px, a tile\'s name 0.45 px, a shelf\'s title, the reference and the registration slip\'s labels 0.25 px; none on the pitch, the slip\'s values, the taglines, nor the cream texts on the shell\'s brown, the header\'s words and the Bureau\'s', () => {
   assert.deepEqual(INK, { '.block-title': 0.5, '.block-ref': 0.25, '.shelf-title': 0.25, '.tile-name': 0.45, '.registry-label': 0.25 });
-  assert.deepEqual(NO_INK, ['.pitch', '.tile-tagline', '.registry-value']);
+  assert.deepEqual(NO_INK, ['.pitch', '.tile-tagline', '.registry-value', '.shell-devise', '.shell-small-print', '.bureau-title', '.bureau-motto']);
   assert.equal(ink(CSS), '');
   assert.equal(ink(SOURCE_CSS), '', 'the styles of src/ as written');
   // The layer read in any order, its colour currentColor.
@@ -143,10 +143,9 @@ test('3. the spread of the ink at the human\'s dosage: the band\'s title 0.5 px,
   assert.match(ink(CSS + '.registry-value[data-astro-cid-j]{text-shadow:0 0 .25px}'), /`\.registry-value` spreads the ink of running text/);
   assert.match(ink(CSS + '@media (max-width:640px){.tile .tile-tagline[data-astro-cid-t]{text-shadow:0 0 .25px currentColor}}'), /`\.tile \.tile-tagline` spreads the ink of running text/);
   assert.equal(ink(CSS + '.pitch[data-astro-cid-j]{text-shadow:1px 1px 0 var(--ink)}'), '', 'an offset print is not a spread');
-  // The full header's title: its drop-shadow of 0.8 px, first; not read on a page without it.
-  assert.match(ink(without('drop-shadow(0 0 .8px var(--cream)) ')), /the full header's title \(`\.shell-full \.shell-title` filter "drop-shadow\(2px 2px 0 var\(--ink\)\)"\) spreads its ink not at all, expected a first layer drop-shadow\(0 0 0\.8px …\)/);
-  assert.match(ink(without('0 0 .8px', '0 0 1.5px')), /spreads its ink 1\.5px/);
-  assert.equal(ink(without('drop-shadow(0 0 .8px var(--cream)) '), false), '');
+  // The cream texts on the shell's brown (ticket #174): their print shadow alone.
+  assert.match(ink(CSS + '.shell-full .shell-devise{text-shadow:0 0 .8px currentColor,2px 2px 0 var(--ink)}'), /`\.shell-full \.shell-devise` spreads the ink of running text/);
+  assert.match(ink(CSS + '.bureau-title[data-astro-cid-j]{text-shadow:0 0 .5px}'), /`\.bureau-title` spreads the ink of running text/);
 });
 
 const pitch = (css) => pitchProblems(css, 'p').join('\n');

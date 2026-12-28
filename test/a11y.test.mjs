@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 
@@ -515,7 +515,7 @@ test('6. what fades the stamp\'s text fails: an opacity on it or around it, a fi
   // What is not on the stamp's path does not count: the notice's mustard, a link's hover, a
   // pseudo-element, what fades in the full header of the home page (`.shell-full-inner>*`).
   assert.equal(stamp(STAMP + '.illustrative[data-astro-cid-m]{opacity:.5}.measured-stamp[data-astro-cid-m]:before{opacity:.2}'), '');
-  assert.equal(stamp(STAMP + '.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}.shell-full .shell-motto{opacity:.1}'), '');
+  assert.equal(stamp(STAMP + '.shell-full-inner>*{opacity:calc(1 - var(--shell-p,0))}.shell-full .shell-small-print{opacity:.1}'), '');
   // What is on it, through its ancestors, does: a universal or a descendant selector.
   assert.match(stamp(STAMP + '.sect-body>*{opacity:.8}'), /\(\.stamp-line\) .* under 4\.5:1/);
   assert.match(stamp(STAMP + 'main.file .stamp-place .stamp-line{opacity:.8}'), /\(\.stamp-line\) .* under 4\.5:1/);
@@ -714,6 +714,29 @@ test('12. the button of the languages on the shell\'s brown (tickets #75, #79), 
   // A ground it cannot read: said, never passed; no button, no text to read.
   assert.match(choices(SITE_CSS + '.lang-choice{background:transparent}'), /the language button's text « FR » \(\.lang-choice\) lies on url\(\/texture\/papier-creme\.webp\), which cannot be read/);
   assert.match(choices(SITE_CSS, '<html><body><nav data-langs></nav></body></html>'), /the button of the languages \[data-langs\] holds no text/);
+});
+
+// The words of the header in its two forms, and the head of the home page's registration slip (ticket #174).
+const WORDS_HTML =
+  '<!DOCTYPE html><html lang="en"><body><header class="shell-full" data-shell="header"><div class="shell-ground shell-framed"><div class="shell-full-inner"><h1></h1>' +
+  '<div class="shell-words" data-shell="words"><p class="shell-devise" data-shell="devise">Motto</p><p class="shell-small-print" data-shell="small-print">Small</p></div></div></div></header>' +
+  '<div class="shell-compact shell-fade" data-shell="bar" inert><div class="shell-ground"><div class="shell-compact-inner"><div class="shell-words" data-shell="words"><p class="shell-devise" data-shell="devise">Motto</p><p class="shell-small-print" data-shell="small-print">Small</p></div></div></div></div>' +
+  '<main><div class="registry-wrap"><div class="bureau shell-ground" data-home="bureau"><div class="bureau-rule"><p class="bureau-title">Bureau</p><p class="bureau-motto"><span>Filed.</span></p></div></div></div></main></body></html>';
+
+test('12b. the header\'s words and the Bureau\'s on the shell\'s brown as rendered (ticket #174): each text at 4.5:1, in either form of the header and at the head of the registration slip; any transparency, or another colour, fails; the fade of the words as the bar comes in does not count', () => {
+  const RENDERED = { ...parseColour('#875e44'), name: "the shell's brown as rendered" };
+  const texts = (css, html = WORDS_HTML, page = { bureau: true }) => shellWordsContrastProblems(html, css, RENDERED, 'p', page).join('\n');
+  assert.equal(texts(SITE_CSS), '', 'the styles of src/ as written');
+  assert.match(SITE_CSS, /\.shell-full-inner > \* \{\s*opacity: calc\(1 - var\(--shell-p, 0\)\);/, 'the full header\'s words fade as the bar comes in');
+  // The cream is 4.56:1 there: no room for a transparency, however light.
+  assert.match(texts(`${SITE_CSS}.shell-small-print{opacity:.95}`), /the header's text « Small » \(\.shell-small-print\) is #\w+ on the shell's brown as rendered #875e44, 4\.\d\d:1 at rest — under 4\.5:1 \(its colour var\(--cream\) at opacity 0\.95\)/);
+  assert.match(texts(`${SITE_CSS}.shell-full .shell-words{opacity:.5}`), /« Motto » .* at opacity 0\.5/);
+  assert.match(texts(`${SITE_CSS}.shell-full-inner > *{opacity:calc(.9 - var(--shell-p,0))}`), /lies under the opacity calc\(\.9 - var\(--shell-p,0\)\), which cannot be read/);
+  assert.match(texts(`${SITE_CSS}.shell-compact .shell-devise{color:var(--manila)}`), /the header's text « Motto » \(\.shell-devise\) is #e3c98f on the shell's brown/);
+  assert.match(texts(`${SITE_CSS}.bureau-motto{color:var(--mustard)}`), /the Bureau's text « Filed\. » \(<span>\) is #d29a2c on the shell's brown/);
+  // A page without one of them: said.
+  assert.match(texts(SITE_CSS, '<html><body></body></html>'), /the header's words \[data-shell="words"\] holds no text[\s\S]*the head of the registration slip \[data-home="bureau"\] holds no text/);
+  assert.equal(texts(SITE_CSS, WORDS_HTML.replace(/<main>[\s\S]*<\/main>/, ''), {}), '', 'a product page has no Bureau');
 });
 
 // --- The shell's brown as rendered (ticket #76) ---------------------------------------------------

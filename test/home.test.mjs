@@ -9,7 +9,7 @@
 // value (src/lib/shelves.mjs, src/lib/content.mjs), and in dist/ the simulator's Sphinx and Golem.
 // Tests 12 to 19 (tickets #84 and #90): the home page's exhibit — the certificate of the Nyan Cat on
 // its clipboard, the larger part, enlarged in the page by a click, its registration slip beside it,
-// the pitch in its OBJECT box, the link to the organisation in its ON FILE AT box — as the guard reads
+// headed by the Bureau of Measures (ticket #174), the pitch in its OBJECT box, the link to the organisation in its ON FILE AT box — as the guard reads
 // it (scripts/lib/check-home.mjs: homeExhibitProblems, exhibitStyleProblems,
 // certificateStyleProblems), the reflow of its texts (scripts/lib/check-reflow.mjs,
 // textsReflowCheck), the certificate's source and the texts of content/; tests 16 and 17 read dist/.
@@ -17,7 +17,7 @@
 // Test 21 (ticket #126): the certificate's button named by what it does and by what the certificate
 // shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
 // Tests 22 to 24 (ticket #143): the registration slip on perforated paper, square and straight
-// (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 23b (ticket #173):
+// (registrySlipProblems; its head, the Bureau: test 22b, ticket #174), the catalog two tiles wide (catalogLayoutProblems); test 23b (ticket #173):
 // its sections of one product two by two, those of several across; test 24 reads dist/.
 // Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
 // and their shelves, written out here.
@@ -39,7 +39,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-import { CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
+import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
 import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
@@ -74,7 +74,7 @@ const PLATE_SIZES = '(max-width: 401.98px) calc(100vw - 120px), (max-width: 719.
 const IMG = `<img src="${v(900)}" srcset="${v(450)} 450w, ${v(900)} 900w, ${v(1350)} 1350w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="900" height="300" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
-  `<!DOCTYPE html><html lang="en"><body><header class="shell-bar shell-full" data-shell="header"><div class="shell-full-inner">${before}${h1}<p class="shell-motto" data-shell="motto">Motto</p></div></header>` +
+  `<!DOCTYPE html><html lang="en"><body><header class="shell-bar shell-full" data-shell="header"><div class="shell-full-inner">${before}${h1}<p class="shell-devise" data-shell="devise">Motto</p></div></header>` +
   `<main class="home"><div class="exhibit" data-home="exhibit"><dl class="registry" data-home="registry"><div class="registry-box" data-registry="object"><dt class="registry-label">OBJECT</dt><dd class="pitch" data-home="pitch">Pitch</dd></div></dl></div><h2 id="catalog-title">Catalog</h2></main>${after}</body></html>`;
 const problems = (html, name = NAME) => homePlateProblems(html, 'p', { name }).join('\n');
 
@@ -524,22 +524,20 @@ const CERTIFICATE_SHA256 = 'f62c5263f333c81ff060acbd203f3acacf03baff3070024e2cd7
 // The texts of the registration slip, the human's (ticket #84, criterion 3), written here by hand.
 const REGISTRY = {
   en: {
-    item: { label: 'ITEM', value: 'LT-DIY-NC-01' },
-    class: { label: 'CLASS', value: 'Memetic propulsion device' },
     object: { label: 'OBJECT' },
     medium: { label: 'MEDIUM', value: 'Ink, rust and rainbow on manila' },
     provenance: { label: 'PROVENANCE', value: 'zUrp Embedded collection, on permanent loan to the reader' },
     filed: { label: 'ON FILE AT' },
   },
   fr: {
-    item: { label: 'PIÈCE', value: 'LT-DIY-NC-01' },
-    class: { label: 'CLASSE', value: 'Dispositif de propulsion mémétique' },
     object: { label: 'OBJET' },
     medium: { label: 'TECHNIQUE', value: 'Encre, rouille et arc-en-ciel sur manille' },
     provenance: { label: 'PROVENANCE', value: 'Collection zUrp Embedded, en prêt permanent au lecteur' },
     filed: { label: 'CONSULTÉ À' },
   },
 };
+// The Bureau, the head of the slip (ticket #174), written here by hand.
+const BUREAU = { en: { title: 'Bureau of Measures', motto: ['Measured.', 'Stamped.', 'Filed.'] }, fr: { title: 'Bureau des mesures', motto: ['Mesuré.', 'Tamponné.', 'Classé.'] } };
 // The names of the enlarged view's buttons (ticket #90), written here by hand.
 const VIEW = { en: { open: 'Enlarge the certificate', close: 'Close' }, fr: { open: 'Agrandir le certificat', close: 'Fermer' } };
 // The organisation: its address (content/site.yml `org.url`) and the footer's text of its link.
@@ -547,7 +545,7 @@ const ORG = { url: 'https://github.com/zUrp-Embedded', link: 'GitHub · @zUrp-Em
 const ALT = 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.';
 const PITCH = 'We build embedded systems with the discipline of a space agency and the headcount of one developer. Someone else gets the box.';
 const PITCH_FR = 'Nous construisons des systèmes embarqués avec la rigueur d’une agence spatiale et l’effectif d’un seul développeur. La boîte, c’est pour les autres.';
-const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH, view: VIEW.en, org: ORG };
+const WANT_EXHIBIT = { alt: ALT, bureau: BUREAU.en, registry: REGISTRY.en, pitch: PITCH, view: VIEW.en, org: ORG };
 
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
 const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
@@ -571,24 +569,29 @@ const FILED_DD = (link = `<a class="registry-link" href="${ORG.url}" data-astro-
 const BOXES = (ids = REGISTRY_BOXES, filed = FILED_DD()) => ids.map((id) => (id === 'object' ? box(id, REGISTRY.en.object, PITCH_DD) : id === 'filed' ? box(id, REGISTRY.en.filed, filed) : box(id))).join('');
 const CLIPBOARD = (img = OPEN(), clip = '<span class="clipboard-clip" aria-hidden="true" data-astro-cid-j data-home-clip></span>', view = VIEW_EL()) =>
   `<div class="stage" data-astro-cid-j><div class="clipboard" data-astro-cid-j data-home-clipboard>${clip}${img}</div>${view}</div>`;
-const SLIP = (boxes = BOXES()) => `<dl class="registry" data-astro-cid-j data-home="registry">${boxes}</dl>`;
+const LINES = BUREAU.en.motto.map((line) => `<span data-astro-cid-j data-home="bureau-line">${line}</span>`).join(' ');
+const HEAD = `<div class="bureau shell-ground" data-astro-cid-j data-home="bureau"><div class="bureau-rule" data-astro-cid-j><p class="bureau-title" data-astro-cid-j data-home="bureau-title">${BUREAU.en.title}</p> <p class="bureau-motto" data-astro-cid-j data-home="bureau-motto">${LINES}</p></div></div>`;
+const LIST = (boxes = BOXES()) => `<dl class="registry" data-astro-cid-j data-home="registry">${boxes}</dl>`;
+const SLIP = (boxes = BOXES()) => `${HEAD}${LIST(boxes)}`;
 const EXHIBIT = ({ clipboard = CLIPBOARD(), slip = SLIP() } = {}) => `<div class="exhibit" data-astro-cid-j data-home="exhibit">${clipboard}${slip}</div>`;
 const CATALOG = '<section class="block" aria-labelledby="catalog-title" data-astro-cid-b data-block="block"><div class="block-band" data-block="band"><h2 id="catalog-title" class="block-title" data-block="title">Catalog</h2></div><div class="block-body" data-block="body"></div></section>';
 const homePage = ({ before = '', exhibit = EXHIBIT(), after = CATALOG } = {}) => page().replace(/<main\b[\s\S]*<\/main>/, `<main class="home" data-astro-cid-j>${before}${exhibit}${after}</main>`);
 const exhibitProblems = (html, want = WANT_EXHIBIT) => homeExhibitProblems(html, 'p', want).join('\n');
 
-test('12. the certificate of the home page is the human\'s file, byte for byte: 1089 × 1444, out of src/assets/matiere/; the texts of its registration slip — six boxes, ON FILE AT / CONSULTÉ À the last —, its alt text and the names of its enlarged view\'s buttons are the human\'s, in English and in French (content/site.yml, content/fr/site.yml); the link of ON FILE AT is the footer\'s, to org.url; the pitch\'s files are the README\'s', async () => {
+test('12. the certificate of the home page is the human\'s file, byte for byte: 1089 × 1444, out of src/assets/matiere/; the texts of its registration slip — its head, the Bureau, and four boxes, neither ITEM nor CLASS, ON FILE AT / CONSULTÉ À the last —, its alt text and the names of its enlarged view\'s buttons are the human\'s, in English and in French (content/site.yml, content/fr/site.yml); the link of ON FILE AT is the footer\'s, to org.url; the pitch\'s files are the README\'s', async () => {
   assert.equal(createHash('sha256').update(readFileSync(CERTIFICATE_SOURCE)).digest('hex'), CERTIFICATE_SHA256);
   const meta = await sharp(CERTIFICATE_SOURCE).metadata();
   assert.deepEqual([meta.format, meta.width, meta.height], ['png', HOME_CERTIFICATE.width, HOME_CERTIFICATE.height]);
   assert.deepEqual([HOME_CERTIFICATE.width, HOME_CERTIFICATE.height], [1089, 1444]);
-  assert.deepEqual(REGISTRY_BOXES, ['item', 'class', 'object', 'medium', 'provenance', 'filed']);
+  assert.deepEqual(REGISTRY_BOXES, ['object', 'medium', 'provenance', 'filed']);
   // Ticket #90: the certificate 680 px wide at least in a window of 1280 px, the pitch 22 px at most.
   assert.deepEqual(CERTIFICATE_WIDE, { window: 1280, min: 680 });
   assert.equal(PITCH_MAX, 22);
   for (const lang of SITE_LANGS) {
     const { home, org, shell } = siteContent(ROOT, lang);
-    assert.deepEqual(home.registry, REGISTRY[lang], `home.registry (${lang})`);
+    assert.deepEqual(home.registry, REGISTRY[lang], `home.registry (${lang}): no other box, ITEM and CLASS gone from content/ (ticket #174)`);
+    assert.deepEqual(home.bureau, BUREAU[lang], `home.bureau (${lang})`);
+    assert.equal(shell.header, undefined, `shell.header (${lang}): the Bureau is no text of the header any more`);
     assert.deepEqual(home.certificateView, VIEW[lang], `home.certificateView (${lang})`);
     assert.deepEqual([org.url, shell.footer.orgLink], [ORG.url, ORG.link], `org.url, shell.footer.orgLink (${lang})`);
     assert.ok(home.certificateAlt.includes('LT-DIY-NC-01') && home.certificateAlt.includes('Nyan Cat'), `home.certificateAlt (${lang}) describes the certificate: ${home.certificateAlt}`);
@@ -613,18 +616,31 @@ test('12. the certificate of the home page is the human\'s file, byte for byte: 
   assert.doesNotMatch(source.split('---').slice(2).join('---'), /\son[a-z]+=/i);
 });
 
-test('13. the exhibit as the site builds it: no problem; a box missing, another order, a label or a value not the reader\'s, the pitch elsewhere, a certificate not on its clipboard, not a WebP of its source, not in its proportions, without its alt text, the exhibit after the catalog or out of <main>: each fails', () => {
-  const SIX = '\\["item","class","object","medium","provenance","filed"\\]';
+test('13. the exhibit as the site builds it: no problem; its head, the Bureau, missing, twice, out of the slip or in other words, a box missing, ITEM or CLASS back, another order, a label or a value not the reader\'s, the pitch elsewhere, a certificate not on its clipboard, not a WebP of its source, not in its proportions, without its alt text, the exhibit after the catalog or out of <main>: each fails', () => {
+  const FOUR = '\\["object","medium","provenance","filed"\\]';
   assert.equal(exhibitProblems(homePage()), '');
   // Each box missing, one at a time: the slip's boxes said.
   for (const id of REGISTRY_BOXES) {
     const missing = exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== id))) }) }));
-    assert.match(missing, new RegExp(`the registration slip's boxes are \\[${REGISTRY_BOXES.filter((x) => x !== id).map((x) => `"${x}"`).join(',')}\\], expected ${SIX}, in that order`), id);
+    assert.match(missing, new RegExp(`the registration slip's boxes are \\[${REGISTRY_BOXES.filter((x) => x !== id).map((x) => `"${x}"`).join(',')}\\], expected ${FOUR}, in that order`), id);
   }
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(['class', 'item', 'object', 'medium', 'provenance', 'filed'])) }) })), /boxes are \["class","item","object","medium","provenance","filed"\]/);
-  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES([...REGISTRY_BOXES, 'item'])) }) })), /boxes are \["item","class","object","medium","provenance","filed","item"\]/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES(['medium', 'object', 'provenance', 'filed'])) }) })), /boxes are \["medium","object","provenance","filed"\]/);
+  // ITEM and CLASS back (ticket #174): in the page, or left in the site's texts.
+  const back = { item: { label: 'ITEM', value: 'LT-DIY-NC-01' }, class: { label: 'CLASS', value: 'Memetic propulsion device' } };
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(`${box('item', back.item)}${BOXES()}`) }) })), /boxes are \["item","object","medium","provenance","filed"\], expected \["object","medium","provenance","filed"\]/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(`${BOXES()}${box('class', back.class)}`) }) })), /boxes are \["object","medium","provenance","filed","class"\]/);
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, registry: { ...back, ...REGISTRY.en } }), /the site's texts hold the box\(es\) home\.registry\.item, home\.registry\.class, which the registration slip has not/);
+  // The Bureau: the head of the slip, once, its title then its verbs, the reader's words, nothing else.
+  const headed = (head, slip = LIST()) => exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: `${head}${slip}` }) }));
+  assert.match(headed(''), /0 head\(s\) of the registration slip \[data-home="bureau"\], expected exactly one, the Bureau "Bureau of Measures"/);
+  assert.match(headed(HEAD + HEAD), /2 head\(s\) of the registration slip/);
+  assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: LIST() + HEAD }) })), /the Bureau \[data-home="bureau"\] is not between the certificate and the list of the registration slip/, 'under the slip');
+  assert.match(headed(HEAD.replace('Bureau of Measures', 'Bureau')), /the Bureau's title \[data-home="bureau-title"\] says \["Bureau"\], expected \["Bureau of Measures"\]/);
+  assert.match(headed(HEAD.replace(/ <span[^>]*>Filed\.<\/span>/, '')), /the Bureau's verbs \[data-home="bureau-line"\] are \["Measured\.","Stamped\."\], expected \["Measured\.","Stamped\.","Filed\."\]/);
+  assert.match(headed(HEAD.replace('</p></div></div>', '</p><p>ITEM LT-DIY-NC-01</p></div></div>')), /the Bureau says "Bureau of Measures Measured\. Stamped\. Filed\.ITEM LT-DIY-NC-01", expected "Bureau of Measures Measured\. Stamped\. Filed\."/);
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, bureau: BUREAU.fr }), /title .* says \["Bureau of Measures"\], expected \["Bureau des mesures"\][\s\S]*verbs .* expected \["Mesuré\.","Tamponné\.","Classé\."\]/);
   // A label, a value: the reader's words.
-  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, registry: REGISTRY.fr }), /the box item is labelled "ITEM", expected "PIÈCE"[\s\S]*the box class says "Memetic propulsion device", expected "Dispositif de propulsion mémétique"/);
+  assert.match(exhibitProblems(homePage(), { ...WANT_EXHIBIT, registry: REGISTRY.fr }), /the box object is labelled "OBJECT", expected "OBJET"[\s\S]*the box medium says "Ink, rust and rainbow on manila", expected "Encre, rouille et arc-en-ciel sur manille"/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace('>MEDIUM<', '><')) }) })), /the box medium is labelled "", expected "MEDIUM"/);
   assert.match(exhibitProblems(homePage({ exhibit: EXHIBIT({ slip: SLIP(BOXES().replace(/<dd class="registry-value"[^>]*>zUrp[^<]*<\/dd>/, '')) }) })), /the box provenance is not a label \(<dt>\) over its value \(<dd>\)/);
   // The pitch: in the box OBJECT, the reader's.
@@ -676,16 +692,16 @@ test('14. the certificate whole: the styles of src/ crop it by no rule; an objec
 });
 
 test('15. no text of the registration slip widens the home page past 320 px (scripts/lib/check-reflow.mjs, textsReflowCheck): the styles of src/ hold, at every width the media queries tell apart; each value — the link of ON FILE AT among them — breaks inside a word, every column of the exhibit has a minimum of 0 — without one of them, it fails', () => {
-  const long = { item: { label: 'ITEM', value: 'LT-DIY-NC-01-Loremipsumdolorsitametconsectetur' }, class: { label: 'CLASS', value: 'Loremipsumdolorsitametconsecteturadipiscing' }, object: { label: 'OBJECT' }, medium: { label: 'MEDIUM', value: 'Ink' }, provenance: { label: 'PROVENANCE', value: 'zUrpEmbeddedcollectiononpermanentloantothereader' }, filed: { label: 'ON FILE AT' } };
+  const long = { object: { label: 'OBJECT' }, medium: { label: 'MEDIUM', value: 'Loremipsumdolorsitametconsecteturadipiscing' }, provenance: { label: 'PROVENANCE', value: 'zUrpEmbeddedcollectiononpermanentloantothereader' }, filed: { label: 'ON FILE AT' } };
   const longPitch = 'Wewouldbuildembeddedsystemswiththedisciplineofaspaceagency, low-tech.';
   const org = { url: ORG.url, link: 'GitHub·@zUrpEmbeddedOrganisationOfAVeryLongName' };
   const html = homePage({ exhibit: EXHIBIT({ slip: SLIP(REGISTRY_BOXES.map((id) => (id === 'object' ? box(id, long.object, PITCH_DD.replace(PITCH, longPitch)) : id === 'filed' ? box(id, long.filed, FILED_DD(`<a class="registry-link" href="${org.url}" data-astro-cid-j data-home="org">${org.link}</a>`)) : box(id, long[id]))).join('')) }) });
   const texts = homeTexts({ registry: long, pitch: longPitch, org });
-  assert.deepEqual(texts, [long.item.value, long.class.value, long.provenance.value, longPitch, org.link], 'every value of 8 characters at least, the pitch and the link to the organisation');
+  assert.deepEqual(texts, [long.medium.value, long.provenance.value, longPitch, org.link], 'every value of 8 characters at least, the pitch and the link to the organisation');
   const check = (css) => textsReflowCheck(html, css, texts, 'p', 'a text of the registration slip');
   const { problems, texts: read, widths } = check(HOME_CSS);
   assert.deepEqual(problems, []);
-  assert.equal(read, 5, 'the three values, the pitch and the link found');
+  assert.equal(read, 4, 'the two values, the pitch and the link found');
   for (const w of [320, 559, 560, 1023, 1024]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
   // Each declaration that holds it, taken out alone.
   const drop = (css, selector, declaration) => {
@@ -697,7 +713,7 @@ test('15. no text of the registration slip widens the home page past 320 px (scr
     return css.slice(0, at) + body.replace(declaration, '') + css.slice(end);
   };
   const fails = (css, re) => assert.match(check(css).problems.join('\n'), re);
-  fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« LT-DIY-NC-01-Loremipsum[^»]*» \(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/);
+  fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« Loremipsum[^»]*» \(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/);
   fails(drop(HOME_CSS, '.registry-value', 'overflow-wrap: anywhere;'), /« GitHub·@zUrpEmbedded[^»]*» \(<a\.registry-link\[data-home="org"\]>\), a text of the registration slip, does not break inside a word/);
   fails(drop(HOME_CSS, '  .pitch', 'overflow-wrap: anywhere;'), /\(<dd\.pitch\[data-home="pitch"\]>\), a text of the registration slip, does not break inside a word/);
   fails(drop(HOME_CSS, '  .exhibit', 'min-width: 0;'), /<div\.exhibit\[data-home="exhibit"\]>, holding .* is an item of the grid <main\.home>/);
@@ -710,7 +726,7 @@ test('15. no text of the registration slip widens the home page past 320 px (scr
 
 test('16. the built home page: its exhibit in each language of the site, the reader\'s words (content/site.yml, content/fr/site.yml, the pitch of content/<lang>/home/pitch.md); every file of the certificate a WebP of its proportions under the ceiling; its CSS crops it by no rule, inks the slip as the human doses it, sets the pitch in vermilion', { skip: !built && 'no dist/: run the build first' }, async (t) => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  const want = (lang) => ({ ...WANT_EXHIBIT, alt: siteContent(ROOT, lang).home.certificateAlt, registry: siteContent(ROOT, lang).home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang))), view: VIEW[lang] });
+  const want = (lang) => ({ ...WANT_EXHIBIT, alt: siteContent(ROOT, lang).home.certificateAlt, bureau: BUREAU[lang], registry: siteContent(ROOT, lang).home.registry, pitch: textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, lang))), view: VIEW[lang] });
   for (const lang of SITE_LANGS) assert.equal(exhibitProblems(pageInLanguage(html, lang), want(lang)), '', lang);
   // In French, the French words: the labels and values of the human's table, written here by hand.
   const fr = pageInLanguage(html, 'fr');
@@ -718,9 +734,13 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(exhibitProblems(pageInLanguage(html, 'en'), { ...want('en'), pitch: PITCH }), '');
   assert.equal(exhibitProblems(fr, { ...want('fr'), pitch: PITCH_FR }), '');
   assert.doesNotMatch(html, /metrology hell|take a number/i, 'the opening of the organisation README is not on the home page');
-  for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'CONSULTÉ À', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués', 'aria-label="Agrandir le certificat"']) assert.ok(fr.includes(words), words);
+  for (const words of ['Bureau des mesures', 'Tamponné.', 'OBJET', 'TECHNIQUE', 'CONSULTÉ À', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués', 'aria-label="Agrandir le certificat"']) assert.ok(fr.includes(words), words);
   assert.match(fr, /data-home-certificate-close[^>]*>(\s|<[^>]*>)*Fermer(\s|<[^>]*>)*<\/button>/, 'the close button says Fermer to the French reader');
-  assert.ok(!fr.includes('Memetic propulsion device'), 'no English value for the French reader');
+  assert.ok(!fr.includes('Ink, rust and rainbow on manila'), 'no English value for the French reader');
+  // ITEM and CLASS, their labels and their texts, nowhere in the page, in either language (ticket #174):
+  // the item's number is in the certificate's alt text alone, which describes it.
+  const seen = html.replace(/<(?:img|button)\b[^>]*>/g, '');
+  for (const gone of ['>ITEM<', '>PIÈCE<', '>CLASS<', '>CLASSE<', 'LT-DIY-NC-01', 'Memetic propulsion device', 'Dispositif de propulsion mémétique']) assert.ok(!seen.includes(gone), gone);
   // The certificate's button named, in each language, by what it does then by what the certificate
   // shows (ticket #126): its aria-label, then its image's alt text, as accname joins them.
   for (const lang of SITE_LANGS) {
@@ -761,7 +781,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -769,14 +789,50 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
   await Promise.all([
     assertRefused([
       {
-        what: 'the box ITEM taken out',
-        alter: onPage(/<div class="registry-box registry-item"[^>]*>[\s\S]*?<\/dd>\s*<\/div>/, ''),
-        said: ['en', 'fr'].map((lang) => `dist/index.html: the registration slip's boxes are ["class","object","medium","provenance","filed"], expected ["item","class","object","medium","provenance","filed"], in that order (read in ${lang})`),
+        what: 'the box PROVENANCE taken out, the box ITEM back',
+        alter: onPage(/<div class="registry-box registry-provenance"([^>]*)data-registry="provenance"([^>]*)>[\s\S]*?<\/dd>\s*<\/div>/, '<div class="registry-box registry-item"$1data-registry="item"$2><dt>ITEM</dt><dd>LT-DIY-NC-01</dd></div>'),
+        said: ['en', 'fr'].map((lang) => `dist/index.html: the registration slip's boxes are ["object","medium","item","filed"], expected ["object","medium","provenance","filed"], in that order (read in ${lang})`),
       },
       {
-        what: 'the French label of the box CLASS taken out: the French reader reads CLASS',
-        alter: onPage(/<span class="lang-version" lang="fr" data-lang-off>CLASSE<\/span>/, ''),
-        said: ['the box class is labelled "CLASS", expected "CLASSE" (read in fr)'],
+        what: "the Bureau's title taken out for the French reader",
+        alter: onPage(/(data-home="bureau-title"[\s\S]*?)<span class="lang-version" lang="fr" data-lang-off>Bureau des mesures<\/span>/, '$1'),
+        said: ['the Bureau\'s title [data-home="bureau-title"] says ["Bureau of Measures"], expected ["Bureau des mesures"] (read in fr)'],
+      },
+      {
+        what: 'the Bureau parted from the slip, its rule `double` again, its title on two lines',
+        alter: inCss(/(\.bureau\[data-astro-cid-[\w-]+\]\{)/, '$1margin-bottom:4px;outline:4px double var(--cream);'),
+        said: ['the head of the registration slip: the head has the margin bottom 4px, expected none: the head is as wide as the box and touches it', 'has outline: 4px double var(--cream): WebKit on macOS draws `double` as one thick line'],
+      },
+      // The header (ticket #174), each on a page of its own.
+      {
+        what: 'the Bureau back in the bar of a product page, hidden',
+        alter: (copy) => copy.edit('basilisk/index.html', (page) => page.replace(/(<div class="shell-words"[^>]*>)/, '<p hidden>Bureau of Measures</p>$1')),
+        said: ['dist/basilisk/index.html: the header: it says "Bureau of Measures", of the Bureau, even hidden or in an attribute', '(read in fr)'],
+      },
+      {
+        what: 'the small print missing in French on a product page',
+        alter: (copy) => copy.edit('kraken/index.html', (page) => page.replace(/<span class="lang-version" lang="fr" data-lang-off>Ça marche[^<]*<\/span>/, '')),
+        said: ['dist/kraken/index.html: the header: the small print says "Works every time, 60.0% of the time.", expected "Ça marche à tous les coups, 60,0\u00a0% du temps." (read in fr)'],
+      },
+      {
+        what: "the small print missing from the home page's bar alone",
+        alter: onPage(/(data-shell="bar"[\s\S]*?)<p class="shell-small-print"[\s\S]*?<\/p>/, '$1'),
+        said: ['en', 'fr'].map((lang) => `dist/index.html: the compact bar: 0 small print(s) [data-shell="small-print"], expected 1 (${JSON.stringify(siteContent(ROOT, lang).header.smallPrint)}) (read in ${lang})`),
+      },
+      {
+        what: 'the small print translucent, and too large for one line',
+        alter: inCss(/(\.shell-full \.shell-small-print\{[^}]*?)font-size:15px/, '$1opacity:.9;font-size:25px'),
+        said: [/the header's text « Works every time, 60\.0% of the time\. » .* under 4\.5:1/, /at 720 px the full header's small print "Ça marche[^"]*" \(fr\), 25 px, does not hold on one line/],
+      },
+      {
+        what: "the Bureau's title too large for its line",
+        alter: inCss(/(\.bureau-title\[data-astro-cid-[\w-]+\]\{[^}]*font-size:)clamp\(14px,[^}]*?,\s*20px\)/, '$124px'),
+        said: [/its title is 376\.8 px wide \(24 px\), over the 242 px it has: expected on one line/, /its title is 24 px, the motto of the full header 21 px: expected the motto larger/],
+      },
+      {
+        what: 'the French label of the box OBJECT taken out: the French reader reads OBJECT',
+        alter: onPage(/<span class="lang-version" lang="fr" data-lang-off>OBJET<\/span>/, ''),
+        said: ['the box object is labelled "OBJECT", expected "OBJET" (read in fr)'],
       },
       {
         what: "the French name of the certificate's button taken out: the French reader is given the English one",
@@ -879,8 +935,8 @@ test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard re
   assert.match(exhibitProblems(page({ clipboard: sized('(min-width: 1240px) 726px, ', '') })), /the certificate's sizes "[^"]*" give no length in px at a window of 1280 px, expected 680px at least/);
   assert.match(exhibitProblems(page({ clipboard: sized('width="726" height="963"', 'width="412" height="546"') })), /the certificate's width is 412, expected 680 at least/);
   // ON FILE AT: in its place, its link to org.url, the footer's text, in the same tab.
-  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== 'filed'))) })), /the registration slip's boxes are \["item","class","object","medium","provenance"\], expected \["item","class","object","medium","provenance","filed"\], in that order/);
-  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(['item', 'class', 'object', 'filed', 'medium', 'provenance'])) })), /boxes are \["item","class","object","filed","medium","provenance"\]/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(REGISTRY_BOXES.filter((x) => x !== 'filed'))) })), /the registration slip's boxes are \["object","medium","provenance"\], expected \["object","medium","provenance","filed"\], in that order/);
+  assert.match(exhibitProblems(page({ slip: SLIP(BOXES(['object', 'filed', 'medium', 'provenance'])) })), /boxes are \["object","filed","medium","provenance"\]/);
   assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(`<a class="registry-link" href="https://github.com/zUrp-Astronomics">${ORG.link}</a>`))) })), /the box filed links to "https:\/\/github\.com\/zUrp-Astronomics", expected the organisation, org\.url "https:\/\/github\.com\/zUrp-Embedded"/);
   assert.match(exhibitProblems(page(), { ...WANT_EXHIBIT, org: { url: 'https://github.com/zUrp-Elsewhere', link: ORG.link } }), /the box filed links to "https:\/\/github\.com\/zUrp-Embedded", expected the organisation, org\.url "https:\/\/github\.com\/zUrp-Elsewhere"/);
   assert.match(exhibitProblems(page({ slip: SLIP(BOXES(undefined, FILED_DD(`<a class="registry-link" href="${ORG.url}">GitHub</a>`))) })), /the box filed's link says "GitHub", expected "GitHub · @zUrp-Embedded"/);
@@ -1026,11 +1082,11 @@ test('21. the certificate\'s button named by both what it does and what the cert
 // The registration slip on perforated paper and the catalog two tiles wide, as src/pages/index.astro
 // lays them; the CSS holds the measurement slip's rules as well, as dist/'s stylesheets do.
 const STRIP = '<div class="holes" aria-hidden="true" data-home-strip><span class="holes-run"></span></div>';
-const SLIP_ON_PAPER = ({ strip = STRIP, list = SLIP(), after = '' } = {}) => `<div class="registry-wrap" data-home-slip><div class="registry-slip">${strip}${list}${after}</div></div>`;
+const SLIP_ON_PAPER = ({ head = HEAD, strip = STRIP, list = LIST(), after = '' } = {}) => `<div class="registry-wrap" data-home-slip>${head}<div class="registry-slip">${strip}${list}${after}</div></div>`;
 const SHELVES = (tiles = [2, 1]) => tiles.map((n) => `<section class="${n > 1 ? 'shelf shelf-wide' : 'shelf'}"><h3 class="shelf-title">T</h3><div class="tiles">${'<a class="tile" href="/x/">x</a>'.repeat(n)}</div></section>`).join('');
 const CATALOG_IN = (tiles) => `<div class="catalog" data-home="catalog">${CATALOG.replace('data-block="body"></div>', `data-block="body"><div class="shelves">${SHELVES(tiles)}</div></div>`)}</div>`;
 const paperPage = ({ slip = SLIP_ON_PAPER(), tiles, after = CATALOG_IN(tiles) } = {}) => homePage({ exhibit: EXHIBIT({ slip }), after });
-const PAPER_CSS = `${HOME_CSS}\n${stylesOf('src/components/v2/MeasurementSlip.astro')}`;
+const PAPER_CSS = `${stylesOf('src/components/v2/SiteHeader.astro')}\n${HOME_CSS}\n${stylesOf('src/components/v2/MeasurementSlip.astro')}`;
 /** The sizes of the strip's three pieces (src/assets/matiere/fiche/; test/slip.test.mjs, test 3b, reads them). */
 const PIECES = { top: { width: 166, height: 133 }, step: { width: 166, height: 112 }, bottom: { width: 166, height: 132 } };
 /** `css` with `from`, written once in the rule `selector` (its first, in the sources), replaced by `to`. */
@@ -1052,11 +1108,11 @@ test('22. the registration slip on perforated paper, held to the measurement sli
   assert.match(slip(paperPage({ slip: SLIP() })), /0 registration slip\(s\) \[data-home-slip\]/, 'the slip of before, a bare list');
   assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace(' aria-hidden="true"', '') }) })), /strip is not hidden from a screen reader/);
   assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace('</span>', 'o</span>') }) })), /strip holds a text/);
-  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', after: STRIP }) })), /does not hold a box holding its strip then its sheet, and nothing else/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', after: STRIP }) })), /does not hold its head \[data-home="bureau"\] then a box holding its strip then its sheet, and nothing else/);
   assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ after: '<p class="slip-title">REGISTRY</p>' }) })), /and nothing else/, 'a title');
-  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', list: SLIP(STRIP + BOXES()) }) })), /does not hold a box holding its strip then its sheet/, 'the strip among the boxes');
-  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: SLIP(`<span class="rule"></span>${BOXES()}`) }) })), /list holds <span class="rule">, which is not one of its boxes/);
-  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: SLIP(BOXES().replace('<dt ', '<i></i><dt ')) }) })), /the box item holds <i>, <dt>, <dd>, expected a <dt> then a <dd>/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ strip: '', list: LIST(STRIP + BOXES()) }) })), /does not hold its head \[data-home="bureau"\] then a box holding its strip then its sheet/, 'the strip among the boxes');
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: LIST(`<span class="rule"></span>${BOXES()}`) }) })), /list holds <span class="rule">, which is not one of its boxes/);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER({ list: LIST(BOXES().replace('<dt ', '<i></i><dt ')) }) })), /the box object holds <i>, <dt>, <dd>, expected a <dt> then a <dd>/);
 
   // THE STRIP. Out of reach of its rules, the measurement slip's guards still pass on the same CSS.
   const lost = slip(paperPage({ slip: SLIP_ON_PAPER({ strip: STRIP.replace('class="holes"', 'class="strip"') }) }));
@@ -1078,7 +1134,7 @@ test('22. the registration slip on perforated paper, held to the measurement sli
   assert.match(css('.registry-wrap::before', 'inset: 6px 0 0 6px;', 'inset: 0;'), /shadow sheet .* is not offset down and right behind it/);
 
   // SQUARE AND STRAIGHT, in any state, under any media query; the labels keep their corners.
-  for (const [selector, what] of [['.registry-wrap', 'slip'], ['.registry-slip', 'box'], ['.registry-slip .holes', 'strip'], ['.registry', 'sheet'], ['.registry-wrap::before', 'shadow sheet']]) {
+  for (const [selector, what] of [['.registry-wrap', 'slip'], ['.bureau', 'head'], ['.bureau-rule', 'double rule'], ['.registry-slip', 'box'], ['.registry-slip .holes', 'strip'], ['.registry', 'sheet'], ['.registry-wrap::before', 'shadow sheet']]) {
     assert.match(slip(undefined, `${PAPER_CSS}\n${selector} { border-radius: 6px; }`), new RegExp(`the registration slip's ${what} \\(.*\\) has border-radius: 6px, expected square corners`), selector);
     assert.match(slip(undefined, `${PAPER_CSS}\n@media (min-width: 1024px) { ${selector} { transform: rotate(1.4deg); } }`), new RegExp(`the registration slip's ${what} \\(.*\\) has transform: rotate\\(1\\.4deg\\), expected it straight`), selector);
   }
@@ -1092,6 +1148,56 @@ test('22. the registration slip on perforated paper, held to the measurement sli
   const reflow = (sheet) => textsReflowCheck(paperPage(), sheet, homeTexts({ registry: REGISTRY.en, pitch: PITCH, org: ORG }), 'p', 'a text of the registration slip');
   assert.deepEqual(reflow(PAPER_CSS).problems, []);
   assert.match(reflow(inRule(PAPER_CSS, '.registry', 'min-width: 0;')).problems.join('\n'), /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the row of flex <div\.registry-slip>/);
+});
+
+test('22b. the head of the registration slip, the Bureau (ticket #174): the sources pass; missing, under the slip, off the shell\'s brown, narrower than the slip, parted from it, its side edges another width, an edge under it; its double rule off its 7 px, one line, drawn `double`, of another colour; its title on two lines at a width, or as large as the header\'s motto: each fails', () => {
+  const slip = (html = paperPage(), css = PAPER_CSS) => registrySlipProblems(html, css, 'p', PIECES).join('\n');
+  const on = (options) => slip(paperPage({ slip: SLIP_ON_PAPER(options) }));
+  const css = (selector, from, to) => slip(undefined, inRule(PAPER_CSS, selector, from, to));
+  const more = (rule) => slip(undefined, `${PAPER_CSS}\n${rule}`);
+  assert.deepEqual([BUREAU_RULE, BUREAU_TITLE_EMS], [{ inside: 7, line: 1, gap: [1, 3] }, 15.7]);
+  assert.equal(slip(), '');
+  // There, over the box, and nothing between them.
+  const HELD = /does not hold its head \[data-home="bureau"\] then a box holding its strip then its sheet, and nothing else/;
+  assert.match(on({ head: '' }), HELD);
+  assert.match(on({ head: `${HEAD}<p>x</p>` }), HELD);
+  assert.match(slip(paperPage({ slip: SLIP_ON_PAPER().replace(HEAD, '').replace(/<\/div>$/, `${HEAD}</div>`) })), HELD, 'under the slip');
+  assert.match(slip(paperPage({ slip: `${HEAD}${SLIP_ON_PAPER({ head: '' })}` })), HELD, 'beside the slip');
+  // On the shell's brown, and nothing over it.
+  assert.match(on({ head: HEAD.replace('bureau shell-ground', 'bureau') }), /the head of the registration slip is not on the shell's brown \(class shell-ground\)/);
+  assert.match(more('.bureau { background: var(--orange); }'), /\(`\.bureau`\) has background: var\(--orange\), expected the shell's brown/);
+  assert.match(more('@media (min-width: 1024px) { .registry-wrap .bureau { opacity: .8; } }'), /has opacity: \.8, which changes the shell's brown/);
+  // As wide as the slip, touching it.
+  for (const [rule, said] of [
+    ['.bureau { margin-bottom: 6px; }', /the head has the margin bottom 6px, expected none: the head is as wide as the box and touches it — at every width read/],
+    ['.registry-slip { margin-top: 1px; }', /the box under it has the margin top 1px/],
+    ['.bureau { margin-inline: 12px; }', /the head has the margin right 12px, left 12px/],
+    ['.bureau { width: 90%; }', /the head has width: 90%: the head is no longer as wide as the box/],
+    ['@media (min-width: 1024px) { .bureau { max-width: 300px; } }', /the head has max-width: 300px: .* — at (?!every)/],
+    ['.bureau { top: -4px; }', /the head has inset: -4px/],
+    ['.bureau { position: absolute; }', /the head has position: absolute/],
+    ['.registry-slip { transform: translateY(4px); }', /the box under it has transform: translatey\(4px\)/],
+    ['.registry-wrap { display: grid; gap: 10px; }', /its slip is display grid, expected a plain block/],
+    ['.bureau { border-bottom: 2px solid var(--ink); }', /has a bottom edge of 2 px, expected none/],
+    ['.bureau { border-left-width: 1px; }', /has a left edge of 1 px, the box under it 2 px/],
+    ['.bureau { display: none; }', /it is not shown \(display: none\)/],
+    ['.bureau-title { visibility: hidden; }', /its title is not shown/],
+  ]) assert.match(more(rule), said, rule);
+  // The double rule: two cream lines of 1 px, 7 px inside, never `double`.
+  assert.match(css('.bureau', 'padding: 7px;', 'padding: 7px 7px 5px;'), /leaves 5px of brown between its bottom edge and its double rule \(padding\), expected 7px/);
+  assert.match(css('.bureau-rule', 'border: 1px solid var(--cream);', 'border: 4px double var(--cream);'), /has border: 4px double var\(--cream\): WebKit on macOS draws `double` as one thick line[\s\S]*the first line of its double rule is 4px double/, 'the rule of before');
+  assert.match(css('.bureau-rule', 'border: 1px solid var(--cream);', 'border: 1px solid var(--mustard);'), /the first line of its double rule is 1px solid var\(--mustard\) on the top, expected 1px solid cream/);
+  assert.match(css('.bureau-rule::before', 'border: 1px solid var(--cream);'), /the second line of its double rule is 0px none/);
+  assert.match(css('.bureau-rule::before', "content: '';"), /the second line of its double rule is not laid inside the first/);
+  assert.match(css('.bureau-rule::before', 'inset: 2px;', 'inset: 0;'), /expected 1 to 3 px of brown between the two, the same on every side/, 'the two lines touching: one');
+  assert.match(css('.bureau-rule', 'position: relative;'), /in a rule of position null/);
+  // Its title: Archivo, on one line at every width, smaller than the header's motto from 720 px.
+  assert.match(css('.bureau-title', 'font-weight: 900;', 'font-weight: 800;'), /its title has the font-weight 800, expected 900/);
+  assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', '16px'), /at 320 px its title is 251\.2 px wide \(16 px\), over the 242 px it has: expected on one line/);
+  assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', '15px'), /at 320 px with a 17 px scrollbar its title is 235\.5 px wide \(15 px\), over the 225 px it has/);
+  assert.match(slip(undefined, PAPER_CSS.replace('clamp(16px, 1.9vw - 2.9px, 20px)', '20px')), /at 1024 px its title is 314 px wide \(20 px\), over the 268\.7 px it has/, 'beside the certificate');
+  assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', 'clamp(14px, 6vw - 5.6px, 21px)'), /at 720 px its title is 21 px, the motto of the full header 21 px: expected the motto larger/, 'the mock-up\'s size');
+  assert.match(more('.bureau-title { letter-spacing: 2px; }'), /its size or its tracking cannot be read/);
 });
 
 test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, tiles of 370 to 380 px on every shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns on a phone: each fails', () => {

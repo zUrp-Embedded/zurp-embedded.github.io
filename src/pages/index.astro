@@ -10,8 +10,8 @@
 //
 // The home page in the matter of the « Bureau chaleureux » mock-up (v11, the human's, 2026-11-30),
 // under the shell's full header (V2Layout with `home`, src/components/v2/SiteHeader.astro: the zUrp
-// Embedded plate on the brown, the page's one h1, its alt text the site's name, then the title, the
-// motto and the bands; scripts/check-dist.mjs checks it, scripts/lib/check-home.mjs). In <main>, in
+// Embedded plate on the brown, the page's one h1, its alt text the site's name, then the motto, its
+// small print and the bands; scripts/check-dist.mjs checks it, scripts/lib/check-home.mjs). In <main>, in
 // the content's column:
 //   - THE EXHIBIT (ticket #84, the human's choice of 2026-12-07: the org's poster), in the register of
 //     the Bureau of Measures — a meme homologated with the utmost seriousness, filed and registered,
@@ -45,16 +45,23 @@
 //       · its REGISTRATION SLIP, square and straight, in the matter of a product page's measurement
 //         slip: the perforated strip on its left edge, as high as the slip
 //         (src/components/v2/PerforatedStrip.astro, shared with it), the sheet on fiche-papier, the
-//         shadow sheet offset behind — neither title, band nor clip. On the sheet, boxes of a label
+//         shadow sheet offset behind — neither title, band nor clip of its own. On the sheet, boxes of a label
 //         over its value (the family of a product page's cartouche: the label a cream tag on the
-//         rusty brown), the strip beside their list (<dl>), never among them, in this order — ITEM,
-//         CLASS, OBJECT, MEDIUM, PROVENANCE, ON FILE AT (`home.registry`); the OBJECT box holds THE
+//         rusty brown), the strip beside their list (<dl>), never among them, in this order — OBJECT,
+//         MEDIUM, PROVENANCE, ON FILE AT (`home.registry`; the item's number and its class are on the
+//         certificate, beside it); the OBJECT box holds THE
 //         PITCH, content/home/pitch.md: Archivo 800, in vermilion (the human's choice, 2026-11-30),
 //         22 px at most and larger than the other values, which are quiet mono; the ON FILE AT box
 //         holds the link to the GitHub organisation (the human, 2026-12-08: no need to go down to
 //         the footer), its address `org.url`, its text the footer's `shell.footer.orgLink`, in the
 //         same tab with no arrow, like the footer's (a new tab would need ↗,
 //         scripts/lib/check-style.mjs newTabProblems); no spread of the ink on a value.
+//       · THE HEAD OF THE SLIP (ticket #174, the human's choice of 2026-12-28): the BUREAU OF MEASURES, the
+//         office that fills the form in — its title over its three verbs (`home.bureau`), cream on the
+//         shell's rusty brown (`.shell-ground`, src/components/v2/SiteHeader.astro: the same veil, the
+//         same grain), in a double cream rule, square and straight: neither the orange, the tilt nor
+//         the clip of the measurement slip, a relative and not a copy. As wide as the slip and touching
+//         it: the slip's ink edge runs on around it, and the perforated strip begins under it.
 //     On a wide screen (from 1024 px) the certificate on the left, its column two thirds of the
 //     exhibit — 725 px of certificate in the full header's 1240 px —, the slip on the right, one
 //     third, its boxes one under the other, centred in height against the certificate; narrower, the
@@ -88,7 +95,7 @@
 // the button of the header. The catalog comes from src/data/catalog.ts (the product repositories). No
 // manifesto: the engine's was astro copy, the old site's is about LCARS. scripts/check-dist.mjs checks
 // the exhibit in each language — its enlarged view and the ON FILE AT box among it —, the
-// certificate's files, its style and the exhibit's geometry, the slip's matter (its strip, its sheets,
+// certificate's files, its style and the exhibit's geometry, the slip's matter (its head, its strip, its sheets,
 // their square corners) and the catalog's two columns, its sections in them (scripts/lib/check-home.mjs), the
 // pitch's colour and the spread of the ink (check-home.mjs, check-block.mjs), and the block
 // (scripts/lib/check-block.mjs).
@@ -118,6 +125,7 @@ const { sections } = catalogContent();
 const texts = inSiteLangs((lang) => ({
   pitch: inlineMarkdown(readMarkdown('home/pitch.md', undefined, lang)),
   certificateAlt: siteContent(undefined, lang).home.certificateAlt,
+  bureau: siteContent(undefined, lang).home.bureau,
   registry: siteContent(undefined, lang).home.registry,
   view: siteContent(undefined, lang).home.certificateView,
   orgLink: siteContent(undefined, lang).shell.footer.orgLink,
@@ -125,7 +133,7 @@ const texts = inSiteLangs((lang) => ({
 }));
 // The boxes of the registration slip, in their order; the OBJECT box holds the pitch, the FILED box
 // (ON FILE AT) the link to the organisation.
-const BOXES = ['item', 'class', 'object', 'medium', 'provenance', 'filed'];
+const BOXES = ['object', 'medium', 'provenance', 'filed'];
 // The certificate's files in the page: two thirds of the exhibit from 1024 px, less the gap (48 px)
 // and the stage's paddings (48 px) — 725 px in the full header's 1240 px —, and up to 680 px stacked
 // (the page's paddings, 32 px, and the same 48 px); at double density as well, never past its native
@@ -186,6 +194,16 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
         </div>
       </div>
       <div class="registry-wrap" data-home-slip>
+        <div class="bureau shell-ground" data-home="bureau">
+          <div class="bureau-rule">
+            <p class="bureau-title" data-home="bureau-title">
+              <Lang value={texts.bureau.title} />
+            </p>
+            <p class="bureau-motto" data-home="bureau-motto">
+              {texts.bureau.motto.map((line: unknown, i: number) => <Fragment>{i > 0 ? ' ' : ''}<span data-home="bureau-line"><Lang value={line} /></span></Fragment>)}
+            </p>
+          </div>
+        </div>
         <div class="registry-slip">
           <PerforatedStrip data-home-strip />
           <dl class="registry" data-home="registry">
@@ -417,7 +435,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* THE REGISTRATION SLIP, in the matter of a product page's measurement slip
      (src/components/v2/MeasurementSlip.astro): square and straight, the perforated strip on its left
-     edge, then its sheet. The wrap holds the slip and, offset 6 px behind it, its shadow sheet. */
+     edge, then its sheet; over it its head, the Bureau's. The wrap holds the two and, offset 6 px behind
+     them, their shadow sheet. */
   .registry-wrap {
     position: relative;
     width: 100%;
@@ -435,6 +454,63 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     background-position: center;
     background-size: cover;
     border: 1.5px solid var(--brown-light);
+  }
+
+  /* THE BUREAU, the head of the slip, on the shell's brown (`.shell-ground`): the slip's ink edge around
+     it — but at its bottom, where the slip's own top edge closes it: nothing between the two —, 7 px
+     of brown inside that edge on every side, then the double rule. */
+  .bureau {
+    padding: 7px;
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  /* The double cream rule: two lines of 1 px, 2 px of brown between them, drawn as two borders. Never
+     `border-style: double`, which WebKit on macOS draws as one thick line on an ordinary screen. */
+  .bureau-rule {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    padding: 13px 10px 11px;
+    border: 1px solid var(--cream);
+    text-align: center;
+  }
+
+  .bureau-rule::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1px solid var(--cream);
+    pointer-events: none;
+  }
+
+  /* Its title, on one line in either language at any width: its words are under 15.7 times its size
+     wide, the rules, the edges and the paddings take 46 px of the slip, a classic scrollbar, which
+     `100vw` counts, 17. Always smaller than the header's motto from 720 px. */
+  .bureau-title {
+    margin: 0;
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: clamp(14px, 6vw - 5.6px, 20px);
+    line-height: 1.1;
+    text-transform: uppercase;
+    text-shadow: 1.5px 1.5px 0 var(--ink);
+  }
+
+  /* The verbs, on one row under it. */
+  .bureau-motto {
+    margin: 0;
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-shadow: 1px 1px 0 var(--ink);
   }
 
   /* The strip and the sheet side by side, the strip as high as the sheet. */
@@ -537,13 +613,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       grid-column: 1 / -1;
     }
 
-    .registry-class,
     .registry-provenance {
       border-left: 1.5px solid var(--brown);
-    }
-
-    .registry-box.registry-class {
-      border-top: 0;
     }
   }
 
@@ -573,13 +644,12 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
       grid-column: auto;
     }
 
-    .registry-class,
     .registry-provenance {
       border-left: 0;
     }
 
-    .registry-box.registry-class {
-      border-top: 1.5px solid var(--brown);
+    .bureau-title {
+      font-size: clamp(16px, 1.9vw - 2.9px, 20px);
     }
   }
 

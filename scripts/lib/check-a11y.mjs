@@ -159,6 +159,12 @@
 //     LIGHTEST — the footer on THE SHELL'S BROWN as rendered, the button on its own tile at its lightest
 //     pixel as dist/ serves it — and at the brown token, the worse of the two. A colour, an
 //     opacity or a ground that cannot be read is said, never passed.
+//   - THE HEADER'S WORDS AND THE BUREAU'S (A11Y-01, text; ticket #174): the texts of each form of the
+//     header ([data-shell="words"]: the motto, its small print) and of the head of the home page's
+//     registration slip ([data-home="bureau"]) are read as the footer's texts are, on THE SHELL'S BROWN as
+//     rendered; their opacity read from that element down, at rest: the full header's words fade as the bar
+//     comes in (`calc(1 - var(--shell-p, 0))`, read at the top of the page, 1), and the bar fades whole,
+//     its brown with its words.
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
@@ -2354,6 +2360,26 @@ export function langChoiceContrastProblems(html, css, rust, where) {
   return shellTextProblems(html, css, rust, where, { root: (el) => 'data-langs' in el.attrs, what: 'the language button', named: 'the button of the languages [data-langs]', fadesFromRoot: true });
 }
 
+/**
+ * The problems of the contrast of the cream texts the header and the registration slip's head lay on the
+ * shell's brown (THE HEADER'S WORDS AND THE BUREAU'S, above).
+ * @param {string} html the page
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ r: number, g: number, b: number, name?: string }} rust THE SHELL'S BROWN as rendered, at its lightest
+ * @param {string} where the page, for the messages
+ * @param {{ bureau?: boolean }} [page] whether the page has the head of the registration slip (the home page)
+ * @returns {string[]}
+ */
+export function shellWordsContrastProblems(html, css, rust, where, { bureau = false } = {}) {
+  return [
+    ...shellTextProblems(html, css, rust, where, { root: (el) => el.attrs['data-shell'] === 'words', what: 'the header', named: "the header's words [data-shell=\"words\"]", fadesFromRoot: true }),
+    ...(bureau ? shellTextProblems(html, css, rust, where, { root: (el) => el.attrs['data-home'] === 'bureau', what: 'the Bureau', named: 'the head of the registration slip [data-home="bureau"]' }) : []),
+  ];
+}
+
+/** The fade of the full header's words as the bar comes in, at rest, at the top of the page: opaque. */
+const FADE_AT_REST = /^calc\(\s*1\s*-\s*var\(\s*--shell-p\s*,\s*0\s*\)\s*\)$/i;
+
 /** The contrast of the texts under the element `root` accepts, on the brown of the shell (THE FOOTER'S TEXTS). */
 function shellTextProblems(html, css, rust, where, { root, what, named, fadesFromRoot = false }) {
   const problems = [];
@@ -2417,7 +2443,7 @@ function shellTextProblems(html, css, rust, where, { root, what, named, fadesFro
       for (let i = fadesFromRoot ? Math.max(0, path.findIndex(root)) : 0; i <= leaf; i++) {
         const w = winner(path, i, ['opacity']);
         if (!w) continue;
-        const o = opacityOf(w.value);
+        const o = FADE_AT_REST.test(w.value.trim()) ? 1 : opacityOf(w.value);
         if (o === null) say(`${where}: ${what}'s text « ${text} » (${name}) lies under the opacity ${w.value}, which cannot be read: its contrast cannot be checked`);
         else alpha *= o;
       }

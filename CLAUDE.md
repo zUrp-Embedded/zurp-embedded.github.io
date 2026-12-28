@@ -261,7 +261,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   ni à travers le bandeau (un brun opaque sous son image, presque opaque ; son `z-index` au-dessus
   des pastilles et du tampon), ni au-dessus (son `::after`, le haut de la chemise, de la bande au
   bandeau, sous son image) ; sous 640 px il ne se fige pas : à 320 × 568, barre, bande, écart et
-  bandeau prendraient 227 à 266 px, 40 à 47 % de l'écran, au-delà des 40 % admis. Une ancre du corps
+  bandeau prendraient 227 à 250 px, 40 à 44 % de l'écran, au-delà des 40 % admis. Une ancre du corps
   de la feuille (la phrase des conditions, un titre du manuel) arrive sous le bandeau figé
   (`scroll-margin-top` : l'écart et `--sheet-band-h`, la hauteur du bandeau, 68 px sans JavaScript —
   une ligne de titre, la référence sur sa ligne, le nom compté à 14 px : 67 px au plus petit) ; une ancre de bloc ou de titre de bloc arrive sous
@@ -269,8 +269,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée, et une mesure, la hauteur du bandeau de la feuille affichée
   (`--sheet-band-h`) ; celui de la coque mesure la barre
-  (`--shell-bar-h` : 100 px à toutes les largeurs, 116 px sur un écran étroit quand son titre passe
-  sur deux lignes, qu'aucune media query ne distingue — sans JavaScript, 100).
+  (`--shell-bar-h` : 100 px à toutes les largeurs, que son accroche tienne sur une ligne ou deux ; plus
+  quand les réglages du lecteur grossissent le texte, qu'aucune media query ne distingue).
   `scripts/lib/check-tabs.mjs` joue chaque ancre de chaque page contre le CSS servi, à chaque largeur et
   dans chaque langue.
   Un bloc du manuel (`src/components/v2/ManualSection.astro`) est un onglet du vocabulaire que le
@@ -369,7 +369,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   plein : le raccord de la copie s'y voit sur la portée du fondu. Un masque se pose depuis sa boîte,
   jamais depuis la fenêtre : celui de la bande est calé sur la grille de la fenêtre par la place de
   la colonne `.file` (`100vw`, qui compte une barre de défilement classique : un demi-décalage de
-  8,5 px, dans les 19 px pleins) et n'a pas de rangées — collée, la bande (100 à 188 px du haut) ne
+  8,5 px, dans les 19 px pleins) et n'a pas de rangées — collée, la bande (100 à 172 px du haut) ne
   croise aucun raccord horizontal ; dans le flux, un raccord horizontal peut la traverser, impossible
   à suivre en CSS seul, dit dans le commentaire. Sur un navigateur qui ignore `fixed` (Safari
   mobile), le fond défile et la copie non : ses colonnes restent sur celles du fond, plus ses
@@ -394,10 +394,11 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sur son bord déchiré crème, sans le liseré beige-orange de la source (`crop`, seule exception,
   déclarée ; ses dernières lignes servies mesurées crème par `bandEdgeProblems` de
   `scripts/lib/check-block.mjs`) — et servies à `texture/<id>.webp` (`src/lib/shell-textures.mjs`) :
-  celles de la coque (brun rouille, papier crème, cadre usé, usure des lettres), celles des blocs
+  celles de la coque (brun rouille, papier crème, cadre usé), celles des blocs
   (`papier-carte`, la carte ; `bandeau`, le bandeau brun en vague) et les sept pièces de la fiche de
   mesure (`src/assets/matiere/fiche/`, identiques à l'octet près à `design/matiere/fiche/` de
-  l'atelier, empreintes dans `test/slip.test.mjs` ; opaques, servies sans canal alpha). Les tuiles répétées (papier
+  l'atelier, empreintes dans `test/slip.test.mjs` ; opaques, servies sans canal alpha) ;
+  `usure-lettres.png` y reste, intacte, sans être servie : aucune page n'a plus de lettres usées. Les tuiles répétées (papier
   crème, brun rouille, papier-carte) sont encodées en WebP qualité 100, quasi sans perte : un
   encodage plus lisse efface le grain et laisse une couture droite à chaque raccord ;
   `scripts/check-dist.mjs` mesure chaque tuile servie (couture au plus deux fois le grain, grain au
@@ -405,10 +406,17 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   plaque sur le brun est crème (au moins 3:1 sur le brun de la coque tel que rendu, au plus clair :
   chaque pixel de la tuile servie sous le voile puis sous le grain à son alpha la plus haute et son
   gris le plus clair, `shellGroundLightest` de `scripts/lib/check-a11y.mjs`). La coque — l'en-tête brun et sa plaque zUrp
-  Embedded, son bureau (le titre « Bureau of Measures » et sa devise), ses bandes, le bouton des
+  Embedded, son accroche et sa petite phrase, ses bandes, le bouton des
   langues, le pied de page — est `src/components/v2/SiteHeader.astro` et `Footer.astro`, ses textes
-  la clé `shell` de `content/site.yml` (et `header.subtitle`, l'accroche) ; elle suit la disposition
-  validée par l'humain le 2026-12-06 (ticket #75, `design/entete-harmonisee/` de l'atelier) ;
+  les clés `header` (`subtitle`, l'accroche ; `smallPrint`, la petite phrase) et `shell` (le pied) de
+  `content/site.yml` ; son en-tête suit la construction validée par l'humain sur maquette le 2026-12-28
+  (ticket #174, `design/bureau-au-cartel/` de l'atelier) : dans ses deux formes la plaque, l'accroche,
+  la petite phrase, dans cet ordre, et rien d'autre. Le **Bureau des mesures** n'est dans aucun en-tête,
+  même masqué : il est en tête de la fiche d'enregistrement de l'accueil (ci-dessous). La petite phrase
+  (« Works every time, 60.0% of the time. », « Ça marche à tous les coups, 60,0 % du temps. », l'espace
+  insécable avant `%`) est une plaisanterie de la maison : elle n'annonce aucune mesure, ne va dans
+  aucune fiche, ni sur la carte de partage ni sur l'image de signature, et son « 60.0 » ne se
+  simplifie pas ;
   `scripts/check-dist.mjs` la contrôle sur chaque page (`scripts/lib/check-shell.mjs`). Le pied de
   page a deux côtés (maquette de l'humain) : à gauche l'identité, la même sur chaque page — le nom du
   site, « A division of zUrp Industries. » et « GitHub · @zUrp-Embedded », lien vers l'organisation
@@ -426,37 +434,45 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   les mesures communes aux trois sites de zUrp Industries (Astronomics, Embedded, SoftWorks ; décision
   de l'humain du 2026-12-27, ticket #156, `design/en-tetes-communs/` de l'atelier), en pixels CSS :
   l'en-tête plein, du haut de la page au bas de ses bandes, 375 px de haut dès 720 px, 225 px dessous,
-  la même hauteur en anglais et en français (la place de l'accroche est de deux
-  lignes, le texte centré dedans) ; sa plaque 450 × 150, sous 720 px 282 × 94 au plus (270 × 90 à
+  la même hauteur en anglais et en français (l'accroche et la petite phrase ont une place d'une hauteur
+  fixe, `.shell-words`, centrées ensemble dans la hauteur laissée entre la plaque et le cadre usé) ; sa plaque 450 × 150, sous 720 px 282 × 94 au plus (270 × 90 à
   390 px, et elle rétrécit avec l'écran) ; la barre réduite 100 px, bandes comprises, à toutes les
   largeurs ; le bouton des langues, deux touches de 44 × 32, 6 px entre elles
   (`headerMeasureProblems` et `langButtonProblems` de `scripts/lib/check-shell.mjs` les calculent
   depuis le CSS). L'en-tête plein a deux versions et rien entre elles, le passage à 720 px (décision
   de l'humain du 2026-12-28, ticket #168, qui remplace pour ce site les 350 px « tablette » de la
   spécification commune) : dès 720 px les mêmes tailles à toute largeur, dessous la petite version ;
+  seule exception, voulue, la taille de l'accroche, qui suit la fenêtre dès 720 px (21 à 26 px, 26 dès
+  963 px : à 26 px, le français ne tient pas sur deux lignes à 720 px) ;
   un palier de plus fait échouer `headerMeasureProblems`. Le corps de l'accueil garde son passage à
   1024 px et la barre réduite le sien à 640 px, à dessein. L'en-tête a deux
-  formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de l'humain du 2026-12-05 : la plaque, son `h1` ; juste dessous, l'accroche
-  `header.subtitle` en capitales espacées ; dessous, la plaque de service, encadrée d'un double filet
-  crème (celui du tampon du pied) : le titre en lettres crème usées, puis la devise sur une ligne —
+  formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de l'humain du 2026-12-05 : la plaque, son `h1` ; dessous, l'accroche
+  `header.subtitle` en capitales espacées, Archivo 800, sur deux lignes au plus ; dessous, la petite
+  phrase `header.smallPrint`, en mono, telle qu'écrite, plus petite, sur une ligne —
   jamais les trois colonnes d'avant, `scripts/lib/check-shell.mjs` le vérifie à 375 et à 1280 px ;
   sous 720 px, la plaque est centrée sur la page dès 452 px de page, le bouton à 6 px à sa droite ;
   jusqu'à 402 px les deux forment un groupe centré, et entre les deux la plaque glisse, 1 px par px,
-  sans saut (`PLATE_CENTRED_FROM`, `PLATE_GROUPED_TO`) ; la plaque de service n'y
-  montre que le titre, sur une ligne, sa devise dans la page mais masquée), puis un filet crème et les
+  sans saut (`PLATE_CENTRED_FROM`, `PLATE_GROUPED_TO`) ; la petite phrase y tient sur deux lignes au
+  plus), puis un filet crème et les
   bandes orange, moutarde, brun clair de 10 px séparées par des filets crème de 2 px — sous 720 px, les
   mêmes en 14 px en tout, 3 px et 1 px, dans l'en-tête plein seul : celles du pied gardent leur
   hauteur — ; il est suivi d'une
   barre réduite fixe, invisible et inerte en haut de page, qui apparaît en fondu au scroll
   (`src/lib/shell-fade.mjs`) ; sur une page produit, la barre réduite seule, collée en haut. La barre
-  réduite est carrée, pleine largeur, 81 px de brun : la plaque, puis le bureau — le titre
-  et, sous lui, séparée par un filet crème, la devise, visible à partir de 640 px (640 compris) ;
-  sous 640 px, la devise masquée et le titre sur une seconde rangée, sous la plaque —, sa droite
+  réduite est carrée, pleine largeur, 81 px de brun : la plaque, puis à côté l'accroche, sur deux lignes
+  au plus (plus grande en anglais, deux fois plus court), et sous elle la petite phrase ; sous 640 px,
+  l'accroche seule, sur une seconde rangée, sous la plaque, la place de deux lignes gardée, la petite
+  phrase masquée (voulu) —, sa droite
   laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
   d'une page produit arrive sous elle et sous la bande des onglets (`scroll-padding-top` : la hauteur
   de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h` ; une ancre du corps de la
-  feuille, dès 640 px, sous le bandeau figé aussi, par son `scroll-margin-top`). Pendant le fondu, seuls la plaque,
-  l'accroche et la plaque de service de l'en-tête plein s'effacent : son fond brun ne change jamais
+  feuille, dès 640 px, sous le bandeau figé aussi, par son `scroll-margin-top`).
+  `headerWordsProblems` de `scripts/lib/check-shell.mjs` met en page les deux textes, dans chaque langue,
+  depuis le CSS et les chasses de leurs polices, à chaque largeur de 320 à 1600 px et à 1920, sans et
+  avec une barre de défilement classique : leurs lignes, leur place, la petite phrase la plus petite ; le
+  crème plein est à 4,56:1 sur le brun tel que rendu, donc aucune transparence sur ces textes
+  (`shellWordsContrastProblems` de `scripts/lib/check-a11y.mjs`). Pendant le fondu, seuls la plaque,
+  l'accroche et la petite phrase de l'en-tête plein s'effacent : son fond brun ne change jamais
   d'opacité (le crème ne doit pas transparaître). Le bouton des langues est fixe **dans l'en-tête**,
   jamais à la fenêtre au-dessus de la page (décision de l'humain du 2026-12-07, ticket #79) : chaque
   forme dessine le sien, un `<nav data-langs>` après son fond brun et avant ses bandes — l'en-tête
@@ -484,10 +500,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-shell.mjs` exige un bouton dans chaque forme et aucun ailleurs ;
   `langButtonProblems` y lit dans le CSS qu'aucune règle ne le place contre la fenêtre (`fixed`,
   `sticky`) et qu'il est caché sans JavaScript, et calcule, à chaque largeur de 320 à 1600 px et à 1920, que
-  celui de l'en-tête plein ne couvre ni la plaque, ni ce qui est sous elle (l'accroche, la plaque de
-  service), ni le cadre — dès 720 px, 0,4 px au plus de son bord haut tel qu'il se voit, 4 px là où il
+  celui de l'en-tête plein ne couvre ni la plaque, ni ce qui est sous elle (l'accroche, la petite
+  phrase), ni le cadre — dès 720 px, 0,4 px au plus de son bord haut tel qu'il se voit, 4 px là où il
   s'épaissit vers le coin (`FRAME_TOP`) —, et que celui de la barre reste
-  dans son brun, hors de sa plaque, de son titre et de sa devise.
+  dans son brun, hors de sa plaque, de son accroche et de sa petite phrase.
 - Sous la coque, l'accueil a son affiche (ticket #84, choix de l'humain du 2026-12-07, dans le
   registre du Bureau des mesures : un mème homologué avec le plus grand sérieux, classé et
   enregistré, jamais scotché ni punaisé — les gestes de zurp-astro —, rien ne penche, rien ne bouge au
@@ -503,12 +519,19 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   matière de la fiche de mesure d'une page produit (ticket #143, choix de l'humain du 2026-12-27 :
   resserrer la charte sur le bureau d'études des années 70) : la bande perforée sur son bord gauche,
   sur toute sa hauteur (`PerforatedStrip.astro`), la feuille sur `fiche-papier`, la fiche d'ombre
-  décalée de 6 px derrière, tout à angles droits et sans inclinaison, sans titre, ni bandeau, ni
-  pince ; la feuille est la liste (`<dl>`), la bande à côté d'elle, jamais parmi ses cases ; dessus,
+  décalée de 6 px derrière, tout à angles droits et sans inclinaison, sans bandeau ni
+  pince ; en tête, le **Bureau des mesures** (ticket #174, choix de l'humain du 2026-12-28 : c'est
+  l'administration qui remplit le formulaire), un encart sur le brun rouille de la coque
+  (`.shell-ground`, son voile et son grain), son titre au-dessus de ses trois verbes (`home.bureau`),
+  crème, dans un double filet crème : deux traits d'1 px, 7 px de brun entre eux et le bord de l'encart
+  sur les quatre côtés, jamais `border: double` (un trait plein dans le WebKit de macOS sur un écran
+  ordinaire) ; droit, ni orange, ni incliné, ni pincé, une parenté avec la fiche de mesure et non une
+  copie ; aussi large que la fiche, collé à elle, la bande perforée commençant sous lui ; son titre sur
+  une ligne dès 320 px, plus petit que l'accroche de l'en-tête dès 720 px ; la feuille est la liste (`<dl>`), la bande à côté d'elle, jamais parmi ses cases ; dessus,
   des cases étiquette sur valeur (l'étiquette crème sur le brun rouille, celle du cartouche
-  d'une page produit ; la valeur en mono, discrète), dans l'ordre ITEM, CLASS, OBJECT, MEDIUM,
+  d'une page produit ; la valeur en mono, discrète), dans l'ordre OBJECT, MEDIUM,
   PROVENANCE, ON FILE AT (`home.registry` de `content/site.yml`, en français dans
-  `content/fr/site.yml`, CONSULTÉ À) ; la case OBJECT porte l'accroche (`content/home/pitch.md`,
+  `content/fr/site.yml`, CONSULTÉ À ; ni ITEM ni CLASS, lisibles sur le certificat, juste à côté) ; la case OBJECT porte l'accroche (`content/home/pitch.md`,
   Archivo 800, en vermillon, choix de l'humain, 22 px au plus et plus grande que les autres valeurs) ;
   la case ON FILE AT, le lien vers l'organisation GitHub (demande de l'humain du 2026-12-08, ticket
   #90 : ne pas avoir à descendre au pied de page), son adresse `org.url`, jamais écrite ailleurs, son
@@ -529,7 +552,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   du popover, et le fond sombre — l'encre rendue translucide par son opacité —, lui-même un bouton
   qui la cache, hors de l'ordre de tabulation) ; un navigateur sans `popover` ne la montre jamais (elle
   n'apparaît que sous `:popover-open`) : le certificat y reste à sa taille de page. Aucune
-  transition : rien ne bouge. `homeExhibitProblems` (la place, les cases, le lien, le déclencheur
+  transition : rien ne bouge. `homeExhibitProblems` (la place, le Bureau, les cases, le lien, le déclencheur
   relié à la vue, son image, ses libellés, le certificat annoncé à 680 px au moins dans ses `sizes`),
   `exhibitStyleProblems` (la colonne du certificat la plus large, sa largeur à 1280 px calculée
   depuis le CSS, le pitch à 22 px au plus), `certificateStyleProblems` et `clipboardStyleProblems`
@@ -539,7 +562,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   ses textes ; `registrySlipProblems` y tient la matière de la fiche : les gardes de la bande et des
   feuilles de `scripts/lib/check-slip.mjs`, joués sur les seules règles qui atteignent ses propres
   éléments (le CSS de toutes les pages est lu ensemble : par la classe seule, ils liraient la fiche de
-  mesure). Puis le Catalogue, large de deux tuiles et centré (ticket #143, choix de l'humain du
+  mesure), et celle de l'encart du Bureau (son brun, sa largeur, sa jonction, son double filet, son titre
+  sur une ligne). Puis le Catalogue, large de deux tuiles et centré (ticket #143, choix de l'humain du
   2026-12-27 : 814 px au plus, deux tuiles de 376 px, un troisième produit à la ligne ; le certificat
   et sa fiche plus larges que lui, à dessein), la largeur disponible dans une fenêtre plus étroite, une
   colonne sous 654 px de fenêtre, pour les sections comme pour les tuiles ; ses sections rangées par le
@@ -556,9 +580,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`PosterTile.astro` : l'affiche entière bordée de brun — pour un produit sans affiche, l'affiche
   provisoire que son slug choisit —, le nom, la phrase). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
-  0,45 px, titres d'étagère, référence et étiquettes de la fiche d'enregistrement 0,25 px, titre de
-  l'en-tête plein 0,8 px (son `drop-shadow`), aucune sur le texte courant ni sur les valeurs de la
-  fiche ; sur une page produit, titres et numéros de bandeau
+  0,45 px, titres d'étagère, référence et étiquettes de la fiche d'enregistrement 0,25 px, aucune sur le
+  texte courant, sur les valeurs de la fiche ni sur les textes crème du brun de la coque (l'accroche, la
+  petite phrase, le Bureau : leur ombre d'impression seule) ; sur une page produit, titres et numéros de bandeau
   0,5 px, nom du produit, chiffre de la fiche et mot du tampon 0,45 px, étiquettes, libellés de fiche,
   licences et références 0,25 px, aucune sur le corps et les valeurs (`PRODUCT_INK`). `scripts/check-dist.mjs` contrôle les blocs, la
   diffusion, l'affiche et l'accroche (`scripts/lib/check-block.mjs`, `scripts/lib/check-home.mjs`). Les images
@@ -646,7 +670,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, ses deux versions sans palier de plus, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
-  d'enregistrement et ses six cases dans chaque langue, sur papier perforé, à angles droits et droite,
+  d'enregistrement, son encart du Bureau et ses quatre cases dans chaque langue, sur papier perforé, à angles droits et droite,
   le pitch à 22 px au plus —, son catalogue à deux colonnes de 370 à 380 px, centré, à 1024, 1280 et
   1920 px, une section d'un produit dans une case, une de plusieurs sur toute la largeur, dans l'ordre de
   la page, une seule colonne sous 654 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
