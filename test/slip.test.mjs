@@ -15,10 +15,8 @@
 import { test } from 'node:test';
 import { problemsInEachLanguage } from '../scripts/lib/check-languages.mjs';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -27,6 +25,7 @@ import { MAX_BITE, MAX_OVERLAP, PROTECTED_BAND, SCROLLBARS, SLIP_HEIGHT, SLIP_HE
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -490,81 +489,44 @@ test('8. the pieces dist/ serves: each a WebP at /texture/<id>.webp, the size of
   }
 });
 
-test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the slip is pulled into the drawing\'s text, its clip loses the brass clip\'s shadow, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const whole = run();
-    assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-    assert.match(whole.stdout, /Measurement slip: its strip, its sheet and its pieces on 4 page\(s\)/);
-    assert.match(whole.stdout, /clipped onto the poster on 4 page\(s\), outside the drawing's protected zone/);
-    assert.match(whole.stdout, /its clip drawn as the certificate's on the home page, slit and shadow, on 4 page\(s\)/);
-    assert.match(whole.stdout, /the « SPECIMEN » stamp on 1/);
-    const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), join(copy, 'gremlin', 'index.html'), join(copy, 'mirage', 'index.html')];
-    const holding = (re) => files.find((f) => re.test(readFileSync(f, 'utf8')));
-    // The perforation repeated: cut at the bottom of the strip.
-    const perforation = holding(/fiche-perfo-pas\.webp[^}]*no-repeat round/);
-    assert.ok(perforation, 'the perforation\'s rule in the built CSS');
-    const before = readFileSync(perforation, 'utf8');
-    const cut = before.replace(/(fiche-perfo-pas\.webp[^}]*?)no-repeat round/, '$1no-repeat repeat');
-    assert.notEqual(cut, before);
-    writeFileSync(perforation, cut);
-    let r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('is repeated down `repeat`, expected `round`'), r.stderr);
-    writeFileSync(perforation, before);
-    // The perforations no longer counted by tiers: left to `round`.
-    const tiered = holding(/@container[^{]*\{[^{}]*holes-run/);
-    assert.ok(tiered, 'the tiers of the perforation in the built CSS');
-    const ladder = readFileSync(tiered, 'utf8');
-    const untiered = ladder.replace(/@container[^{]*\{[^{}]*holes-run[^{}]*\{[^}]*\}\}/g, '');
-    assert.notEqual(untiered, ladder);
-    writeFileSync(tiered, untiered);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('has no tier (@container): its number is left to `round`'), r.stderr);
-    writeFileSync(tiered, ladder);
-    // The slip pulled 46 px over the poster (the base of ticket #73): into the drawing's text.
-    const slipRule = holding(/\.pinned-slip\[[^\]]*\]\{[^}]*margin-left:-8px/);
-    assert.ok(slipRule, 'the slip\'s rule in the built CSS');
-    const pulled = readFileSync(slipRule, 'utf8');
-    writeFileSync(slipRule, pulled.replace(/(\.pinned-slip\[[^\]]*\]\{[^}]*?margin-left:)-8px/, '$1-46px'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip enters the poster's protected zone/);
-    assert.match(r.stderr, /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 8 px at most side by side\): 46 px/);
-    writeFileSync(slipRule, pulled);
-    // The slip's clip without the brass clip's shadow (ticket #117).
-    const clipRule = holding(/\.clip\[[^\]]*\]\{[^}]*--brass-slit-width/);
-    assert.ok(clipRule, 'the slip\'s clip\'s rule in the built CSS');
-    const clipped = readFileSync(clipRule, 'utf8');
-    writeFileSync(clipRule, clipped.replace(/(\.clip\[[^\]]*\]\{)/, '$1box-shadow:none;'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stderr, /dist\/gremlin\/index\.html: the slip's clip \(\[data-slip-clip\]\) has no inner shadow along its bottom \(box-shadow none\)/);
-    writeFileSync(clipRule, clipped);
-    // Mirage without its SPECIMEN stamp.
-    const mirage = join(copy, 'mirage', 'index.html');
-    const html = readFileSync(mirage, 'utf8');
-    const bare = html.replace(/<div class="specimen-stamp"[^>]*data-specimen[^>]*>[\s\S]*?<\/div>/, '');
-    assert.notEqual(bare, html, 'the SPECIMEN stamp found on the built page');
-    writeFileSync(mirage, bare);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('0 SPECIMEN stamp(s) [data-specimen] on the page, expected 1'), r.stderr);
-    writeFileSync(mirage, html);
-    // A band's number without its ink.
-    const numbered = holding(/\.block-n\[[^\]]*\]\{[^}]*text-shadow/);
-    assert.ok(numbered, 'the number\'s rule in the built CSS');
-    const css = readFileSync(numbered, 'utf8');
-    writeFileSync(numbered, css.replace(/(\.block-n\[[^\]]*\]\{[^}]*?)text-shadow:[^;}]*;?/, '$1'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('`.block-n` spreads its ink not at all'), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+test('9. scripts/check-dist.mjs fails when the perforation is repeated otherwise than round or no longer counted by tiers, the slip is pulled into the drawing\'s text, its clip loses the brass clip\'s shadow, the SPECIMEN stamp leaves Mirage, or a band\'s number loses its ink', { skip: !built && 'no dist/: run the build first' }, async () => {
+  // The home page's registration slip has the same strip: its guard says the same of dist/index.html, so
+  // each of the first two messages is looked for on a page with a measurement slip.
+  await assertRefused([
+    {
+      what: 'the perforation repeated, cut at the bottom of the strip',
+      alter: (copy) => copy.editCss(/fiche-perfo-pas\.webp[^}]*no-repeat round/, (css) => css.replace(/(fiche-perfo-pas\.webp[^}]*?)no-repeat round/, '$1no-repeat repeat')),
+      said: [/dist\/gremlin\/index\.html: the perforation \(`[^`]*`\) is repeated down `repeat`, expected `round`/],
+    },
+    {
+      what: 'the perforations no longer counted by tiers, left to `round`',
+      alter: (copy) => copy.editCss(/@container[^{]*\{[^{}]*holes-run/, (css) => css.replace(/@container[^{]*\{[^{}]*holes-run[^{}]*\{[^}]*\}\}/g, '')),
+      said: [/dist\/gremlin\/index\.html: the perforation \(`[^`]*`\) has no tier \(@container\): its number is left to `round`/],
+    },
+    {
+      what: "the slip pulled 46 px over the poster (the base of ticket #73), into the drawing's text",
+      alter: (copy) => copy.editCss(/\.pinned-slip\[[^\]]*\]\{[^}]*margin-left:-8px/, (css) => css.replace(/(\.pinned-slip\[[^\]]*\]\{[^}]*?margin-left:)-8px/, '$1-46px')),
+      said: [
+        /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip enters the poster's protected zone/,
+        /at 861 px, side by side, the poster 469 px, the slip 490 px high: the slip lies deeper inside the poster's image than before its frame left \(before its tilt, 8 px at most side by side\): 46 px/,
+      ],
+    },
+    {
+      what: "the slip's clip without the brass clip's shadow (ticket #117)",
+      alter: (copy) => copy.editCss(/\.clip\[[^\]]*\]\{[^}]*--brass-slit-width/, (css) => css.replace(/(\.clip\[[^\]]*\]\{)/, '$1box-shadow:none;')),
+      said: [/dist\/gremlin\/index\.html: the slip's clip \(\[data-slip-clip\]\) has no inner shadow along its bottom \(box-shadow none\)/],
+    },
+    {
+      what: 'Mirage without its SPECIMEN stamp',
+      alter: (copy) => copy.edit(join('mirage', 'index.html'), (html) => html.replace(/<div class="specimen-stamp"[^>]*data-specimen[^>]*>[\s\S]*?<\/div>/, '')),
+      said: ['0 SPECIMEN stamp(s) [data-specimen] on the page, expected 1'],
+    },
+    {
+      what: "a band's number without its ink",
+      alter: (copy) => copy.editCss(/\.block-n\[[^\]]*\]\{[^}]*text-shadow/, (css) => css.replace(/(\.block-n\[[^\]]*\]\{[^}]*?)text-shadow:[^;}]*;?/, '$1')),
+      said: ['`.block-n` spreads its ink not at all'],
+    },
+  ]);
 });
 
 // 10 ------------------------------------------------------------------------------------------------

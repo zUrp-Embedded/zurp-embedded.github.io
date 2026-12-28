@@ -111,7 +111,7 @@ export function splitTop(text, sep) {
 }
 
 /** Offset of the `}` closing the block opened at `open` (a `{`), quotes and comments-free text. */
-function closing(css, open) {
+export function closing(css, open) {
   let depth = 0;
   let quote = null;
   for (let i = open; i < css.length; i++) {
@@ -683,9 +683,17 @@ export function fileBandReserveProblems(css, where) {
     const { left: ml, right: mr } = parts["the row's margin"];
     return { r: pxOnly(pl) + pxOnly(ml) - pxOnly(pr) - pxOnly(mr), unread };
   };
+  // The widths that meet the same at-rules have the same reserve: it is read once for them all.
+  const preludes = [...new Set(rules.flatMap((r) => r.at))];
+  const known = new Map();
+  const reserve = (width) => {
+    const met = preludes.map((p) => (meetsAt(p, width) ? 1 : 0)).join('');
+    if (!known.has(met)) known.set(met, reserveAt(width));
+    return known.get(met);
+  };
   let before = null;
   for (let width = 320; width <= 1600; width++) {
-    const { r, unread } = reserveAt(width);
+    const { r, unread } = reserve(width);
     if (r === null) {
       fail(`unread ${unread.join()}`, `${where}: the room on the left of the row of the filing tabs cannot be read (${unread.join(', ')}): expected lengths in px — a value of the CSS, never the width of a text`, width);
       before = null;

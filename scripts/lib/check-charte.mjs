@@ -1,8 +1,8 @@
 // What the built styles of dist/ must hold of the charte rév. C (design/charte-rev-c/CHARTE.md of the
 // workshop), § 10, in the part read without a browser:
 //   - COL-01 (P0), the palette: the 12 tokens at their exact values; no dark theme; no parallel palette;
-//   - TYPO-01 (P1), the fonts: the three families, their widths and weights, and the font request of
-//     each page loading them.
+//   - TYPO-01 (P1), the fonts: the three families, their widths and weights, and the @font-face rules
+//     each page loads them by.
 // Pure checks, called by scripts/check-dist.mjs on the CSS and the pages of dist/ and tested by
 // test/charte.test.mjs. Each returns the list of its problems, empty when the build keeps the rules.
 //
@@ -30,11 +30,15 @@
 //     rule without a family is in 400–600 or 800–900. THE LIMIT: the family a rule inherits through
 //     the cascade is not resolved, nor the browser's own bold (`b`, `strong`, `th`, `h1`–`h6` at 700)
 //     of an element no rule restyles — both ask for the page laid out.
-//   - THE FONT REQUEST (TYPO-01): every page loads, from Google Fonts' css2 API, Archivo with its width
-//     up to 125 at the weights 800 and 900, IBM Plex Sans and IBM Plex Mono at 400, 500 and 600.
+//   - THE FONTS LOADED (TYPO-01): every page loads by itself — the stylesheets it links and its <style>,
+//     never a sheet of dist/ it does not link — the @font-face rules of Archivo with its width up to 125
+//     at the weights 800 and 900, of IBM Plex Sans and IBM Plex Mono at 400, 500 and 600, upright, from
+//     a file, for every letter of English and French. The files are the site's own
+//     (src/assets/fonts/pages/; no other host, each file in dist/: scripts/lib/check-fonts.mjs).
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
+import { fontFaces, pageCss } from './check-fonts.mjs';
 import { cssRules, splitTop } from './check-style.mjs';
 
 /** The 12 tokens of the charte, their exact values (charte § 3). A contract: neither changes. */
@@ -109,13 +113,14 @@ export const FONTS = {
 /** The widths of Archivo the charte admits (§ 4), in %: the titles', and the components' range. */
 export const STRETCH = { titles: 125, components: [112, 118] };
 
-/** The font request every page carries (Google Fonts css2 API). */
-export const FONT_REQUEST = 'https://fonts.googleapis.com/css2';
+/** What every page loads of the three families (THE FONTS LOADED, above). */
 const REQUESTED = [
   { family: FONTS.display.family, weights: [800, 900], wdth: STRETCH.titles },
   { family: FONTS.body.family, weights: [400, 500, 600] },
   { family: FONTS.mono.family, weights: [400, 500, 600] },
 ];
+/** The characters the two languages of the site are written with: Basic Latin, Latin-1, œ and Œ. */
+const LETTERS = [[0x20, 0x7e], [0xa0, 0xff], [0x152, 0x153]];
 
 const WIDE = /^(inherit|initial|unset|revert|revert-layer)$/i;
 
@@ -524,50 +529,37 @@ export function fontProblems(css, where) {
   return problems;
 }
 
-/** The families a css2 URL requests: per family, its axes and tuples ({ axis: [lo, hi] } each). */
-export function fontRequest(href) {
-  const url = new URL(href.replace(/&amp;/g, '&'));
-  return url.searchParams.getAll('family').map((spec) => {
-    const [family, axesText] = spec.split(':');
-    if (!axesText) return { family, tuples: [{ wght: [400, 400], wdth: [100, 100] }] };
-    const [axes, values = ''] = axesText.split('@');
-    const names = axes.split(',');
-    const tuples = values.split(';').filter(Boolean).map((tuple) => {
-      const t = { wght: [400, 400], wdth: [100, 100] };
-      tuple.split(',').forEach((v, i) => {
-        const [lo, hi = lo] = v.split('..').map(Number);
-        t[names[i]] = [lo, hi];
-      });
-      return t;
-    });
-    return { family: family.replace(/\+/g, ' '), tuples };
-  });
+/** The first of LETTERS no rule of `faces` covers, null when they cover them all. */
+function uncovered(faces) {
+  const ranges = faces.flatMap((f) => f.unicodeRange);
+  for (const [lo, hi] of LETTERS) for (let c = lo; c <= hi; c++) if (!ranges.some((r) => inRange(c, r))) return c;
+  return null;
 }
 
 /**
- * The problems of a page's font request (THE FONT REQUEST, above).
+ * The problems of the fonts a page loads (THE FONTS LOADED, above).
  * @param {string} html
- * @param {string} where the page, for the messages
+ * @param {string} from the page's path in dist/
+ * @param {{ host: string, read: (path: string) => string | null }} site scripts/lib/check-fonts.mjs, pageCss
  * @returns {string[]}
  */
-export function fontRequestProblems(html, where) {
-  const links = [...html.matchAll(/<link\b[^>]*>/gi)]
-    .map(([tag]) => tag)
-    .filter((tag) => /\brel\s*=\s*["']?stylesheet\b/i.test(tag))
-    .map((tag) => tag.match(/\bhref\s*=\s*"([^"]*)"/i)?.[1] ?? '')
-    .filter((href) => href.replace(/&amp;/g, '&').startsWith(`${FONT_REQUEST}?`));
-  if (links.length === 0) return [`${where}: no font request (${FONT_REQUEST}?family=…, rel="stylesheet")`];
-  const families = links.flatMap(fontRequest);
+export function fontRequestProblems(html, from, site) {
+  const where = `dist/${from}`;
+  const faces = pageCss(html, from, site).flatMap(({ css }) => fontFaces(css));
+  if (faces.length === 0) return [`${where}: loads no font — no @font-face rule in the stylesheets it links nor in its <style>`];
   const problems = [];
   for (const want of REQUESTED) {
-    const tuples = families.filter((f) => f.family === want.family).flatMap((f) => f.tuples);
-    if (tuples.length === 0) {
-      problems.push(`${where}: the font request does not load ${want.family}`);
+    const family = faces.filter((f) => f.family === want.family && f.style === 'normal' && f.urls.length > 0);
+    if (family.length === 0) {
+      problems.push(`${where}: does not load ${want.family}`);
       continue;
     }
     for (const w of want.weights) {
-      const loaded = tuples.some((t) => inRange(w, t.wght) && (want.wdth === undefined || inRange(want.wdth, t.wdth)));
-      if (!loaded) problems.push(`${where}: the font request does not load ${want.family} at weight ${w}${want.wdth ? ` with its width up to ${want.wdth}` : ''}`);
+      const what = `${want.family} at weight ${w}${want.wdth ? ` with its width up to ${want.wdth}` : ''}`;
+      const loaded = family.filter((f) => inRange(w, f.weight) && (want.wdth === undefined || inRange(want.wdth, f.stretch)));
+      const missing = uncovered(loaded);
+      if (loaded.length === 0) problems.push(`${where}: does not load ${what}`);
+      else if (missing !== null) problems.push(`${where}: does not load ${what} for U+${missing.toString(16).toUpperCase().padStart(4, '0')}`);
     }
   }
   return problems;

@@ -35,6 +35,7 @@ export const SIGNATURE_PATH = 'brand/signature.png';
 /** px: displayed ~400 px wide in a README, at double density. */
 export const SIGNATURE_WIDTH = 800;
 
+// ⚠ A family Pango misreads or does not find is replaced without an error: src/lib/social-card.ts, at FONT.
 const FONT = 'Black Ops One';
 // The build and the tests run from the repository root (`npm run …`); the bundled endpoint does not
 // live next to its source: resolve from the working directory, as src/lib/social-card.ts does.

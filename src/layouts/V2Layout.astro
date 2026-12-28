@@ -12,7 +12,8 @@
 //
 // THE LOOK is the « Bureau of Measures » template the human chose (ticket #6): a cream page in
 // brown ink, Archivo (extended, 800-900) for the titles, IBM Plex Sans for the text, IBM Plex Mono
-// for data and labels, cream only (no dark theme). The page's ground is the cream paper tile on the
+// for data and labels, cream only (no dark theme) — three families the site serves itself
+// (src/assets/fonts/pages/fonts.css). The page's ground is the cream paper tile on the
 // cream (src/lib/shell-textures.mjs), read as one sheet: on one grid fixed to the window, a copy of
 // the tile over its seams (THE PAPER, in the styles below, ticket #116) — `background-color` and
 // `background-image`, never the
@@ -44,6 +45,7 @@ import LangHead from '../components/v2/LangHead.astro';
 import SiteHeader from '../components/v2/SiteHeader.astro';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
+import '../assets/fonts/pages/fonts.css';
 import { SITE_CARD_PATH } from '../lib/brand-images';
 import { siteContent } from '../lib/content.mjs';
 import { servedSize, textureSource } from '../lib/shell-textures.mjs';
@@ -114,12 +116,6 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <style is:inline set:html={paperGrid}></style>
     <title>{title}</title>
     <LangHead langs={langs} />

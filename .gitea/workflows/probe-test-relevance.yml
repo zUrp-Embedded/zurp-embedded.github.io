@@ -123,7 +123,7 @@ name: probe-test-relevance
 #     marqueur défait). Une recette qui sort en 75 rend `prerequisite-unavailable pass=toolchain` ;
 #     tout autre échec `verdict=inapplicable reason=toolchain-failed chain=<recette>:<commande>` ;
 #     les deux après `toolchain_exit=<code> chain=…`. La suite n'est pas jouée.
-#   · LA BORNE. Les 15 min du job couvrent des chaînes à chaud et deux passes. Une préparation à
+#   · LA BORNE. Les 60 min du job couvrent des chaînes à chaud et deux passes. Une préparation à
 #     froid peut la dépasser : le job est tué, le rail lit `probe-run-died`, jamais un fait.
 #
 # ═══ LES FAITS SONT SCELLÉS : CE QUE LA SUITE IMPRIME N'EN DEVIENT JAMAIS UN ═══
@@ -187,13 +187,14 @@ jobs:
     # sur TON runner : le rail, lui, abandonne son attente au bout de vingt minutes et n'a aucun
     # moyen d'arrêter ce qui tourne ici.
     #
-    # Les 15 min du gabarit couvrent deux exécutions d'une suite ordinaire. Celle de ce site ne
-    # tient pas dedans : deux passes (témoin puis mesure) d'environ 8 à 9 minutes chacune, et la
-    # sonde mourait au plafond pendant la passe de mesure (« context deadline exceeded » à 15 min,
-    # `probe-run-died`). 20 est le maximum utile : c'est la durée pendant laquelle le rail attend
-    # la sonde (ci-dessus). Au-delà, le job occuperait le runner pour un verdict que personne
-    # n'attend plus ; si 20 ne suffit pas, c'est la suite ou l'attente du rail qu'il faut revoir.
-    timeout-minutes: 20
+    # Les 15 min du gabarit couvrent deux exécutions d'une suite ordinaire. Celle de ce site n'y
+    # tenait pas, ni en 20 min : la sonde mourait au plafond pendant la passe de mesure (« context
+    # deadline exceeded », `probe-run-died`). 60 min laissent finir les deux passes un jour où le
+    # runner est chargé. Le plafond n'allonge pas l'attente du rail (ci-dessus) : un verdict rendu
+    # après elle peut n'être attendu par personne. C'est la suite raccourcie (ticket #158) qui ramène
+    # la sonde sous cette attente ; si elle en ressort, c'est la suite ou l'attente du rail qu'il faut
+    # revoir, pas ce plafond.
+    timeout-minutes: 60
     # Le script de la sonde est POSIX ; la commande de test, elle, est jouée en bash (`run_suite`).
     defaults:
       run:

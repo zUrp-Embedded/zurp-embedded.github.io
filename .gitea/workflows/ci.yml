@@ -158,20 +158,21 @@ name: CI
 # 6346, l'essai qui lançait 6347 et 6348 sur une autre branche, est allé au bout). Un essai qui
 # recopie ce fichier change son `name:` (jamais `CI`) : il garde ainsi sa propre clé.
 #
-# ⚠ LA BORNE DE TEMPS COUPE : 20 MIN, SUR LE JOB. `timeout-minutes` du job ci-dessous. Sur ce runner
+# ⚠ LA BORNE DE TEMPS COUPE : 45 MIN, SUR LE JOB. `timeout-minutes` du job ci-dessous. Sur ce runner
 # (act), elle coupe vraiment, à la borne : essayée à 1 min sur un step qui dort 240 s (run 6349 de
 # ci-banc), le job a démarré à 13:57:39Z et fini à 13:58:41Z, 62 s, rouge (« context deadline
 # exceeded ») ; la même borne posée sur le step coupe pareil (63 s). La coupure TUE le step : son
 # `trap` sur EXIT et TERM n'a pas joué, et ce qu'il préparait est resté sur le disque. Le job
 # suivant ne lit jamais ce reste : il prépare sa propre entrée et la publie (en tête de
 # `scripts/ci/socle.sh` ; `scripts/tests/outils.bats`, dans ci-banc, le prouve). Un step
-# `if: always()` qui suit joue encore. POURQUOI 20 MIN : le job le plus long que ce gabarit
-# connaisse est le premier d'un projet qui adopte toutes ses chaînes à la fois. Celui de ci-banc,
-# ses neuf chaînes froides ensemble sous une racine d'essai neuve, dure 509,5 s (run 6580 : 8 min
-# 30 s, dont 110,8 s pour « Suite », 89,1 s pour les dépendances de Gradle, 69,3 s pour IDF ; 5,75 Go
-# d'entrées préparées) ; à chaud, 105,1 s (run 6574). 20 min, c'est 2,4 fois ce froid et 11 fois ce
-# chaud : de la marge pour un runner chargé, et des heures de moins qu'un job qui ne finit pas. Un
-# projet dont la suite seule approche la borne la relève ; il ne la retire pas.
+# `if: always()` qui suit joue encore. POURQUOI 45 MIN : la borne du gabarit est de 20 min, 2,4 fois
+# le job le plus long qu'il connaisse (509,5 s, les neuf chaînes de ci-banc froides ensemble, run
+# 6580). Un projet dont la suite seule approche la borne la relève ; il ne la retire pas. Celle de ce
+# site l'approchait : 10 à 13 min en temps normal, et le 2026-12-27, des jobs tués à 20 min sans un
+# test en échec (runs 10744, 10750, 10755, 10773, 10784), quand un essai sans borne mesurait
+# 33 min pour la seule suite du site (run 10757). 45 min laissent finir un jour comme celui-là. La
+# suite a été raccourcie en même temps (ticket #158) : la borne n'est là que pour un runner chargé, et
+# pour couper un job qui ne finit pas.
 #
 # Ce qu'un job construit se publie :
 #

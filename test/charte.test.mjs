@@ -1,6 +1,6 @@
 // The tests of the guard of the charte rév. C in the built styles (scripts/lib/check-charte.mjs):
 // COL-01, the 12 tokens, no dark theme, no parallel palette; TYPO-01, the families, the width, the
-// weights and the font request.
+// weights and the fonts each page loads.
 //
 // Run with `npm test`. The CSS below is written as Astro minifies it (scope attributes, no spaces, the
 // minifier's colours: `#0000008c` for `rgba(0,0,0,.55)`); the sources of src/ are read as well, and
@@ -195,7 +195,7 @@ test('5. the width: each font-stretch is 125 %, or between 112 % and 118 %; any 
   assert.match(fonts('.a{font:condensed 800 20px var(--font-display)}'), /font: condensed/);
 });
 
-test('6. the weights: Archivo in 800–900, IBM Plex Sans and IBM Plex Mono in 400–600, a rule without its family in either; the font request of a page loads them', () => {
+test('6. the weights: Archivo in 800–900, IBM Plex Sans and IBM Plex Mono in 400–600, a rule without its family in either', () => {
   const fonts = (css) => fontProblems(css, 'x.css').join('\n');
   assert.equal(fonts('h1{font-family:var(--font-display);font-weight:800}.b{font-family:var(--font-display);font-weight:900}.c{font-family:var(--font-mono);font-weight:600}.d{font-family:var(--font-body);font-weight:400}.e{font-family:var(--font-mono);font-weight:normal}'), '');
   // A rule without its family: the family comes from the cascade, unresolved — 400–600 or 800–900.
@@ -214,25 +214,48 @@ test('6. the weights: Archivo in 800–900, IBM Plex Sans and IBM Plex Mono in 4
     ['.n{font:700 14px var(--font-mono)}', /font: 700 — the charte sets IBM Plex Mono in 400–600/],
     ['.n{font-family:var(--font-display);font-variation-settings:"wght" 700}', /font-variation-settings: 700/],
   ]) assert.match(fonts(css), message, css);
+});
 
-  // The request of the layout, as Astro writes it on every page.
-  const layout = readFileSync(LAYOUT, 'utf8');
-  const link = layout.match(/<link\s+href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]*)"\s+rel="stylesheet"\s*\/>/);
-  assert.ok(link, 'src/layouts/V2Layout.astro: its font request');
-  const page = (href) => `<html><head><link rel="preconnect" href="https://fonts.googleapis.com"><link href="${href}" rel="stylesheet"></head></html>`;
-  const request = (href) => fontRequestProblems(page(href), 'p').join('\n');
-  assert.equal(request(link[1]), '', link[1]);
-  assert.equal(request(link[1].replace(/&/g, '&amp;')), '');
-  const css2 = 'https://fonts.googleapis.com/css2?';
-  const PLEX = 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400..600';
-  assert.equal(request(`${css2}family=Archivo:wdth,wght@112..125,800..900&${PLEX}`), '');
-  assert.equal(request(`${css2}family=Archivo:wdth,wght@125,800;125,900&${PLEX}`), '');
-  assert.match(request(`${css2}family=Archivo:wght@400..900&${PLEX}`), /Archivo at weight 800 with its width up to 125/);
-  assert.match(request(`${css2}family=Archivo:wdth,wght@62..100,400..900&${PLEX}`), /Archivo at weight 800 with its width up to 125/);
-  assert.match(request(`${css2}family=Archivo:wdth,wght@62..125,400..700&${PLEX}`), /Archivo at weight 800 .*\n.*Archivo at weight 900/);
-  assert.match(request(`${css2}family=Archivo&${PLEX}`), /Archivo at weight 800/);
-  assert.match(request(`${css2}family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400..600`), /does not load IBM Plex Mono at weight 600/);
-  assert.match(request(`${css2}family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600`), /does not load IBM Plex Sans/);
-  assert.match(fontRequestProblems('<html><head></head></html>', 'p').join('\n'), /no font request/);
-  assert.match(fontRequestProblems(`<html><head><link rel="preload" href="${link[1]}"></head></html>`, 'p').join('\n'), /no font request/);
+test('7. the fonts loaded: a page loads by itself Archivo at 800 and 900 up to 125 %, IBM Plex Sans and IBM Plex Mono at 400, 500 and 600, for the letters of its languages; a family, a weight, a width or a letter missing, or a sheet it does not link, fails', () => {
+  const SHEET = '_astro/a.css';
+  const LINK = `<link rel="stylesheet" href="/${SHEET}">`;
+  /** The problems of a product page of that head, dist/ holding `css` in its one stylesheet. */
+  const loads = (css, head = LINK) => fontRequestProblems(`<html><head>${head}</head><body></body></html>`, 'kraken/index.html', { host: 'zurp-embedded.github.io', read: (path) => (path === SHEET ? css : null) }).join('\n');
+  const face = (family, weight, more = '') => `@font-face{font-family:${family};font-weight:${weight};${more}src:url(/_astro/a.woff2)format("woff2")}`;
+  const wide = (weight, stretch) => face('Archivo', weight, `font-stretch:${stretch};`);
+
+  // The site's own rules, as its source writes them.
+  const own = readFileSync(join(ROOT, 'src', 'assets', 'fonts', 'pages', 'fonts.css'), 'utf8');
+  assert.equal(loads(own), '');
+  assert.equal(loads('', `<style>${own}</style>`), '', 'in the page itself');
+
+  const MONO = ['400', '500', '600'].map((w) => face('"IBM Plex Mono"', w)).join('');
+  const PLEX = MONO + face('IBM Plex Sans', '400 600');
+  assert.equal(loads(wide('800 900', '112% 125%') + PLEX), '');
+  assert.equal(loads(wide('800', '125%') + wide('900', '125%') + PLEX), '');
+  // Each case the request to Google Fonts was refused for.
+  assert.match(loads(face('Archivo', '400 900') + PLEX), /Archivo at weight 800 with its width up to 125/, 'without its width');
+  assert.match(loads(wide('400 900', '62% 100%') + PLEX), /Archivo at weight 800 with its width up to 125/);
+  assert.match(loads(wide('400 700', '62% 125%') + PLEX), /Archivo at weight 800 .*\n.*Archivo at weight 900/);
+  assert.match(loads('@font-face{font-family:Archivo;src:url(/_astro/a.woff2)}' + PLEX), /Archivo at weight 800/, 'the family alone');
+  assert.match(loads(wide('400 900', '62% 125%') + PLEX.replace(face('"IBM Plex Mono"', '600'), '')), /does not load IBM Plex Mono at weight 600/);
+  assert.match(loads(wide('400 900', '62% 125%') + MONO), /does not load IBM Plex Sans/);
+  assert.match(loads(own, ''), /loads no font/, 'no stylesheet: that of dist/ is not the page\'s');
+  assert.match(loads(own, `<link rel="preload" as="style" href="/${SHEET}">`), /loads no font/);
+
+  // A sheet that does not load for every reader, or is not there.
+  for (const head of [
+    `<link rel="stylesheet" href="/_astro/b.css">`,
+    `<link rel="stylesheet" href="${SHEET}">`, // kraken/_astro/a.css: the address must hold from any page
+    `<link rel="stylesheet" media="print" href="/${SHEET}">`,
+    `<link rel="alternate stylesheet" href="/${SHEET}">`,
+    `<noscript>${LINK}</noscript>`,
+    `<!-- ${LINK} -->`,
+  ]) assert.match(loads(own, head), /loads no font/, head);
+  // A rule that gives the reader no upright letter of theirs.
+  const ARCHIVO = wide('400 900', '62% 125%');
+  assert.match(loads(face('Archivo', '400 900', 'font-stretch:62% 125%;font-style:italic;') + PLEX), /does not load Archivo$/m);
+  assert.match(loads(ARCHIVO.replace('url(/_astro/a.woff2)format("woff2")', 'local("Archivo")') + PLEX), /does not load Archivo$/m);
+  assert.match(loads(ARCHIVO.replace('src:', 'unicode-range:U+0-FF;src:') + PLEX), /Archivo at weight 800 with its width up to 125 for U\+0152/);
+  assert.match(loads(own.replace(/@font-face \{[^}]*'IBM Plex Sans';[^}]*font-weight: 500;[^}]*U\+0000-00FF[^}]*\}/, '')), /does not load IBM Plex Sans at weight 500 for U\+0020/);
 });

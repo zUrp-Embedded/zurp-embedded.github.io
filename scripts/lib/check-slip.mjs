@@ -481,6 +481,8 @@ const STATE = /:(hover|active|focus-visible|focus-within|focus|visited|target)(?
 /** A length of a CSS value, in px: px, %, vw, em and rem (16 px), calc(), min(), max(), clamp(), env() at its fallback; null otherwise. */
 export function lengthOf(text, { basis = null, vw = null } = {}) {
   const s = String(text).trim();
+  // A plain number of px, the most of what is read: no expression to walk.
+  if (/^[-+]?(?:\d+\.?\d*|\.\d+)px$/i.test(s)) return parseFloat(s);
   let i = 0;
   const ws = () => {
     while (i < s.length && /\s/.test(s[i])) i++;
@@ -930,7 +932,35 @@ export function slipBite(g) {
  * @returns {{ problems: string[], gap: number, onImage: number, depth: number, layouts: Set<string> }}
  */
 export function pinnedSlipCheck(css, where, { scope = null } = {}) {
-  const styledAt = stylesMemo(cssRules(css), scope);
+  const { problems, gap, onImage, depth, layouts } = laidOutOnce(stylesMemo(cssRules(css), scope));
+  return { problems: problems.map((p) => `${where}: ${p}`), gap, onImage, depth, layouts: new Set(layouts) };
+}
+
+const laidOut = new Map();
+/**
+ * pinnedSlipLayouts, computed once per cascade: the geometry reads nothing of the CSS but the values
+ * the elements of the top are given at each width, and the pages with a slip are given the same ones.
+ */
+function laidOutOnce(styledAt) {
+  const written = new Map(); // the values given at a width (one object per set of media queries) → as text
+  const text = (styles) => {
+    if (!written.has(styles)) written.set(styles, JSON.stringify(styles));
+    return written.get(styles);
+  };
+  const runs = []; // the widths in order, each run of them given the same values
+  const add = (width) => {
+    const given = text(styledAt(width));
+    if (runs.at(-1)?.[1] !== given) runs.push([width, given]);
+  };
+  for (const width of SLIP_WIDTHS) add(width);
+  for (let width = SLIP_SWEEP[0]; width <= SLIP_SWEEP[1]; width++) add(width);
+  const key = JSON.stringify(runs);
+  if (!laidOut.has(key)) laidOut.set(key, pinnedSlipLayouts(styledAt));
+  return laidOut.get(key);
+}
+
+/** What pinnedSlipCheck finds with the values `styledAt` gives at each width, its problems without the page they are said of. */
+function pinnedSlipLayouts(styledAt) {
   const problems = [];
   const every = (step) => {
     const out = [SLIP_HEIGHT];
@@ -965,7 +995,7 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
       if (!(Math.abs(g.tilt) > 0)) say.push(['tilt', 'the slip is not tilted', 'the slip is not tilted']);
       if (!(g.clipTop < 0)) say.push(['clip', `its clip is not at its top (\`.clip\` top ${round1(g.clipTop)} px)`, 'its clip is not at its top']);
       for (const [kind, text, generic] of say) {
-        if (named) problems.push(`${where}: ${at}: ${text}`);
+        if (named) problems.push(`${at}: ${text}`);
         else {
           const key = `${kind}|${scrollbar}`;
           if (!failed.has(key)) failed.set(key, { text: generic, scrollbar, widths: new Set() });
@@ -982,7 +1012,7 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
   };
   for (const width of SLIP_WIDTHS) look(width, 0, true);
   for (const scrollbar of SCROLLBARS) for (let width = SLIP_SWEEP[0]; width <= SLIP_SWEEP[1]; width++) look(width, scrollbar, false);
-  for (const what of unreadable) problems.push(`${where}: the slip on the poster cannot be laid out from the CSS: ${what}`);
+  for (const what of unreadable) problems.push(`the slip on the poster cannot be laid out from the CSS: ${what}`);
   for (const { text, scrollbar, widths } of failed.values()) {
     const sorted = [...widths].sort((a, b) => a - b);
     const ranges = [];
@@ -991,7 +1021,7 @@ export function pinnedSlipCheck(css, where, { scope = null } = {}) {
       if (last && last[1] === w - 1) last[1] = w;
       else ranges.push([w, w]);
     }
-    problems.push(`${where}: at ${ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, at one height of the slip at least: ${text}`);
+    problems.push(`at ${ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ')} px${scrollbar ? ` (a scrollbar of ${scrollbar} px)` : ''}, at one height of the slip at least: ${text}`);
   }
   return { problems, gap, onImage, depth, layouts };
 }

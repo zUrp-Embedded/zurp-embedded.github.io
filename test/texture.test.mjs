@@ -3,13 +3,12 @@
 // and the ring of the plate on the brown, measured on the lightest pixel of the rusty tile served
 // (scripts/lib/check-a11y.mjs, brownRingProblems). Run with `npm test`; scripts/check-dist.mjs runs
 // the same checks on the real dist/. Tests 3 to 5 read the dist/ the build wrote (the `## Test`
-// sequence of CLAUDE.md builds first): without dist/, they are skipped and say so.
+// sequence of CLAUDE.md builds first): without dist/, they are skipped and say so. Test 5's one pass on
+// an altered copy of dist/ also proves the guards of the pages' fonts wired (test/fonts.test.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -17,6 +16,7 @@ import sharp from 'sharp';
 import { GRAIN_KEPT, SEAM_MAX, lightestPixel, tileMeasure, tileProblems } from '../scripts/lib/check-texture.mjs';
 import { RING_CONTRAST, brownRingProblems, contrast } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -106,31 +106,42 @@ test('4. the plate\'s ring on the brown, read in the CSS served: at least 3:1 on
   assert.match(brownRingProblems(before, ground, 'dist').join('\n'), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1 on the lightest pixel of the rusty tile/);
 });
 
-test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard', { skip: !built && 'no dist/: run the build first' }, async () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const whole = run();
-    assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-    assert.match(whole.stdout, /the tiles: brun-rouille R/);
-    const paper = join(copy, texturePath('papier-creme'));
-    const served = readFileSync(paper);
-    writeFileSync(paper, await sharp(join(ROOT, textureSource('papier-creme'))).webp({ quality: 80 }).toBuffer());
-    let r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/texture/papier-creme.webp: its seam in columns is'), r.stderr);
-    assert.ok(r.stderr.includes('dist/texture/papier-creme.webp: its grain is'), r.stderr);
-    writeFileSync(paper, served);
-    const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), join(copy, 'index.html')];
-    const sheet = files.find((f) => readFileSync(f, 'utf8').includes('.shell-home:focus-visible{'));
-    assert.ok(sheet, 'the plate\'s ring in a stylesheet of dist/');
-    const text = readFileSync(sheet, 'utf8');
-    writeFileSync(sheet, text.replace(/(\.shell-home:focus-visible\{[^}]*outline:2px solid )var\(--cream\)/, '$1var(--mustard)'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(/`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1/.test(r.stderr), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing', { skip: !built && 'no dist/: run the build first' }, async () => {
+  await assertRefused([
+    {
+      what: 'the cream paper at quality 80',
+      alter: async (copy) => writeFileSync(copy.path(texturePath('papier-creme')), await sharp(join(ROOT, textureSource('papier-creme'))).webp({ quality: 80 }).toBuffer()),
+      said: ['dist/texture/papier-creme.webp: its seam in columns is', 'dist/texture/papier-creme.webp: its grain is'],
+    },
+    {
+      what: "the plate's ring in mustard",
+      alter: (copy) => copy.editCss(/\.shell-home:focus-visible\{/, (css) => css.replace(/(\.shell-home:focus-visible\{[^}]*outline:2px solid )var\(--cream\)/, '$1var(--mustard)')),
+      said: [/`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1/],
+    },
+    // The fonts of the pages (scripts/lib/check-fonts.mjs, check-charte.mjs fontRequestProblems).
+    {
+      what: 'the link to Google Fonts back on a page',
+      alter: (copy) => copy.edit('kraken/index.html', (html) => html.replace('<title>', '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;display=swap" rel="stylesheet"><title>')),
+      said: ['dist/kraken/index.html: a <link rel="stylesheet"> goes to another host, https://fonts.googleapis.com/css2?family=Archivo'],
+    },
+    {
+      what: 'a stylesheet that imports from another host',
+      alter: (copy) => copy.editCss(/@font-face/, (css) => `@import "https://example.org/a.css";${css}`),
+      said: [/dist\/_astro\/[^ ]+\.css: its CSS loads https:\/\/example\.org\/a\.css from another host/],
+    },
+    {
+      what: 'a page that links no stylesheet, the fonts still in dist/',
+      alter: (copy) => copy.edit('golem/index.html', (html) => html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/g, '')),
+      said: ['dist/golem/index.html: loads no font'],
+    },
+    {
+      what: 'a font missing from dist/',
+      alter: (copy) => {
+        const font = readdirSync(copy.path('_astro')).find((f) => f.startsWith('ibm-plex-sans-variable-greek.'));
+        assert.ok(font, 'the Greek of IBM Plex Sans in dist/_astro/');
+        rmSync(copy.path(join('_astro', font)));
+      },
+      said: [/the font \/_astro\/ibm-plex-sans-variable-greek\.[^ ]+\.woff2 is not a file of dist\//],
+    },
+  ]);
 });

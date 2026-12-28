@@ -13,13 +13,12 @@ import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { PAGE_FIELDS } from '../scripts/lib/check-page.mjs';
 import { SITE_LANGS, inLanguage } from '../src/lib/languages.mjs';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { NARROWEST, PHONE, SHEET_WORD, fixedMinimum, mediaMatches, reflowCheck, sheetTexts, widthsOf } from '../scripts/lib/check-reflow.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -331,34 +330,31 @@ test('6. the built pages (dist/): Chimera\'s — the simulator\'s sheet of long 
 });
 
 // 7 ------------------------------------------------------------------------------------------------
-test('7. scripts/check-dist.mjs fails when a column of a product page takes its width from a text of the sheet again: the block\'s body without its minmax(0, 1fr), the stamp\'s place without its min-width', { skip: !built && 'no dist/chimera/index.html: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const whole = run();
-    assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-    assert.match(whole.stdout, /Reflow: \d+ text\(s\) of the sheets read on 14 product page\(s\), [1-9]\d* of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at 320, (\d+, )*390, /);
-    // The CSS of the page, wherever the build put it: its stylesheets and the pages' <style>.
-    const files = [...readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f)), ...readdirSync(copy).filter((d) => existsSync(join(copy, d, 'index.html'))).map((d) => join(copy, d, 'index.html'))];
+test('7. scripts/check-dist.mjs fails when a column of a product page takes its width from a text of the sheet again: the block\'s body without its minmax(0, 1fr), the stamp\'s place without its min-width', { skip: !built && 'no dist/chimera/index.html: run the build first' }, async () => {
+  // Both, in the CSS of the page wherever the build put it: its stylesheets and the pages' <style>.
+  const without = (name, property) => (copy) => {
     let changed = 0;
-    const takeBack = (css) => drop(drop(css, 'block-body', 'grid-template-columns'), 'stamp-place', 'min-width');
-    for (const f of files) {
-      const text = readFileSync(f, 'utf8');
-      const back = f.endsWith('.css') ? takeBack(text) : text.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g, (all, open, css, close) => `${open}${takeBack(css)}${close}`);
-      if (back !== text) {
-        writeFileSync(f, back);
-        changed++;
-      }
+    for (const f of copy.styled()) {
+      const text = readFileSync(copy.path(f), 'utf8');
+      const back = f.endsWith('.css') ? drop(text, name, property) : text.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g, (all, open, css, close) => `${open}${drop(css, name, property)}${close}`);
+      if (back === text) continue;
+      writeFileSync(copy.path(f), back);
+      changed++;
     }
-    assert.ok(changed > 0, 'the rules of the block\'s body and of the stamp\'s place found in the built CSS');
-    const r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('is an item of the grid <div.block-body[data-block="body"]>, which has no columns (implicit tracks `auto`)'), r.stderr);
-    assert.ok(r.stderr.includes('<div.stamp-place>, holding « 2026-12-01 · feedfac » (<span.stamp-line[data-stamp-line]>), a text of the sheet, is an item of the row of flex <div.measures> with min-width auto'), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+    assert.ok(changed > 0, `the rule of .${name} found in the built CSS`);
+  };
+  await assertRefused([
+    {
+      what: "the block's body without its columns",
+      alter: without('block-body', 'grid-template-columns'),
+      said: ['is an item of the grid <div.block-body[data-block="body"]>, which has no columns (implicit tracks `auto`)'],
+    },
+    {
+      what: "the stamp's place without its min-width",
+      alter: without('stamp-place', 'min-width'),
+      said: ['<div.stamp-place>, holding « 2026-12-01 · feedfac » (<span.stamp-line[data-stamp-line]>), a text of the sheet, is an item of the row of flex <div.measures> with min-width auto'],
+    },
+  ]);
 });
 
 // 8 ------------------------------------------------------------------------------------------------

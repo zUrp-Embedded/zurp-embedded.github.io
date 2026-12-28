@@ -326,7 +326,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
   `--ink-softer`, `--vermilion` (les liens), polices Archivo étendue (titres, `font-stretch: 125%`),
-  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes) ; des coins arrondis seulement au cadre
+  IBM Plex Sans (texte), IBM Plex Mono (données, étiquettes), servies par le site (« Les polices des
+  pages », ci-dessous) ; des coins arrondis seulement au cadre
   de la coque, aux blocs (10 px), aux affiches des tuiles (6 px), sur l'accueil à l'affiche (le
   certificat, la pince, les étiquettes de la fiche d'enregistrement, le bouton qui
   ferme la vue agrandie : 6 px au plus)
@@ -520,6 +521,17 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   le code (cartes d'aperçu des produits, signature PNG) gardent le dessin et la police vendue du moteur
   (`src/assets/fonts/BlackOpsOne-Regular.ttf`) ; seules les affiches provisoires et la carte de
   partage du site sont aux couleurs du template (ci-dessous).
+- Les polices des pages (Archivo, IBM Plex Sans, IBM Plex Mono) sont servies par le site, jamais par
+  un autre hôte (ticket #153, demande de l'humain du 2026-12-27) : `src/assets/fonts/pages/`, 27
+  `.woff2`, leurs trois licences OFL et `fonts.css` (45 règles `@font-face`), que
+  `src/layouts/V2Layout.astro` importe ; le build les sert sous `/_astro/`, à l'octet près. Ce sont les
+  fichiers que Google Fonts servait le 2026-12-27, renommés seulement : ni conversion, ni redécoupage
+  (la licence d'IBM Plex réserve son nom aux fichiers non modifiés). Voulu : tous les alphabets sont
+  gardés (un « Ω » dans une fiche ; le navigateur ne télécharge que ceux dont la page a un
+  caractère), et les quatre graisses d'IBM Plex Sans lisent un même fichier variable par alphabet. Les
+  renouveler : l'adresse à redemander et la marche sont en tête de `fonts.css` ; la liste des règles et
+  les empreintes sont écrites à la main dans `test/fonts.test.mjs`. L'Archivo fixe de la carte de
+  partage (ci-dessous) est un autre fichier, à dessein : sharp demande une instance fixe.
 - Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
   `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
   build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
@@ -573,7 +585,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   d'enregistrement et ses six cases dans chaque langue, sur papier perforé, à angles droits et droite,
   le pitch à 22 px au plus —, son catalogue à deux colonnes de 370 à 380 px, centré, à 1024, 1280 et
   1920 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
-  polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs` —, et ce qui se lit
+  polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs`, les polices que
+  chaque page charge elle-même comprises —, aucune feuille, police ni connexion d'un autre hôte et
+  chaque fichier de police servi (`scripts/lib/check-fonts.mjs`), et ce qui se lit
   sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, celui du lien vers
   le dépôt sur le bandeau d'un bloc crème sur son liseré d'encre à 3:1 au moins (sans liseré, lu sur
   le corps brun du bandeau à son pixel le plus clair, et refusé), onglets jamais
@@ -651,6 +665,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   avec sa raison) ; le français s'écrit avec tous ses accents, dans le ton du site, jamais au mot à
   mot, et les noms ne se traduisent pas. Le mode d'emploi du kit (`content/readme-kit/guide.md`) est
   en français seulement.
+- Prouver qu'un contrôle est branché dans `scripts/check-dist.mjs` : une altération de plus dans un
+  `assertRefused` (`test/support/altered-dist.mjs`), jamais un passage de plus. Un passage relit tout
+  le site ; les altérations qui ne se masquent pas partagent une copie de `dist/`, lue une fois, chacune
+  refusée par son propre message. Que `dist/` intact passe, avec chaque ligne de sa sortie, est
+  `test/check-dist.test.mjs`. Les cas d'un contrôle se jouent sur sa fonction
+  (`scripts/lib/check-*.mjs`). Dans `check-dist.mjs`, `oncePerCss` joue une fois par
+  CSS servi, et dit de chaque page, un contrôle qui ne lit que le CSS.
 - Le code ne porte pas d'en-tête de révision : les lignes `SOURCE:` et
   `REVISED: …` héritées du moteur disent une provenance vraie, elles restent telles quelles ; n'en
   ajoute pas et ne les tiens pas à jour (git tient l'histoire).
@@ -687,6 +708,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `brand/zurp-plate.webp`, trois badges) est écrit en clair, tel qu'il était avant le moteur, la
   plaque à la place de l'ancienne image ; `test/catalog.test.mjs` (test 10) compare le README généré
   à cette référence.
+- Un nom de police passé à `sharp({ text })` que Pango lit mal, ou ne trouve pas, est remplacé sans
+  erreur par une police de la machine : le rendu est juste en local et faux sur le runner. Un nom qui
+  finit par un mot de style (« Expanded », « ExtraBold », « Condensed ») prend une virgule après lui.
+  `test/image-texts.test.mjs` compare la largeur de chaque texte incrusté aux chasses du fichier de sa
+  police, avec deux lettres (`LETTERS`) : une seule ne distingue pas Black Ops One de DejaVu Sans. Un
+  texte incrusté de plus s'ajoute à `TEXTS` de `test/support/image-texts.mjs`.
 - Le simulateur (`catalog-simulator/`) est une donnée de test : ses fiches et affiches gardent leurs
   produits astro. Berserker y est, à dessein, le produit sans affiche (son fichier absent).
 - Les textures de la matière (coque et blocs) sont nommées dans le CSS par leur URL absolue (`/texture/<id>.webp`),
@@ -714,5 +741,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/home.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

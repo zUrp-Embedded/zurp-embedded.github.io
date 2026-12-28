@@ -52,6 +52,8 @@ import { shelvesOf } from '../src/lib/shelves.mjs';
 import { readConfig } from '../zurp-o-matic/config.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
+import { advances } from './support/image-texts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -314,29 +316,22 @@ test('6. /brand/site-card.jpg, the social card of the home page: the whole plate
   assert.notEqual(og(join('gremlin', 'index.html')), og('index.html'));
 });
 
-test('7. scripts/check-dist.mjs fails when the home page hides its title again, or when the panel comes back', { skip: !built && 'no dist/: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const whole = run();
-    assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-    const index = join(copy, 'index.html');
-    const html = readFileSync(index, 'utf8');
-    writeFileSync(index, html.replace(/<h1 class="/, '<h1 class="z2-sr-only '));
-    const hidden = run();
-    assert.equal(hidden.status, 1, hidden.stdout);
-    assert.ok(hidden.stderr.includes('the <h1> is hidden (class z2-sr-only)'), hidden.stderr);
-    writeFileSync(index, html.replace(/(<meta property="og:image" content=")[^"]*"/, '$1https://zurp-embedded.github.io/brand/low-tech-diy.webp"'));
-    writeFileSync(join(copy, 'brand', 'low-tech-diy.webp'), readFileSync(join(copy, 'brand', 'zurp-plate.webp')));
-    const panel = run();
-    assert.equal(panel.status, 1, panel.stdout);
-    assert.ok(panel.stderr.includes('dist/brand/low-tech-diy.webp is served'), panel.stderr);
-    assert.ok(panel.stderr.includes('dist/index.html names the retired « Low-Tech & DIY » panel'), panel.stderr);
-    assert.ok(panel.stderr.includes("expected the site's card /brand/site-card.jpg"), panel.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+test('7. scripts/check-dist.mjs fails when the home page hides its title again, or when the panel comes back', { skip: !built && 'no dist/: run the build first' }, async () => {
+  await assertRefused([
+    {
+      what: 'the title hidden',
+      alter: (copy) => copy.edit('index.html', (html) => html.replace(/<h1 class="/, '<h1 class="z2-sr-only ')),
+      said: ['the <h1> is hidden (class z2-sr-only)'],
+    },
+    {
+      what: 'the panel served, and the card of the home page',
+      alter: (copy) => {
+        copy.edit('index.html', (html) => html.replace(/(<meta property="og:image" content=")[^"]*"/, '$1https://zurp-embedded.github.io/brand/low-tech-diy.webp"'));
+        cpSync(copy.path('brand/zurp-plate.webp'), copy.path('brand/low-tech-diy.webp'));
+      },
+      said: ['dist/brand/low-tech-diy.webp is served', 'dist/index.html names the retired « Low-Tech & DIY » panel', "expected the site's card /brand/site-card.jpg"],
+    },
+  ]);
 });
 
 test('8. a product without a poster (the simulator\'s Berserker): the provisional poster its slug picks on its tile and in its social card, its own social card as og:image, no poster URL — and scripts/check-dist.mjs fails when its tile shows no image or another, when a page shows an image that is not a file of dist/, when its social card is gone, or when a poster URL is served in its name', { skip: !built && 'no dist/: run the build first' }, async () => {
@@ -366,43 +361,44 @@ test('8. a product without a poster (the simulator\'s Berserker): the provisiona
   const distances = Object.fromEntries(await Promise.all(PLACEHOLDER_IDS.map(async (id) => [id, await distance(id)])));
   assert.ok(distances[BERSERKER_DRAWING] < 6, `the card's square is the drawing (mean gap ${distances[BERSERKER_DRAWING]})\n${JSON.stringify(distances)}`);
   for (const id of PLACEHOLDER_IDS) if (id !== BERSERKER_DRAWING) assert.ok(distances[id] > 2 * distances[BERSERKER_DRAWING], `${id} is not the card's drawing\n${JSON.stringify(distances)}`);
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    assert.equal(run().status, 0, 'the copy of dist/ passes as it is');
-    const index = join(copy, 'index.html');
-    // Its tile without an image: the engine's minimal rendering.
-    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(/<img\b[^>]*>/, '') + close));
-    let r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes(`dist/index.html: the tile of berserker, a product without a poster, shows no image, expected the provisional poster its slug picks, /brand/placeholders/${BERSERKER_DRAWING}.webp`), r.stderr);
-    // Another drawing than the one its slug picks.
-    const other = PLACEHOLDER_IDS.find((id) => id !== BERSERKER_DRAWING);
-    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(`/brand/placeholders/${BERSERKER_DRAWING}.webp`, `/brand/placeholders/${other}.webp`) + close));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes(`the tile of berserker, a product without a poster, shows /brand/placeholders/${other}.webp, expected`), r.stderr);
-    // A broken image on its tile: the poster URL it does not have.
-    writeFileSync(index, home.replace(tileRe, (_, open, body, close) => open + body.replace(`/brand/placeholders/${BERSERKER_DRAWING}.webp`, '/brand/posters/berserker.webp') + close));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/index.html: its image /brand/posters/berserker.webp is not a file of dist/'), r.stderr);
-    writeFileSync(index, home);
-    // Its social card gone: its og:image names a file that is not there.
-    rmSync(join(copy, 'brand', 'social', 'berserker.jpg'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/berserker/index.html: its og:image https://zurp-embedded.github.io/brand/social/berserker.jpg is not a file of dist/'), r.stderr);
-    cpSync(join(DIST, 'brand', 'social', 'berserker.jpg'), join(copy, 'brand', 'social', 'berserker.jpg'));
-    // A poster URL served in its name.
-    cpSync(join(DIST, 'brand', 'social', 'berserker.jpg'), join(copy, 'brand', 'posters', 'berserker.webp'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/brand/posters/berserker.webp is served: berserker has no poster'), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+  const drawing = `/brand/placeholders/${BERSERKER_DRAWING}.webp`;
+  const onTile = (change) => (copy) => copy.edit('index.html', (html) => html.replace(tileRe, (_, open, body, close) => open + change(body) + close));
+  const other = PLACEHOLDER_IDS.find((id) => id !== BERSERKER_DRAWING);
+  const card = join('brand', 'social', 'berserker.jpg');
+  // Its one tile shows three wrong things: a copy each.
+  await Promise.all([
+    assertRefused([
+      {
+        what: "its tile without an image, the engine's minimal rendering",
+        alter: onTile((body) => body.replace(/<img\b[^>]*>/, '')),
+        said: [`dist/index.html: the tile of berserker, a product without a poster, shows no image, expected the provisional poster its slug picks, ${drawing}`],
+      },
+      {
+        what: 'its social card gone: its og:image names a file that is not there',
+        alter: (copy) => rmSync(copy.path(card)),
+        said: ['dist/berserker/index.html: its og:image https://zurp-embedded.github.io/brand/social/berserker.jpg is not a file of dist/'],
+      },
+      {
+        what: 'a poster URL served in its name',
+        alter: (copy) => cpSync(join(DIST, card), copy.path(join('brand', 'posters', 'berserker.webp'))),
+        said: ['dist/brand/posters/berserker.webp is served: berserker has no poster'],
+      },
+    ]),
+    assertRefused([
+      {
+        what: 'another drawing than the one its slug picks',
+        alter: onTile((body) => body.replace(drawing, `/brand/placeholders/${other}.webp`)),
+        said: [`the tile of berserker, a product without a poster, shows /brand/placeholders/${other}.webp, expected`],
+      },
+    ]),
+    assertRefused([
+      {
+        what: 'a broken image on its tile, the poster URL it does not have',
+        alter: onTile((body) => body.replace(drawing, '/brand/posters/berserker.webp')),
+        said: ['dist/index.html: its image /brand/posters/berserker.webp is not a file of dist/'],
+      },
+    ]),
+  ]);
 });
 
 /**
@@ -744,108 +740,82 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const index = join(copy, 'index.html');
-    const html = readFileSync(index, 'utf8');
-    // The box ITEM taken out.
-    const noItem = html.replace(/<div class="registry-box registry-item"[^>]*>[\s\S]*?<\/dd>\s*<\/div>/, '');
-    assert.notEqual(noItem, html, 'the box ITEM found');
-    writeFileSync(index, noItem);
-    let r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/index.html: the registration slip\'s boxes are ["class","object","medium","provenance","filed"], expected ["item","class","object","medium","provenance","filed"], in that order (read in en)'), r.stderr);
-    assert.ok(r.stderr.includes('(read in fr)'), r.stderr);
-    // The French label of the box CLASS taken out: the French reader reads CLASS.
-    const english = html.replace(/<span class="lang-version" lang="fr" data-lang-off>CLASSE<\/span>/, '');
-    assert.notEqual(english, html, 'the French label CLASSE found');
-    writeFileSync(index, english);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the box class is labelled "CLASS", expected "CLASSE" (read in fr)'), r.stderr);
-    // The French name of the certificate's button taken out: the French reader is given the English one.
-    const noFrenchOpen = html.replace(/(<button\b[^>]*data-lang-attrs=")([^"]*)("[^>]*data-home-certificate-open)/, (m, a, json, b) => a + json.replace(/,&quot;fr&quot;:&quot;Agrandir le certificat&quot;/, '') + b);
-    assert.notEqual(noFrenchOpen, html, 'the French name of the certificate\'s button found');
-    writeFileSync(index, noFrenchOpen);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate Certificat d’homologation'), r.stderr);
-    assert.ok(r.stderr.includes('expected a name holding "Agrandir le certificat" (home.certificateView.open) (read in fr)'), r.stderr);
-    // The button named by its aria-label alone, as before ticket #126: the certificate's alt text is
-    // no longer in its name, in either language.
-    const labelOnly = html.replace(/(<button\b[^>]*) aria-labelledby="[^"]*"([^>]*data-home-certificate-open)/, '$1$2');
-    assert.notEqual(labelOnly, html, 'the button\'s aria-labelledby found');
-    writeFileSync(index, labelOnly);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s button is named "Enlarge the certificate", expected a name holding "Homologation certificate'), r.stderr);
-    assert.ok(r.stderr.includes('the certificate\'s button is named "Agrandir le certificat", expected a name holding "Certificat d’homologation'), r.stderr);
-    // The button no longer tied to its view.
-    const untied = html.replace(/(<button\b[^>]*)popovertarget="certificate-view"([^>]*data-home-certificate-open)/, '$1$2');
-    assert.notEqual(untied, html, 'the button\'s popovertarget found');
-    writeFileSync(index, untied);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s button is not tied to its enlarged view: popovertarget null names 0 element(s)'), r.stderr);
-    // The enlarged view's image a PNG.
-    const png = html.replace(/(<img\b[^>]*\ssrc=")[^"]*("[^>]*data-home-certificate-full)/, `$1/_astro/${HOME_CERTIFICATE.name}.Bq3x.png$2`);
-    assert.notEqual(png, html, 'the enlarged view\'s image found');
-    writeFileSync(index, png);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes(`the enlarged certificate's image "/_astro/${HOME_CERTIFICATE.name}.Bq3x.png" is not a WebP re-encoded from ${HOME_CERTIFICATE.name}`), r.stderr);
-    // The link of ON FILE AT elsewhere than org.url.
-    const elsewhere = html.replace(/(<a class="registry-link"[^>]*href=")[^"]*"/, '$1https://github.com/zUrp-Astronomics"');
-    assert.notEqual(elsewhere, html, 'the link of ON FILE AT found');
-    writeFileSync(index, elsewhere);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the box filed links to "https://github.com/zUrp-Astronomics", expected the organisation, org.url "https://github.com/zUrp-Embedded"'), r.stderr);
-    writeFileSync(index, html);
-    // The certificate cropped, then a value that no longer breaks: in the stylesheet that styles it.
-    const sheets = readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f));
-    const file = [...sheets, index].find((f) => /\.certificate\[data-astro-cid-[\w-]+\]\{/.test(readFileSync(f, 'utf8')));
-    assert.ok(file, 'the certificate\'s rule found in the built CSS');
-    const sheet = readFileSync(file, 'utf8');
-    writeFileSync(file, sheet.replace(/(\.certificate\[data-astro-cid-[\w-]+\]\{)/, '$1object-fit:cover;'));
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(/the certificate \(`\.certificate`\) has object-fit: cover/.test(r.stderr), r.stderr);
-    const unbroken = sheet.replace(/(\.registry-value\[data-astro-cid-[\w-]+\]\{[^}]*?)overflow-wrap:anywhere;?/, '$1');
-    assert.notEqual(unbroken, sheet, 'the values\' overflow-wrap found');
-    writeFileSync(file, unbroken);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(/\(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/.test(r.stderr), r.stderr);
-    // The columns swapped, then the pitch up to 28 px.
-    const swapped = sheet.replace(/(\.exhibit\[data-astro-cid-[\w-]+\]\{[^}]*grid-template-columns:)minmax\(0,\s*2fr\)\s*minmax\(0,\s*1fr\)/, '$1minmax(0,1fr) minmax(0,2fr)');
-    assert.notEqual(swapped, sheet, 'the exhibit\'s two columns found');
-    writeFileSync(file, swapped);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s column is not the widest'), r.stderr);
-    assert.ok(/the CSS lays the certificate out [\d.]+ px wide at a window of 1280 px, expected 680 px at least/.test(r.stderr), r.stderr);
-    const larger = sheet.replace(/(\.pitch\[data-astro-cid-[\w-]+\]\{[^}]*font-size:)clamp\(([^,]+),([^,]+),\s*22px\)/, '$1clamp($2,$3,28px)');
-    assert.notEqual(larger, sheet, 'the pitch\'s font-size found');
-    writeFileSync(file, larger);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(/the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\([^)]*\)\), expected 22 px at most/.test(r.stderr), r.stderr);
-    // The clipboard's frame back (the base of ticket #105): its rusty ground, its ring, its padding.
-    const framed = sheet.replace(/(\.clipboard\[data-astro-cid-[\w-]+\]\{)/, '$1padding:30px 12px 12px;background-image:url(/texture/brun-rouille.webp);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--orange);');
-    assert.notEqual(framed, sheet, 'the clipboard\'s rule found');
-    writeFileSync(file, framed);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('the certificate\'s clipboard (`.clipboard`) is given background-image: url(/texture/brun-rouille.webp)'), r.stderr);
-    assert.ok(r.stderr.includes('the certificate\'s clipboard (`.clipboard`) is given box-shadow:'), r.stderr);
-    assert.ok(/the certificate's clip ends [\d.]+ px above the certificate at a window of 320 px: it no longer bites its top edge/.test(r.stderr), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, async () => {
+  const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
+  const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
+  // The certificate's button is wrong in three ways that hide one another: its French name in one
+  // copy, its name altogether and its view in the other.
+  await Promise.all([
+    assertRefused([
+      {
+        what: 'the box ITEM taken out',
+        alter: onPage(/<div class="registry-box registry-item"[^>]*>[\s\S]*?<\/dd>\s*<\/div>/, ''),
+        said: ['en', 'fr'].map((lang) => `dist/index.html: the registration slip's boxes are ["class","object","medium","provenance","filed"], expected ["item","class","object","medium","provenance","filed"], in that order (read in ${lang})`),
+      },
+      {
+        what: 'the French label of the box CLASS taken out: the French reader reads CLASS',
+        alter: onPage(/<span class="lang-version" lang="fr" data-lang-off>CLASSE<\/span>/, ''),
+        said: ['the box class is labelled "CLASS", expected "CLASSE" (read in fr)'],
+      },
+      {
+        what: "the French name of the certificate's button taken out: the French reader is given the English one",
+        alter: onPage(/(<button\b[^>]*data-lang-attrs=")([^"]*)("[^>]*data-home-certificate-open)/, (m, a, json, b) => a + json.replace(/,&quot;fr&quot;:&quot;Agrandir le certificat&quot;/, '') + b),
+        said: ['the certificate\'s button is named "Enlarge the certificate Certificat d’homologation', 'expected a name holding "Agrandir le certificat" (home.certificateView.open) (read in fr)'],
+      },
+      {
+        what: "the enlarged view's image a PNG",
+        alter: onPage(/(<img\b[^>]*\ssrc=")[^"]*("[^>]*data-home-certificate-full)/, `$1/_astro/${HOME_CERTIFICATE.name}.Bq3x.png$2`),
+        said: [`the enlarged certificate's image "/_astro/${HOME_CERTIFICATE.name}.Bq3x.png" is not a WebP re-encoded from ${HOME_CERTIFICATE.name}`],
+      },
+      {
+        what: 'the link of ON FILE AT elsewhere than org.url',
+        alter: onPage(/(<a class="registry-link"[^>]*href=")[^"]*"/, '$1https://github.com/zUrp-Astronomics"'),
+        said: ['the box filed links to "https://github.com/zUrp-Astronomics", expected the organisation, org.url "https://github.com/zUrp-Embedded"'],
+      },
+      {
+        what: 'the certificate cropped',
+        alter: inCss(/(\.certificate\[data-astro-cid-[\w-]+\]\{)/, '$1object-fit:cover;'),
+        said: [/the certificate \(`\.certificate`\) has object-fit: cover/],
+      },
+      {
+        what: 'a value of the slip that no longer breaks',
+        alter: inCss(/(\.registry-value\[data-astro-cid-[\w-]+\]\{[^}]*?)overflow-wrap:anywhere;?/, '$1'),
+        said: [/\(<dd\.registry-value>\), a text of the registration slip, does not break inside a word/],
+      },
+      {
+        what: 'the columns swapped',
+        alter: inCss(/(\.exhibit\[data-astro-cid-[\w-]+\]\{[^}]*grid-template-columns:)minmax\(0,\s*2fr\)\s*minmax\(0,\s*1fr\)/, '$1minmax(0,1fr) minmax(0,2fr)'),
+        said: ['the certificate\'s column is not the widest', /the CSS lays the certificate out [\d.]+ px wide at a window of 1280 px, expected 680 px at least/],
+      },
+      {
+        what: 'the pitch up to 28 px',
+        alter: inCss(/(\.pitch\[data-astro-cid-[\w-]+\]\{[^}]*font-size:)clamp\(([^,]+),([^,]+),\s*22px\)/, '$1clamp($2,$3,28px)'),
+        said: [/the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\([^)]*\)\), expected 22 px at most/],
+      },
+      {
+        what: "the clipboard's frame back (the base of ticket #105): its rusty ground, its ring, its padding",
+        alter: inCss(/(\.clipboard\[data-astro-cid-[\w-]+\]\{)/, '$1padding:30px 12px 12px;background-image:url(/texture/brun-rouille.webp);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--orange);'),
+        said: [
+          'the certificate\'s clipboard (`.clipboard`) is given background-image: url(/texture/brun-rouille.webp)',
+          'the certificate\'s clipboard (`.clipboard`) is given box-shadow:',
+          /the certificate's clip ends [\d.]+ px above the certificate at a window of 320 px: it no longer bites its top edge/,
+        ],
+      },
+    ]),
+    assertRefused([
+      {
+        // As before ticket #126: the certificate's alt text is no longer in its name, in either language.
+        what: 'the button named by its aria-label alone',
+        alter: onPage(/(<button\b[^>]*) aria-labelledby="[^"]*"([^>]*data-home-certificate-open)/, '$1$2'),
+        said: ['the certificate\'s button is named "Enlarge the certificate", expected a name holding "Homologation certificate', 'the certificate\'s button is named "Agrandir le certificat", expected a name holding "Certificat d’homologation'],
+      },
+      {
+        what: 'the button no longer tied to its view',
+        alter: onPage(/(<button\b[^>]*)popovertarget="certificate-view"([^>]*data-home-certificate-open)/, '$1$2'),
+        said: ['the certificate\'s button is not tied to its enlarged view: popovertarget null names 0 element(s)'],
+      },
+    ]),
+  ]);
 });
 
 test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard reads them: the page as the site builds it has no problem; the certificate out of its button, the button untied from its view, a view that is no popover, its image absent, not a WebP of its source, not at its native width, fetched with the page, its close button absent or not hiding it, a name of a button missing or not the reader\'s, the certificate announced under 680 px on a wide screen, the box ON FILE AT absent or elsewhere, its link not to org.url, not the footer\'s text, in a new tab: each fails', () => {
@@ -1225,29 +1195,6 @@ test('28. the font of the site\'s social card (ticket #151): the file the human 
   const missing = join(tmpdir(), 'no-such-directory', 'Archivo-Expanded-ExtraBold.ttf');
   await assert.rejects(siteCardJpeg('Talent optional.', { root: ROOT, fontFile: missing }), (e) => e.message.includes(`font not found at ${missing}`));
 });
-
-/** The advance of each character of `text` in a TrueType file, in em: its `cmap` (format 4) and `hmtx` tables. */
-function advances(file, text) {
-  const font = readFileSync(file);
-  const table = Object.fromEntries(Array.from({ length: font.readUInt16BE(4) }, (_, i) => [font.toString('latin1', 12 + i * 16, 16 + i * 16), font.readUInt32BE(20 + i * 16)]));
-  const subtables = Array.from({ length: font.readUInt16BE(table.cmap + 2) }, (_, i) => table.cmap + font.readUInt32BE(table.cmap + 8 + i * 8));
-  const cmap = subtables.find((at) => font.readUInt16BE(at) === 4);
-  const segments = font.readUInt16BE(cmap + 6); // twice their number: the length of each of its arrays
-  const glyph = (code) => {
-    let end = cmap + 14;
-    while (font.readUInt16BE(end) < code) end += 2;
-    const start = end + segments + 2;
-    const delta = start + segments;
-    const range = delta + segments;
-    const [first, offset] = [font.readUInt16BE(start), font.readUInt16BE(range)];
-    assert.ok(first <= code, `the font has a glyph for ${String.fromCodePoint(code)}`);
-    const id = offset ? font.readUInt16BE(range + offset + (code - first) * 2) : code;
-    return (id + font.readUInt16BE(delta)) & 0xffff;
-  };
-  const metrics = font.readUInt16BE(table.hhea + 34);
-  const unitsPerEm = font.readUInt16BE(table.head + 18);
-  return [...text].map((c) => font.readUInt16BE(table.hmtx + 4 * Math.min(glyph(c.codePointAt(0)), metrics - 1)) / unitsPerEm);
-}
 
 test('29. the motto of the site\'s social card is set in the vendored font, not in the one Pango falls back to without a word (ticket #151): as wide as the advances written in the file, at 28 px, 0.18 em apart — on this machine, and on one whose fontconfig names a default family', async (t) => {
   const file = join(ROOT, 'src', 'assets', 'fonts', 'Archivo-Expanded-ExtraBold.ttf');

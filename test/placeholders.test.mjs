@@ -13,9 +13,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +34,7 @@ import {
 } from '../src/lib/placeholder-posters.mjs';
 import { pageOptionsIn, pagePoster } from '../src/lib/sheet-page.mjs';
 import { siteContent } from '../src/lib/content.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -112,20 +112,19 @@ test('4. the build writes each one at dist/brand/placeholders/<id>.webp, and not
   for (const id of PLACEHOLDER_IDS) await assertPoster(readFileSync(join(DIST, placeholderPath(id))), `dist/${placeholderPath(id)}`);
 });
 
-test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it', { skip: !built && 'no dist/: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  cpSync(DIST, copy, { recursive: true });
+test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it', { skip: !built && 'no dist/: run the build first' }, async () => {
   const id = PLACEHOLDER_IDS[PLACEHOLDER_IDS.length - 1];
-  const file = join(copy, placeholderPath(id));
-  assert.ok(statSync(file).isFile());
-  const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-  const whole = run();
-  assert.equal(whole.status, 0, `the copy of dist/ passes as it is:\n${whole.stderr}`);
-  rmSync(file);
-  const cut = run();
-  assert.equal(cut.status, 1);
-  assert.ok(cut.stderr.includes(`missing file at a stable README URL: dist/${placeholderPath(id)}`), cut.stderr);
-  rmSync(copy, { recursive: true, force: true });
+  await assertRefused([
+    {
+      what: `the provisional poster ${id} missing`,
+      alter: (copy) => {
+        const file = copy.path(placeholderPath(id));
+        assert.ok(statSync(file).isFile());
+        rmSync(file);
+      },
+      said: [`missing file at a stable README URL: dist/${placeholderPath(id)}`],
+    },
+  ]);
 });
 
 test('6. a product without a poster gets one of them by its slug: the same slug, the same drawing; a drawing added later takes only the slugs it wins', () => {

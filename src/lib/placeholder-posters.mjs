@@ -53,9 +53,10 @@
 //
 // TEXT. Set by sharp (Pango) from two font files vendored in src/assets/fonts/ — Black Ops One (the
 // engine's display face: the slogan, the title, the stamp) and DejaVu Sans Mono (Bitstream Vera
-// licence, next to it: everything else) — and baked into pixels: the build machine's fonts and the
-// network play no part. Drawn deterministically: the same content gives the same bytes (and the same
-// retouched file, the same served bytes).
+// licence, next to it: everything else) — and baked into pixels: the network plays no part, nor do
+// the build machine's fonts as long as Pango reads the families (the warning at DISPLAY). Drawn
+// deterministically: the same content gives the same bytes (and the same retouched file, the same
+// served bytes).
 //
 // Plain JavaScript, so that the site (src/pages/brand/placeholders/[name].webp.ts), scripts/check-dist.mjs,
 // the site's interpretation (src/lib/interpretation.mjs: the guide's `placeholders`) and the tests
@@ -83,6 +84,7 @@ const MAX_BYTES = 600 * 1024;
 
 // The build and the tests run from the repository root (`npm run …`); the bundled endpoint does not
 // live next to its source: resolve from the working directory, as src/lib/social-card.ts does.
+// ⚠ A family Pango misreads or does not find is replaced without an error: src/lib/social-card.ts, at FONT.
 const DISPLAY = { family: 'Black Ops One', file: 'src/assets/fonts/BlackOpsOne-Regular.ttf' };
 const MONO = { family: 'DejaVu Sans Mono', file: 'src/assets/fonts/DejaVuSansMono.ttf' };
 

@@ -12,9 +12,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +23,7 @@ import { fill, siteContent } from '../src/lib/content.mjs';
 import { productPageTexts, referenceParts } from '../src/lib/sheet-page.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -193,44 +192,24 @@ test('6. the built home page: its catalog in a block, its CSS drawing the block,
   for (const url of Object.values(BLOCK_TEXTURES)) assert.ok(existsSync(join(DIST, url)), `dist${url}`);
 });
 
-test('7. scripts/check-dist.mjs fails when the band loses its asset, the title leaves the band, or the pitch turns orange', { skip: !built && 'no dist/: run the build first' }, () => {
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    const index = join(copy, 'index.html');
-    const html = readFileSync(index, 'utf8');
-    const sheets = readdirSync(join(copy, '_astro')).filter((f) => f.endsWith('.css')).map((f) => join(copy, '_astro', f));
-    const inSheets = (needle) => [...sheets, index].find((f) => readFileSync(f, 'utf8').includes(needle));
-    // The band without its asset.
-    const bandFile = inSheets('url(/texture/bandeau.webp)');
-    assert.ok(bandFile, 'the band asset is named in the built CSS');
-    const bandCss = readFileSync(bandFile, 'utf8');
-    writeFileSync(bandFile, bandCss.replaceAll('url(/texture/bandeau.webp)', 'none'));
-    let r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes("expected the band's asset /texture/bandeau.webp"), r.stderr);
-    writeFileSync(bandFile, bandCss);
-    // The title out of the band.
-    const moved = html.replace(/(<div class="block-band"[^>]*>)\s*(<h2[^>]*>[\s\S]*?<\/h2>)/, '$2$1');
-    assert.notEqual(moved, html, 'the title found in the band');
-    writeFileSync(index, moved);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(/its band is not its first element|is not in its band/.test(r.stderr), r.stderr);
-    writeFileSync(index, html);
-    // The pitch in the mock-up's orange.
-    const pitchFile = inSheets('.pitch[');
-    const pitchCss = readFileSync(pitchFile, 'utf8');
-    const orange = pitchCss.replace(/(\.pitch\[[^\]]*\]\{[^}]*color:)var\(--vermilion\)/, '$1var(--orange)');
-    assert.notEqual(orange, pitchCss, 'the pitch rule found in the built CSS');
-    writeFileSync(pitchFile, orange);
-    r = run();
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('is var(--orange), expected vermilion'), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+test('7. scripts/check-dist.mjs fails when the band loses its asset, the title leaves the band, or the pitch turns orange', { skip: !built && 'no dist/: run the build first' }, async () => {
+  await assertRefused([
+    {
+      what: 'the band without its asset',
+      alter: (copy) => copy.editCss(/url\(\/texture\/bandeau\.webp\)/, (css) => css.replaceAll('url(/texture/bandeau.webp)', 'none')),
+      said: ["expected the band's asset /texture/bandeau.webp"],
+    },
+    {
+      what: 'the title out of the band',
+      alter: (copy) => copy.edit('index.html', (html) => html.replace(/(<div class="block-band"[^>]*>)\s*(<h2[^>]*>[\s\S]*?<\/h2>)/, '$2$1')),
+      said: [/its band is not its first element|is not in its band/],
+    },
+    {
+      what: "the pitch in the mock-up's orange",
+      alter: (copy) => copy.editCss(/\.pitch\[/, (css) => css.replace(/(\.pitch\[[^\]]*\]\{[^}]*color:)var\(--vermilion\)/, '$1var(--orange)')),
+      said: ['is var(--orange), expected vermilion'],
+    },
+  ]);
 });
 
 // --- The band's lower edge (src/lib/shell-textures.mjs, THE BAND'S CROP) ------------------------------
@@ -283,18 +262,14 @@ test('9. dist/ serves the band cropped, ending on its cream edge; scripts/check-
   const served = await raw(sharp(join(DIST, BLOCK_TEXTURES.band)));
   assert.deepEqual([served.width, served.height], [1063, 80]);
   assert.equal(bandEdgeProblems(served, 'dist/texture/bandeau.webp').join('\n'), '');
-  const copy = mkdtempSync(join(tmpdir(), 'zurp-dist-'));
-  try {
-    cpSync(DIST, copy, { recursive: true });
-    const band = SHELL_TEXTURES.find((t) => `/${texturePath(t.id)}` === BLOCK_TEXTURES.band);
-    writeFileSync(join(copy, BLOCK_TEXTURES.band), await sharp(join(ROOT, textureSource(band.id))).webp(band.webp).toBuffer());
-    const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-dist.mjs'), copy], { cwd: ROOT, encoding: 'utf8' });
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stderr.includes('dist/texture/bandeau.webp is 1063 × 84, expected 1063 × 80, the declared crop of src/assets/matiere/bandeau.png'), r.stderr);
-    assert.ok(r.stderr.includes('row 83 of the band is'), r.stderr);
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+  const band = SHELL_TEXTURES.find((t) => `/${texturePath(t.id)}` === BLOCK_TEXTURES.band);
+  await assertRefused([
+    {
+      what: 'the band served whole',
+      alter: async (copy) => writeFileSync(copy.path(BLOCK_TEXTURES.band), await sharp(join(ROOT, textureSource(band.id))).webp(band.webp).toBuffer()),
+      said: ['dist/texture/bandeau.webp is 1063 × 84, expected 1063 × 80, the declared crop of src/assets/matiere/bandeau.png', 'row 83 of the band is'],
+    },
+  ]);
 });
 
 /** The repository link in the reference (ticket #115), as Block.astro writes it, minified. */

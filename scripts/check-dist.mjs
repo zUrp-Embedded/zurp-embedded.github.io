@@ -290,8 +290,12 @@
 //     a dark theme (a @media on prefers-color-scheme: dark, a color-scheme or a <meta name=
 //     "color-scheme"> naming dark, light-dark()), a literal colour neither one of the 12 nor an
 //     exception of its list at the exception's own selectors, a colour token outside the 12, a family outside the charte's three, a
-//     width but 125 % or 112–118 %, a weight outside its family's range; a page's font request does
-//     not load Archivo up to the width 125 at 800–900, IBM Plex Sans and Mono at 400–600.
+//     width but 125 % or 112–118 %, a weight outside its family's range; a page does not
+//     load by itself — the stylesheets it links, its <style> — the @font-face rules of Archivo up to
+//     the width 125 at 800–900, of IBM Plex Sans and Mono at 400–600, for the letters of English and French;
+//   - (scripts/lib/check-fonts.mjs) a page or a stylesheet of dist/ loads a stylesheet, a font or any
+//     file its CSS names from another host, or a page preconnects to one: the site serves its own
+//     fonts (src/assets/fonts/pages/); or a file an @font-face rule names is not a WOFF2 of dist/.
 //   - (scripts/lib/check-a11y.mjs, the charte rév. C § 10, A11Y-01 and A11Y-02 read without a browser,
 //     ticket #24) the CSS a page is served with does not draw the light grounds' focus ring orange
 //     edged with ink, or another focus rule than the brown grounds' redraws a ring, or a brown
@@ -350,6 +354,7 @@ import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
+import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
@@ -420,6 +425,22 @@ function walk(dir) {
     else if (entry.isFile()) out.push(p);
   }
   return out;
+}
+
+/**
+ * A check of the CSS a page is served with, `check(css, where)`, played once per CSS: the product pages
+ * are served with a few, the same from page to page, and such a check reads nothing else of a page.
+ * Each page is still given every problem, in its own name.
+ * @param {(css: string, where: string) => string[]} check
+ * @returns {(css: string, where: string) => string[]}
+ */
+function oncePerCss(check) {
+  const PAGE = '\u0000the page\u0000';
+  const known = new Map();
+  return (css, where) => {
+    if (!known.has(css)) known.set(css, check(css, PAGE));
+    return known.get(css).map((problem) => problem.replaceAll(PAGE, where));
+  };
 }
 
 const files = walk(distDir).map((abs) => ({ abs, rel: relative(distDir, abs).split(sep).join('/') }));
@@ -526,14 +547,19 @@ const sheets = files.filter((f) => f.rel.startsWith('_astro/') && f.rel.endsWith
 for (const f of sheets) errors.push(...styleProblems(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
 const pages = files.filter((f) => expected.has(f.rel));
 const sheetsCss = sheets.map((f) => readFileSync(f.abs, 'utf8')).join('\n');
+/** The CSS a page is served with: the site's stylesheets, then its own styles. */
+const cssOf = (html) => `${sheetsCss}\n${inlineStyles(html)}`;
 const installing = new Set(catalog.products.filter((p) => p.installCommand).map((p) => `${p.slug}/index.html`));
+const installCommandOnce = oncePerCss(installCommandStyleProblems);
+const productTopOnce = oncePerCss((css, where) => [...topStyleProblems(css, where), ...fileTabsRowProblems(css, where), ...fileBandReserveProblems(css, where)]);
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
+  const css = cssOf(html);
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
-  if (installing.has(f.rel)) errors.push(...installCommandStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
-  if (f.rel !== HOME_PAGE) errors.push(...topStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileTabsRowProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`), ...fileBandReserveProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
-  errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`)));
+  if (installing.has(f.rel)) errors.push(...installCommandOnce(css, `dist/${f.rel}`));
+  if (f.rel !== HOME_PAGE) errors.push(...productTopOnce(css, `dist/${f.rel}`));
+  errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, css, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
 console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster bare —, and the row of their filing tabs, one row that scrolls`);
@@ -567,13 +593,16 @@ const shellWant = (lang, home) => {
     stamp: { by: s.shell.footer.stamp.by, engine: s.shell.footer.stamp.engine, lines: stampLines(s.shell.footer.stamp, { rev, now }), href: engineHref },
   };
 };
+const shellOnce = oncePerCss(shellStyleProblems);
+const paperOnce = oncePerCss((css, where) => paperProblems(css, where, paperTile));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
+  const css = cssOf(html);
   // The shell as each reader reads it, in the site's words of their language.
   errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), f.rel === HOME_PAGE))));
-  errors.push(...shellStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  errors.push(...shellOnce(css, `dist/${f.rel}`));
   // The page's paper as one sheet (ticket #116): one grid fixed to the window, the copy over its seams.
-  errors.push(...paperProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`, paperTile), ...paperPageProblems(html, `dist/${f.rel}`));
+  errors.push(...paperOnce(css, `dist/${f.rel}`), ...paperPageProblems(html, `dist/${f.rel}`));
 }
 // « Filed with », the footer's line before the stamp of zurp-o-matic (ticket #35): in no file of dist/.
 for (const f of files.filter((x) => /\.(html|css|js|json|xml|txt|webmanifest|svg)$/i.test(x.rel))) {
@@ -635,18 +664,21 @@ for (const { id, tile } of SHELL_TEXTURES) {
 console.log(`Shell: header and footer checked on ${pages.length} page(s), the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
 
 // --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
+const blockOnce = oncePerCss(blockStyleProblems);
+const productInkOnce = oncePerCss((css, where) => inkProblems(css, where, { ink: PRODUCT_INK, none: PRODUCT_NO_INK }));
+const referenceOnce = oncePerCss(referenceStyleProblems);
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const home = f.rel === HOME_PAGE;
-  const css = `${sheetsCss}\n${inlineStyles(html)}`;
+  const css = cssOf(html);
   errors.push(...problemsInEachLanguage(html, (page, lang) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [siteContent(repoRoot, siteLangOf(lang)).home.catalogTitle] } : {})));
-  if (/\bdata-block="block"/.test(html)) errors.push(...blockStyleProblems(css, `dist/${f.rel}`));
+  if (/\bdata-block="block"/.test(html)) errors.push(...blockOnce(css, `dist/${f.rel}`));
   if (home) {
     errors.push(...inkProblems(css, `dist/${f.rel}`, { title: true }));
     errors.push(...pitchProblems(css, `dist/${f.rel}`));
   } else {
-    errors.push(...inkProblems(css, `dist/${f.rel}`, { ink: PRODUCT_INK, none: PRODUCT_NO_INK }));
-    if (/\bdata-section-ref\b/.test(html)) errors.push(...referenceStyleProblems(css, `dist/${f.rel}`));
+    errors.push(...productInkOnce(css, `dist/${f.rel}`));
+    if (/\bdata-section-ref\b/.test(html)) errors.push(...referenceOnce(css, `dist/${f.rel}`));
   }
 }
 console.log(`Blocks: checked on ${pages.length} page(s); the ink at the human's dosage on every page, the home page's pitch`);
@@ -669,7 +701,7 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   if (!/\bdata-slip\b/.test(html)) continue;
   slipped++;
-  const css = `${sheetsCss}\n${inlineStyles(html)}`;
+  const css = cssOf(html);
   // A slip per language of the measurements: its structure checked as each reader sees it.
   errors.push(...problemsInEachLanguage(html, (page) => slipPageProblems(page, `dist/${f.rel}`)));
   errors.push(...slipStyleProblems(css, `dist/${f.rel}`));
@@ -682,7 +714,7 @@ for (const f of pages) {
   }
   // Its clip, the site's one brass clip: the certificate's drawing, slit and shadow (ticket #117).
   if (homeHtml) {
-    errors.push(...brassClipProblems({ html: homeHtml, css: `${sheetsCss}\n${inlineStyles(homeHtml)}`, where: `dist/${HOME_PAGE}` }, { html, css, where: `dist/${f.rel}` }));
+    errors.push(...brassClipProblems({ html: homeHtml, css: cssOf(homeHtml), where: `dist/${HOME_PAGE}` }, { html, css, where: `dist/${f.rel}` }));
     brassed++;
   }
   const pinnedCheck = pinnedSlipCheck(css, `dist/${f.rel}`, { scope: board.match(/\bdata-astro-cid-[\w-]+/)?.[0] ?? null });
@@ -715,7 +747,7 @@ if (found.has(HOME_PAGE)) {
   const langs = pageLanguages(html);
   for (const lang of langs.length ? langs : [null]) {
     const page = lang === null ? html : pageInLanguage(html, lang);
-    const { problems, texts } = textsReflowCheck(page, `${sheetsCss}\n${inlineStyles(html)}`, homeTexts(homeWant(siteLangOf(lang))), `dist/${HOME_PAGE}`, 'a text of the registration slip');
+    const { problems, texts } = textsReflowCheck(page, cssOf(html), homeTexts(homeWant(siteLangOf(lang))), `dist/${HOME_PAGE}`, 'a text of the registration slip');
     errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
     homeReflowTexts += texts;
   }
@@ -729,7 +761,7 @@ for (const f of pages) {
   const langs = pageLanguages(html);
   for (const lang of langs.length ? langs : [null]) {
     const page = lang === null ? html : pageInLanguage(html, lang);
-    const { problems, texts, widths } = reflowCheck(page, `${sheetsCss}\n${inlineStyles(html)}`, inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), `dist/${f.rel}`);
+    const { problems, texts, widths } = reflowCheck(page, cssOf(html), inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), `dist/${f.rel}`);
     errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
     reflowTexts += texts;
     reflowWidths = widths;
@@ -743,7 +775,7 @@ for (const f of pages) {
   const product = productOf.get(f.rel);
   if (!product) continue;
   const html = readFileSync(f.abs, 'utf8');
-  errors.push(...tabsMechanismProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, product));
+  errors.push(...tabsMechanismProblems(html, cssOf(html), product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
 }
 console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, each closed tab on the folder of its depth, no label of the name in the band, its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
@@ -754,27 +786,48 @@ if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(dis
 if (found.has(HOME_PAGE)) {
   const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
   errors.push(...problemsInEachLanguage(html, (page, lang) => homeExhibitProblems(page, `dist/${HOME_PAGE}`, homeWant(siteLangOf(lang)))));
-  errors.push(...certificateStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
-  errors.push(...clipboardStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
+  errors.push(...certificateStyleProblems(cssOf(html), `dist/${HOME_PAGE}`));
+  errors.push(...clipboardStyleProblems(cssOf(html), `dist/${HOME_PAGE}`));
   const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
-  errors.push(...exhibitStyleProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, { sizes }));
+  errors.push(...exhibitStyleProblems(cssOf(html), `dist/${HOME_PAGE}`, { sizes }));
   // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide ----------
-  errors.push(...registrySlipProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`, stripPieces));
-  errors.push(...catalogLayoutProblems(html, `${sheetsCss}\n${inlineStyles(html)}`, `dist/${HOME_PAGE}`));
+  errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
+  errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
 }
 console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];
 for (const f of sheets) errors.push(...charte(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
+const tokensOnce = oncePerCss(tokenProblems);
+const siteHost = new URL(readConfig(repoRoot).site).host;
+const stylesheets = new Map(files.filter((f) => f.rel.endsWith('.css')).map((f) => [f.rel, readFileSync(f.abs, 'utf8')]));
+const fontSite = { host: siteHost, read: (path) => stylesheets.get(path) ?? null };
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   errors.push(...charte(inlineStyles(html), `dist/${f.rel} (inline)`));
-  errors.push(...tokenProblems(`${sheetsCss}\n${inlineStyles(html)}`, `dist/${f.rel}`));
+  errors.push(...tokensOnce(cssOf(html), `dist/${f.rel}`));
   errors.push(...darkSchemePageProblems(html, `dist/${f.rel}`));
-  errors.push(...fontRequestProblems(html, `dist/${f.rel}`));
+  errors.push(...fontRequestProblems(html, f.rel, fontSite));
 }
-console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette and its exceptions, the three families, their widths and weights, the font request — ${sheets.length} stylesheet(s), ${pages.length} page(s)`);
+console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette and its exceptions, the three families, their widths and weights, loaded by each page — ${sheets.length} stylesheet(s), ${pages.length} page(s)`);
+
+// --- 10a. The fonts, the site's own: nothing from another host, every file of theirs in dist/ -------
+const bytes = (path) => {
+  const abs = join(distDir, path);
+  return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+};
+const fontStyles = [...stylesheets].map(([rel, css]) => ({ rel, css }));
+for (const { rel, css } of fontStyles) errors.push(...cssHostProblems(css, rel, siteHost));
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  errors.push(...hostProblems(html, f.rel, siteHost));
+  fontStyles.push({ rel: f.rel, css: inlineStyles(html) });
+}
+for (const { rel, css } of fontStyles) errors.push(...fontFileProblems(css, rel, { host: siteHost, bytes }));
+const fontRules = fontStyles.reduce((n, { css }) => n + fontFaces(css).length, 0);
+const fontPaths = new Set(fontStyles.flatMap(({ rel, css }) => fontFiles(css, rel, siteHost).map(({ path }) => path)));
+console.log(`Fonts: ${fontRules} @font-face rule(s), ${fontPaths.size} file(s) of dist/; no stylesheet, no font and no connection of another host in ${stylesheets.size} stylesheet(s) and ${pages.length} page(s)`);
 
 // --- 10b. The charte rév. C, § 10, read without a browser: A11Y-01 and A11Y-02 (the linbench audit) --
 let stamped = 0;
@@ -784,28 +837,33 @@ let pilled = 0;
 const bandSlice = bandSliceOf(sheetsCss);
 const bandBody = bandImage && bandSlice ? bandBodyLightest(bandImage, bandSlice) : null;
 if (!bandBody) errors.push(`the body of the band of a block (dist${BLOCK_TEXTURES.band}, inside its border-image-slice ${JSON.stringify(bandSlice)}) was not read: the ring of the repository link on it cannot be measured`);
+const ringsOnce = oncePerCss((css, where) => [...focusRingProblems(css, where), ...(shellGround ? brownRingProblems(css, { ...shellGround, name: SHELL_GROUND_NAME }, where) : [])]);
+const bandRingOnce = oncePerCss((css, where) => bandRingProblems(css, bandBody, where));
+const fileOnce = oncePerCss((css, where) => [
+  ...fileTabClipProblems(css, where),
+  ...fileBandGroundProblems(css, where),
+  ...fileTabJoinProblems(css, where),
+  ...filePileProblems(css, where),
+  ...fileFolderProblems(css, where),
+  ...fileFolderEdgeProblems(css, where),
+]);
+const pillsOnce = oncePerCss((css, where) => pillContrastProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, where));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
-  const css = `${sheetsCss}\n${inlineStyles(html)}`;
-  errors.push(...focusRingProblems(css, `dist/${f.rel}`));
-  if (shellGround) errors.push(...brownRingProblems(css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
+  const css = cssOf(html);
+  errors.push(...ringsOnce(css, `dist/${f.rel}`));
   if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
-  if (bandBody) errors.push(...bandRingProblems(css, bandBody, `dist/${f.rel}`));
-  errors.push(...fileTabClipProblems(css, `dist/${f.rel}`));
-  errors.push(...fileBandGroundProblems(css, `dist/${f.rel}`));
-  errors.push(...fileTabJoinProblems(css, `dist/${f.rel}`));
-  errors.push(...filePileProblems(css, `dist/${f.rel}`));
-  errors.push(...fileFolderProblems(css, `dist/${f.rel}`));
-  errors.push(...fileFolderEdgeProblems(css, `dist/${f.rel}`));
+  if (bandBody) errors.push(...bandRingOnce(css, `dist/${f.rel}`));
+  errors.push(...fileOnce(css, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));
   errors.push(...problemsInEachLanguage(html, (page) => tableProblems(page, `dist/${f.rel}`)));
   if (/\bdata-stamp\b/.test(html)) stamped++;
   if (/\bdata-specimen\b/.test(html)) specimens++;
   if (/\bdata-file-status\b/.test(html)) {
     pilled++;
-    if (brownGround) errors.push(...pillContrastProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
+    if (brownGround) errors.push(...pillsOnce(css, `dist/${f.rel}`));
   }
 }
 if (!brownGround) errors.push('the rusty tile (dist/texture/brun-rouille.webp) was not read: the rings on the brown cannot be measured');
@@ -827,7 +885,6 @@ console.log(`Languages: ${multilingual} of ${pages.length} page(s) in two langua
 // And every image a page shows — each `src` and each candidate of a `srcset` of an <img> or a
 // <source> of the site — a file of dist/: a product without a poster shows none, never a broken one.
 const siteUrl = new URL(`/${SITE_CARD}`, 'https://x.invalid');
-const siteHost = new URL(readConfig(repoRoot).site).host;
 let shown = 0;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');

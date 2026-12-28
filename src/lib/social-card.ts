@@ -18,9 +18,10 @@
 // first theme (the pages no longer use it; this card keeps its drawing), drawn as SVG.
 //
 // TEXT. Rendered with the engine's display face, Black Ops One, from the font file vendored in
-// src/assets/fonts/ (SIL OFL 1.1, licence next to it), through sharp's text input (Pango). It never
-// depends on the fonts installed on the build machine: the CI image may have none. Each line has
-// one size on every card; only a name or slogan too long for the column shrinks to fit it.
+// src/assets/fonts/ (SIL OFL 1.1, licence next to it), through sharp's text input (Pango). The
+// fonts installed on the build machine play no part as long as Pango reads the family in FONT: the
+// warning is there. Each line has one size on every card; only a name or slogan too long for the
+// column shrinks to fit it.
 // (On a machine without a fontconfig setup, sharp prints "Fontconfig error: Cannot load default
 // config file" during the build. It is harmless: the font comes from the file, not from fontconfig.)
 //
@@ -38,6 +39,10 @@ export const SOCIAL_CARD_HEIGHT = 640;
 // The build runs from the repository root (`npm run build`), the bundled endpoint does not live
 // next to its source: resolve from the working directory, and fail loudly if it is not the root.
 const FONT_FILE = resolve('src/assets/fonts/BlackOpsOne-Regular.ttf');
+// ⚠ Pango reads the last words of this name as a style when it can (« Expanded », « ExtraBold »,
+// « Condensed »…) and looks for what is left; a family it does not find is replaced, without an error, by
+// one of the build machine's. Another name whose last word is a style needs a comma after it, as in
+// src/lib/site-card.mjs. test/image-texts.test.mjs compares the widths drawn to the font's advances.
 const FONT = 'Black Ops One';
 
 // Palette: the engine's first theme (its soot wall, cream and red), kept for this card — the same

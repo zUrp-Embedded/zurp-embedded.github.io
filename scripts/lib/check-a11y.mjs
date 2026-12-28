@@ -2193,6 +2193,8 @@ const STATES = [
   { name: 'hovered, focused and pressed', allows: ['hover', 'active', 'focus', 'focus-visible', 'focus-within'] },
 ];
 const USER_STATES = /:(hover|active|focus-visible|focus-within|focus)(?![-\w])/g;
+/** The properties the contrast of a text is read from (shellTextProblems). */
+const TEXT_PROPERTIES = new Set(['color', 'opacity', 'background', 'background-color', 'background-image']);
 
 /**
  * The elements inside the first element `isRoot` accepts (itself included) that carry text of their
@@ -2225,8 +2227,13 @@ export function textElements(html, isRoot) {
   return out;
 }
 
-/** A selector split into its compounds and combinators: ['a', ' ', 'b', '>', 'c']. */
+const splitSelectors = new Map();
+/** A selector split into its compounds and combinators: ['a', ' ', 'b', '>', 'c'] — split once per selector. */
 function compounds(selector) {
+  if (!splitSelectors.has(selector)) splitSelectors.set(selector, compoundsOf(selector));
+  return splitSelectors.get(selector);
+}
+function compoundsOf(selector) {
   const out = [];
   let current = '';
   let depth = 0;
@@ -2253,23 +2260,31 @@ function compounds(selector) {
   return out;
 }
 
+const readCompounds = new Map();
+/** What a compound asks of an element, read once per compound: null when it matches none, else { tag, root, classes, attrs }. */
+function askedBy(compound) {
+  if (readCompounds.has(compound)) return readCompounds.get(compound);
+  const c = compound.replace(/:where\(([^()]*)\)/g, '$1').replace(/:not\([^()]*\)/g, '').replace(/::?[-\w]+(\([^()]*\))?/g, '');
+  const tag = c.match(/^[a-z][a-z0-9-]*/i)?.[0].toLowerCase() ?? null;
+  const classes = [...c.matchAll(/\.([-\w]+)/g)].map((m) => m[1]);
+  const attrs = [...c.matchAll(/\[\s*([-\w]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*)))?\s*\]/g)].map(([, name, op, dq, sq, bare]) => ({ name: name.toLowerCase(), op, want: dq ?? sq ?? bare ?? '' }));
+  const nothing = !tag && !classes.length && !attrs.length && !/^(\*|:root)/.test(compound);
+  const asked = /#/.test(c) || nothing ? null : { tag, root: /^:root/.test(compound), classes, attrs };
+  readCompounds.set(compound, asked);
+  return asked;
+}
+
 /** Whether a compound matches the element { tag, classes, attrs }: tag, classes, attributes (`:where(.x)` read as `.x`; other pseudo-classes passed). */
 function compoundMatches(compound, el) {
-  const c = compound.replace(/:where\(([^()]*)\)/g, '$1').replace(/:not\([^()]*\)/g, '').replace(/::?[-\w]+(\([^()]*\))?/g, '');
-  if (/#/.test(c)) return false;
-  const tag = c.match(/^[a-z][a-z0-9-]*/i)?.[0];
-  if (tag && tag.toLowerCase() !== el.tag) return false;
-  if (/^:root/.test(compound) && el.tag !== 'html') return false;
-  const classes = [...c.matchAll(/\.([-\w]+)/g)].map((m) => m[1]);
-  const attrs = [...c.matchAll(/\[\s*([-\w]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*)))?\s*\]/g)];
-  if (!tag && !classes.length && !attrs.length && !/^(\*|:root)/.test(compound)) return false;
-  if (!classes.every((k) => el.classes.includes(k))) return false;
-  return attrs.every(([, name, op, dq, sq, bare]) => {
-    const has = Object.hasOwn(el.attrs, name.toLowerCase());
-    if (!has) return false;
+  const asked = askedBy(compound);
+  if (!asked) return false;
+  if (asked.tag && asked.tag !== el.tag) return false;
+  if (asked.root && el.tag !== 'html') return false;
+  if (!asked.classes.every((k) => el.classes.includes(k))) return false;
+  return asked.attrs.every(({ name, op, want }) => {
+    if (!Object.hasOwn(el.attrs, name)) return false;
     if (!op) return true;
-    const want = dq ?? sq ?? bare ?? '';
-    const got = el.attrs[name.toLowerCase()];
+    const got = el.attrs[name];
     return op === '=' ? got === want : op === '~=' ? got.split(/\s+/).includes(want) : true;
   });
 }
@@ -2347,9 +2362,22 @@ function shellTextProblems(html, css, rust, where, { root, what, named, fadesFro
     if (!said.has(text)) problems.push(text);
     said.add(text);
   };
-  const rules = cssRules(css).flatMap((r, order) =>
-    r.selectors.map((selector) => ({ selector, declarations: r.declarations, order, spec: specificity(selector), states: [...selector.matchAll(USER_STATES)].map((m) => m[1]) })),
-  );
+  // The rules that set a property read below; each selector without its states, those it asks beside it.
+  const rules = cssRules(css)
+    .map((r, order) => ({ ...r, order }))
+    .filter((r) => r.declarations.some((d) => TEXT_PROPERTIES.has(d.property)))
+    .flatMap((r) =>
+      r.selectors.map((selector) => ({ selector, bare: selector.replace(USER_STATES, ''), declarations: r.declarations, order: r.order, spec: specificity(selector), states: [...selector.matchAll(USER_STATES)].map((m) => m[1]) })),
+    );
+  // The rules whose selector matches an element, whatever the state: read once per element (its
+  // `attrs`, one object per element of the page, whatever the text whose path it is on). The selector
+  // as written: Astro's scope is an attribute (or a :where() class) the element must carry.
+  const matching = new Map();
+  const rulesOn = (path, i) => {
+    const element = path[i].attrs;
+    if (!matching.has(element)) matching.set(element, rules.filter((r) => selectorMatches(r.bare, path, i)));
+    return matching.get(element);
+  };
   const texts = textElements(html, root);
   if (!texts.length) return [`${where}: ${named} holds no text: its contrast cannot be checked`];
   const brown = parseColour(PALETTE.brown);
@@ -2357,10 +2385,8 @@ function shellTextProblems(html, css, rust, where, { root, what, named, fadesFro
     // The value the cascade gives `property` (one of `properties`) on the element at `i`, or null.
     const winner = (path, i, properties) => {
       let best = null;
-      for (const r of rules) {
+      for (const r of rulesOn(path, i)) {
         if (!r.states.every((x) => state.allows.includes(x))) continue;
-        // The selector as written: Astro's scope is an attribute (or a :where() class) the element must carry.
-        if (!selectorMatches(r.selector.replace(USER_STATES, ''), path, i)) continue;
         r.declarations.forEach((d, k) => {
           if (!properties.includes(d.property)) return;
           const later = !best || higher(r.spec, best.spec) > 0 || (higher(r.spec, best.spec) === 0 && (r.order > best.order || (r.order === best.order && k > best.k)));
