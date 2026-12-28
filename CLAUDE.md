@@ -448,13 +448,16 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   forme, aussi large que la fenêtre. Dès 640 px, ses touches sont côte à côte, son bord droit celui
   d'une colonne centrée de 1140 px (70 px de celui de la fenêtre à 1280), dans l'une comme dans
   l'autre, et à 34 px de celui de la fenêtre quand elle est plus étroite : la plus
-  petite valeur au-delà des 32 px demandés qui l'écarte du cadre usé. Celui de
-  l'en-tête plein est posé sur son brun, à 34 px du haut, sous les 12 px de crème et les 22 px du
-  cadre usé, que les deux autres sites n'ont pas (24 px chez eux : écart voulu par l'humain), et défile
-  avec lui ; sous 640 px, ses touches sont empilées, EN au-dessus de FR, à droite de la plaque et centrées sur elle ; entre 640 et
-  718 px, la plaque rétrécit pour lui laisser sa place. Celui de la barre est centré dans son brun,
-  sous 640 px à 10 px du haut et 20 px du bord droit, caché et inerte avec
-  elle en haut de l'accueil ; entre les deux, pendant le fondu, il peut n'y en avoir aucun en vue.
+  petite valeur au-delà des 32 px demandés qui l'écarte des côtés du cadre usé, que les deux autres
+  sites n'ont pas ; son haut est à 30 px de celui de la fenêtre, dans l'une comme dans l'autre, la
+  hauteur commune aux trois sites (choix de l'humain du 2026-12-28, ticket #167). Celui de l'en-tête
+  plein défile avec lui ; son haut touche le bord intérieur du cadre, visible jusqu'à 30,4 px, et en
+  recouvre 4 px au plus là où il s'épaissit vers son coin droit, dans une fenêtre de moins de 1264 px
+  environ — voulu, son anneau de focus sur le cadre aussi ; sous 640 px, ses touches sont empilées, EN
+  au-dessus de FR, à droite de la plaque et centrées sur elle, à 34 px du haut ; entre 640 et
+  718 px, la plaque rétrécit pour lui laisser sa place. Celui de la barre n'est pas centré dans son
+  brun, à dessein ; sous 640 px il est à 10 px du haut et 20 px du bord droit ; il est caché et inerte
+  avec elle en haut de l'accueil ; entre les deux, pendant le fondu, il peut n'y en avoir aucun en vue.
   Sans JavaScript, aucun bouton ne s'affiche (il ne ferait rien : `html:not([data-lang-shown])`,
   `src/components/v2/LangHead.astro`). Chaque choix crème sur la tuile brun rouille bordé de crème,
   celui affiché crème aux lettres brunes, son contour de focus crème (`BROWN_FOCUS`,
@@ -462,9 +465,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-shell.mjs` exige un bouton dans chaque forme et aucun ailleurs ;
   `langButtonProblems` y lit dans le CSS qu'aucune règle ne le place contre la fenêtre (`fixed`,
   `sticky`) et qu'il est caché sans JavaScript, et calcule, à chaque largeur de 320 à 1600 px et à 1920, que
-  celui de l'en-tête plein ne couvre ni le cadre, ni la plaque, ni ce qui est sous elle (l'accroche,
-  la plaque de service), et que celui de la barre reste dans son brun, hors de sa plaque, de son
-  titre et de sa devise.
+  celui de l'en-tête plein ne couvre ni la plaque, ni ce qui est sous elle (l'accroche, la plaque de
+  service), ni le cadre — dès 640 px, 0,4 px au plus de son bord haut tel qu'il se voit, 4 px là où il
+  s'épaissit vers le coin (`FRAME_TOP`) —, et que celui de la barre reste
+  dans son brun, hors de sa plaque, de son titre et de sa devise.
 - Sous la coque, l'accueil a son affiche (ticket #84, choix de l'humain du 2026-12-07, dans le
   registre du Bureau des mesures : un mème homologué avec le plus grand sérieux, classé et
   enregistré, jamais scotché ni punaisé — les gestes de zurp-astro —, rien ne penche, rien ne bouge au

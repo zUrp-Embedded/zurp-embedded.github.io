@@ -186,10 +186,11 @@
 //     against its form of the header, or shows without JavaScript (ticket #79), or (ticket #156, the
 //     measures common to the three sites of zUrp Industries) is not two choices of 44 × 32 px, 6 px
 //     apart, on the right edge of a centred 1140 px column from 640 px (34 px from the window's on a
-//     narrower one), under it beside the full header's plate and in the bar's corner, or — computed
-//     from the CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn
-//     frame, its plate or what lies under it, or the bar's lies out of the bar's brown or on its
-//     plate, title or verbs; or the full header is not 375, 350 or 225 px high, its plate 450 px wide
+//     narrower one), its top 30 px down in either form (ticket #167), under it beside the full
+//     header's plate and in the bar's corner, or — computed from the CSS at every width from 320 to
+//     1600 px and at 1920 — the full header's covers its worn frame (from 640 px, more than 0.4 px of
+//     its top edge as it shows, 4 px in its thickened corner), its plate or what lies under it,
+//     or the bar's lies out of the bar's brown or on its plate, title or verbs; or the full header is not 375, 350 or 225 px high, its plate 450 px wide
 //     (270 to 282 on a phone), the bar 100 px high; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)

@@ -15,8 +15,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
-import { BAR_COLUMN, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_WIDTHS, CHOICE, FOOTER_BANDS, FRAME, FULL_PLATE_MAX, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, PLATE_RATIO, PLATE_WIDTHS, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, TALLEST_BAR, WIDE_FROM, headerMeasureProblems, langButtonProblems, lengthAt, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_PLATE_MAX, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, PLATE_RATIO, PLATE_WIDTHS, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, TALLEST_BAR, WIDE_FROM, headerMeasureProblems, langButtonProblems, lengthAt, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { readFileSync } from 'node:fs';
@@ -316,11 +317,10 @@ const CSS =
   'html:has(.shell-stick){scroll-padding-top:120px}' +
   '.shell-fade{position:fixed;opacity:var(--shell-p,0);transform:translateY(calc((var(--shell-p,0) - 1)*12px));visibility:hidden}' +
   '.shell-fade.is-shown{visibility:visible}' +
-  '.lang-choices{position:absolute;right:max(34px,50% - 570px);z-index:1;width:94px}' +
-  '.shell-full .lang-choices{top:34px}.shell-compact .lang-choices{top:24.5px}' +
+  '.lang-choices{position:absolute;top:30px;right:max(34px,50% - 570px);z-index:1;width:94px}' +
   '@media (width<=1023.98px){.shell-full-inner{gap:6px;padding:10px 26px 14px}.shell-devise{min-height:36px;font-size:13px;line-height:18px}.shell-full .shell-office{gap:4px;padding:8px 22px}.shell-full .shell-title{font-size:26px}.shell-full .shell-motto{font-size:12px;line-height:18px}}' +
   '@media (width<640px){.shell-full-inner{padding:10px 23px 15px}.shell-full-title{width:min(100%,332px);height:94px;padding-right:50px}.shell-devise{min-height:30px;font-size:clamp(10px,2.8vw,11px);line-height:15px}.shell-full .shell-office{padding:5px 6px}.shell-full .shell-title{font-size:clamp(13px,6.3vw - 7.1px,20px);line-height:20px}.shell-full .shell-motto{display:none}' +
-  '.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}.shell-full .lang-choices{right:max(35px,50% - 166px);flex-direction:column;width:44px}.shell-full .lang-choice{flex:none}' +
+  '.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}.shell-full .lang-choices{top:34px;right:max(35px,50% - 166px);flex-direction:column;width:44px}.shell-full .lang-choice{flex:none}' +
   '.shell-compact-inner{padding:8px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-content:flex-start;gap:8px 16px}.shell-compact .shell-home{width:120px}.shell-compact .shell-office{flex:1 0 100%}.shell-compact .shell-title{font-size:16px}.shell-compact .shell-motto{display:none}.shell-compact .lang-choices{top:10px;right:20px}}' +
   '@media (forced-colors:active){.shell-full .shell-title{background-image:none;-webkit-text-fill-color:currentColor}}' +
   '@media (prefers-reduced-motion:reduce){.shell-fade{transform:none}}' +
@@ -636,8 +636,9 @@ test('13. nothing between the bands, and the brown ground never anything but the
   assert.equal(css('.shell-ground{background-size:auto}'), '');
 });
 
-test('14. the button of the languages, computed from the CSS (tickets #75, #79, #156): placed against its form of the header, never against the window, hidden without JavaScript; two choices of 44 × 32 px, 6 px apart; from 640 px its right edge that of a centred 1140 px column, 34 px from the window\'s at least, in either form; under it beside the full header\'s plate, centred on it, and in the bar\'s corner; at every width from 320 to 1600 px and at 1920, the full header\'s off its worn frame, its plate and what lies under it, the bar\'s within its brown and off its plate, title and verbs; the bar 100 px high; the anchors under the bar', () => {
+test('14. the button of the languages, computed from the CSS (tickets #75, #79, #156, #167): placed against its form of the header, never against the window, hidden without JavaScript; two choices of 44 × 32 px, 6 px apart; from 640 px its right edge that of a centred 1140 px column, 34 px from the window\'s at least, and its top 30 px down, in either form; under it beside the full header\'s plate, centred on it, and in the bar\'s corner; at every width from 320 to 1600 px and at 1920, the full header\'s off its worn frame — but the bite of its top edge accepted from 640 px —, its plate and what lies under it, the bar\'s within its brown and off its plate, title and verbs; the bar 100 px high; the anchors under the bar', () => {
   assert.deepEqual([WIDE_FROM, BUTTON_EDGE, BUTTON_COLUMN, BAR_COLUMN, FRAME, PLATE_RATIO, BAR_TALL], [640, 34, 1140, 1240, { cream: 12, band: 22 }, 3, 100]);
+  assert.deepEqual([BUTTON_TOP, FRAME_TOP], [30, { plain: 30.4, corner: 34, thick: 17, across: 758, bite: { plain: 0.4, corner: 4 } }]);
   assert.deepEqual(BUTTON_NARROW, { top: 10, right: 20 });
   assert.deepEqual(CHOICE, { count: 2, width: 44, height: 32, gap: 6 });
   assert.deepEqual(BUTTON_IN, { full: '.shell-full .lang-choices', bar: '.shell-compact .lang-choices' });
@@ -655,8 +656,7 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.equal(lengthAt('calc((100% - 20px) / 2)', 420), 200);
   assert.equal(lengthAt('2em', 320), null);
   // THE MUTATION: the placement of ticket #75 — fixed to the window, over the page, whatever the scroll.
-  const v75 = CSS.replace('.lang-choices{position:absolute;right:max(34px,50% - 570px);z-index:1;width:94px}', '.lang-choices{position:fixed;top:34px;right:max(34px,50% - 570px);z-index:60;width:94px}')
-    .replace('.shell-full .lang-choices{top:34px}.shell-compact .lang-choices{top:24.5px}', 'html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:24.5px}')
+  const v75 = CSS.replace('.lang-choices{position:absolute;top:30px;right:max(34px,50% - 570px);z-index:1;width:94px}', '.lang-choices{position:fixed;top:34px;right:max(34px,50% - 570px);z-index:60;width:94px}html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:24.5px}')
     .replace('.shell-compact .lang-choices{top:10px;right:20px}', 'html:has(.shell-stick) .lang-choices,html:has(.shell-fade.is-shown) .lang-choices{top:10px;right:20px}');
   assert.notEqual(v75, CSS);
   assert.match(button('', v75), /`\.lang-choices` gives the button of the languages the position fixed: placed against the window, over the page — the button is part of the header \(ticket #79\)/);
@@ -679,6 +679,16 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.doesNotMatch(button('.shell-compact .lang-choices{right:60px}'), /full header's button of the languages: its right edge/, 'the full header keeps its own');
   assert.match(button('@media (width<=640px){.shell-full .lang-choices{right:24px}}'), /at 640 px the full header's button of the languages: its right edge is 24 px/, '640 px itself is a wide screen');
   assert.match(button('.lang-choices{right:-20px}'), /goes out of the window: the page would scroll across/);
+  // From 640 px, 30 px down in either form (ticket #167): each height it had, and that of the other two sites, refused in each.
+  for (const [form, name] of [['.shell-full', "the full header's"], ['.shell-compact', "the compact bar's"]]) {
+    for (const top of [24, 24.5, 29, 31, 34]) {
+      const said = button(`@media (width>=640px){${form} .lang-choices{top:${top}px}}`);
+      assert.ok(said.includes(`at 640 px ${name} button of the languages lies ${top} px down, expected 30 px, in either form of the header (the height common to the three sites) — and so at 640–1600, 1920 px`), `${form} ${top}: ${said}`);
+      assert.equal(said.match(/px down, expected 30 px/g).length, 1, 'the other form keeps its own');
+    }
+  }
+  // Under 640 px the full header's keeps its 34 px, right inside the frame.
+  assert.match(button('', CSS.replace('.shell-full .lang-choices{top:34px;', '.shell-full .lang-choices{')), /lies on the full header's worn frame .* — and so at 320–639 px[\s\S]*at 320 px the full header's button of the languages lies 30 px down, expected 34 px, right inside the worn frame — and so at 320–639 px/);
   // Under 640 px, in the bar's corner.
   assert.match(button('@media (width<640px){.shell-compact .lang-choices{right:48px}}'), /at 320 px the compact bar's button of the languages lies 10 px down and 48 px from the window's right edge, expected 10 px and 20 px — and so at 320–639 px/);
   assert.match(button('@media (width<640px){.shell-compact .lang-choices{top:14px}}'), /at 320 px the compact bar's button of the languages lies 14 px down and 20 px/);
@@ -689,22 +699,26 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.match(button('@media (width<640px){.shell-full .lang-choices{flex-direction:row;width:94px}}'), /at 320 px the full header's button of the languages: its choices are side by side, expected one over the other, beside the plate \(a flex column\) — and so at 320–639 px/);
   assert.match(button('.shell-compact .lang-choices{flex-direction:column;width:44px}'), /at 320 px the compact bar's button of the languages: its choices are one over the other, expected side by side/);
   assert.match(button('', CSS.replace('.shell-full .lang-choice{flex:none}', '')), /at 320 px the full header's button of the languages: its choices, one over the other, are not `flex: none`: their basis of 0 would drop their 32 px of height — and so at 320–639 px/);
-  // The full header's: off the worn frame — its 12 px of cream then its 22 px band —, right inside it, off the plate and what lies under it.
+  // The full header's: off the worn frame — its 12 px of cream then its 22 px band; from 640 px its top edge counted as it shows —, off the plate and what lies under it.
   assert.match(button('.shell-full .lang-choices{top:20px}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 20–90\) lies on the full header's worn frame \(its 22 px band, 12 px from the window's edge\) — and so at 320–1600, 1920 px/);
   assert.match(button('@media (width<640px){.shell-full .lang-choices{right:20px}}'), /at 320 px, at the top of the home page, the button of the languages \(x 256–300, y 34–104\) lies on the full header's worn frame/);
   assert.match(button('@media (width>=640px){.shell-full .lang-choices{top:24px}}'), /at 640 px, at the top of the home page, .* lies on the full header's worn frame/, 'the 24 px of the other two sites');
-  assert.match(button('@media (width>=640px){.shell-full .lang-choices{top:40px}}'), /at 640 px the full header's button of the languages lies 40 px down, expected 34 px, right inside the worn frame — and so at 640–1600, 1920 px/);
-  assert.match(button('', CSS.replace('min(100% - 192px,450px)', 'min(100%,450px)')), /at 640 px, at the top of the home page, the button of the languages \(x 512–606, y 34–66\) covers the full header's plate \(x 95–545, y 22–172\) — and so at 640–705 px/, 'the plate that does not narrow beside it');
+  for (const top of [28, 29, 29.8]) assert.match(button(`@media (width>=640px){.shell-full .lang-choices{top:${top}px}}`), /at 640 px, at the top of the home page, .* lies on the full header's worn frame .* — and so at 640–1600, 1920 px/, `${top} px: more of the frame than its top edge may lose`);
+  assert.match(button('@media (width>=640px){.shell-full .lang-choices{right:20px}}'), /at 640 px, at the top of the home page, the button of the languages \(x 526–620, y 30–62\) lies on the full header's worn frame .* — and so at 640–1600, 1920 px/, 'its side');
+  assert.match(button('@media (width>=640px){.shell-full .lang-choices{right:33px}}'), /\(x 513–607, y 30–62\) lies on the full header's worn frame/, 'its side, whose whole band counts');
+  assert.match(button('', CSS.replace('border:22px solid', 'border:18px solid')), /the worn frame \(`\.shell-framed::after` border\) is "18px solid[^"]*", expected 22px wide/);
+  assert.match(button('@media (width>=640px){.shell-full .lang-choices{top:40px}}'), /at 640 px the full header's button of the languages lies 40 px down, expected 30 px, .* — and so at 640–1600, 1920 px/);
+  assert.match(button('', CSS.replace('min(100% - 192px,450px)', 'min(100%,450px)')), /at 640 px, at the top of the home page, the button of the languages \(x 512–606, y 30–62\) covers the full header's plate \(x 95–545, y 22–172\) — and so at 640–705 px/, 'the plate that does not narrow beside it');
   assert.match(button('@media (width<640px){.shell-full-title{padding-right:0}}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 34–104\) covers the full header's plate \(x 35–285, /, 'the plate without the button\'s room');
   assert.match(button('.shell-full .lang-choices{top:180px}'), /at 320 px, at the top of the home page, the button of the languages \(x 241–285, y 180–250\) reaches under the full header's plate, where its motto and its service plate lie \(from y 122\) — and so at 320–1600, 1920 px/, 'beside the plate, but down by the motto of the site');
   // Under 640 px: centred on the plate, the two a centred group.
   assert.match(button('@media (width<640px){.shell-full-inner{padding-top:30px}}'), /at 320 px the full header's button of the languages \(x 241–285, y 34–104\) is 20 px over the middle of the plate .*: expected centred on it — and so at 320–639 px/);
   assert.match(button('@media (width<640px){.shell-full .lang-choices{right:35px}}'), /at \d+ px the full header's plate .* and its button of the languages .* are not a centred group, the button on the right of the plate/, 'its edge fixed, the group off centre on a wider phone');
   assert.match(button('', CSS.replace('min(100%,332px)', 'min(100%,600px)')), /at 571 px the full header's plate is 451 px wide, expected 450 px at most — and so at 571–639 px/);
-  // The bar's: within its brown, centred in it, off its plate and its bureau.
+  // The bar's: within its brown, off its plate and its bureau.
   assert.match(button('.shell-compact .lang-choices{top:60px}'), /at 320 px, the compact bar there, the button of the languages \(y 60–92\) is not within the bar's brown \(0–81 px at least\) — and so at 320–1600, 1920 px/);
-  assert.match(button('@media (width>=640px){.shell-compact .lang-choices{top:10px}}'), /at 640 px, the compact bar there, the button of the languages \(y 10–42\) is not centred in the bar's brown \(0–81 px\) — and so at 640–1600, 1920 px/);
-  assert.match(button('@media (width>=640px){.shell-compact-inner{padding-right:16px}}'), /at 640 px, the compact bar there, the button of the languages \(x 512–606, y 24\.5–56\.5\) covers the bar's title or verbs \(x 200–624, y 8–73\): the bar keeps no room for it — and so at 640–1600, 1920 px/);
+  assert.match(button('@media (width>=640px){.shell-compact .lang-choices{top:10px}}'), /at 640 px the compact bar's button of the languages lies 10 px down, expected 30 px, .* — and so at 640–1600, 1920 px/);
+  assert.match(button('@media (width>=640px){.shell-compact-inner{padding-right:16px}}'), /at 640 px, the compact bar there, the button of the languages \(x 512–606, y 30–62\) covers the bar's title or verbs \(x 200–624, y 8–73\): the bar keeps no room for it — and so at 640–1600, 1920 px/);
   assert.match(button('@media (width>=640px){.shell-compact-inner{padding-right:120px}}'), /covers the bar's title or verbs/, 'less room than the button and its 34 px');
   assert.match(button('@media (width<640px){.shell-compact .shell-office{flex:1 1 0}.shell-compact-inner{flex-wrap:nowrap}}'), /at 320 px, the compact bar there, the button of the languages \(x 206–300, y 10–42\) covers the bar's title or verbs/, 'one row under 640 px: the title beside the button');
   assert.match(button('@media (width<640px){.shell-compact .lang-choices{top:40px}}'), /at 320 px, the compact bar there, the button of the languages \(x 206–300, y 40–72\) covers the bar's title or verbs \(x 16–304, y 56–72\)/);
@@ -720,6 +734,26 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.match(button('@media (min-width:640px){html:has(.shell-stick){scroll-padding-top:99px}}'), /at 640 px a product page's sections would land behind the bar: .* is 99 px, the bar 100 px high at least — and so at 640–1600, 1920 px/, 'the bar is 81 px of brown and 19 px of bands');
   // shellStyleProblems runs it on every page.
   assert.match(css('.lang-choices{position:fixed}'), /`\.lang-choices` gives the button of the languages the position fixed/);
+});
+
+test('14a. the top edge of the worn frame as it shows (FRAME_TOP, ticket #167), read in the picture: what the button of the languages may cover of it is counted from there', async () => {
+  const file = resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/matiere/cadre-use.png');
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  // The slice of the border-image (the CSS's `border-image-slice: 55`), drawn FRAME.band px high; its corners, 55 columns each, are not stretched.
+  const slice = 55;
+  assert.equal(info.width - 2 * slice, FRAME_TOP.across);
+  const inner = Array.from({ length: FRAME_TOP.across }, (_, i) => {
+    let edge = 0;
+    for (let y = 0; y < slice; y++) if (data[(y * info.width + slice + i) * info.channels + 3] >= 64) edge = y + 1;
+    return FRAME.cream + (edge * FRAME.band) / slice;
+  });
+  const deepest = (columns) => +Math.max(...columns).toFixed(1);
+  // Off the corners: the left one thickens too, far from the button.
+  assert.equal(deepest(inner.slice(FRAME_TOP.across / 2, -FRAME_TOP.thick)), FRAME_TOP.plain);
+  assert.equal(deepest(inner.slice(-FRAME_TOP.thick)), FRAME_TOP.corner);
+  assert.ok(inner.at(-FRAME_TOP.thick) > FRAME_TOP.plain, 'the thickened part begins there');
+  // So the button, 30 px down, covers what is accepted, no less, no more.
+  assert.deepEqual([FRAME_TOP.plain - BUTTON_TOP, FRAME_TOP.corner - BUTTON_TOP].map((v) => +v.toFixed(1)), [FRAME_TOP.bite.plain, FRAME_TOP.bite.corner]);
 });
 
 test('14b. the band of a product page\'s filing tabs under the bar (ticket #81), computed from the CSS: the bar\'s height the CSS declares is the bar\'s at every width (100 px), the band sticks right there, its height the one the anchors count, and the anchors land under both; the sources as written pass, each value off fails', () => {

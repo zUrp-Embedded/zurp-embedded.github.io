@@ -130,13 +130,14 @@
 //     the header (absolute, the full header positioned), never against the window (no position fixed
 //     or sticky for it, under any selector or media query), hidden without JavaScript; its two choices
 //     44 × 32 px, 6 px apart; from 640 px up side by side, in either form its right edge that of a
-//     centred 1140 px column, 34 px from the window's when it is narrower (right inside the full
-//     header's worn frame); under 640 px, in the full header one over the other, centred on the plate,
-//     the two a centred group, in the bar side by side, 10 px down and 20 px from the right; and,
+//     centred 1140 px column, 34 px from the window's when it is narrower (right inside the sides of
+//     the full header's worn frame), and its top 30 px down (ticket #167);
+//     under 640 px, in the full header one over the other, centred on the plate, the two a centred group, in the bar side by side, 10 px down and 20 px from the right; and,
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
-//     worn frame, its plate and what lies under the plate — at any scroll, since it scrolls with the
-//     header —, the bar's within its brown, centred in it from 640 px, and off its plate, title and
-//     verbs, the bar 100 px high with its bands, a product page's
+//     plate, what lies under the plate and its worn frame — but, from 640 px, 0.4 px of the frame's top
+//     edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
+//     scrolls with the header, the bar's within its brown and off its plate, title and verbs,
+//     the bar 100 px high with its bands, a product page's
 //     anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
 //     right under the bar, at the bar's height the CSS declares (the page's script writes the
 //     measured one over it); and, from 640 px, under the rusty band of the sheet shown (ticket #104),
@@ -1299,8 +1300,10 @@ export function headerMeasureProblems(css, where) {
 export const WIDE_FROM = 640;
 /** The centred column whose right edge is the button's, from WIDE_FROM px, px (the human's, 2026-12-27, common to the three sites). */
 export const BUTTON_COLUMN = 1140;
-/** The button's right edge from the window's when that column is wider, px: the smallest over the 32 asked that clears the full header's worn frame (12 px of cream, 22 px of frame). */
+/** The button's right edge from the window's when that column is wider, px: the smallest over the 32 asked that clears the sides of the full header's worn frame (12 px of cream, 22 px of frame). */
 export const BUTTON_EDGE = 34;
+/** The button's top from WIDE_FROM px, in either form of the header, px from the window's (the human's, 2026-12-28, common to the three sites: ticket #167). */
+export const BUTTON_TOP = 30;
 /** The button's place in the bar under WIDE_FROM px: from the top and from the window's right edge, px. */
 export const BUTTON_NARROW = { top: 10, right: 20 };
 /** The button: its two choices, EN then FR, their size and what parts them, px (the human's, 2026-12-27, common to the three sites). */
@@ -1309,6 +1312,16 @@ export const CHOICE = { count: 2, width: 44, height: 32, gap: 6 };
 export const BAR_COLUMN = 1240;
 /** The full header's frame: the page's cream around it, then the worn frame drawn on its edge, px. */
 export const FRAME = { cream: 12, band: 22 };
+/**
+ * The top edge of the worn frame as it shows (src/assets/matiere/cadre-use.png, its 55 px slice drawn
+ * FRAME.band px high, stretched across): the drawing stops before the band does. `plain`: the lowest its
+ * inner edge comes (a quarter opaque at least), px from the top of the page, but where it
+ * thickens into the right corner, on the last `thick` of the `across` columns stretched between the
+ * corners, where it comes down to `corner`.
+ * `bite`: what the button of the languages may cover of each from WIDE_FROM px, px (ticket #167).
+ * test/shell.test.mjs reads these measures in the picture.
+ */
+export const FRAME_TOP = { plain: 30.4, corner: 34, thick: 17, across: 758, bite: { plain: 0.4, corner: 4 } };
 /** The plate's width over its height: src/assets/brand/zurp-embedded-plaque.png is 2172 × 724. */
 export const PLATE_RATIO = 3;
 /** The screens the geometry is computed on: every width from 320 to 1600 px, and 1920. */
@@ -1480,18 +1493,18 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     (a flex column, its choices `flex: none`: a basis of 0 would drop their height);
  *   - from WIDE_FROM px up, in either form, its right edge is that of a centred BUTTON_COLUMN px
  *     column, BUTTON_EDGE px from the window's at least: both forms are as wide as the window, so
- *     `right` reads the same in each; under it, in the bar, it is at BUTTON_NARROW; on every
- *     screen, inside the window (no scroll across);
+ *     `right` reads the same in each; its top is BUTTON_TOP px down (ticket #167); under
+ *     that width, in the bar, it is at BUTTON_NARROW; on every screen, inside the window (no scroll across);
  *   - computed at every width of BUTTON_WIDTHS, from the CSS's values — the full header's 12 px of
  *     cream and its 22 px worn frame, its plate (plateAt: PLATE_RATIO, centred in its row) under its
  *     paddings, the motto of the site and the service plate under the plate's row, after its gap; the
  *     compact bar's paddings, min-height, gap, plate, and its bureau beside the plate or, when it
  *     wraps, on a row of its own —, the FULL HEADER'S button (BUTTON_IN.full top) covers neither the
- *     frame's band, nor the plate, nor what lies under the plate — the same at any scroll: it scrolls
- *     with the header —, and lies right inside the frame, FRAME's 34 px down; under WIDE_FROM px it is
- *     centred on the plate, and the two are a centred group; and the BAR'S (BUTTON_IN.bar) lies within
- *     the bar's brown, centred in it from WIDE_FROM px, and covers neither its plate nor its bureau
- *     (the title and the verbs);
+ *     plate, nor what lies under the plate, nor the frame's band — but, from WIDE_FROM px, on its top
+ *     edge, counted as it shows, FRAME_TOP.bite at most — the same at any scroll: it scrolls with the
+ *     header; under WIDE_FROM px it lies right inside the frame, FRAME's 34 px down, centred on the
+ *     plate, and the two are a centred group; and the BAR'S (BUTTON_IN.bar) lies within the bar's
+ *     brown, and covers neither its plate nor its bureau (the title and the verbs);
  *   - the bar is BAR_TALL px high with its bands, at every width, its title on one line; on two, on a
  *     narrow screen, TALLEST_BAR px at most (what paperProblems counts);
  *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
@@ -1721,6 +1734,7 @@ export function langButtonProblems(css, where) {
       if (wide && Math.abs(right - wantRight) > 0.01) {
         fail(`edge-${form}`, width, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${wantRight} px (${wantRight > BUTTON_EDGE ? `the edge of a centred ${BUTTON_COLUMN} px column` : `right inside the full header's worn frame`})`);
       }
+      if (wide && Math.abs(top - BUTTON_TOP) > 0.01) fail(`top-${form}`, width, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down, expected ${BUTTON_TOP} px, in either form of the header (the height common to the three sites)`);
       if (!wide && form === 'bar' && (Math.abs(right - BUTTON_NARROW.right) > 0.01 || Math.abs(top - BUTTON_NARROW.top) > 0.01)) fail('narrow-bar', width, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down and ${+right.toFixed(2)} px from the window's right edge, expected ${BUTTON_NARROW.top} px and ${BUTTON_NARROW.right} px`);
       boxes[form] = { left: width - right - navWidth, right: width - right, top, bottom: top + navHeight };
       if (boxes[form].left < 0 || boxes[form].right > width) fail(`out-${form}`, width, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
@@ -1737,8 +1751,17 @@ export function langButtonProblems(css, where) {
     if (rest && plate) {
       if (plate.width > FULL_PLATE_MAX + 0.01) fail('platemax', width, `${where}: ${at} the full header's plate is ${+plate.width.toFixed(1)} px wide, expected ${FULL_PLATE_MAX} px at most`);
       const band = FRAME.cream + FRAME.band;
+      // Its top edge: the whole band under WIDE_FROM px; from there what shows of it, less what the
+      // button may cover — thicker on its last columns, before the right corner.
+      const thickFrom = width - band - ((width - 2 * band) * FRAME_TOP.thick) / FRAME_TOP.across;
+      const topEdge = wide
+        ? [
+            { left: FRAME.cream, right: thickFrom, top: FRAME.cream, bottom: FRAME_TOP.plain - FRAME_TOP.bite.plain },
+            { left: thickFrom, right: width - FRAME.cream, top: FRAME.cream, bottom: FRAME_TOP.corner - FRAME_TOP.bite.corner },
+          ]
+        : [{ left: FRAME.cream, right: width - FRAME.cream, top: FRAME.cream, bottom: band }];
       const bands = [
-        { left: FRAME.cream, right: width - FRAME.cream, top: FRAME.cream, bottom: band },
+        ...topEdge,
         { left: FRAME.cream, right: band, top: FRAME.cream, bottom: Infinity },
         { left: width - band, right: width - FRAME.cream, top: FRAME.cream, bottom: Infinity },
       ];
@@ -1747,9 +1770,9 @@ export function langButtonProblems(css, where) {
       // Under the plate, in its one column: the motto of the site, then the service plate.
       const under = plate.rowBottom + fullGap;
       if (rest.bottom > under) fail('under', width, `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its motto and its service plate lie (from y ${+under.toFixed(1)})`);
-      // Right inside the frame; under WIDE_FROM px centred on the plate, the two a centred group.
-      if (Math.abs(rest.top - band) > 1.01) fail('top', width, `${where}: ${at} the full header's button of the languages lies ${+rest.top.toFixed(2)} px down, expected ${band} px, right inside the worn frame`);
+      // Under WIDE_FROM px: right inside the frame, centred on the plate, the two a centred group.
       if (!wide) {
+        if (Math.abs(rest.top - band) > 1.01) fail('top', width, `${where}: ${at} the full header's button of the languages lies ${+rest.top.toFixed(2)} px down, expected ${band} px, right inside the worn frame`);
         const off = (rest.top + rest.bottom - plate.top - plate.bottom) / 2;
         if (Math.abs(off) > 1.01) fail('beside', width, `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
         const aside = (plate.left + rest.right - width) / 2;
@@ -1784,7 +1807,6 @@ export function langButtonProblems(css, where) {
       bureau = { left: left + plateWidth + columnGap, right: end, top: bt, bottom: brown - bb };
     }
     if (shown.top < 0 || shown.bottom > brown) fail('brown', width, `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not within the bar's brown (0–${+brown.toFixed(1)} px at least)`);
-    if (wide && Math.abs((shown.top + shown.bottom - brown) / 2) > 1.01) fail('middle', width, `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not centred in the bar's brown (0–${+brown.toFixed(1)} px)`);
     if (overlap(shown, barPlate)) fail('barplate', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's plate (${boxText(barPlate)})`);
     if (overlap(shown, bureau)) fail('bureau', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's title or verbs (${boxText(bureau)}): the bar keeps no room for it`);
     if (bureau.right - bureau.left < TITLE_LINE * 4) fail('room', width, `${where}: ${at} the compact bar leaves its bureau ${+(bureau.right - bureau.left).toFixed(1)} px, too little for its title`);

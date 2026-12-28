@@ -59,12 +59,13 @@
 // one —, and the engine's mechanism keeps them alike (it marks every `data-lang-choice` of the page
 // and hears a click on any of them). Each is placed by the rules `.lang-choices` below, against its
 // form (positioned, as wide as the window). From 640 px, its two choices side by side, its right edge
-// is that of a centred 1140 px column, in either form, so it does not jump from one to the other; on a
-// narrower window, 34 px from the window's: right inside the full header's worn frame (12 px of cream,
-// 22 px of frame), which the other two sites do not have. Under 640 px, one over the other on the right
-// of the full header's plate, centred on it; side by side in the bar's top right corner. The full
-// header's lies 34 px down, right inside the frame, and scrolls away with it; the bar's sits in its
-// brown, hidden and inert with the bar at the top of the home page. Neither form puts anything under
+// is that of a centred 1140 px column, in either form — on a narrower window, 34 px from the window's:
+// right inside the sides of the full header's worn frame (12 px of cream, 22 px of frame), which the
+// other two sites do not have —, and its top 30 px down, in either form, the height common to the
+// three sites (the human's, 2026-12-28, ticket #167): it does not jump from one form to the other.
+// Under 640 px, one over the other on the right of the full header's plate, centred on it, 34 px down;
+// side by side in the bar's top right corner. The full header's scrolls away with it; the bar's sits in
+// its brown, hidden and inert with the bar at the top of the home page. Neither form puts anything under
 // it: the full header's plate narrows beside it, the bar keeps 160 px on its right. Without JavaScript
 // it does nothing, and no button shows (LangHead.astro).
 //
@@ -511,7 +512,7 @@ const Bar = home ? 'div' : 'header';
    * One row: the plate, then the bureau. Its right padding is the room of the button of the
    * languages, laid over it (below): 50 px at most from the column's edge, the button's 94 px, 16 px
    * of brown before the bureau — 160 px. 81 px of brown, 100 with the bands (ticket #156): the button,
-   * 32 px high, centred in the brown.
+   * 32 px high, lies in it from 30 to 62 px down — not centred, on purpose (ticket #167).
    */
   .shell-compact-inner {
     max-width: 1240px;
@@ -592,25 +593,21 @@ const Bar = home ? 'div' : 'header';
    * header (positioned, above) and the bar (fixed or sticky) are both as wide as the
    * window, so one rule puts its right edge on that of a centred 1140 px column (50% - 570 px: 70 px
    * from the window's at 1280), and 34 px from the window's under 1208 px, the smallest that clears
-   * the full header's worn frame (12 px of cream, 22 px of frame); 94 px wide (two choices of 44, 6 px
-   * apart), over the brown ground it follows. On the full header it lies 34 px down, right inside the
-   * frame, and scrolls with it; in the bar it is centred in the brown: 24.5 px down in its 81 px.
+   * the sides of the full header's worn frame (12 px of cream, 22 px of frame); 94 px wide (two choices
+   * of 44, 6 px apart), over the brown ground it follows. Its top is 30 px down in either form, the
+   * height common to the three sites (the human's, 2026-12-28, ticket #167): in the bar, not centred in
+   * the brown; on the full header, with which it scrolls, on the inner edge of the frame's top, which
+   * shows down to 30.4 px, and up to 4 px over it where it thickens into the corner, on a window under
+   * some 1264 px — accepted, its focus ring on the frame too. Under 640 px, below, each form has its own.
    * scripts/lib/check-shell.mjs computes, from this CSS, that it never covers the plate, the motto, the
-   * bureau nor the frame (langButtonProblems).
+   * bureau nor more of the frame (langButtonProblems).
    */
   .lang-choices {
     position: absolute;
+    top: 30px;
     right: max(34px, calc(50% - 570px));
     z-index: 1;
     width: 94px;
-  }
-
-  .shell-full .lang-choices {
-    top: 34px;
-  }
-
-  .shell-compact .lang-choices {
-    top: 24.5px;
   }
 
   /* A tablet: the full header 350 px high — 294 px of brown (10 + 150 + 6 + 36 + 6 + 72 + 14). */
@@ -685,6 +682,7 @@ const Bar = home ? 'div' : 'header';
       height: 1px;
     }
     .shell-full .lang-choices {
+      top: 34px;
       right: max(35px, calc(50% - 166px));
       width: 44px;
       flex-direction: column;
