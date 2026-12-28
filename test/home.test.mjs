@@ -346,7 +346,12 @@ test('8. a product without a poster (the simulator\'s Berserker): the provisiona
   assert.equal(imgs.length, 1, `one image on its tile\n${tile}`);
   assert.match(imgs[0], new RegExp(`\\ssrc="/brand/placeholders/${BERSERKER_DRAWING}\\.webp"`), 'the provisional poster its slug picks');
   const title = placeholderContent(ROOT).posters.find((p) => p.id === BERSERKER_DRAWING).title;
-  assert.ok(imgs[0].includes(` alt="${fill(siteContent(ROOT).home.placeholderAlt, { title })}"`), `its alt text says it is a provisional poster (content/site.yml, home.placeholderAlt), never the alt text of the poster it lacks\n${imgs[0]}`);
+  assert.ok(imgs[0].includes(` alt="${fill(siteContent(ROOT).home.placeholderAlt, { title })}"`), `its alt text says it is an engineering drawing (content/site.yml, home.placeholderAlt), never the alt text of the poster it lacks\n${imgs[0]}`);
+  // In each language, written here by hand (the title of a drawing is English in both).
+  for (const [lang, alt] of [['en', `Failed engineering drawing: ${title}`], ['fr', `Plan d’ingénieur raté : ${title}`]]) {
+    const seen = pageInLanguage(home, lang).match(tileRe)[2].match(/<img\b[^>]*>/)[0];
+    assert.ok(seen.includes(` alt="${alt}"`), `${lang}: ${seen}`);
+  }
   assert.ok(existsSync(join(DIST, 'brand', 'placeholders', `${BERSERKER_DRAWING}.webp`)));
   const og = readFileSync(join(DIST, 'berserker', 'index.html'), 'utf8').match(/<meta property="og:image" content="([^"]*)"/)[1];
   assert.equal(og, 'https://zurp-embedded.github.io/brand/social/berserker.jpg', 'its own social card');
@@ -531,7 +536,8 @@ const VIEW = { en: { open: 'Enlarge the certificate', close: 'Close' }, fr: { op
 // The organisation: its address (content/site.yml `org.url`) and the footer's text of its link.
 const ORG = { url: 'https://github.com/zUrp-Embedded', link: 'GitHub · @zUrp-Embedded' };
 const ALT = 'Homologation certificate of the Bureau of Measures for the Low-Tech & DIY Nyan Cat, item LT-DIY-NC-01: a pixel cat on a rainbow, stamped APPROVED.';
-const PITCH = 'We build embedded systems with the discipline of a space agency and the headcount of one developer. Low-tech by conviction, over-engineered by principle.';
+const PITCH = 'We build embedded systems with the discipline of a space agency and the headcount of one developer. Someone else gets the box.';
+const PITCH_FR = 'Nous construisons des systèmes embarqués avec la rigueur d’une agence spatiale et l’effectif d’un seul développeur. La boîte, c’est pour les autres.';
 const WANT_EXHIBIT = { alt: ALT, registry: REGISTRY.en, pitch: PITCH, view: VIEW.en, org: ORG };
 
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
@@ -582,6 +588,7 @@ test('12. the certificate of the home page is the human\'s file, byte for byte: 
   assert.notEqual(siteContent(ROOT, 'fr').home.certificateAlt, ALT, 'the French alt text is French');
   // The pitch the slip shows is the one of content/home/pitch.md, the README's, unchanged.
   assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT))), PITCH);
+  assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, 'fr'))), PITCH_FR);
   // Nothing of the exhibit may tilt: TILTED gains none of its classes (and keeps none of zurp-astro's for it).
   assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip']);
   // The organisation's address is written once, in content/site.yml: no source of src/ nor content/ writes it again.
@@ -698,6 +705,10 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   for (const lang of SITE_LANGS) assert.equal(exhibitProblems(pageInLanguage(html, lang), want(lang)), '', lang);
   // In French, the French words: the labels and values of the human's table, written here by hand.
   const fr = pageInLanguage(html, 'fr');
+  // The pitch of each reader, written by hand; the opening of the organisation README is not the page's.
+  assert.equal(exhibitProblems(pageInLanguage(html, 'en'), { ...want('en'), pitch: PITCH }), '');
+  assert.equal(exhibitProblems(fr, { ...want('fr'), pitch: PITCH_FR }), '');
+  assert.doesNotMatch(html, /metrology hell|take a number/i, 'the opening of the organisation README is not on the home page');
   for (const words of ['PIÈCE', 'CLASSE', 'OBJET', 'TECHNIQUE', 'CONSULTÉ À', 'Dispositif de propulsion mémétique', 'Encre, rouille et arc-en-ciel sur manille', 'Collection zUrp Embedded, en prêt permanent au lecteur', 'Nous construisons des systèmes embarqués', 'aria-label="Agrandir le certificat"']) assert.ok(fr.includes(words), words);
   assert.match(fr, /data-home-certificate-close[^>]*>(\s|<[^>]*>)*Fermer(\s|<[^>]*>)*<\/button>/, 'the close button says Fermer to the French reader');
   assert.ok(!fr.includes('Memetic propulsion device'), 'no English value for the French reader');

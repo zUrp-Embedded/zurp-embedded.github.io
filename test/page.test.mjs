@@ -837,8 +837,8 @@ test('20. the poster on top of the page (ticket #65): the product\'s own when th
   const [en, fr] = ['en', 'fr'].map((lang) => pagePoster(BERSERKER, OPTIONS_IN(lang)));
   assert.deepEqual([en.own, en.id, en.src, en.written], [false, id, `/brand/placeholders/${id}.webp`, false]);
   const title = OPTIONS_IN('en').placeholders.posters.find((p) => p.id === id).title;
-  assert.equal(en.alt, `Provisional poster, until Berserker has its own: ${title}`);
-  assert.equal(fr.alt, `Affiche provisoire, en attendant celle de Berserker : ${title}`);
+  assert.equal(en.alt, `Failed engineering drawing: ${title}`);
+  assert.equal(fr.alt, `Plan d’ingénieur raté : ${title}`);
   assert.ok(!String(en.alt).includes(BERSERKER.posterAlt) && !String(fr.alt).includes(BERSERKER.posterAlt), 'never the posterAlt of the poster it lacks');
 });
 

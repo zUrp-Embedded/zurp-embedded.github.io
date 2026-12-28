@@ -65,6 +65,7 @@ import { elementsWith, productPageProblems } from '../scripts/lib/check-page.mjs
 import { textOf } from '../scripts/lib/check-install.mjs';
 import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-block.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
+import { languageProblems } from '../src/lib/expected-languages.mjs';
 import { artifactFile } from '../zurp-o-matic/catalog/loader.mjs';
 import { z } from 'astro/zod';
 
@@ -142,6 +143,10 @@ const unknown = (r, file) =>
 /** The site's notice for a file the engine delivered under a name that is no tab of its vocabulary (`file`: its name). */
 const notATab = (r, file) =>
   `repository ${r}, 9_Assets/manual/${file}: ${JSON.stringify(file.split('.')[0])} is no tab of the manual (overview, assembly, setup, usage) — not published`;
+/** The site's one notice of the languages a product misses (src/lib/expected-languages.mjs), `said` written by hand. */
+const languages = (r, said) => `repository ${r}: English and French are expected in the sheet and the manual — ${said} — published as written`;
+/** What it says of SHEET, whose tagline and description are written once. */
+const SHEET_ONCE = 'written once, without a language: field `tagline`, field `description`';
 
 /** A temporary site root: a copy of content/ and of the simulator; the site's configuration, its simulator that one. */
 function simRoot() {
@@ -152,7 +157,7 @@ function simRoot() {
 }
 
 // 2 -------------------------------------------------------------------------------------------------
-test('2. every file of a tab is the site\'s, in every language (zurp-o-matic 7ec8e70) — none left out nor reported for its language; the reader of a language reads its file, else English, else the first the tab writes; an unreadable file is reported, never a skip', async () => {
+test('2. every file of a tab is the site\'s, in every language (zurp-o-matic 7ec8e70) — none left out for its language, those missing said in the one notice of the product; the reader of a language reads its file, else English, else the first the tab writes; an unreadable file is reported, never a skip', async () => {
   const sim = makeSim({
     alpha: repo({
       '9_Assets/manual/overview.en.md': md('English overview.'),
@@ -183,7 +188,11 @@ test('2. every file of a tab is the site\'s, in every language (zurp-o-matic 7ec
   assert.match(manualFileIn(p.manual, 'overview', 'en').markdown, /English overview/);
   assert.match(manualFileIn(p.manual, 'overview', 'fr').markdown, /Aperçu en français/);
   assert.equal(manualFileIn(p.manual, 'api', 'en'), null, 'no file: none');
-  assert.deepEqual(problems.filter((x) => SITE_KINDS.includes(x.kind)), [], 'the site reports nothing of a language');
+  assert.deepEqual(
+    problems.filter((x) => SITE_KINDS.includes(x.kind)).map((x) => [x.kind, x.file, x.message]),
+    [['org-notice', null, languages('alpha', `no English nor French: tab \`assembly\`; no English: tab \`setup\`, tab \`usage\`; ${SHEET_ONCE}`)]],
+    'the site reports nothing but the languages missing, once',
+  );
 });
 
 // 3 -------------------------------------------------------------------------------------------------
@@ -201,8 +210,10 @@ test('3. the norm of writing: an H1 of a file of a tab — in every language —
     ['org-notice', 'notice', 'alpha', '9_Assets/manual/overview.en.md', 'repository alpha, 9_Assets/manual/overview.en.md: a level-1 heading (# Big title) — the sections of a manual start at ##'],
     ['org-notice', 'notice', 'alpha', '9_Assets/manual/overview.en.md', 'repository alpha, 9_Assets/manual/overview.en.md: a level-1 heading (# Second) — the sections of a manual start at ##'],
     ['org-notice', 'notice', 'alpha', '9_Assets/manual/overview.fr.md', 'repository alpha, 9_Assets/manual/overview.fr.md: a level-1 heading (# Titre) — the sections of a manual start at ##'],
-  ], 'one notice per H1 of every file of a tab (ATX and setext), the French one\'s too; none for the code block or the H2');
-  assert.deepEqual(manualProblems(products[0]), problems.map(({ kind, file, field, message }) => ({ kind, release: null, file, field, message })), 'the same problems, the site’s own function');
+    ['org-notice', 'notice', 'alpha', null, languages('alpha', `no French: tab \`usage\`; ${SHEET_ONCE}`)],
+  ], 'one notice per H1 of every file of a tab (ATX and setext), the French one\'s too; none for the code block or the H2; last, the languages the product misses');
+  const LANGUAGES = { fields: Object.keys(CONFIG.sheetFields), tabs: TABS };
+  assert.deepEqual([...manualProblems(products[0]), ...languageProblems(products[0], LANGUAGES)], problems.map(({ kind, file, field, message }) => ({ kind, release: null, file, field, message })), 'the same problems, the site’s own functions');
   assert.doesNotMatch(manualFileIn(products[0].manual, 'usage').markdown, /title: no blank line/, 'the engine delivers it without its front matter');
 });
 
@@ -306,9 +317,12 @@ test('6. the report, through the real chain (readAndSnapshot, loadBuiltCatalog, 
   assert.match(line('echo'), /  manual overview en, usage fr  no release artifact$/);
   assert.match(line('foxtrot'), /  manual usage en  artifacts v1: published gizmo_1\.0\.0_stm32f411\.hex$/);
   assert.match(line('golf'), /  no manual  no release artifact$/);
-  assert.match(report.lines[0], / 2 with a manual, 1 manual problem\(s\), .* 1 notice\(s\) of the organisation$/);
+  assert.match(report.lines[0], / 2 with a manual, 1 manual problem\(s\), .* 4 notice\(s\) of the organisation$/);
   assert.deepEqual(report.warnings, [
     'notice of the organisation — repository echo, 9_Assets/manual/overview.en.md: a level-1 heading (# Title) — the sections of a manual start at ##',
+    `notice of the organisation — ${languages('echo', `no French: tab \`overview\`; no English: tab \`usage\`; ${SHEET_ONCE}`)}`,
+    `notice of the organisation — ${languages('foxtrot', `no French: tab \`usage\`; ${SHEET_ONCE}`)}`,
+    `notice of the organisation — ${languages('golf', SHEET_ONCE)}`,
     'manual problem (product published) — repository echo, 9_Assets/manual/overview.en.md: image "gone.png" (9_Assets/manual/gone.png) does not exist in the repository — not shown',
   ]);
   assert.match(report.markdown, /### Manual problems \(the product is published\)\n\n- repository echo, 9_Assets\/manual\/overview\.en\.md: image "gone\.png"/);
@@ -326,7 +340,7 @@ test('6. the report, through the real chain (readAndSnapshot, loadBuiltCatalog, 
 });
 
 // 7 -------------------------------------------------------------------------------------------------
-test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two languages, a tab in .fr only, an image over 600 KB, a missing image, an H1, three files outside the vocabulary — the six problems of its README), Cyclops’s without setup but with an install — no Setup block —, Chimera’s four tabs; Kaiju and Maelstrom without a manual', async () => {
+test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two languages, a tab in .fr only, an image over 600 KB, a missing image, an H1, three files outside the vocabulary, the languages it misses — the seven problems of its README), Cyclops’s without setup but with an install — no Setup block —, Chimera’s four tabs; Kaiju and Maelstrom without a manual', async () => {
   const { root, config } = simRoot();
   await readAndSnapshot({ root, env: { ZURP_CATALOG: 'simulator' }, config });
   const catalog = await loadBuiltCatalog({ snapshotFile: join(root, '.zurp-catalog', 'remote.json'), root, config });
@@ -344,16 +358,17 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   const source = statSync(join(SIM, 'repos', 'basilisk', served[0].source)).size;
   assert.ok(source > 600 * 1024, `Basilisk’s image source weighs ${source} bytes, over 600 KB`);
   assert.ok((await encodeManualImage(readFileSync(manualFile(root, served[0].file)), served[0].source)).length < 600 * 1024, 'served under 600 KB');
-  // The six problems the README of the simulator describes (catalog-simulator/README.md): three of
-  // the engine (Overview.md, not named <name>.<lang>.md, and the two images), three notices of the
-  // site's interpretation (api.en.md and notes.en.md, names outside the vocabulary, and the H1) —
-  // no more, no fewer, and none of another product.
+  // The seven problems the README of the simulator describes (catalog-simulator/README.md): three of
+  // the engine (Overview.md, not named <name>.<lang>.md, and the two images), four notices of the
+  // site's interpretation (api.en.md and notes.en.md, names outside the vocabulary, the H1, and the
+  // languages it misses) — no more, no fewer; of the other products, the languages alone.
   const basilisk = catalog.problems.filter((p) => p.repo === 'basilisk');
   const outside = ['Overview.md', 'api.en.md', 'notes.en.md'];
   assert.deepEqual(basilisk.map((p) => [p.kind, p.file]), [
     ['org-notice', '9_Assets/manual/api.en.md'],
     ['org-notice', '9_Assets/manual/notes.en.md'],
     ['org-notice', '9_Assets/manual/usage.en.md'],
+    ['org-notice', null],
     ['manual-left-out', '9_Assets/manual/Overview.md'],
     ['manual-left-out', '9_Assets/manual/usage.en.md'],
     ['manual-left-out', '9_Assets/manual/usage.en.md'],
@@ -361,10 +376,20 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   const messages = basilisk.map((p) => p.message);
   assert.deepEqual(messages.slice(0, 2), ['api.en.md', 'notes.en.md'].map((f) => notATab('basilisk', f)), 'one notice of the site per file of a name outside the vocabulary');
   assert.match(messages[2], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: a level-1 heading \(# Usage\)/);
-  assert.deepEqual(messages[3], unknown('basilisk', 'Overview.md'), 'one problem of the engine per .md not named <name>.<lang>.md, and no other');
-  assert.match(messages[4], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image "images\/missing-top-view\.png" .* does not exist/);
-  assert.match(messages[5], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image ".*" is not under 9_Assets\//);
-  assert.deepEqual(catalog.problems.filter((p) => p.repo !== 'basilisk' && [...MANUAL_KINDS, 'org-notice'].includes(p.kind)), [], 'no problem of a manual elsewhere');
+  assert.equal(messages[3], languages('basilisk', 'no English: tab `setup`; no French: tab `usage`; written once, without a language: field `description`'));
+  assert.deepEqual(messages[4], unknown('basilisk', 'Overview.md'), 'one problem of the engine per .md not named <name>.<lang>.md, and no other');
+  assert.match(messages[5], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image "images\/missing-top-view\.png" .* does not exist/);
+  assert.match(messages[6], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image ".*" is not under 9_Assets\//);
+  const elsewhere = catalog.problems.filter((p) => p.repo !== 'basilisk' && [...MANUAL_KINDS, 'org-notice'].includes(p.kind));
+  const DATA_ONCE = `${SHEET_ONCE}, field \`measurements\``;
+  assert.deepEqual(Object.fromEntries(elsewhere.map((p) => [p.repo, p.message])), {
+    ...Object.fromEntries(['berserker', 'golem', 'kaiju', 'kraken', 'maelstrom', 'sphinx', 'unicorn', 'wraith'].map((r) => [r, languages(r, SHEET_ONCE)])),
+    chimera: languages('chimera', `no French: tab \`overview\`, tab \`assembly\`, tab \`setup\`, tab \`usage\`; ${DATA_ONCE}, field \`fileStatus\``),
+    cyclops: languages('cyclops', `no French: tab \`overview\`, tab \`usage\`; ${SHEET_ONCE}`),
+    gremlin: languages('gremlin', `${DATA_ONCE}, field \`fileStatus\``),
+    mirage: languages('mirage', DATA_ONCE),
+  }, 'elsewhere, the languages missing alone — none of Wyvern, which writes no field of the organisation nor a manual');
+  assert.equal(elsewhere.length, 12, 'one notice per product');
   const report = catalogReport(catalog);
   for (const [f, line] of [
     ['Overview.md', /^  manual problem \(product published\) — repository basilisk, .* not published$/],
@@ -494,7 +519,7 @@ test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README 
   assert.deepEqual(before.products[0].manual.tabs.map((t) => t.id), ['api', 'overview', 'usage'], 'the engine delivers every name');
   assert.deepEqual(manualTabs(before.products[0]).map((t) => t.id), ['overview', 'usage'], 'the tabs of the site');
   assert.deepEqual(kindByRepo(before.problems, ...MANUAL_KINDS), [], 'nothing reported by the engine');
-  assert.deepEqual(kindByRepo(before.problems, 'org-notice').flatMap((r) => r.problems), [notATab('alpha', 'api.en.md')], 'the site\'s notice');
+  assert.deepEqual(kindByRepo(before.problems, 'org-notice').flatMap((r) => r.problems), [notATab('alpha', 'api.en.md'), languages('alpha', `no French: tab \`overview\`, tab \`usage\`; ${SHEET_ONCE}`)], 'the site\'s notices: api, no tab of its own, is not said to miss a language');
 
   // The agency adds `api` (between setup and usage) and moves usage first: an edit of the vocabulary
   // only — its ids in zurp-o-matic.yml (the engine reads them), its title in site.yml (the site's).
@@ -635,6 +660,7 @@ test('14. a file the engine delivers under a name that is no tab of the vocabula
     [
       ['org-notice', 'notice', 'kilo', '9_Assets/manual/api.de.md', notATab('kilo', 'api.de.md')],
       ['org-notice', 'notice', 'kilo', '9_Assets/manual/flash.en.md', notATab('kilo', 'flash.en.md')],
+      ['org-notice', 'notice', 'kilo', null, languages('kilo', `no French: tab \`overview\`; ${SHEET_ONCE}`)],
     ],
   );
   assert.deepEqual(manualProblems(p).map((x) => x.file), ['9_Assets/manual/api.de.md', '9_Assets/manual/flash.en.md'], 'the same function, on the product');

@@ -1,6 +1,6 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-11-30
+Dernière révision: 2026-12-28
 Statut: actif — gabarit du README de l'organisation (zUrp-Embedded/.github → profile/README.md), régénéré à chaque déploiement
 Référencé par: zurp-o-matic/readme-kit.mjs
 Marqueurs: voir content/README.md — {{x}} échappé pour le HTML, {{{x}}} tel quel ; {{> projects}} = le tableau de projects-table.md ; siteUrl (le site, sans `/` final : la plaque zUrp Embedded, servie par le site, `{{{siteUrl}}}/brand/zurp-plate.webp`), name (le nom du site, son texte alternatif)
@@ -28,7 +28,7 @@ Note: l'en-tête (la plaque servie par le site, trois badges) est écrit en clai
 
 ## 👋 Hi here
 
-Welcome to DIY hell. {{{pitch}}}
+Welcome to metrology hell. Please take a number. {{{pitch}}}
 
 ## 🚀 Projects
 

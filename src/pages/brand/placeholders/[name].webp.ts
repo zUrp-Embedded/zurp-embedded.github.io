@@ -1,5 +1,5 @@
 // Stable URLs /brand/placeholders/<name>.webp: the provisional posters, « failed engineering
-// drawings » a product repository copies into its 9_Assets/ until it has its own poster
+// drawings » a product repository copies into its 9_Assets/ as its poster
 // (content/readme-kit/guide.md, § 2). One file per drawing of src/lib/placeholder-posters.mjs
 // (PLACEHOLDER_IDS): the human's retouched version of the drawing when src/assets/placeholders/
 // holds one (`<name>.png`), else the drawing, its texts from content/placeholders.yml, rendered at

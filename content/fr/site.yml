@@ -57,12 +57,12 @@ home:
     filed:
       label: CONSULTÉ À
   catalogTitle: Catalogue
-  placeholderAlt: 'Affiche provisoire, en attendant la sienne : {{title}}'
+  placeholderAlt: 'Plan d’ingénieur raté : {{title}}'
 
 product:
   poster:
     alt: 'Affiche de {{product}}'
-    provisional: 'Affiche provisoire, en attendant celle de {{product}} : {{title}}'
+    provisional: 'Plan d’ingénieur raté : {{title}}'
   cartouche:
     status: STATUT
     revision: RÉVISION

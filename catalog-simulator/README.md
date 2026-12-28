@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-10
+**Dernière révision** : 2026-12-28
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -30,6 +30,11 @@ onglets de classement une seule fois —, et le lecteur en voit une (l'anglais s
 README de l'organisation écrit les deux langues de l'accroche. Son onglet Overview est lui aussi en
 deux langues (plus bas). C'est le seul produit du simulateur à tenir deux langues : les pages de
 tous les autres restent celles qu'elles étaient avant les langues.
+
+**Le français et l'anglais sont attendus d'un membre** : chaque produit du simulateur à qui l'un
+manque donne un avis `org-notice` au rapport, un seul, qui nomme ses champs et ses onglets
+(`src/lib/expected-languages.mjs`) — tous, Basilisk compris (plus bas), sauf Wyvern, qui n'écrit ni
+champ de l'organisation ni manuel. À dessein : ces fiches ne se traduisent pas.
 
 **Les fichiers attachés à une release** sont ceux de son dossier `releases/<nom>/<tag>/` : le
 simulateur les liste comme GitHub (`assets` de chaque release : `{ id, name, size,
@@ -71,7 +76,8 @@ démonstration, pas ceux des produits :
   `wiring-diagram.png`, une image à la racine de `manual/` qu'aucun fichier ne montre, et
   `drafts/assembly.en.md`, dans un sous-dossier : ni signalés, ni publiés. Chacun de ces `.md` porte
   le marqueur `ZURP-NOT-PUBLISHED`, que `scripts/check-dist.mjs` ne doit trouver dans aucun fichier
-  de `dist/`.
+  de `dist/`. Un dernier avis de l'interprétation (`org-notice`) dit les langues qui manquent à
+  Basilisk : l'anglais de Setup, le français de Usage, et sa `description`, écrite une seule fois.
 - **Cyclops** (`repos/cyclops/9_Assets/manual/`) a un manuel sans `setup.*.md` et une installation
   (son `.img.xz`) : sa page n'a pas de bloc Setup — elle ne montre pas l'installation.
 - **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les quatre onglets du vocabulaire, en

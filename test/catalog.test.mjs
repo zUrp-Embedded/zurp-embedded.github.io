@@ -188,7 +188,10 @@ test('3. a repository without 9_Assets/zurp.yml is not in the catalog, without a
   const sim = makeSim({ '.github': { 'profile/README.md': '# org\n' }, docs: { 'README.md': '# docs\n', '9_Assets/notes.txt': 'x' }, charlie: gizmo() });
   const { products, problems } = await readSim(sim);
   assert.deepEqual(products.map((p) => p.slug), ['charlie']);
-  assert.deepEqual(problems, []);
+  // Charlie's sheet, in one language: the site's notice (src/lib/expected-languages.mjs), and nothing of the two others.
+  assert.deepEqual(problems.map((p) => [p.repo, p.kind, p.message]), [
+    ['charlie', 'org-notice', 'repository charlie: English and French are expected in the sheet and the manual — written once, without a language: field `tagline`, field `description` — published as written'],
+  ]);
 });
 
 // 4 -------------------------------------------------------------------------------------------------
@@ -496,7 +499,8 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // the bar, the anchor choosing it without JavaScript, else the first — and no longer the manual read
   // in one go, without a tab that toggles (#49's sentence, now a former one). zurp-o-matic 7ec8e70 (ticket #57): every language of a tab
   // published, the reader's shown; a tab written in one language other than English marked; no file
-  // left out nor reported for its language.
+  // left out for its language. French and English expected, a language missing said by the report of the
+  // site's build, never a reason to leave anything out (the human's decision of 2026-12-28).
   const section7 = flat.slice(flat.indexOf("## 7. Le manuel d'un produit"), flat.indexOf('### Ce que le site signale'));
   assert.ok(section7.length > 1000, '§ 7 found');
   for (const said of [
@@ -511,7 +515,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
     '**Le site publie toutes les langues livrées** : aucun fichier n\'est écarté pour sa langue',
     "celle qu'il a choisie avec le bouton des langues, sinon celle de son navigateur, sinon l'anglais",
     "Écrit dans une autre langue que l'anglais, une ligne en tête de son bloc le dit",
-    '**Aucune traduction n\'est exigée**',
+    "**Le français et l'anglais sont attendus** : écris chaque onglet dans les deux. Une langue absente n'arrête rien : l'onglet est publié dans la langue qui existe, et le rapport du build du site le signale",
     'mène au bloc de son onglet, sur la même page',
     '### Les ancres',
     'Elle mène à son bloc sur la page du produit',
@@ -580,8 +584,29 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // The poster is optional (#120 of the engine): a product without one is published, the site shows
   // a provisional poster in its place, the header of its README none.
   assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
-  assert.ok(flat.includes("**est publié quand même** : le site lui montre l'une de ses affiches provisoires (ci-dessous), choisie d'après son nom (`<produit>`), toujours la même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, a provisional poster on the site — its tile, the top of its page (ticket #65), its social card —, none in the README');
+  assert.ok(flat.includes("**est publié quand même** : le site lui donne l'un de ses plans d'ingénieur (ci-dessous), choisi d'après son nom (`<produit>`), toujours le même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, an engineering drawing on the site — its tile, the top of its page (ticket #65), its social card —, none in the README');
   assert.ok(flat.includes('**Un produit publié sans affiche n\'en a pas dans son bloc**'), 'the header block without a poster');
+  // The human's decision of 2026-12-28: the engineering drawing of a tool or of a library is its
+  // poster, chosen by the member; nothing awaits a definitive one any more.
+  for (const said of [
+    "**Le plan d'ingénieur est l'affiche.** Chez zUrp Embedded, un outil ou une bibliothèque se montre par son **plan d'ingénieur**, et ce plan est son affiche, pour de bon.",
+    "**Choisis le tien dans la liste** ; un produit qui n'en déclare pas en reçoit un d'après son nom, et il est publié quand même",
+    'Ces adresses sont stables, elles ne changent pas de nom.',
+    "l'affiche, le plan d'ingénieur choisi dans la liste du site : § 2",
+  ]) assert.ok(flat.includes(said), `the posters: ${said}`);
+  assert.doesNotMatch(flat, /affiches? provisoires?|style des affiches|en attendant la sienne|affiche définitive/i, 'no poster awaited');
+  // The same day's: French and English expected of the sheet and of the manual, a language missing
+  // said by the report of the site's build — not by the check in the member's CI.
+  const byLanguage = flat.slice(flat.indexOf('### Une fiche en plusieurs langues'), flat.indexOf('### Le workflow de signal'));
+  for (const said of [
+    "**Le français et l'anglais sont attendus**, dans la fiche comme dans le manuel",
+    "Une langue absente n'arrête rien : le produit est publié en entier, le lecteur voit la langue qui existe, et le rapport du build du site (résumé du job `build` de son déploiement, onglet **Actions**) le signale, en un seul avis par produit",
+    "un champ écrit par langue, sans le français ou sans l'anglais",
+    '`tagline`, `description`, `measurements` et `fileStatus` écrits une seule fois, sans langue',
+    '**Le contrôle en CI du dépôt ne donne pas cet avis** : seul le rapport du build du site le porte.',
+  ]) assert.ok(byLanguage.includes(said), `the languages of a sheet: ${said}`);
+  assert.ok(flat.slice(flat.indexOf('### Ce que le site signale')).includes('un onglet sans fichier en français ou sans fichier en anglais'), 'the languages of a manual, in what the site reports');
+  assert.doesNotMatch(flat, /aucune traduction|rien ne signale/i, 'no longer said: no translation expected');
   // The fields (#118 and #125 of the engine): a field ill-formed is left out, an unknown one ignored,
   // an expected one missing said, the product published; a section or a status out of the vocabulary
   // published as written, shown under its value after the known ones, a warning of the member's CI —
@@ -745,7 +770,7 @@ const ORG_README_BEFORE = `<div align="center">
 
 ## 👋 Hi here
 
-Welcome to DIY hell. We build embedded systems with the discipline of a space agency and the headcount of one developer. Low-tech by conviction, over-engineered by principle.
+Welcome to metrology hell. Please take a number. We build embedded systems with the discipline of a space agency and the headcount of one developer. Someone else gets the box.
 
 ## 🚀 Projects
 
@@ -1262,10 +1287,14 @@ test('20. the organisation expects `tagline` and `category`, and only them (tick
   assert.match(said, /the check passes$/m, said);
 });
 
-test('21. `section: homologation` is of the vocabulary (ticket #145): published at it, without a problem; a misspelt one is still published as written, with its notice `sheet-off-vocabulary`', async () => {
+test('21. `section: homologation` is of the vocabulary (ticket #145): published at it, without a problem of its section; a misspelt one is still published as written, with its notice `sheet-off-vocabulary`', async () => {
   const sheet = (section) => VALID_SHEET.replace('section: libraries', `section: ${section}`);
   const { products, problems, skipped } = await readSim(makeSim({ alpha: gizmo(sheet('homologation')), bravo: gizmo(sheet('homologations')) }));
   assert.deepEqual(products.map((p) => [p.slug, p.section]).sort(), [['alpha', 'homologation'], ['bravo', 'homologations']]);
   assert.deepEqual(skipped, []);
-  assert.deepEqual(problems.map((p) => [p.repo, p.kind, p.field]), [['bravo', 'sheet-off-vocabulary', 'section']], 'nothing said of alpha');
+  assert.deepEqual(problems.map((p) => [p.repo, p.kind, p.field]), [
+    ['alpha', 'org-notice', null],
+    ['bravo', 'sheet-off-vocabulary', 'section'],
+    ['bravo', 'org-notice', null],
+  ], 'nothing said of the section of alpha; of each, its sheet in one language (src/lib/expected-languages.mjs)');
 });

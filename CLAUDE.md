@@ -55,9 +55,20 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`src/lib/install.mjs`, branché sur l'outil du moteur `zurp-o-matic/install/`, comme
   `scripts/lib/check-install.mjs` et les routes `firmware` et `bench`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
   `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, une
-  remarque ; aucun fichier écarté pour sa langue), et les valeurs du guide du kit
-  (`readmeKitValues`). Une des trois données écrite par langue est jugée langue par langue : une
+  remarque ; aucun fichier écarté pour sa langue), les langues attendues
+  (`src/lib/expected-languages.mjs`, ci-dessous), et les valeurs du guide du kit (`readmeKitValues`). Une des trois données écrite par langue est jugée langue par langue : une
   langue fautive n'écarte qu'elle-même (`measurements.fr` au rapport).
+- **Le français et l'anglais sont attendus d'un membre**, dans sa fiche et dans son manuel (décision
+  de l'humain du 2026-12-28, ticket #169) : un produit auquel il en manque une est publié en entier et
+  donne UN avis `org-notice` au rapport du build, qui nomme ses champs et ses onglets avec la langue
+  absente et ne fait échouer aucun mode, le strict compris (`languageProblems` de
+  `src/lib/expected-languages.mjs`, appelée par l'interprétation). Comptent : un champ de l'org écrit
+  par langue sans l'une des deux ; `tagline`, `description`, `measurements`, `fileStatus` écrits une
+  seule fois (dits sans langue : le moteur n'en devine aucune) ; un onglet du vocabulaire sans fichier
+  dans l'une des deux. Ne comptent pas : `installCommand`, jamais ; `slogan`, `category`, `basedOn`,
+  `posterAlt` écrits une seule fois ; un champ absent. `fr-CA` vaut `fr`. Le contrôle en CI d'un membre
+  ne le dit pas (il lit sans l'interprétation), et le guide le dit. Les fiches du simulateur ne se
+  traduisent pas pour autant : Basilisk seul tient deux langues, à dessein.
 - **Les langues** (moteur 7ec8e70, règle de l'humain du 2026-12-04 : « on affiche ce qu'on a et qui
   match ») : un champ de fiche propre à l'org s'écrit une fois ou par langue (`tagline: { en: …,
   fr: … }`, `zurp-o-matic/catalog/languages.mjs`), un onglet du manuel un fichier par langue. La
@@ -553,9 +564,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   renouveler : l'adresse à redemander et la marche sont en tête de `fonts.css` ; la liste des règles et
   les empreintes sont écrites à la main dans `test/fonts.test.mjs`. L'Archivo fixe de la carte de
   partage (ci-dessous) est un autre fichier, à dessein : sharp demande une instance fixe.
-- Les affiches provisoires, des « plans d'ingénieur ratés » qu'un dépôt produit copie dans son
-  `9_Assets/` tant qu'il n'a pas la sienne (§ 2 de `content/readme-kit/guide.md`), sont dessinées au
-  build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
+- Les affiches provisoires sont des « plans d'ingénieur ratés » : un outil ou une bibliothèque de
+  l'org se montre par son plan, qui est son affiche, pour de bon (décision de l'humain du 2026-12-28,
+  ticket #169) ; le membre choisit le sien et le copie dans son `9_Assets/` (§ 2 de
+  `content/readme-kit/guide.md`). « Provisoire » reste, à dessein, la blague du bandeau imprimé
+  dessus (« PROVISIONAL POSTER ») et le nom du code (`placeholders`, `poster.provisional`) ; les
+  textes alternatifs disent « Failed engineering drawing: … », « Plan d’ingénieur raté : … ». Elles
+  sont dessinées au build (`src/lib/placeholder-posters.mjs`, leurs textes `content/placeholders.yml`) et servies à
   `brand/placeholders/<id>.webp`, des URL stables : un id ne se renomme jamais. À son adresse, un id
   sert la version que l'humain a retouchée à la main de son dessin quand elle existe, sinon le
   dessin (`placeholderWebp`) : elle entre en un fichier nommé par son id,
@@ -777,5 +792,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

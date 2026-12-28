@@ -21,6 +21,8 @@
 // name is no tab of the vocabulary, not published (a notice); an H1 of a file of a tab, against the
 // norm of § 7 of the guide (a notice). No file is left out for its language: the page shows every
 // language a tab is written in (src/lib/manual.mjs).
+// And, once per product, the languages expected of its sheet and of its manual it misses, English or
+// French (src/lib/expected-languages.mjs, languageProblems): a notice, nothing left out.
 //
 // The engine calls `interpret` during the read of the catalog, for its problems (they join the
 // catalog's one list: the report, the strict mode for what it leaves out) and for the artifacts it
@@ -33,8 +35,10 @@
 
 import { z } from 'astro/zod';
 import { readConfig } from '../../zurp-o-matic/config.mjs';
+import { languageProblems } from './expected-languages.mjs';
 import { ESP_CHIP_FAMILIES, ESP_MANIFEST, ESP_WEB_TOOLS_VERSION, readInstall } from './install.mjs';
 import { HARDWARE_LICENSE_FILE, hardwareLicenseOf } from './license-stamp.mjs';
+import { manualTabIds } from './content.mjs';
 import { manualProblems } from './manual.mjs';
 import { langEntries } from '../../zurp-o-matic/catalog/languages.mjs';
 import { PLACEHOLDER_IDS, PLACEHOLDER_SIZE, placeholderContent } from './placeholder-posters.mjs';
@@ -44,9 +48,11 @@ import { SHEET_DATA, readSheetData, sheetDataSchema } from './sheet-data.mjs';
 // scripts after it and the tests run there — this module is bundled by the build, its own location
 // says nothing of the site's.
 
+/** The site's configuration, read once. */
+let config;
+const configOf = () => (config ??= readConfig(process.cwd()));
 /** The sheet of a member, as the configuration names it (`members`): where the three data are written. */
-let sheetPath;
-const sheetOf = () => (sheetPath ??= readConfig(process.cwd()).members.sheet);
+const sheetOf = () => configOf().members.sheet;
 
 export { SHEET_DATA };
 
@@ -95,9 +101,11 @@ export function sheetDataOf(product) {
 export function interpret(product, { bytes }) {
   const { install, problems: installProblems, published } = readInstall(product, { bytes });
   const { data, problems: dataProblems } = sheetDataOf(product);
+  // A datum left out whole is not published: no language of it is missing.
+  const fields = Object.keys(configOf().sheetFields).filter((k) => !(k in data) || data[k] !== null);
   return {
     fields: { install, hardwareLicense: hardwareLicenseOf(product.repoFiles?.[HARDWARE_LICENSE_FILE]), ...data },
-    problems: [...dataProblems, ...installProblems, ...manualProblems(product)],
+    problems: [...dataProblems, ...installProblems, ...manualProblems(product), ...languageProblems(product, { fields, tabs: manualTabIds() })],
     published,
   };
 }

@@ -1,6 +1,7 @@
 // The provisional posters: « failed engineering drawings », original drawings of a technical object
-// designed wrong and presented as a serious plan, served at stable URLs for the product repositories
-// that do not have their own poster yet:
+// designed wrong and presented as a serious plan, served at stable URLs for the product repositories:
+// a tool or a library of zUrp Embedded shows itself by its engineering drawing, which is its poster
+// (the human's decision of 2026-12-28); « provisional » is the joke printed on them:
 //
 //   https://zurp-embedded.github.io/brand/placeholders/<id>.webp     one per drawing below (DRAWINGS)
 //
@@ -23,8 +24,8 @@
 //
 // A poster is optional (`poster:`, the engine's zurp-o-matic/catalog/schema.mjs): a product without
 // one, or whose poster is missing or unreadable, is published without it, and the README kit then
-// shows none at the head of its README. Until the human decides the style of the posters, a
-// repository may download one of these, put it in its 9_Assets/ and name it in `poster:`
+// shows none at the head of its README. A repository chooses its drawing among these, downloads it,
+// puts it in its 9_Assets/ and names it in `poster:`
 // (content/readme-kit/guide.md, § 2), and its README shows it. A product published without a poster
 // gets one of these on the site all the same, chosen by its slug (placeholderFor): on its tile of the
 // home page (src/pages/index.astro) and in its social card (src/pages/brand/social/[slug].jpg.ts),

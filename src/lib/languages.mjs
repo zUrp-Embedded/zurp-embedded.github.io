@@ -4,9 +4,10 @@
 // is one file per tab and per language. A page holds every language of what it shows, and the reader
 // sees one — the one chosen with the button, else their browser's, else the site's default, else a
 // language the content has (the engine's rule, zurp-o-matic/lang/page.mjs). Nothing is left out for
-// its language, and nothing says a translation is missing (the human's rule of 2026-12-04: « on a
-// des sources avec des tags langue, un navigateur qui publie sa langue, on affiche ce qu'on a et qui
-// match »).
+// its language, and nothing on the page says a translation is missing (the human's rule of
+// 2026-12-04: « on a des sources avec des tags langue, un navigateur qui publie sa langue, on affiche
+// ce qu'on a et qui match »): the report of the build says it, in a notice
+// (src/lib/expected-languages.mjs).
 //
 // THE DEFAULT LANGUAGE (SITE_LANG) is English: the language of content/, of <html lang>, and of what a
 // page shows without JavaScript — each content in English, or, for one without English, in the first

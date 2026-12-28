@@ -388,7 +388,11 @@ test('3c. the strict mode on an invalid ESP manifest, through the real chain (re
   const [gizmo] = builtAsPages(snapshot.products, root);
   assert.equal(gizmo.install.esp, null, 'without its ESP');
   assert.deepEqual(gizmo.install.downloads.map((d) => d.name), ['gizmo_2.0.0_stm32f411.hex'], 'its .hex still linked');
-  assert.deepEqual(snapshot.problems.map((p) => [p.kind, p.severity, p.repo, p.release, p.file, p.field]), [['org-left-out', 'partial', 'gizmo', 'v2', ESP_MANIFEST, 'builds[0].chipFamily']]);
+  assert.deepEqual(snapshot.problems.map((p) => [p.kind, p.severity, p.repo, p.release, p.file, p.field]), [
+    ['org-left-out', 'partial', 'gizmo', 'v2', ESP_MANIFEST, 'builds[0].chipFamily'],
+    // Its sheet written in one language: a notice, which the strict build above did not count (src/lib/expected-languages.mjs).
+    ['org-notice', 'notice', 'gizmo', null, null, null],
+  ]);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -731,7 +735,7 @@ test('10. a bench problem goes through the real chain of the report — readAndS
   assert.match(line('echo'), /  artifacts v1: published gizmo_1\.2\.0_esp32c3\.bin, gizmo_1\.2\.0_esp32s3\.bin, manifest\.json; not published gizmo_1\.2\.0-alt_bench\.html, gizmo_1\.2\.0_bench\.html; a part LEFT OUT \(problems below\)$/, 'the ESP of the same product published');
   assert.match(line('foxtrot'), /  artifacts v1: not published gizmo_1\.2\.0_bench\.html, gizmo_1\.2\.0_esp32c3\.bin, gizmo_1\.2\.0_esp32s3\.bin, manifest\.json; a part LEFT OUT \(problems below\)$/);
   assert.match(line('golf'), /  artifacts v1: published gizmo_1\.0\.0_bench\.html, gizmo_1\.0\.0_stm32f411\.hex$/);
-  assert.match(report.lines[0], /, 3 with release artifacts, 2 publishing some, 4 part\(s\) left out and 0 notice\(s\) of the organisation$/);
+  assert.match(report.lines[0], /, 3 with release artifacts, 2 publishing some, 4 part\(s\) left out and 3 notice\(s\) of the organisation$/, 'the three notices: each sheet in one language (src/lib/expected-languages.mjs)');
   assert.ok(report.warnings.some((w) => w.startsWith(`${label}repository foxtrot, release "v1" (manifest.json): ESP manifest rejected`)), 'the manifest of foxtrot rejected');
   assert.ok(!report.warnings.some((w) => w.startsWith(`${label}repository echo, release "v1" (manifest.json)`)), 'two benches are no ESP problem');
   assert.match(report.markdown, /### Parts left out by the organisation \(the product is published\)\n\n- repository echo, release "v1" \(bench\): gizmo_1\.2\.0-alt_bench\.html not published — 2 files ending in _bench\.html/);

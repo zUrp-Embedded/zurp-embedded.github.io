@@ -401,7 +401,7 @@ const FIXED_URLS = [
   // The footer block of the product READMEs (content/readme-kit/product-footer.md, ticket #115).
   'brand/zurp-plate.webp',
   SIGNATURE_PATH,
-  // The provisional posters a product repository copies until it has its own (content/readme-kit/guide.md, § 2).
+  // The provisional posters a product repository copies as its poster (content/readme-kit/guide.md, § 2).
   ...PLACEHOLDER_IDS.map(placeholderPath),
   'favicon.ico',
   'favicon-16.png',

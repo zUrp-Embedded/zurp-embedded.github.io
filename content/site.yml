@@ -129,9 +129,9 @@ home:
     filed:
       label: ON FILE AT
   catalogTitle: Catalog
-  # The alt text of the provisional poster a product without its own shows on its tile
+  # The alt text of the engineering drawing the site gives a product that declares no poster, on its tile
   # (src/lib/placeholder-posters.mjs): {{title}} the title drawn on it (content/placeholders.yml).
-  placeholderAlt: 'Provisional poster, no poster of its own yet: {{title}}'
+  placeholderAlt: 'Failed engineering drawing: {{title}}'
 
 # Product pages, the « Bureau of Measures » template's page of a library. The licence stamps are in
 # licences.yml (ticket #75), the status labels in catalog.yml (`statuses`). The markers: {{product}}
@@ -144,13 +144,13 @@ product:
   # The cartouche on top of the page: three boxes, each a label over a value. STATUS shows the label
   # of the sheet's status (catalog.yml), REVISION the tag of the latest release or `noRelease`,
   # CLASS the sheet's category.
-  # The poster on top of the page (the product's own, else the provisional poster its slug picks,
+  # The poster on top of the page (the product's own, else the engineering drawing its slug picks,
   # src/lib/placeholder-posters.mjs), its alt text when the sheet writes no `posterAlt`: `alt` for
-  # its own poster ({{product}} its name), `provisional` for the provisional one ({{product}}, and
-  # {{title}} the title drawn on it, content/placeholders.yml).
+  # its own poster ({{product}} its name), `provisional` for the drawing ({{title}} the title drawn on
+  # it, content/placeholders.yml).
   poster:
     alt: 'Poster of {{product}}'
-    provisional: 'Provisional poster, until {{product}} has its own: {{title}}'
+    provisional: 'Failed engineering drawing: {{title}}'
   cartouche:
     status: STATUS
     revision: REVISION

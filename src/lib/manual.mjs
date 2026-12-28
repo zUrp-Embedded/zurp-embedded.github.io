@@ -26,7 +26,8 @@
 // (`org-notice`), as § 7 of the guide promises (« signalé au build »).
 //
 // THE LANGUAGES (zurp-o-matic 7ec8e70, the human's rule of 2026-12-04): every file of a tab the
-// engine delivered is the site's, whatever its language — none is left out nor reported for it. A
+// engine delivered is the site's, whatever its language — none is left out for it; a tab without
+// English or without French is named in the product's notice (src/lib/expected-languages.mjs). A
 // tab written in two languages or more is in its block in each of them, through the engine's
 // mechanism of languages (src/lib/languages.mjs: a group, a version per file), and the reader sees
 // one: theirs, else English, else the first the tab writes. A tab written in one language is one
@@ -142,7 +143,8 @@ const markdown = new MarkdownIt({ html: false, linkify: false, typographer: fals
  * What the site reports of a product's manual (the rules above), as problems of its interpretation
  * (zurp-o-matic/catalog/interpretation.mjs), in the order of the manual: a file whose name is no tab
  * of the vocabulary (`org-notice`: never published), an H1 of a file of a tab, in any language
- * (`org-notice`, one per heading). A file is never reported for its language.
+ * (`org-notice`, one per heading). The languages a tab misses are not said here, but in the one notice
+ * of the product (src/lib/expected-languages.mjs).
  * @param {{ origin: string, manual?: Parameters<typeof manualFilesOf>[0] }} product
  * @param {readonly string[]} [order] the ids of the vocabulary (default: content/site.yml's)
  * @returns {Array<{ kind: 'org-notice', release: null, file: string, field: null, message: string }>}
