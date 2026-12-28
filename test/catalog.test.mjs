@@ -700,7 +700,7 @@ test('9. the signature image of the README footer is drawn from content/site.yml
     return root;
   };
   const site = siteContent(ROOT);
-  assert.deepEqual(signatureTexts(site), { signature: 'zUrp Embedded — a subsidiary of zUrp Industries.', subtitle: 'Talent optional. Quitting isn’t.' });
+  assert.deepEqual(signatureTexts(site), { signature: 'zUrp Embedded — a division of zUrp Industries.', subtitle: 'Talent optional. Quitting isn’t.' });
   const original = await image(ROOT);
   assert.ok(original.equals(await image(tempRoot())), 'the same texts draw the same bytes');
   const meta = await sharp(original).metadata();
@@ -709,7 +709,7 @@ test('9. the signature image of the README footer is drawn from content/site.yml
   // Opaque: its own soot background carries the contrast on GitHub's light and dark backgrounds.
   assert.equal(meta.hasAlpha, false, 'no transparency');
   for (const [from, to] of [
-    ['affiliation: a subsidiary of zUrp Industries', 'affiliation: a subsidiary of zUrp Holdings'],
+    ['affiliation: a division of zUrp Industries', 'affiliation: a division of zUrp Holdings'],
     ['name: zUrp Embedded', 'name: zUrp Optics'],
     ['subtitle: Talent optional. Quitting isn’t.', 'subtitle: Talent optional. Quitting is.'],
   ]) {
@@ -720,9 +720,11 @@ test('9. the signature image of the README footer is drawn from content/site.yml
 // 10 ------------------------------------------------------------------------------------------------
 // The organisation README as it was before the engine (zUrp-Embedded/.github → profile/README.md,
 // main@beab68d), byte for byte. The engine regenerates it at each deployment: everything but the list
-// of the projects must come out as written here (the human's decision) — but for the header's image:
-// the zUrp Embedded plate served by the site, its alt text the site's name, in place of the old
-// Low-Tech & DIY image (charte rév. C: the plate is the public signature, no third-party character).
+// of the projects must come out as written here (the human's decision) — but for two things. The
+// header's image: the zUrp Embedded plate served by the site, its alt text the site's name, in place
+// of the old Low-Tech & DIY image (charte rév. C: the plate is the public signature, no third-party
+// character). The affiliation of the signature at its foot: « a division of », the words of the
+// site's footer, in place of the old formula.
 const ORG_README_BEFORE = `<div align="center">
 
 <img src="https://zurp-embedded.github.io/brand/zurp-plate.webp" alt="zUrp Embedded" width="400">
@@ -759,12 +761,12 @@ Welcome to DIY hell. We build embedded systems with the discipline of a space ag
 
 <div align="center">
 
-*zUrp Embedded — a subsidiary of zUrp Industries.*
+*zUrp Embedded — a division of zUrp Industries.*
 
 </div>
 `;
 
-test('10. the organisation README comes out as it was before the engine, but for the list of projects (from the catalog), the qualifier of its WiP title, the generation comment, and the plate in its header', async () => {
+test('10. the organisation README comes out as it was before the engine, but for the list of projects (from the catalog), the qualifier of its WiP title, the generation comment, the plate in its header, and the affiliation of its signature', async () => {
   const root = tempRoot();
   const { snapshotFile, products } = await built(root);
   const out = join(root, 'kit');

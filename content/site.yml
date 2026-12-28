@@ -34,7 +34,7 @@ name: zUrp Embedded
 tagline: Talent optional. Quitting isn’t.
 
 # Who owns us, written ONCE: the signature just below takes it through its `{{affiliation}}` marker.
-affiliation: a subsidiary of zUrp Industries
+affiliation: a division of zUrp Industries
 
 # The signature: foot of the org README, and the signature image of the
 # product READMEs' footer block (/brand/signature.png, with `header.subtitle`: ticket #115). `{{name}}` / `{{affiliation}}` are
