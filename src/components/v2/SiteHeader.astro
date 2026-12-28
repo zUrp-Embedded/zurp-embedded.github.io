@@ -26,21 +26,22 @@
 // width (headerWordsProblems).
 //   - THE FULL HEADER, home page only: set in the page with a 12 px cream margin, on the brown, one
 //     column at every width (the human's, 2026-12-05), centred: the plate (the page's one <h1>, a link
-//     to `/`), 450 px wide; under it THE WORDS: the motto of the site `header.subtitle`, in wide-tracked
-//     capitals, 26 px on a window of 1280 px, on one line in English and two in French, then the small
-//     print `header.smallPrint`, in the mono, as it is written, on one line. The two are one block,
-//     centred in the height the plate leaves over the worn frame, whatever their lines: one height for
-//     both languages. Under it, a cream
+//     to `/`), 450 px wide as it shows, its top 50 px down; right under it THE WORDS: the motto of the
+//     site `header.subtitle`, in wide-tracked capitals, 26 px on a window of 1280 px, on one line in
+//     English and two in French, then the small print `header.smallPrint`, in the mono, as it is written,
+//     on one line. The two hang from a fixed height, whatever their lines: the first line of the motto is
+//     at the same place in both languages, and what the English leaves empty under them stays empty, on
+//     purpose (the human's, 2026-12-28, ticket #177: the header breathes). Under it, a cream
 //     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. It has
 //     TWO VERSIONS and nothing between them (the human's, 2026-12-28, ticket #168): this one, the same
 //     at every width from 720 px — but for the size of the motto, which goes with the window from 21 to
 //     26 px, the one exception, wanted: at 26 px the French does not hold on two lines at 720 px —, and
-//     under 720 px a smaller one: the plate 282 px wide, centred on the page, the button of the
-//     languages on its right — the two a centred group on a phone, which has no room for more —, the
-//     words smaller, the small print on two lines at most, the same bands and rules in 14 px. It
-//     scrolls away with the page;
-//   - THE COMPACT BAR: on the brown, square, full width, 100 px high with its bands: the plate 168 px
-//     wide (120 px under 640 px), a link to `/`, then the same words beside it, the motto on two lines
+//     under 720 px a smaller one: the plate 300 px wide as it shows, centred on the page, the button of
+//     the languages on its right — the two a centred group on a phone, which has no room for more —, the
+//     words smaller, centred in the height the plate leaves, the small print on two lines at most, the
+//     same bands and rules in 14 px. It scrolls away with the page;
+//   - THE COMPACT BAR: on the brown, square, full width, 100 px high with its bands: the plate 170 px
+//     wide as it shows (under 640 px its picture 120 px), a link to `/`, then the same words beside it, the motto on two lines
 //     at most, larger in English, which is shorter (under 640 px on a second row, under the plate, the
 //     motto alone: the small print is in the page, not displayed, on purpose);
 //     81 px of brown, its right side left to the button of the languages; then
@@ -58,8 +59,12 @@
 // THE MEASURES, common to the three sites of zUrp Industries (Astronomics, Embedded, SoftWorks), the
 // human's of 2026-12-27 (ticket #156): the full header, from the top of the page to the bottom of its
 // bands, 375 px high from 720 px, 225 under it (the step the human's, 2026-12-28, ticket #168), whatever
-// the language; its plate 450 × 150 px, under 720 px 282 × 94 at most; the compact bar 100 px; the
-// button 44 × 32 px a choice. scripts/lib/check-shell.mjs computes each from the CSS built.
+// the language; the compact bar 100 px; the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
+// human's, 2026-12-28, ticket #177): its drawing, without the clear margin of its picture nor its
+// shadow — 450 px wide, its top 50 px down, from 720 px; 300 at most under it; 170 in the bar from
+// 640 px. The picture is 2172 × 724 px, the drawing 2092 × 704 in it (41 columns clear on its left, 39
+// on its right, 11 rows over it, 9 under): the picture is laid out that much larger, never cropped.
+// scripts/lib/check-shell.mjs computes each from the CSS built, the plate from its drawing.
 //
 // THE BUTTON OF THE LANGUAGES (src/components/v2/LangChoice.astro) is part of the header, as the
 // human wanted it on 2026-12-07 (ticket #79): fixed IN the header, never over the page. Each form
@@ -74,9 +79,10 @@
 // 720 px it does not jump from one form to the other. In the full header under 720 px, one over the
 // other on the right of the plate, centred on it, 34 px down; in the bar under 640 px, side by side in
 // its top right corner. The full header's scrolls away with it; the bar's sits in its brown, hidden and
-// inert with the bar at the top of the home page. Neither form puts anything under it but, on a window
-// of 720 px with a classic scrollbar, 1.5 px of the clear margin of the plate's picture: the bar keeps
-// 160 px on its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
+// inert with the bar at the top of the home page. Neither form puts anything under it but
+// the clear margin of the plate's picture and its shadow: on a window of 720 to 722 px with a classic
+// scrollbar the button stands in the round of the plate's top right corner, some 5 px off its drawing.
+// The bar keeps 160 px on its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the motto of the site
 // `header.subtitle`, its small print `header.smallPrint`, the
@@ -112,11 +118,11 @@ const { homeLabel, devise, smallPrint } = inSiteLangs((lang) => {
   return { homeLabel: header.homeLabel, devise: header.subtitle, smallPrint: header.smallPrint };
 });
 
-// The plate's files: the full header shows it 450 px wide (under 720 px, 282 px, or 100vw less the
-// button's room and the frame), the compact bar 168 px (120 px under 640 px); every width at double and
-// triple density as well.
-const full = { widths: [450, 900, 1350], width: 900, sizes: '(max-width: 401.98px) calc(100vw - 120px), (max-width: 719.98px) 282px, 450px' };
-const compact = { widths: [168, 336, 504], width: 336, sizes: '(max-width: 639.98px) 120px, 168px' };
+// The plate's files, the widths of the whole picture, 2172/2092 of its drawing's: the full header shows
+// it 467 px wide (under 720 px, 311 px, or as much of 100vw less the button's room and the frame), the
+// compact bar 177 px (120 px under 640 px); every width at double and triple density as well.
+const full = { widths: [467, 934, 1401], width: 934, sizes: '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 719.98px) 311px, 467px' };
+const compact = { widths: [177, 354, 531], width: 354, sizes: '(max-width: 639.98px) 120px, 177px' };
 // The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
 const Bar = home ? 'div' : 'header';
 ---
@@ -364,7 +370,8 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * The words: the motto of the site over its small print, one column, centred — one block, so that the
-   * two are centred together in the room each form gives them.
+   * two are centred together in the room each form gives them; in the full header from 720 px they hang
+   * from the top of theirs (below).
    */
   .shell-words {
     display: grid;
@@ -412,21 +419,20 @@ const Bar = home ? 'div' : 'header';
   /*
    * One column at every width, centred: the plate, the words (scripts/lib/check-shell.mjs). THE HEIGHTS
    * (ticket #156): every row has its height, the plate's whatever its width and the words' whatever
-   * their lines, so that the header's is the same in every language — here 319 px of brown (12 + 150 +
-   * 9 + 117 + 31), 375 with the 12 px of cream over it and the 44 px of bands. The words are centred in
-   * the brown the plate leaves over the worn frame: 9 px over their room, 9 px under it, then the
-   * frame's 22. These rules are the version of every width from 720 px (ticket #168): the other one,
+   * their lines, so that the header's is the same in every language — here 319 px of brown (35 + 157 +
+   * 3 + 102 + 22), 375 with the 12 px of cream over it and the 44 px of bands. The words' room begins
+   * 207 px down and ends on the inner edge of the worn frame, its 22 px under it. These rules are the version of every width from 720 px (ticket #168): the other one,
    * under 720 px, is one block, below.
    */
   .shell-full-inner {
     max-width: 1240px;
     margin: 0 auto;
-    padding: 12px 26px 31px;
+    padding: 35px 26px 22px;
     display: grid;
     grid-template-columns: 1fr;
     align-items: center;
     justify-items: center;
-    gap: 9px;
+    gap: 3px;
   }
 
   .shell-full-inner > * {
@@ -434,39 +440,58 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The plate's row: 150 px high, the plate centred in it. The plate and the button on its right (its
-   * left edge 128 px from the page's: 34 and its own 94) are 6 px apart on a page of 718 px. A window of
-   * 720 px with a classic scrollbar leaves the page 703 to 705: the plate's box then goes 1.5 px at most
-   * under the button, less than the clear margin of its picture (some 8 px at this size) — accepted by
-   * the human (ticket #168), rather than a plate that narrows.
+   * The plate's row, as wide as the plate SHOWS (ticket #177): the picture in it is larger by its clear
+   * margins, 2172/2092 of the row, and starts 41/2092 of it before it, so that its drawing is what fills
+   * the row — `max-width: none`, over the page's `img` rule, or it would be cut back to the row. 157 px
+   * high, the picture (155.7 px) centred in it: the drawing, 11 of its 724 rows lower, begins 50 px down.
+   * The button's left edge is 128 px from the page's (34 and its own 94). A window of 720 px with a
+   * classic scrollbar leaves the page 703 to 705 px: the drawing's widest part then goes some 1.5 px
+   * past that edge, but under the button, which stands 30 to 62 px down, where the round of the plate's
+   * corner is some 5 px off it. So the plate keeps its 450 px at every width.
    */
   .shell-full-title {
     margin: 0;
     width: 450px;
-    height: 150px;
+    height: 157px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     line-height: 0;
   }
 
+  .shell-full .shell-home {
+    width: 100%;
+  }
+
   .shell-full .shell-plate {
+    width: calc(100% * 2172 / 2092);
+    max-width: none;
+    margin-left: calc(-100% * 41 / 2092);
     filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.55)) drop-shadow(4px 8px 12px rgba(0, 0, 0, 0.45));
   }
 
+  /*
+   * The words hang from the top of their room (`align-content: start`), 207 px down: the middle of the
+   * motto's first line 224.5 px down, that of the small print 36 px under the motto's last — 260.5 in
+   * English. The French, on two lines, ends 306 px down, 3 px over the worn frame. Positioned: over the
+   * shadow of the plate, which reaches them.
+   */
   .shell-full .shell-words {
-    min-height: 117px;
+    position: relative;
+    min-height: 102px;
+    align-content: start;
     gap: 8px;
   }
 
   /*
    * 26 px from a window of 963 px; narrower, the size goes with the window, down to 21 px at 720 (the
    * one size of this version that does): the French holds on two lines, 26.3 times its size wide with
-   * its tracking.
+   * its tracking. Its line does not go with it, 35 px at every width: the words keep their heights.
    */
   .shell-full .shell-devise {
     max-width: 1000px;
     font-size: clamp(21px, 2.7vw, 26px);
-    line-height: 1.36;
+    line-height: 35px;
     letter-spacing: 0.12em;
     text-shadow: 2px 2px 0 var(--ink);
   }
@@ -502,9 +527,10 @@ const Bar = home ? 'div' : 'header';
     gap: 6px 16px;
   }
 
+  /* The picture whole, 177 px wide: the plate shows 170 (ticket #177). */
   .shell-compact .shell-home {
     flex: none;
-    width: 168px;
+    width: 177px;
     margin: 0;
   }
 
@@ -522,7 +548,7 @@ const Bar = home ? 'div' : 'header';
    * — the French on one from about 1000 px —, the small print on two at most.
    */
   .shell-compact .shell-devise {
-    font-size: clamp(10.5px, 1.25vw, 16px);
+    font-size: clamp(10.3px, 1.25vw, 16px);
     line-height: 1.35;
     letter-spacing: 0.05em;
     text-shadow: 1.5px 1.5px 0 var(--ink);
@@ -597,38 +623,40 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * THE FULL HEADER under 720 px, its one other version (ticket #168; 720 px itself has the wide one):
-   * 225 px high — 199 px of brown (10 + 94 + 1 + 71 + 23), its bands in 14 px: the same bands,
-   * the same rules, thinner here alone, the footer's keep theirs. The plate, 282 px at most, then 6 px
-   * on its right the button, its two choices one over the other, 44 px wide and 70 px high, 34 px down,
-   * right inside the frame: the middle of the plate's row (22 px down, 94 px high), on which the plate
-   * is centred at every width. Across, on a page of
-   *   - 452 px and more, the plate is centred on the page: its row, itself centred, has the button's
+   * 225 px high — 199 px of brown (5 + 104 + 67 + 23), its bands in 14 px: the same bands,
+   * the same rules, thinner here alone, the footer's keep theirs. The plate, 300 px at most as it shows,
+   * then 6 px on its right the button, its two choices one over the other, 44 px wide and 70 px high,
+   * 34 px down, right inside the frame: the middle of the plate's row (17 px down, 104 px high), on which
+   * the plate is centred at every width — some 101 px high as it shows, its top edge goes over the
+   * worn frame's, wanted. Across, on a page of
+   *   - 470 px and more, the plate is centred on the page: its row, itself centred, has the button's
    *     50 px on its right and as much on its left;
-   *   - 402 to 452 px, the button keeps 35 px from the page's edge (1 px clear of the worn frame) and the
+   *   - 420 to 470 px, the button keeps 35 px from the page's edge (1 px clear of the worn frame) and the
    *     plate its 6 px from it: the 50 px on the left go one by one, 1 px of the page moving it 1 px;
-   *   - 402 px and less, none is left: the plate and the button are a centred group, the plate narrowing
-   *     with the screen.
-   * The words, centred as in the wide version: 1 px over their room, 1 px under it, then the frame's 22.
-   * Under 402 px the plate narrows in a row that keeps its height, and leaves half of what it loses under
-   * it (67 px less a sixth of the window): as much at the foot of the words keeps them centred under it.
+   *   - 420 px and less, none is left: the plate and the button are a centred group, the plate narrowing
+   *     with the screen, 35 px from the page's edge as it shows.
+   * The words, centred in the height the plate leaves over the worn frame: their room between the two.
+   * Under 420 px the plate narrows in a row that keeps its height, and leaves half of what it loses under
+   * it (some 69 px less a sixth of the window): as much at the foot of the words keeps them centred under it.
    * Their sizes go with the window: the French motto on two lines at 320 px, a classic scrollbar on the
    * right, which `100vw` counts — 23 times its size wide, its tracking all but none there, 0.06 em from
    * 334 px —, the small print under it always smaller.
    */
   @media (max-width: 719.98px) {
     .shell-full-inner {
-      padding: 10px 23px 23px;
-      gap: 1px;
+      padding: 5px 23px 23px;
+      gap: 0;
     }
     .shell-full-title {
-      width: min(100%, 382px);
-      height: 94px;
-      padding: 0 50px 0 clamp(0px, 100% - 332px, 50px);
+      width: min(100%, 400px);
+      height: 104px;
+      padding: 0 50px 0 clamp(0px, 100% - 350px, 50px);
     }
     .shell-full .shell-words {
-      min-height: 71px;
-      gap: 3px;
-      padding-bottom: max(0px, 67px - 100vw / 6);
+      min-height: 67px;
+      align-content: center;
+      gap: 2px;
+      padding-bottom: max(0px, 69px - 100vw / 6);
     }
     .shell-full .shell-devise {
       font-size: clamp(10px, 4vw - 3.7px, 16px);
@@ -638,7 +666,7 @@ const Bar = home ? 'div' : 'header';
     }
     .shell-full .shell-small-print {
       font-size: clamp(9px, 3vw - 0.7px, 12.5px);
-      line-height: 1.3;
+      line-height: 1.25;
       letter-spacing: 0;
     }
     .shell-full .shell-band-h10 {
@@ -649,7 +677,7 @@ const Bar = home ? 'div' : 'header';
     }
     .shell-full .lang-choices {
       top: 34px;
-      right: max(35px, calc(50% - 191px));
+      right: max(35px, calc(50% - 200px));
       width: 44px;
       flex-direction: column;
     }

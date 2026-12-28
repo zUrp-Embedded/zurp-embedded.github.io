@@ -19,10 +19,11 @@
 // (src/assets/brand/zurp-embedded-plaque.png): Astro names its variants
 // `/_astro/<source name>.<hash>.webp`, and WebP keeps the plate's transparency. Its `sizes` gives it,
 // on a wide screen (the last length of the list), the width the full header shows it at there,
-// FULL_PLATE_MAX px (scripts/lib/check-shell.mjs, which checks the CSS that sets it): never a width
-// the plate is not shown at — within the charter's home page width, 760 px at most — and, at the step
-// between the header's two versions (ticket #168), each side's own width: PLATE_WIDTHS' at FULL_FROM px
-// and at 1 px under.
+// that of its whole picture for a plate that shows PLATE_SHOWN.wide px (plateShown and PLATE_DRAWN of
+// scripts/lib/check-shell.mjs, which checks the CSS that sets it, ticket #177): never a width the plate
+// is not shown at — within the charter's home page width, 760 px at most —, and so at every width from
+// 320 px, each side of the step between the header's two versions (ticket #168) included, SIZES_SLACK px
+// either way.
 //
 // THE EXHIBIT (tickets #84 and #90, homeExhibitProblems), read as the reader of one language sees the
 // page (scripts/check-dist.mjs reads it once per language of the site): in <main>, before its first
@@ -138,7 +139,7 @@
 // `auto`, no `max-height`, no `aspect-ratio` but its own (1089 / 1444, to the pixel). THE LIMIT: a
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
-import { FULL_FROM, FULL_PLATE_MAX, PLATE_WIDTHS, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, tags, textOf } from './check-shell.mjs';
+import { FULL_FROM, PLATE_DRAWN, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, plateShown, tags, textOf } from './check-shell.mjs';
 import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
@@ -147,6 +148,8 @@ import { perforationProblems, sheetStyleProblems, shadowSheetProblems, stripStyl
 
 /** The name of the plate's source file, without its extension (src/assets/brand/). */
 export const HOME_PLATE = 'zurp-embedded-plaque';
+/** How far the plate's `sizes` may be from the width the CSS lays its picture out at, px. */
+const SIZES_SLACK = 0.75;
 
 function attributesOf(text) {
   const out = {};
@@ -211,13 +214,15 @@ export function homePlateProblems(html, where, { name, plate = HOME_PLATE }) {
   }
   const wide = defaultSize(img.sizes ?? '');
   const px = /^(\d+(?:\.\d+)?)px$/.exec(wide)?.[1];
-  if (px === undefined || Number(px) !== FULL_PLATE_MAX) {
-    problems.push(`${where}: the plate is shown ${JSON.stringify(wide)} wide on a wide screen (its sizes), expected ${FULL_PLATE_MAX}px, the width the full header shows it at`);
+  const pictureAt = (width) => plateShown(width) / PLATE_DRAWN;
+  if (px === undefined || Math.abs(Number(px) - pictureAt(1280)) > SIZES_SLACK) {
+    problems.push(`${where}: the plate is shown ${JSON.stringify(wide)} wide on a wide screen (its sizes), expected ${Math.round(pictureAt(1280))}px, the width the full header shows its picture at`);
   }
-  for (const width of [FULL_FROM - 1, FULL_FROM]) {
-    const [, shown] = PLATE_WIDTHS[width];
-    const announced = sizeAt(img.sizes ?? '', width);
-    if (announced !== shown) problems.push(`${where}: the plate's sizes announce ${announced === null ? 'no length in px' : `${announced} px`} at a window of ${width} px, where the full header shows it ${shown} px wide`);
+  for (const width of WORDS_WIDTHS) {
+    const announced = lengthAt(sizeEntryAt(img.sizes ?? '', width), width);
+    if (announced !== null && Math.abs(announced - pictureAt(width)) <= SIZES_SLACK) continue;
+    problems.push(`${where}: the plate's sizes announce ${announced === null ? 'no length that can be read' : `${+announced.toFixed(1)} px`} at a window of ${width} px, where the full header shows its picture ${+pictureAt(width).toFixed(1)} px wide`);
+    break;
   }
   return problems;
 }
@@ -397,12 +402,17 @@ export function homeExhibitProblems(html, where, { alt, bureau, registry, pitch,
  * condition that window matches (MEDIA, below), or its last; null when that length is not in px.
  */
 export function sizeAt(sizes, width) {
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(sizeEntryAt(sizes, width) ?? '');
+  return px ? Number(px[1]) : null;
+}
+
+/** The length of a `sizes` a window `width` px wide matches, as written; null when none does. */
+function sizeEntryAt(sizes, width) {
   for (const entry of splitTop(sizes, ',')) {
     const m = entry.trim().match(/^(\([\s\S]*\))\s+(\S[\s\S]*)$/);
     const [condition, length] = m ? [m[1], m[2]] : [null, entry.trim()];
     if (condition !== null && !mediaMatchesAt(condition, width)) continue;
-    const px = /^(\d+(?:\.\d+)?)px$/.exec(length.trim());
-    return px ? Number(px[1]) : null;
+    return length.trim();
   }
   return null;
 }

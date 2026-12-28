@@ -196,11 +196,14 @@
 //     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
 //     plate as it shows or what lies under it, or the bar's lies out of the bar's brown or on its
 //     plate or its words; or the full header is not in two versions and nothing between them
-//     (ticket #168): from 720 px 375 px high, its plate 450 px wide, the same at every width, and
-//     under it 225 px high, its plate 282 px wide (270 at least at 390 px), centred on the page from
-//     460 px, a centred group with the button up to 402; or its words are not centred in the height the
-//     plate leaves, or its motto not 26 px at 1280 px; or the bar is not 100 px high, its motto on two
-//     lines; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     (ticket #168): from 720 px 375 px high, its plate as it shows — its drawing, the clear margins of
+//     its picture not counted, ticket #177 — 450 px wide, its top 50 px down, the same at every width, and
+//     under it 225 px high, its plate 300 px wide, or what the page leaves beside the button, centred on
+//     the page from 470 px, a centred group with the button up to 420; or its words are not at their
+//     fixed height from 720 px (the English motto's line 225 px down, its small print 261, the French
+//     beginning at the same height), or not centred in the height the plate leaves under it, or are on
+//     the plate or in the worn frame, or its motto is not 26 px at 1280 px; or the bar is not 100 px
+//     high, its motto on two lines, or its plate does not show 170 px wide from 640 px; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
@@ -265,7 +268,7 @@
 //   - (scripts/lib/check-home.mjs) the home page's title is not the zUrp Embedded plate: not exactly
 //     one visible <h1>, before <main>, holding the one image marked data-home-plate inside a link to
 //     `/`, its alt text the site's name (content/site.yml `name`), every file of it a WebP re-encoded
-//     from src/assets/brand/zurp-embedded-plaque.png, shown 450 px wide on a wide screen;
+//     from src/assets/brand/zurp-embedded-plaque.png, its sizes the widths the full header shows its picture at;
 //   - (tickets #84 and #90, scripts/lib/check-home.mjs, homeExhibitProblems) the home page, read in
 //     each language of the site, has not in <main>, before its catalog's block, its one exhibit: the
 //     clipboard with its clip and the certificate — the page's one image marked
@@ -956,6 +959,6 @@ console.log(`Social cards: ${pages.length} page(s), the plate's card on the home
 if (errors.length) {
   console.error(`\nFAIL: ${errors.length} problem(s)`);
   for (const e of errors) console.error(`  - ${e}`);
-  process.exit(1);
-}
-console.log('\nOK: every image ≤ 600 KB, one page per product + home page, the shared not-found page and no other HTML file but the benches, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link in the reference of each block, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');
+  // Not process.exit(): on a pipe it would drop what is not written yet, past some 64 KB of problems.
+  process.exitCode = 1;
+} else console.log('\nOK: every image ≤ 600 KB, one page per product + home page, the shared not-found page and no other HTML file but the benches, every stable README URL in place, every ESP manifest and its files in place, every bench in place, every manual image in place, every product page as the catalog says, every repository link in the reference of each block, every style straight and still but for the chosen exceptions, every page in its shell, the plate as the home page\'s title, the charte\'s palette and fonts, every social card in place.');

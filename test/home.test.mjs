@@ -44,7 +44,7 @@ import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-sli
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
 import { tags, textOf } from '../scripts/lib/check-shell.mjs';
-import { FULL_PLATE_MAX, SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
+import { PLATE_DRAWN, PLATE_SHOWN, SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 import { GRAIN, VEIL, mottoLine, siteCardJpeg } from '../src/lib/site-card.mjs';
 import { PLACEHOLDER_IDS, placeholderContent, placeholderFor } from '../src/lib/placeholder-posters.mjs';
@@ -70,8 +70,8 @@ const NAME = 'zUrp Embedded';
 const BERSERKER_DRAWING = 'shielded-antenna';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
-const PLATE_SIZES = '(max-width: 401.98px) calc(100vw - 120px), (max-width: 719.98px) 282px, 450px';
-const IMG = `<img src="${v(900)}" srcset="${v(450)} 450w, ${v(900)} 900w, ${v(1350)} 1350w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="900" height="300" decoding="async">`;
+const PLATE_SIZES = '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 719.98px) 311px, 467px';
+const IMG = `<img src="${v(934)}" srcset="${v(467)} 467w, ${v(934)} 934w, ${v(1401)} 1401w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="934" height="311" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
   `<!DOCTYPE html><html lang="en"><body><header class="shell-bar shell-full" data-shell="header"><div class="shell-full-inner">${before}${h1}<p class="shell-devise" data-shell="devise">Motto</p></div></header>` +
@@ -82,7 +82,7 @@ test('1. the home page as the site builds it: no problem', () => {
   assert.equal(problems(page()), '');
 });
 
-test('2. a hidden title, a title without the plate, another image, another alt text, a plate not a link to /, a title under <main>, a plate announced at another width than the full header\'s 450 px: each fails', () => {
+test('2. a hidden title, a title without the plate, another image, another alt text, a plate not a link to /, a title under <main>, a plate announced at another width than the full header shows its picture at, 467 px for 450 px of drawing (ticket #177): each fails', () => {
   assert.match(problems(page({ h1: `<h1 class="z2-sr-only">${NAME}</h1>` })), /hidden \(class z2-sr-only\)[\s\S]*0 image/);
   assert.match(problems(page({ h1: H1.replace('class="shell-full-title"', 'class="shell-full-title z2-sr-only"') })), /hidden \(class z2-sr-only\)/);
   assert.match(problems(page({ h1: H1.replace('<h1 ', '<h1 hidden ') })), /hidden attribute/);
@@ -98,17 +98,22 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   assert.match(problems(page({ h1: H1.replace('href="/"', 'href="/gremlin/"') })), /plate links to "\/gremlin\/", expected "\/"/);
   assert.match(problems(page({ h1: `<h1 class="shell-full-title">${IMG}</h1>` })), /plate is not a link/);
   assert.match(problems(page({ h1: H1.replaceAll(`${HOME_PLATE}.`, 'zurp-embedded-badge.') })), /not a WebP re-encoded from zurp-embedded-plaque/);
-  assert.match(problems(page({ h1: H1.replace(`${v(450)} 450w`, '/_astro/zurp-embedded-plaque.Ab1x.png 450w') })), /zurp-embedded-plaque\.Ab1x\.png" is not a WebP/);
-  assert.match(problems(page({ h1: H1.replace(`src="${v(900)}"`, 'src="/_astro/other.Ab1x.webp"') })), /"\/_astro\/other\.Ab1x\.webp" is not a WebP/);
-  assert.match(problems(page({ h1: H1.replace(', 450px"', ', 168px"') })), /shown "168px" wide on a wide screen .* expected 450px, the width the full header shows it at/);
-  assert.match(problems(page({ h1: H1.replace(', 450px"', ', 1080px"') })), /shown "1080px" wide/);
+  assert.match(problems(page({ h1: H1.replace(`${v(467)} 467w`, '/_astro/zurp-embedded-plaque.Ab1x.png 467w') })), /zurp-embedded-plaque\.Ab1x\.png" is not a WebP/);
+  assert.match(problems(page({ h1: H1.replace(`src="${v(934)}"`, 'src="/_astro/other.Ab1x.webp"') })), /"\/_astro\/other\.Ab1x\.webp" is not a WebP/);
+  assert.match(problems(page({ h1: H1.replace(', 467px"', ', 168px"') })), /shown "168px" wide on a wide screen .* expected 467px, the width the full header shows its picture at/);
+  assert.match(problems(page({ h1: H1.replace(', 467px"', ', 1080px"') })), /shown "1080px" wide/);
   assert.match(problems(page({ h1: H1.replace(` sizes="${PLATE_SIZES}"`, '') })), /shown "" wide/);
-  // The width of before ticket #156, those of the three columns' plate, and the charter's widest: the plate is never shown at them.
-  for (const width of [420, 440, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 450px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
+  // The width of before ticket #156, that of the drawing alone, those of the three columns' plate, and the charter's widest: the plate is never shown at them.
+  for (const width of [420, 440, 450, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 467px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
   // The step between the header's two versions, 720 px (ticket #168): the sizes of before it, or a step elsewhere, announce a width the plate has not.
-  assert.match(problems(page({ h1: H1.replace(PLATE_SIZES, '(max-width: 401.98px) calc(100vw - 120px), (max-width: 639.98px) 282px, (max-width: 717.98px) calc(100vw - 268px), 450px') })), /^p: the plate's sizes announce 450 px at a window of 719 px, where the full header shows it 282 px wide$/);
-  assert.match(problems(page({ h1: H1.replace('719.98px', '1023.98px') })), /^p: the plate's sizes announce 282 px at a window of 720 px, where the full header shows it 450 px wide$/);
-  assert.equal(FULL_PLATE_MAX, 450, 'the width common to the three sites, the human\'s of 2026-12-27');
+  assert.match(problems(page({ h1: H1.replace(PLATE_SIZES, '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 639.98px) 311px, 467px') })), /^p: the plate's sizes announce 467 px at a window of 640 px, where the full header shows its picture 311\.5 px wide$/);
+  assert.match(problems(page({ h1: H1.replace('719.98px', '1023.98px') })), /^p: the plate's sizes announce 311 px at a window of 720 px, where the full header shows its picture 467\.2 px wide$/);
+  // Under 420 px it narrows with the screen: the sizes of before ticket #177, one that stays, one that cannot be read.
+  assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px)', '(max-width: 401.98px) calc(100vw - 120px)') })), /^p: the plate's sizes announce 200 px at a window of 320 px, where the full header shows its picture 207\.6 px wide$/);
+  assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px), ', '') })), /^p: the plate's sizes announce 311 px at a window of 320 px/);
+  assert.match(problems(page({ h1: H1.replace('103.82vw - 124.6px', '100% - 5em') })), /^p: the plate's sizes announce no length that can be read at a window of 320 px/);
+  assert.equal(PLATE_SHOWN.wide, 450, 'the width common to the three sites, of the plate as it shows, the human\'s of 2026-12-28');
+  assert.equal(Math.round(PLATE_SHOWN.wide / PLATE_DRAWN), 467);
   const moved = page({ h1: '' }).replace('<main class="home">', `<main class="home">${H1}`);
   assert.match(problems(moved), /comes after <main>/);
 });
@@ -781,7 +786,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -823,6 +828,17 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         what: 'the small print translucent, and too large for one line',
         alter: inCss(/(\.shell-full \.shell-small-print\{[^}]*?)font-size:15px/, '$1opacity:.9;font-size:25px'),
         said: [/the header's text « Works every time, 60\.0% of the time\. » .* under 4\.5:1/, /at 720 px the full header's small print "Ça marche[^"]*" \(fr\), 25 px, does not hold on one line/],
+      },
+      // The plate and the words of the full header (ticket #177).
+      {
+        what: "the plate's picture 450 px wide again, and not its drawing",
+        alter: inCss(/(\.shell-full \.shell-plate\{[^}]*?);width:103\.824%;max-width:none;margin-left:-1\.95985%/, '$1'),
+        said: ['dist/index.html: at 1280 px the full header\'s plate (`.shell-full-title` width "450px") shows 433.4 px wide, the clear margins of its picture (450 px) not counted, expected 450 px, 1 px either way'],
+      },
+      {
+        what: 'the French motto pushing the small print into the worn frame',
+        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:35px/, '$1line-height:41px'),
+        said: [/dist\/index\.html: at 720 px the full header's words \(fr\) end [\d.]+ px down, in the worn frame, whose inner edge is 309 px down/],
       },
       {
         what: "the Bureau's title too large for its line",
@@ -885,6 +901,17 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       },
     ]),
     assertRefused([
+      // The plate off its height, and on the button of the languages (ticket #177).
+      {
+        what: 'the plate 53 px down',
+        alter: inCss(/(\.shell-full-inner\{[^}]*?)padding:35px 26px 22px/, '$1padding:38px 26px 19px'),
+        said: ["dist/index.html: at 1280 px the full header's plate shows from 53 px down, expected 50 px, 1 px either way"],
+      },
+      {
+        what: 'the plate pushed onto the button',
+        alter: inCss(/(\.shell-full-title\{[^}]*?)width:450px/, '$1padding-left:24px;width:474px'),
+        said: [/dist\/index\.html: at 720 px with a 17 px scrollbar, at the top of the home page, the button of the languages \(x 575–669, y 30–62\) touches or covers the full header's plate/],
+      },
       {
         // As before ticket #126: the certificate's alt text is no longer in its name, in either language.
         what: 'the button named by its aria-label alone',
