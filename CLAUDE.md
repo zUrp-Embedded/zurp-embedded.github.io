@@ -542,7 +542,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   mesure). Puis le Catalogue, large de deux tuiles et centré (ticket #143, choix de l'humain du
   2026-12-27 : 814 px au plus, deux tuiles de 376 px, un troisième produit à la ligne ; le certificat
   et sa fiche plus larges que lui, à dessein), la largeur disponible dans une fenêtre plus étroite, une
-  colonne au téléphone (`catalogLayoutProblems` de `scripts/lib/check-home.mjs`), dans un **bloc**
+  colonne sous 654 px de fenêtre, pour les sections comme pour les tuiles ; ses sections rangées par le
+  seul nombre de leurs produits (ticket #173, choix de l'humain du 2026-12-28) : une section d'un produit
+  prend une case, large d'une tuile, et deux qui se suivent sont côte à côte ; une section de deux
+  produits ou plus prend toute la largeur (`.shelf-wide`) ; l'ordre des sections prime, aucune ne remonte
+  combler une case vide, qui reste vide, à dessein ; un titre sur deux lignes décale l'affiche de sa
+  section de celle d'à côté, accepté (`catalogLayoutProblems` de `scripts/lib/check-home.mjs`) ; dans un **bloc**
   (`src/components/v2/Block.astro`, le même pour les sections d'une page produit, numérotées) : une carte de
   papier (la tuile `papier-carte` sur `--paper`, bord brun de 1,5 px, coins de 10 px) coiffée du
   bandeau brun en vague (l'asset `bandeau`, en `border-image` 9 parties : coins à leur taille,
@@ -643,7 +648,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
   d'enregistrement et ses six cases dans chaque langue, sur papier perforé, à angles droits et droite,
   le pitch à 22 px au plus —, son catalogue à deux colonnes de 370 à 380 px, centré, à 1024, 1280 et
-  1920 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
+  1920 px, une section d'un produit dans une case, une de plusieurs sur toute la largeur, dans l'ordre de
+  la page, une seule colonne sous 654 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs`, les polices que
   chaque page charge elle-même comprises —, aucune feuille, police ni connexion d'un autre hôte et
   chaque fichier de police servi (`scripts/lib/check-fonts.mjs`), et ce qui se lit

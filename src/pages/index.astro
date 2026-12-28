@@ -68,6 +68,12 @@
 //     content/catalog.yml (`sections`, each product's `section`), never listed here; a section with
 //     no product is not drawn; a section a sheet writes out of content/catalog.yml has its shelf
 //     after them, by name (src/lib/shelves.mjs).
+//     Two sections of a single product that follow one another stand side by side (the human's choice,
+//     2026-12-28): a section of one product takes one case, a tile wide; a section of two products or
+//     more, the whole width (`shelf-wide`) — by the number of its products alone, never by its name. The
+//     order of the sections comes first: none moves up to fill an empty case, which stays empty, on
+//     purpose. In a window too narrow for two tiles, sections and tiles are one under the other, both
+//     from the same width.
 //     A shelf's title is its section's `title` (a section out of content/catalog.yml: its value, as
 //     written), Archivo 800, 16 px, the ink spread 0.25 px; under it its tiles
 //     (src/components/v2/PosterTile.astro) on an auto-fill grid, a third product on a second row.
@@ -83,7 +89,7 @@
 // manifesto: the engine's was astro copy, the old site's is about LCARS. scripts/check-dist.mjs checks
 // the exhibit in each language — its enlarged view and the ON FILE AT box among it —, the
 // certificate's files, its style and the exhibit's geometry, the slip's matter (its strip, its sheets,
-// their square corners) and the catalog's two columns (scripts/lib/check-home.mjs), the
+// their square corners) and the catalog's two columns, its sections in them (scripts/lib/check-home.mjs), the
 // pitch's colour and the spread of the ink (check-home.mjs, check-block.mjs), and the block
 // (scripts/lib/check-block.mjs).
 //
@@ -216,7 +222,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
         <div class="shelves">
           {
             shelves.map((shelf) => (
-              <section class="shelf" aria-labelledby={shelf.anchor}>
+              <section class={shelf.tiles.length > 1 ? 'shelf shelf-wide' : 'shelf'} aria-labelledby={shelf.anchor}>
                 <h3 id={shelf.anchor} class="shelf-title">
                   <Lang value={shelfTitle(shelf.id)} />
                 </h3>
@@ -588,14 +594,27 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     min-width: 0;
   }
 
+  /* The sections, on the columns of the tiles: the same minimum and the same gap across as `.tiles`,
+     so that both go from one column to two at the same width of the window. Each section keeps its own
+     height: stretched to its neighbour's, it would spread its title and its tiles apart. */
   .shelves {
     display: grid;
-    gap: 28px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    align-items: start;
+    gap: 28px 18px;
   }
 
+  /* A section of one product takes one case; a word longer than the case breaks, never over the
+     section beside it. */
   .shelf {
     display: grid;
     gap: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  /* A section of two products or more takes the whole width. */
+  .shelf-wide {
+    grid-column: 1 / -1;
   }
 
   /* A shelf's title, the ink spread 0.25 px into the paper. */
@@ -618,8 +637,9 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* A phone narrower than a 280 px tile and its margins: one column, the whole width. */
   @media (max-width: 360px) {
+    .shelves,
     .tiles {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

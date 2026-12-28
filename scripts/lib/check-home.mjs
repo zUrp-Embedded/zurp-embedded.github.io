@@ -96,12 +96,26 @@
 //     holds them up to <main>. The labels in the boxes keep their small corners.
 //
 // THE CATALOG, TWO TILES WIDE (catalogLayoutProblems), laid out from the CSS that reaches the page's
-// elements, from <main> down to each shelf's grid ([data-home="catalog"] > the block > … > `.tiles`):
-// at each window of CATALOG_WIDE, each shelf has CATALOG_TILES.columns columns, a tile
-// CATALOG_TILES.min to .max px wide, the block centred in the page. From 320 px, at the widths of
-// CATALOG_SWEEP and those the media queries tell apart, the block is as wide as its column or as that width, whichever is less; a tile is
-// never wider than its shelf; a phone (PHONE_MAX px at most) has one column. A value it cannot read is
-// a problem, never a guess.
+// elements, from <main> down to each section's grid of tiles ([data-home="catalog"] > the block > … >
+// the sections' grid > a section > `.tiles`):
+//   - ITS WIDTH: at each window of CATALOG_WIDE, a tile is CATALOG_TILES.min to .max px wide, in a
+//     section of one product as in a section of several, the block centred in the page. From 320 px, at
+//     the widths of CATALOG_SWEEP, those the media queries tell apart and both sides of CATALOG_SPLIT,
+//     the block is as wide as its column or as its width at the widest window, whichever is less,
+//     CATALOG_TILES.block px at most; no section and no tile is wider than what holds it;
+//   - ITS COLUMNS: from CATALOG_SPLIT px, the sections are on CATALOG_TILES.columns columns, and so are
+//     the tiles of a section of several products; under it, both are on one — never the sections side by
+//     side while the tiles are stacked, nor the other way round —, a phone (PHONE_MAX px at most) said as
+//     such;
+//   - ITS SECTIONS (ticket #173, the human's choice of 2026-12-28), by the number of their products
+//     alone: on two columns, a section of one product takes one case and a section of several the whole
+//     width (`grid-column: 1 / -1`), each filling it from its left edge. The grid places them in the order of
+//     the page, row by row, and nothing moves one (SECTIONS_FLOW, SECTION_PLACE: no `dense`, no `order`,
+//     no row nor place of its own…): two sections of one product that follow one another are then side by
+//     side, a third alone on the next row, on the left, and none goes up to fill an empty case. The
+//     sections' grid holds the sections and nothing else — no text, no other element, no ::before nor
+//     ::after: an empty case stays empty.
+// A value it cannot read is a problem, never a guess.
 //
 // THE CERTIFICATE WHOLE (certificateStyleProblems): no rule whose subject is the certificate
 // (`.certificate`, under any media query or state) crops it or changes its proportions — no
@@ -895,14 +909,39 @@ export function registrySlipProblems(html, css, where, pieces) {
 /** The windows the catalog is held two tiles wide at, px (the human's choice, 2026-12-27). */
 export const CATALOG_WIDE = Object.freeze([1024, 1280, 1920]);
 
-/** The columns of a shelf at those windows, and the width of a tile, px. */
-export const CATALOG_TILES = Object.freeze({ columns: 2, min: 370, max: 380 });
+/** The columns of the catalog at those windows, the width of a tile and the widest block, px. */
+export const CATALOG_TILES = Object.freeze({ columns: 2, min: 370, max: 380, block: 814 });
+
+/** The narrowest window with two columns, px: two tiles of 280 px, their gap (18 px), the paddings of the block's body (44 px) and of the page (32 px). */
+export const CATALOG_SPLIT = 654;
 
 /** The widths of the window the catalog's fit is read at besides, px: from, to, step — and every one the media queries tell apart. */
 export const CATALOG_SWEEP = Object.freeze({ from: 320, to: 1920, step: 10 });
 
 /** The widest window of a phone, px: one column. */
 export const PHONE_MAX = 480;
+
+/** What the sections' grid may set of these: anything else would place the sections otherwise than one after the other, row by row, from the left. */
+const SECTIONS_FLOW = [
+  [['grid-auto-flow'], /^row$/],
+  [['grid', 'grid-template', 'grid-template-areas'], /^none$/],
+  [['columns', 'column-count', 'column-width'], /^auto$/],
+  [['justify-items', 'place-items'], /^(\S+ )?(normal|stretch)$/],
+  [['direction'], /^ltr$/],
+  [['writing-mode'], /^horizontal-tb$/],
+];
+
+/** What a section may set of these: anything else would hide it, or take it out of its place. */
+const SECTION_PLACE = [
+  [['order'], /^0$/],
+  [['grid-area', 'grid-row', 'grid-row-start', 'grid-row-end', 'grid-column-start', 'grid-column-end'], /^auto( ?\/ ?auto)*$/],
+  [['justify-self', 'place-self'], /^(\S+ )?(auto|normal|stretch)$/],
+  [['display'], /^(block|flow-root|grid|flex)$/],
+  [['visibility'], /^visible$/],
+  [['position'], /^(static|relative)$/],
+  [['inset', 'inset-block', 'inset-inline', 'top', 'right', 'bottom', 'left'], /^(auto|0(px)?)$/],
+  [['transform', 'translate', 'scale', 'rotate'], /^none$/],
+];
 
 /** The columns of a grid as wide as `width`, its gap `gap` px, from its `grid-template-columns`: { count, tile }, tile the width of one; null when it cannot be read. */
 function tracksIn(columns, width, gap, items) {
@@ -930,8 +969,8 @@ function tracksIn(columns, width, gap, items) {
 }
 
 /**
- * The problems of the catalog's width, of its place and of its columns (THE CATALOG, TWO TILES WIDE,
- * above).
+ * The problems of the catalog's width, of its place, of its columns and of its sections (THE CATALOG,
+ * TWO TILES WIDE, above).
  * @param {string} html the home page
  * @param {string} css the stylesheets the home page is served with, and its own styles
  * @param {string} where the page, for the messages
@@ -946,12 +985,33 @@ export function catalogLayoutProblems(html, css, where) {
   const grids = nodes.filter((n) => n.classes.includes('tiles') && pathOf(n).includes(catalog));
   if (blocks.length !== 1 || !pathOf(blocks[0]).includes(catalog)) return [`${where}: ${blocks.length} block(s) on the page, expected exactly one, in the catalog [data-home="catalog"]`];
   if (!grids.length) return [`${where}: the catalog holds no shelf of tiles (.tiles)`];
+  // The sections, each a shelf: its title over its grid of tiles; their own grid holds nothing else.
+  const childrenOf = (node) => nodes.filter((n) => n.parent === node);
+  const sections = grids.map((grid) => grid.parent);
+  const holder = sections[0].parent;
+  const strangers = childrenOf(holder).filter((n) => !sections.includes(n));
+  if (new Set(sections).size !== grids.length || sections.some((n) => n.parent !== holder)) return [`${where}: the catalog's sections are not one grid of tiles (.tiles) each, side by side in one element`];
+  if (strangers.length || holder.text) return [`${where}: the catalog's sections are held with ${strangers.length ? strangers.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ') : `the text ${JSON.stringify(holder.text)}`}, expected nothing but them: an empty case stays empty`];
+  const products = grids.map((grid) => childrenOf(grid).length);
   const { valueOf } = cascadeOf(css);
+  const named = (node) => node.classes.filter((c) => !/^astro-/.test(c)).map((c) => `.${c}`).join('') || node.tag;
+
+  /** The columns of `node`, `width` px wide inside: { count, tile } (tracksIn); one column when it is no grid, or a grid without columns. */
+  const columnsOf = (node, width, W, items) => {
+    const display = valueOf(node, ['display'], W);
+    if (!/^(block|flow-root|grid)$/.test(lower(display) ?? 'block')) throw new Error(`\`${named(node)}\` display: ${display.value}`);
+    const columns = valueOf(node, ['grid-template-columns'], W);
+    if (lower(display) !== 'grid' || (lower(columns) ?? 'none') === 'none') return { count: 1, tile: width };
+    const gap = valueOf(node, ['gap', 'column-gap', 'grid-gap', 'grid-column-gap'], W);
+    const tracks = tracksIn(columns.value, width, gap ? (pxOf(tokensOf(gap.value).pop()) ?? NaN) : 0, items);
+    if (!tracks || !Number.isFinite(tracks.tile)) throw new Error(`\`${named(node)}\` grid-template-columns: ${columns.value}, gap: ${gap?.value ?? 'none'}`);
+    return tracks;
+  };
 
   /** The box of `node` in a column `basis` px wide, `left` px from the window's: { left, width, content: { left, width } }. */
   const boxOf = (node, basis, left, W) => {
     const unread = (d) => {
-      throw new Error(`\`${node.classes.filter((c) => !/^astro-/.test(c)).map((c) => `.${c}`).join('') || node.tag}\` ${d.property}: ${d.value}`);
+      throw new Error(`\`${named(node)}\` ${d.property}: ${d.value}`);
     };
     const read = (d, fallback, keywords = {}) => {
       if (!d) return fallback;
@@ -978,7 +1038,9 @@ export function catalogLayoutProblems(html, css, where) {
     const set = read(valueOf(node, ['width', 'inline-size'], W), null, { auto: null });
     const most = read(valueOf(node, ['max-width', 'max-inline-size'], W), Infinity, { none: Infinity });
     const inGrid = /^(inline-)?grid$/.test(lower(valueOf(node.parent, ['display'], W)) ?? '');
-    if (inGrid && tokensOf(valueOf(node.parent, ['grid-template-columns'], W)?.value ?? 'none').length > 1) unread(valueOf(node.parent, ['grid-template-columns'], W));
+    // `basis` is its column: a section's is given by the sections' grid (layout); any other grid has one.
+    const columns = inGrid && node.parent !== holder ? valueOf(node.parent, ['grid-template-columns'], W) : null;
+    if ((lower(columns) ?? 'none') !== 'none' && tracksIn(columns.value, basis, 0, 1)?.count !== 1) unread(columns);
     const width = Math.max(Math.min(set ?? free, most), read(valueOf(node, ['min-width', 'min-inline-size'], W), 0, { auto: 0 }));
     // Its place in its column: its margins auto, else its justify-self in a grid.
     const room = free - width;
@@ -989,49 +1051,95 @@ export function catalogLayoutProblems(html, css, where) {
     return { left: x, width, column: free, content: { left: x + borders[0] + paddings[0], width: width - borders[0] - borders[1] - paddings[0] - paddings[1] } };
   };
 
-  /** The catalog and its shelves laid out at a window `W` px wide. */
+  /** Whether a section takes the whole width of the sections' grid (`1 / -1`), or one case (`auto`). */
+  const spansAll = (section, W) => {
+    const d = valueOf(section, ['grid-column'], W);
+    const v = lower(d)?.replace(/\s+/g, '') ?? 'auto';
+    if (v !== 'auto' && v !== '1/-1') throw new Error(`\`${named(section)}\` grid-column: ${d.value}`);
+    return v === '1/-1';
+  };
+
+  /** The catalog, the columns of its sections and its shelves laid out at a window `W` px wide. */
   const layout = (W) => {
     let block = null;
+    let cases = null; // the columns of the sections: { count, tile, width }, tile the width of a case
     const boxes = new Map(); // what the shelves share, laid out once
-    const shelves = grids.map((grid) => {
+    const whole = sections.map((section) => spansAll(section, W));
+    const shelves = grids.map((grid, i) => {
       let at = { left: 0, width: W };
+      let fills = true;
       const path = pathOf(grid);
       for (const node of path.slice(path.findIndex((n) => n.tag === 'main'))) {
+        if (node === sections[i]) {
+          // `auto-fit` keeps every column a section is in: all of them under one of the whole width.
+          cases ??= { ...columnsOf(holder, at.width, W, whole.includes(true) ? Infinity : sections.length), width: at.width };
+          at = { left: at.left, width: cases.count > 1 && whole[i] ? at.width : cases.tile };
+        }
         const box = boxes.get(node) ?? boxOf(node, at.width, at.left, W);
         boxes.set(node, box);
         if (node === catalog) block = { column: box.column };
         if (node === blocks[0]) block = { ...block, left: box.left, width: box.width };
+        if (node === sections[i]) fills = Math.abs(box.left - at.left) <= 0.5 && Math.abs(box.width - at.width) <= 0.5;
         at = box.content;
       }
-      const columns = valueOf(grid, ['grid-template-columns'], W);
-      const gap = valueOf(grid, ['gap', 'column-gap', 'grid-gap'], W);
-      const tracks = columns && tracksIn(columns.value, at.width, gap ? (pxOf(tokensOf(gap.value).pop()) ?? NaN) : 0, nodes.filter((n) => n.parent === grid).length);
-      if (!tracks || !Number.isFinite(tracks.tile)) throw new Error(`\`.tiles\` grid-template-columns: ${columns?.value ?? 'none'}, gap: ${gap?.value ?? 'none'}`);
-      return { ...tracks, width: at.width };
+      return { ...columnsOf(grid, at.width, W, products[i]), width: at.width, products: products[i], whole: whole[i], fills };
     });
-    return { block, shelves };
+    return { block, cases, shelves };
+  };
+
+  /** What takes a section out of its place, or draws in an empty case, at a window `W` px wide. */
+  const misplaced = (W) => {
+    const out = new Set();
+    for (const [nodesOf, allowed] of [[[holder], SECTIONS_FLOW], [sections, SECTION_PLACE]]) {
+      for (const node of nodesOf) {
+        for (const [properties, rest] of allowed) {
+          const d = valueOf(node, properties, W);
+          if (d && !rest.test(lower(d))) out.add(`${where}: \`${named(node)}\` has ${d.property}: ${d.value}: the catalog's sections are no longer one after the other, row by row, in the order of the page`);
+        }
+      }
+    }
+    for (const pseudo of ['before', 'after']) {
+      const d = valueOf(holder, ['content'], W, pseudo);
+      if (d && !/^(none|normal)$/.test(lower(d))) out.add(`${where}: \`${named(holder)}::${pseudo}\` is drawn among the catalog's sections: an empty case stays empty`);
+    }
+    return out;
   };
 
   const { from, to, step } = CATALOG_SWEEP;
-  const widths = [...new Set([...widthsOf(css), ...Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)])].filter((W) => W <= to).sort((a, b) => a - b);
+  const widths = [...new Set([...widthsOf(css), CATALOG_SPLIT - 1, CATALOG_SPLIT, ...Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)])].filter((W) => W <= to).sort((a, b) => a - b);
   const { say, list } = byWidth(widths);
   const problems = [];
+  for (const W of widths) for (const p of misplaced(W)) say(p, W);
+  const several = (s) => s.products > 1;
   try {
     const most = layout(CATALOG_WIDE[CATALOG_WIDE.length - 1]).block.width;
+    if (most > CATALOG_TILES.block + 0.01) problems.push(`${where}: the catalog's block is ${most.toFixed(1)} px wide, expected ${CATALOG_TILES.block} px at most`);
     for (const W of CATALOG_WIDE) {
       const { block, shelves } = layout(W);
       const right = W - block.left - block.width;
       if (Math.abs(block.left - right) > 1) problems.push(`${where}: the catalog's block is not centred at a window of ${W} px: ${block.left.toFixed(1)} px on its left, ${right.toFixed(1)} px on its right`);
-      for (const s of new Set(shelves.map((x) => `${x.count} column(s) of ${x.tile.toFixed(1)} px`))) {
-        const { count, tile } = shelves.find((x) => `${x.count} column(s) of ${x.tile.toFixed(1)} px` === s);
-        if (count !== CATALOG_TILES.columns || tile < CATALOG_TILES.min || tile > CATALOG_TILES.max) problems.push(`${where}: a shelf of the catalog has ${s} at a window of ${W} px (the block ${block.width.toFixed(1)} px wide), expected ${CATALOG_TILES.columns} columns of ${CATALOG_TILES.min} to ${CATALOG_TILES.max} px`);
+      const said = new Set();
+      for (const s of shelves) {
+        const columns = several(s) ? CATALOG_TILES.columns : 1;
+        if (s.count !== columns || s.tile < CATALOG_TILES.min || s.tile > CATALOG_TILES.max) said.add(`${where}: a shelf of the catalog has ${s.count} column(s) of ${s.tile.toFixed(1)} px at a window of ${W} px (the block ${block.width.toFixed(1)} px wide), expected, for ${several(s) ? 'several products' : 'one product'}, ${columns} of ${CATALOG_TILES.min} to ${CATALOG_TILES.max} px`);
       }
+      problems.push(...said);
     }
     for (const W of widths) {
-      const { block, shelves } = layout(W);
+      const { block, cases, shelves } = layout(W);
+      const phone = W <= PHONE_MAX;
+      const columns = W >= CATALOG_SPLIT ? CATALOG_TILES.columns : 1;
+      const expected = `expected ${columns}: ${CATALOG_TILES.columns} from a window of ${CATALOG_SPLIT} px, for the sections and for the tiles, one under it`;
       if (Math.abs(block.width - Math.min(block.column, most)) > 1) say(`${where}: the catalog's block does not take the width it has, up to ${most.toFixed(1)} px`, W);
       if (shelves.some((s) => s.tile > s.width + 0.01)) say(`${where}: a tile of the catalog is wider than its shelf: it widens the page`, W);
-      if (W <= PHONE_MAX && shelves.some((s) => s.count !== 1)) say(`${where}: a shelf of the catalog has more than one column on a phone`, W);
+      if (cases.tile > cases.width + 0.01) say(`${where}: a section of the catalog is wider than the block's body: it widens the page`, W);
+      if (phone && shelves.some((s) => s.count !== 1)) say(`${where}: a shelf of the catalog has more than one column on a phone`, W);
+      if (phone && cases.count !== 1) say(`${where}: the catalog's sections are side by side on a phone`, W);
+      if (!phone && cases.count !== columns) say(`${where}: the catalog's sections are on ${cases.count} column(s), ${expected}`, W);
+      if (!phone && shelves.some((s) => several(s) && s.count !== columns)) say(`${where}: the tiles of a section of several products are on ${shelves.find((s) => several(s) && s.count !== columns).count} column(s), ${expected}`, W);
+      if (!shelves.every((s) => s.fills)) say(`${where}: a section of the catalog does not fill its case, from its left edge`, W);
+      if (cases.count > 1 && shelves.some((s) => !several(s) && s.whole)) say(`${where}: a section of one product takes the whole width, expected one case`, W);
+      if (cases.count > 1 && shelves.some((s) => several(s) && !s.whole)) say(`${where}: a section of several products is held in one case, expected the whole width`, W);
     }
   } catch (e) {
     problems.push(`${where}: the catalog cannot be laid out from the CSS (${e.message} is not read)`);

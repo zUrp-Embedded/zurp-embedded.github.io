@@ -284,9 +284,12 @@
 //     reach these very elements — not the measurement slip's of a product page — do not lay the strip
 //     as that slip's (its three pieces, its joins, its tiers), as high as the slip, the sheet and the
 //     shadow sheet on their paper; or one of them has a rounded corner or is tilted
-//     (registrySlipProblems); or the catalog has not two columns per shelf, a tile of 370 to 380 px,
-//     its block centred, at a window of 1024, 1280 and 1920 px, or does not take the width it has in a
-//     narrower one, in one column on a phone (catalogLayoutProblems);
+//     (registrySlipProblems); or (catalogLayoutProblems) a tile of the catalog is not 370 to 380 px
+//     wide, its block centred, at a window of 1024, 1280 and 1920 px, or the block does not take the
+//     width it has in a narrower one; or its sections and its tiles do not go from one column to two at
+//     the same window, 654 px; or, on two columns, a section of one product takes more than one case,
+//     a section of several less than the whole width; or a section may leave its place in the order of
+//     the page, or an empty case holds anything;
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the rusty brown, src/lib/site-card.mjs), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -811,11 +814,11 @@ if (found.has(HOME_PAGE)) {
   errors.push(...clipboardStyleProblems(cssOf(html), `dist/${HOME_PAGE}`));
   const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
   errors.push(...exhibitStyleProblems(cssOf(html), `dist/${HOME_PAGE}`, { sizes }));
-  // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide ----------
+  // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide, its sections in it --
   errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
   errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

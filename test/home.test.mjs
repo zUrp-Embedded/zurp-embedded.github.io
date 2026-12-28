@@ -17,7 +17,8 @@
 // Test 21 (ticket #126): the certificate's button named by what it does and by what the certificate
 // shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
 // Tests 22 to 24 (ticket #143): the registration slip on perforated paper, square and straight
-// (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 24 reads dist/.
+// (registrySlipProblems), the catalog two tiles wide (catalogLayoutProblems); test 23b (ticket #173):
+// its sections of one product two by two, those of several across; test 24 reads dist/.
 // Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
 // and their shelves, written out here.
 // Tests 26 to 29 (ticket #151): the site's social card (src/lib/site-card.mjs) — its ground, the tile,
@@ -38,7 +39,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-import { CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
+import { CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
 import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
@@ -480,7 +481,7 @@ test('10. a section and a status out of content/catalog.yml (zurp-o-matic 19ef48
 test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `retired`), out of the vocabulary (dist/): Sphinx\'s shelf on the home page, last, built as a known one, titled `observatories`; Golem\'s STATUS box and badge say `retired`, the badge grey; nothing says « undefined » or « null »', { skip: !built && 'no dist/: run the build first' }, () => {
   // As an English reader reads it: a known shelf's title is in a group of the languages of the site, Sphinx's (a value) is not.
   const home = pageInLanguage(readFileSync(join(DIST, 'index.html'), 'utf8'), 'en');
-  const shelfIds = [...home.matchAll(/<section class="shelf"[^>]*aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
+  const shelfIds = [...home.matchAll(/<section class="shelf(?: shelf-wide)?"[^>]*aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
   const known = catalogContent(ROOT).sections.map((s) => `shelf-${s.id}`);
   assert.equal(shelfIds.at(-1), 'shelf-observatories', `the section out of the vocabulary, last: ${shelfIds.join(', ')}`);
   assert.deepEqual(shelfIds.slice(0, -1), known.filter((id) => shelfIds.includes(id)), 'the known sections before it, in their order');
@@ -493,7 +494,12 @@ test('11. the simulator\'s Sphinx (section `observatories`) and Golem (status `r
   };
   const observatories = shelfShape('shelf-observatories');
   assert.match(observatories.chunk, /<h3 id="shelf-observatories"[^>]*>\s*observatories\s*<\/h3>/, 'titled by its value, as written');
-  assert.equal(observatories.shape, shelfShape('shelf-libraries').shape, 'the same structure as a known shelf');
+  // One product each, `observatories` and `future`: the same markup. `libraries` holds several: the same but its width (ticket #173).
+  assert.equal(observatories.shape, shelfShape('shelf-future').shape, 'the same structure as a known shelf of one product');
+  assert.match(observatories.shape, /^<section class="shelf"/);
+  const libraries = shelfShape('shelf-libraries').shape;
+  assert.match(libraries, /^<section class="shelf shelf-wide"/);
+  assert.equal(observatories.shape, libraries.replace(' shelf-wide"', '"'), 'the same structure as a known shelf of several, but its width');
   const tiles = home.slice(home.indexOf('aria-labelledby="shelf-observatories"'));
   assert.match(tiles.slice(0, tiles.indexOf('</section>')), /href="\/sphinx\/"/, 'Sphinx on its shelf');
   assert.doesNotMatch(home, />\s*(undefined|null)\s*<|="(undefined|null)"/);
@@ -755,7 +761,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, or when the clipboard gets its frame back', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -806,6 +812,11 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         what: 'the pitch up to 28 px',
         alter: inCss(/(\.pitch\[data-astro-cid-[\w-]+\]\{[^}]*font-size:)clamp\(([^,]+),([^,]+),\s*22px\)/, '$1clamp($2,$3,28px)'),
         said: [/the pitch \(`\.pitch`\) is up to 28 px \(font-size: clamp\([^)]*\)\), expected 22 px at most/],
+      },
+      {
+        what: 'a section of several products in one case',
+        alter: onPage('<section class="shelf shelf-wide"', '<section class="shelf"'),
+        said: ["dist/index.html: a section of several products is held in one case, expected the whole width"],
       },
       {
         what: "the clipboard's frame back (the base of ticket #105): its rusty ground, its ring, its padding",
@@ -1016,7 +1027,7 @@ test('21. the certificate\'s button named by both what it does and what the cert
 // lays them; the CSS holds the measurement slip's rules as well, as dist/'s stylesheets do.
 const STRIP = '<div class="holes" aria-hidden="true" data-home-strip><span class="holes-run"></span></div>';
 const SLIP_ON_PAPER = ({ strip = STRIP, list = SLIP(), after = '' } = {}) => `<div class="registry-wrap" data-home-slip><div class="registry-slip">${strip}${list}${after}</div></div>`;
-const SHELVES = (tiles = [2, 1]) => tiles.map((n) => `<section class="shelf"><h3 class="shelf-title">T</h3><div class="tiles">${'<a class="tile" href="/x/">x</a>'.repeat(n)}</div></section>`).join('');
+const SHELVES = (tiles = [2, 1]) => tiles.map((n) => `<section class="${n > 1 ? 'shelf shelf-wide' : 'shelf'}"><h3 class="shelf-title">T</h3><div class="tiles">${'<a class="tile" href="/x/">x</a>'.repeat(n)}</div></section>`).join('');
 const CATALOG_IN = (tiles) => `<div class="catalog" data-home="catalog">${CATALOG.replace('data-block="body"></div>', `data-block="body"><div class="shelves">${SHELVES(tiles)}</div></div>`)}</div>`;
 const paperPage = ({ slip = SLIP_ON_PAPER(), tiles, after = CATALOG_IN(tiles) } = {}) => homePage({ exhibit: EXHIBIT({ slip }), after });
 const PAPER_CSS = `${HOME_CSS}\n${stylesOf('src/components/v2/MeasurementSlip.astro')}`;
@@ -1083,9 +1094,9 @@ test('22. the registration slip on perforated paper, held to the measurement sli
   assert.match(reflow(inRule(PAPER_CSS, '.registry', 'min-width: 0;')).problems.join('\n'), /<dl\.registry\[data-home="registry"\]>, holding .* is an item of the row of flex <div\.registry-slip>/);
 });
 
-test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, two columns of 370 to 380 px on each shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns on a phone: each fails', () => {
+test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, tiles of 370 to 380 px on every shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns on a phone: each fails', () => {
   const catalog = (css = PAPER_CSS, html = paperPage()) => catalogLayoutProblems(html, css, 'p').join('\n');
-  assert.deepEqual([CATALOG_WIDE, CATALOG_TILES], [[1024, 1280, 1920], { columns: 2, min: 370, max: 380 }]);
+  assert.deepEqual([CATALOG_WIDE, CATALOG_TILES], [[1024, 1280, 1920], { columns: 2, min: 370, max: 380, block: 814 }]);
   assert.equal(catalog(), '');
   assert.equal(catalog(undefined, paperPage({ tiles: [1, 2, 3, 7] })), '');
   const css = (selector, from, to) => catalog(inRule(PAPER_CSS, selector, from, to));
@@ -1095,20 +1106,85 @@ test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, two columns of 
   assert.match(catalog(undefined, paperPage({ after: CATALOG })), /0 catalog\(s\) \[data-home="catalog"\]/);
   assert.match(css('.catalog', '814px', '780px'), /has 2 column\(s\) of 359\.0 px at a window of 1024 px/);
   assert.match(css('.catalog', '814px', '900px'), /has 2 column\(s\) of 419\.0 px/);
+  assert.match(css('.catalog', '814px', '820px'), /^p: the catalog's block is 820\.0 px wide, expected 814 px at most$/, 'tiles of 379 px, the block too wide');
   assert.match(css('.catalog', 'justify-self: center;'), /is not centred at a window of 1280 px: 36\.0 px on its left, 430\.0 px on its right/);
   assert.equal(css('.catalog', 'justify-self: center;', 'margin: 0 auto;'), '', 'centred by its margins');
   // A narrower window: the width it has, no more, no less.
   assert.match(css('.catalog', 'width: 100%;', 'width: 814px;'), /does not take the width it has, up to 814\.0 px — at \d+ widths from 320 to 8\d\d px/);
   assert.match(css('.catalog', 'width: 100%;', 'width: 80%;'), /does not take the width it has/);
-  const phone = PAPER_CSS.replace(/@media \(max-width: 360px\) \{\s*\.tiles \{[^}]*\}\s*\}/, '');
+  const phone = PAPER_CSS.replace(/@media \(max-width: 360px\) \{\s*\.shelves,\s*\.tiles \{[^}]*\}\s*\}/, '');
   assert.notEqual(phone, PAPER_CSS);
-  assert.match(catalog(phone), /a tile of the catalog is wider than its shelf: it widens the page — at .*320/);
+  assert.match(catalog(phone), /a section of the catalog is wider than the block's body: it widens the page — at 320, 330, 340 px/);
+  assert.match(catalog(phone.replace('grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));\n    align-items', 'align-items')), /a tile of the catalog is wider than its shelf: it widens the page — at .*320/);
   assert.match(css('.tiles', 'minmax(280px, 1fr)', 'minmax(120px, 1fr)'), /a shelf of the catalog has more than one column on a phone/);
   // A value it does not read is said, never guessed.
   assert.match(css('.catalog', '814px', 'fit-content'), /the catalog cannot be laid out from the CSS \(`\.catalog` max-width: fit-content is not read\)/);
 });
 
-test('24. the built home page: its slip on perforated paper and its catalog two tiles wide; its strip out of the scope of its rules fails though every rule is in the CSS', { skip: !built && 'no dist/: run the build first' }, () => {
+// The sections of the catalog (ticket #173). What the sources write for the sections' grid, and what a test puts in its place.
+const CASES = 'repeat(auto-fill, minmax(280px, 1fr))';
+const SIDE_BY_SIDE = /the catalog's sections are side by side on a phone/;
+const ONE_CASE = /a section of one product takes the whole width, expected one case/;
+const WHOLE = /a section of several products is held in one case, expected the whole width/;
+const MOVED = (selector, what) => new RegExp(`\`${selector.replaceAll('.', '\\.')}\` has ${what}: the catalog's sections are no longer one after the other, row by row, in the order of the page — at every width read`);
+
+test('23b. the sections of the catalog (ticket #173): one product, one case; several, the whole width; in the order of the page, one column under 654 px for the sections and the tiles alike: the sources pass, whatever the numbers of products; a section of one product across, one of several in a case, one that moves up (`dense`, `order`, a row, a column of its own), sections side by side on a phone — written `repeat(…)` as well —, two columns at another width than the tiles, anything in an empty case, a value it does not read: each fails', () => {
+  const catalog = (css = PAPER_CSS, tiles = [1, 2, 1, 1, 1]) => catalogLayoutProblems(paperPage({ tiles }), css, 'p').join('\n');
+  for (const tiles of [[1], [1, 1], [1, 1, 1], [2], [1, 2, 1], [2, 1, 1], [1, 1, 3, 1], [7, 5, 1, 1]]) assert.equal(catalog(undefined, tiles), '', tiles.join(', '));
+  const with_ = (rule, tiles) => catalog(`${PAPER_CSS}\n${rule}`, tiles);
+  const cases = (columns, tiles) => catalog(inRule(PAPER_CSS, '.shelves', CASES, columns), tiles);
+
+  // A section of one product across: by its rule, by its class, by sections without columns, as before ticket #173.
+  assert.match(with_('.shelf { grid-column: 1 / -1; }'), ONE_CASE);
+  const page = paperPage({ tiles: [1, 1, 1] });
+  assert.match(catalogLayoutProblems(page.replace('class="shelf"', 'class="shelf shelf-wide"'), PAPER_CSS, 'p').join('\n'), ONE_CASE);
+  const before = cases('none', [1, 1, 1]);
+  assert.match(before, /a shelf of the catalog has 2 column\(s\) of 376\.0 px at a window of 1280 px .*, expected, for one product, 1 of 370 to 380 px/);
+  assert.match(before, /the catalog's sections are on 1 column\(s\), expected 2: .* — at \d+ widths from 654 to 1920 px/);
+  assert.match(cases('repeat(auto-fit, minmax(280px, 1fr))', [1]), /the catalog's sections are on 1 column\(s\), expected 2/, 'auto-fit: a section alone takes the empty case');
+  assert.equal(cases('repeat(auto-fit, minmax(280px, 1fr))'), '', 'auto-fit, every column taken');
+
+  // A section of several products in one case.
+  assert.match(catalog(inRule(PAPER_CSS, '.shelf-wide', 'grid-column: 1 / -1;'), [1, 2, 1]), WHOLE);
+  assert.match(catalogLayoutProblems(paperPage({ tiles: [2] }).replace('shelf shelf-wide', 'shelf'), PAPER_CSS, 'p').join('\n'), WHOLE);
+
+  // A section that moves: said even where it changes nothing with these numbers of products.
+  for (const tiles of [[1, 2, 1], [2, 1]]) {
+    assert.match(with_('.shelves { grid-auto-flow: dense; }', tiles), MOVED('.shelves', 'grid-auto-flow: dense'));
+    assert.match(with_('.shelf-wide { order: 1; }', tiles), MOVED('.shelf.shelf-wide', 'order: 1'));
+  }
+  assert.match(with_('.shelf { grid-row: 1; }'), MOVED('.shelf', 'grid-row: 1'));
+  assert.match(with_('.shelf { grid-column-start: 2; }'), MOVED('.shelf', 'grid-column-start: 2'));
+  assert.match(with_('.shelf { position: relative; top: -200px; }'), MOVED('.shelf', 'top: -200px'));
+  assert.match(with_('.shelves { direction: rtl; }'), MOVED('.shelves', 'direction: rtl'), 'a section alone on the right');
+  assert.match(with_('.shelf { margin-left: 40px; }'), /a section of the catalog does not fill its case, from its left edge — at every width read/);
+  assert.match(with_('@media (min-width: 1024px) { .shelf { order: -1; } }'), /has order: -1: .* — at \d+ widths from 1024 to 1920 px/);
+
+  // On a phone, side by side: in each writing of two columns.
+  for (const columns of ['repeat(2, 1fr)', 'repeat(2, minmax(0, 1fr))', '1fr 1fr', 'repeat(auto-fill, minmax(120px, 1fr))']) assert.match(cases(columns), SIDE_BY_SIDE, columns);
+  // Sections and tiles, two columns from the same width, today's.
+  assert.equal(CATALOG_SPLIT, 654);
+  assert.match(cases('repeat(auto-fill, minmax(300px, 1fr))'), /the catalog's sections are on 1 column\(s\), expected 2: 2 from a window of 654 px, for the sections and for the tiles, one under it — at 654, 660, 670, 680, 690 px/);
+  assert.match(cases('repeat(auto-fill, minmax(270px, 1fr))'), /the catalog's sections are on 2 column\(s\), expected 1: .* — at .*653 px/);
+  assert.match(catalog(inRule(PAPER_CSS, '.tiles', 'minmax(280px, 1fr)', 'minmax(300px, 1fr)')), /the tiles of a section of several products are on 1 column\(s\), expected 2: .* — at 654, 660, 670, 680, 690 px/);
+  const both = PAPER_CSS.replaceAll(CASES, 'repeat(auto-fill, minmax(300px, 1fr))');
+  assert.match(catalog(both), /the catalog's sections are on 1 column\(s\), expected 2/, 'both, together, from another width than today\'s');
+
+  // An empty case stays empty; each section keeps its own height, the gaps are today's (28 px between the rows, 18 px across).
+  assert.match(with_(".shelves::after { content: ''; }"), /`\.shelves::after` is drawn among the catalog's sections: an empty case stays empty/);
+  const filled = (html) => catalogLayoutProblems(page.replace('<div class="shelves">', `<div class="shelves">${html}`), PAPER_CSS, 'p').join('\n');
+  assert.match(filled('<div class="stamp" hidden></div>'), /held with <div class="stamp">, expected nothing but them: an empty case stays empty/);
+  assert.match(filled('Soon'), /held with the text "Soon", expected nothing but them/);
+  assert.match(PAPER_CSS, /\.shelves \{[^}]*align-items: start;\s*gap: 28px 18px;/);
+
+  // A value it does not read is said, never guessed.
+  assert.match(cases('1fr 2fr'), /the catalog cannot be laid out from the CSS \(`\.shelves` grid-template-columns: 1fr 2fr, gap: 28px 18px is not read\)/);
+  assert.match(with_('.shelf-wide { grid-column: span 2; }'), /\(`\.shelf\.shelf-wide` grid-column: span 2 is not read\)/);
+  assert.match(with_('@media (max-width: 480px) { .shelves { display: flex; } }'), /\(`\.shelves` display: flex is not read\)/);
+  assert.match(with_('.home { grid-template-columns: repeat(2, 1fr); }'), /`\.catalog` grid-template-columns: repeat\(2, 1fr\) is not read/, 'another grid of several columns above');
+});
+
+test('24. the built home page: its slip on perforated paper and its catalog two tiles wide, its sections in their cases; its strip out of the scope of its rules fails though every rule is in the CSS; three sections of one product pass, and each section out of its place fails', { skip: !built && 'no dist/: run the build first' }, () => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
   const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
   const slip = (page, sheet = css) => registrySlipProblems(page, sheet, 'p', PIECES).join('\n');
@@ -1126,6 +1202,24 @@ test('24. the built home page: its slip on perforated paper and its catalog two 
   };
   assert.match(slip(html, gone(/\.registry-wrap\[data-astro-cid-[\w-]+\]::?before\{[^}]*\}/)), /the shadow sheet \(`\.registry-wrap::before`\) has no piece/);
   assert.match(catalogLayoutProblems(html, gone(/\.catalog\[data-astro-cid-[\w-]+\]\{[^}]*\}/), 'p').join('\n'), /3 column\(s\)/);
+
+  // The sections (ticket #173): their width by the number of their products alone, `observatories`, out of the vocabulary, too.
+  const sections = [...html.matchAll(/<section class="(shelf[^"]*)"[^>]*aria-labelledby="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [m[2], m[1], m[3].split('<a class="tile"').length - 1]);
+  assert.deepEqual(sections, [['libraries', 'shelf shelf-wide', 7], ['tools', 'shelf shelf-wide', 5], ['future', 'shelf', 1], ['observatories', 'shelf', 1]]);
+  const catalog = (page = html, sheet = css) => catalogLayoutProblems(page, sheet, 'p').join('\n');
+  // The same page, every section cut to its first product: the public catalog's case.
+  const singles = html.replace(/<section class="shelf shelf-wide"([^>]*>[\s\S]*?<a class="tile"[\s\S]*?<\/a>)[\s\S]*?(<\/div>\s*<\/section>)/g, '<section class="shelf"$1$2');
+  assert.equal(singles.split('<a class="tile"').length - 1, 4);
+  assert.equal(catalog(singles), '');
+  const scoped = (selector, declarations) => `${css}\n${selector}{${declarations}}`;
+  for (const page of [html, singles]) {
+    assert.match(catalog(page, scoped('.shelves .shelf', 'grid-column:1/-1')), ONE_CASE);
+    assert.match(catalog(page, scoped('.catalog .shelves', 'grid-template-columns:repeat(2,1fr)')), SIDE_BY_SIDE);
+    assert.match(catalog(page, scoped('.catalog .shelves', 'grid-auto-flow:dense')), MOVED('.shelves', 'grid-auto-flow: dense'));
+    assert.match(catalog(page, scoped('.shelves .shelf', 'order:-1')), MOVED('.shelf', 'order: -1'));
+  }
+  assert.match(catalog(html, gone(/\.shelf-wide\[data-astro-cid-[\w-]+\]\{[^}]*\}/)), WHOLE);
+  assert.match(catalog(singles, gone(/(?<=\.shelves\[data-astro-cid-[\w-]+\]\{[^}]*)grid-template-columns:repeat\(auto-fill,\s*minmax\(280px,\s*1fr\)\);?/)), /for one product, 1 of 370 to 380 px/, 'the page of before');
 });
 
 test('25. the sections of the catalog (ticket #145): `libraries`, `tools`, `homologation`, `future`, the same list in zurp-o-matic.yml and in content/catalog.yml; « Homologation » in English and in French; a product in each, the shelves come in that order, a section out of the vocabulary after them all, a section without a product not drawn', () => {
