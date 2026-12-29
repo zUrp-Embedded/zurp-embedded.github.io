@@ -178,9 +178,11 @@
 //     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
 //     640 px (its own step); or (headerWordsProblems, ticket #174) those words, in a language of the
 //     site, laid out from the CSS at a width from 320 to 1600 px or at 1920, with a classic scrollbar or
-//     without: the motto on more than two lines, the small print on more than one in the full header from
-//     720 px, on more than two elsewhere, either out of its room, the small print no smaller than the
-//     motto; or it does not lay
+//     without: the motto on more than two lines, the small print on more than one from
+//     720 px, on more than two under it, either out of its room, a line lower than its letters, the small
+//     print no smaller than the motto, or in the bar under 12 px from 720 px (ticket #180); or, from
+//     640 px, the middle of the bar's plate as it shows or of its words not 46 px down, on the line of the
+//     button of the languages, 1 px either way (ticket #180); or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
 //     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
 //     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
@@ -198,10 +200,12 @@
 //     plate or its words; or the full header is not in two versions and nothing between them
 //     (ticket #168): from 720 px 365 px high, its plate as it shows — its drawing, the clear margins of
 //     its picture not counted, ticket #177 — 450 px wide, its top 50 px down, the same at every width, and
-//     under it 225 px high, its plate 300 px wide, or what the page leaves beside the button, centred on
+//     under it 240 px high (ticket #180), its plate 300 px wide, its top 30 px down, or what the page
+//     leaves beside the button, around the same middle, centred on
 //     the page from 470 px, a centred group with the button up to 420; or its words are not at their
-//     fixed height from 720 px (the English motto's line 225 px down, its small print 270, the French
-//     beginning at the same height, its small print 4 px under it at least, ticket #179), or not centred in the height the plate leaves under it, or are on
+//     fixed height (the English motto's line 225 px down, its small print 270, the French
+//     beginning at the same height, its small print 4 px under it at least, ticket #179; under 720 px 150
+//     and 185, ticket #180), or are on
 //     the plate or in the worn frame, or its motto is not 26 px at 1280 px; or the bar is not 100 px
 //     high, its motto on two lines, or its plate does not show 170 px wide from 640 px; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under

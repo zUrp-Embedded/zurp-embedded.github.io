@@ -91,8 +91,8 @@
 //     everywhere), as a screen under 860 px and one over it draw it (STACKED_AT: the rules outside
 //     any at-rule, then those of the media queries on the width alone that the screen meets): one
 //     column (`.shell-full-inner`: a grid of one track, `justify-items: center`), the words one column,
-//     centred in their room (`.shell-words`: a grid of one track, `align-content: center`), the motto
-//     and its small print centred (`text-align: center`);
+//     from the top of their room down (`.shell-words`: a grid of one track, `align-content: start`), the
+//     motto and its small print centred (`text-align: center`);
 //     and, under any at-rule, no rule giving `.shell-full-inner` columns again
 //     (more than one track, a `grid`/`grid-template` of several, columns in `grid-template-areas`,
 //     a `grid-auto-flow` by column, a display but grid) nor taking a part of the full header out of
@@ -100,23 +100,27 @@
 //   - THE MEASURES common to the three sites of zUrp Industries (headerMeasureProblems, ticket #156, the
 //     human's of 2026-12-27), computed from the CSS: the full header's height, from the top of the page
 //     to the bottom of its bands, at HEADER_HEIGHTS' widths, no higher under 390 px than at 390, the
-//     same in every language (its words a room of their own, whatever their lines), the words centred in
-//     the brown the plate leaves over the worn frame under 720 px; its plate AS IT SHOWS (ticket #177,
+//     same in every language (its words a room of their own, whatever their lines); its plate AS IT SHOWS (ticket #177,
 //     the human's of 2026-12-28: its drawing, the clear margins of its picture, PLATE_CLEAR, not
-//     counted) 450 px wide from 720 px, its top 50 px down, and under it 300 px, or what the page leaves
-//     beside the button (plateShown); the picture whole, never cropped nor transformed; and TWO VERSIONS, nothing between them (ticket #168, the
+//     counted) 450 px wide from 720 px, its top 50 px down, and under it 300 px, its top 30 px down (ticket
+//     #180), or what the page leaves beside the button (plateShown), around the same middle; the picture whole, never cropped nor transformed; and TWO VERSIONS, nothing between them (ticket #168, the
 //     human's of 2026-12-28): one from FULL_FROM (720) px, the same sizes at every width but the
 //     motto's (ticket #174), one under it — no rule of the full header under a step of its own;
 //   - THE WORDS (headerWordsProblems, ticket #174, the human's of 2026-12-28), the site's texts in each
 //     of its languages laid out from the CSS, at every width from 320 to 1600 px and at 1920, without
 //     and with a classic scrollbar: the motto on two lines at most in either form; the small print on
-//     one line in the full header from 720 px, on two at most under it and in the bar; both in the room
+//     one line in either form from 720 px, on two at most under it; both in the room
 //     their form gives them, across and down; the small print smaller than the motto; the motto
 //     DEVISE_WIDE px at 1280 px in the full header; in the full header, off the plate as it shows and
-//     over the worn frame's inner edge, and from 720 px at a fixed height (ticket #177): the middle of
-//     the motto's line 225 px down in English, that of the small print 270 px, and in every language the
-//     motto starting where the English does (WORDS_AT), the small print under its last line, WORDS_PART px
-//     at least between the two (ticket #179: closer in French, on two lines, than in English);
+//     over the worn frame's inner edge, and at a fixed height (tickets #177, #180): the middle of
+//     the motto's line 225 px down in English, that of the small print 270 px — under 720 px 150 and 185,
+//     the small print's where each holds on one line —, and in every language the
+//     motto starting where the English does (WORDS_AT), the small print under its last line, from 720 px WORDS_PART px
+//     at least between the two (ticket #179: closer in French, on two lines, than in English); no line of
+//     either form lower than its letters, so that two lines never overlap; in the bar from 640 px, the
+//     plate as it shows and the block of the words on the line of the button of the languages, their
+//     middles BAR_MIDDLE (46) px down, not centred in the brown, wanted; and from 720 px the bar's small print
+//     BAR_SMALL_PRINT (12) px at least (ticket #180);
 //   - the motto in Archivo, at 800, at 125 % (`expanded`), in capitals; the small print in the mono, as
 //     it is written (no capitals), in either form; no rule of the Bureau's the header had
 //     (HEADER_GONE) left in the styles;
@@ -201,19 +205,26 @@ export const PLATE_SHOWN = { wide: 450, narrow: 300, bar: 170 };
 /** The top of the plate as it shows in the full header from FULL_FROM px, px from the top of the page, PLATE_SLACK px either way (the same). */
 export const PLATE_TOP = 50;
 export const PLATE_SLACK = 1;
+/**
+ * Under FULL_FROM px, px from the top of the page, PLATE_SLACK px either way (the human's, 2026-12-29,
+ * ticket #180): the top of the plate as it shows when it is PLATE_SHOWN.narrow px wide, and its middle,
+ * the same when it is narrower.
+ */
+export const PLATE_NARROW = { top: 30, middle: 80.5 };
 /** The width of the plate's PICTURE in the bar under WIDE_FROM px, px. */
 export const BAR_PICTURE_NARROW = 120;
 /**
- * The full header's words from FULL_FROM px, px from the top of the page, `slack` px either way (the human's,
- * 2026-12-28, tickets #177 and #179): the middle of the motto's line and of the small print's, in the
- * language whose motto holds on one line, English; another starts at the same height, its small print
- * under its motto, WORDS_PART px off it at least.
+ * The full header's words, px from the top of the page, `slack` px either way (the human's): `wide` from
+ * FULL_FROM px (2026-12-28, tickets #177 and #179), `narrow` under it (2026-12-29, ticket #180). The middle
+ * of the motto's first line and of the small print's, in the language whose motto holds on one line,
+ * English; another starts at the same height, its small print under its motto, WORDS_PART px off it at
+ * least from FULL_FROM px. Under it the small print is held to its height where each holds on one line.
  */
-export const WORDS_AT = { lang: 'en', devise: 225, smallPrint: 270, slack: 3 };
+export const WORDS_AT = { lang: 'en', wide: { devise: 225, smallPrint: 270 }, narrow: { devise: 150, smallPrint: 185 }, slack: 3 };
 /** What parts the last line of the motto from the small print in the full header from FULL_FROM px, from one's line box to the other's, in every language, px at least (ticket #179). */
 export const WORDS_PART = 4;
-/** The full header's height by the window's width, px, from the top of the page to the bottom of its bands, HEADER_SLACK px either way (tickets #156, #179). */
-export const HEADER_HEIGHTS = { 320: 225, 360: 225, 390: 225, 430: 225, 460: 225, 640: 225, 719: 225, 720: 365, 768: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 };
+/** The full header's height by the window's width, px, from the top of the page to the bottom of its bands, HEADER_SLACK px either way (tickets #156, #179, #180). */
+export const HEADER_HEIGHTS = { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 719: 240, 720: 365, 768: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 };
 export const HEADER_SLACK = 5;
 /** The motto of the full header at a window of 1280 px, px (the human's, 2026-12-28, ticket #174). */
 export const DEVISE_WIDE = 26;
@@ -232,6 +243,15 @@ export const MONO_ADVANCE = 0.6;
 export const HEADER_GONE = ['.shell-office', '.shell-title', '.shell-motto', '.shell-motto-line'];
 /** The compact bar's height, its bands included, px: at every width, its motto on one line or two (tickets #156, #174). */
 export const BAR_TALL = 100;
+/**
+ * The line of the compact bar from WIDE_FROM px, px from its top: the middle of its button of the languages
+ * (BUTTON_TOP and half of CHOICE.height), on which the plate as it shows and the block of the words have
+ * theirs, BAR_SLACK px either way (the human's, 2026-12-29, ticket #180) — under the middle of the brown, wanted.
+ */
+export const BAR_MIDDLE = 46;
+export const BAR_SLACK = 1;
+/** The smallest the letters of the bar's small print are from FULL_FROM px, px (the human's, 2026-12-29, ticket #180). */
+export const BAR_SMALL_PRINT = 12;
 /** The screens the full header is read on: one under the 860 px where it had three columns, one over it. Stacked on both. */
 export const STACKED_AT = [375, 1280];
 /** The textures of the shell, as the CSS names them (src/lib/shell-textures.mjs, src/pages/texture/[id].webp.ts). */
@@ -989,7 +1009,7 @@ export function shellStyleProblems(css, where) {
     if (tracksOf(columns) !== 1) problems.push(`${where}: ${at} the full header's columns (\`.shell-full-inner\` grid-template-columns) are ${JSON.stringify(columns)}, expected one, the plate and the words stacked`);
     const centred = valueAt('.shell-full-inner', ['justify-items', 'place-items'], width);
     if (!centred || splitTop(centred, ' ').at(-1) !== 'center') problems.push(`${where}: ${at} the full header's plate and words (\`.shell-full-inner\` justify-items) are ${JSON.stringify(centred)}, expected centred (center)`);
-    problems.push(...wordsProblems(valueAt, '.shell-full .shell-words', width, `${where}: ${at} the full header's words`, width >= FULL_FROM ? 'start' : 'center'));
+    problems.push(...wordsProblems(valueAt, '.shell-full .shell-words', width, `${where}: ${at} the full header's words`, 'start'));
   }
   for (const { selectors, declarations, at } of rules) {
     const media = at.length ? ` (${at.join(' ')})` : '';
@@ -1253,9 +1273,6 @@ function headerStepProblems(rules, where) {
   return problems;
 }
 
-/** How far from the middle of their room the full header's words may be under FULL_FROM px, px (`100vw` counts a classic scrollbar). */
-export const CENTRED_SLACK = 1.5;
-
 /**
  * The problems of the measures common to the three sites of zUrp Industries on the full header (ticket
  * #156, the human's of 2026-12-27; THE MEASURES, above), computed from the CSS a page is served with:
@@ -1264,12 +1281,11 @@ export const CENTRED_SLACK = 1.5;
  *     HEADER_HEIGHTS' at those widths, HEADER_SLACK px either way, and no more at 320 and 360 px than
  *     at 390. The words' room has a height of its own (`.shell-words` min-height), whatever their lines:
  *     the same in every language (headerWordsProblems holds them in it);
- *   - under FULL_FROM px its words are centred in the height the plate leaves: from the bottom edge of the
- *     plate as it shows to the worn frame's inner one (FRAME.band px over the bottom of the brown),
- *     CENTRED_SLACK px either way; from there they are at a fixed height (headerWordsProblems);
  *   - its plate AS IT SHOWS (ticket #177: its drawing, not its picture, plateAt) is plateShown's wide,
  *     PLATE_SLACK px either way, and narrower at 320 and 360 px than at 390, centred in its row; from
- *     FULL_FROM px its top is PLATE_TOP px down, PLATE_SLACK px either way; its picture keeps its
+ *     FULL_FROM px its top is PLATE_TOP px down, PLATE_SLACK px either way; under it PLATE_NARROW.top
+ *     when it is PLATE_SHOWN.narrow px wide, and its middle PLATE_NARROW.middle at every width, as much
+ *     either way (ticket #180); its picture keeps its
  *     proportions (`height: auto`) and no rule crops, moves nor transforms it (PICTURE_ALTERED);
  *   - from FULL_FROM px it is one version (ticket #168): every length read — the heights, the plate, the
  *     letters of the small print; not the motto's, which go with the window (ticket #174) — is at 720 px (with a classic scrollbar too), 768, 1023, 1024 and 1920 px what it is at
@@ -1350,18 +1366,13 @@ export function headerMeasureProblems(css, where) {
     // The heights, top to bottom.
     const inner = sides('.shell-full-inner', 'padding');
     const gap = lengthAt(splitTop(value('.shell-full-inner', ['gap', 'row-gap']) ?? '0', ' ')[0], width);
-    const words = sides('.shell-full .shell-words', 'padding');
-    const [room, padTop, padBottom, bottom] = [value('.shell-full .shell-words', ['min-height', 'height']), words.top ?? '0', words.bottom ?? '0', inner.bottom ?? '0'].map((v) => lengthAt(v, width));
+    const [room, bottom] = [value('.shell-full .shell-words', ['min-height', 'height']), inner.bottom ?? '0'].map((v) => lengthAt(v, width));
     const parts = [gap, room, bottom];
-    if ([...parts, padTop, padBottom].includes(null)) {
-      say(`${at} the full header's height cannot be computed from its CSS (its paddings and gap, \`.shell-full .shell-words\` min-height — a height of its own, whatever the lines of its words — and paddings)`);
+    if (parts.includes(null)) {
+      say(`${at} the full header's height cannot be computed from its CSS (its paddings and gap, \`.shell-full .shell-words\` min-height — a height of its own, whatever the lines of its words)`);
       continue;
     }
     const height = plate.rowBottom + gap + room + bottom + bandsAt(value).reduce((n, [, h]) => n + (h ?? 0), 0);
-    // Under FULL_FROM px the words, centred between the plate and the worn frame.
-    const middle = plate.rowBottom + gap + (padTop + room - padBottom) / 2;
-    const free = (plate.bottom + plate.rowBottom + gap + room + bottom - FRAME.band) / 2;
-    if (width < FULL_FROM && Math.abs(middle - free) > CENTRED_SLACK) say(`${at} the full header's words are centred ${+middle.toFixed(1)} px down, the middle of the height the plate leaves over the worn frame is ${+free.toFixed(1)} px down: expected centred in it (\`.shell-full-inner\` gap and padding-bottom, \`.shell-full .shell-words\` min-height and paddings)`);
     // The sizes of the version: what it is read from, and the letters of the small print (the motto's go
     // with the window).
     const sizes = { height, plate: +plate.width.toFixed(2), 'top of the plate': +plate.top.toFixed(2), 'gap, words and padding': parts, 'letters of the small print': lengthAt(value('.shell-full .shell-small-print', ['font-size']), width) };
@@ -1375,6 +1386,11 @@ export function headerMeasureProblems(css, where) {
     const shown = plateShown(width, page);
     if (Math.abs(plate.width - shown) > PLATE_SLACK) say(`${at} the full header's plate (\`.shell-full-title\` width ${JSON.stringify(value('.shell-full-title', ['width']))}) shows ${+plate.width.toFixed(1)} px wide, the clear margins of its picture (${+plate.picture.width.toFixed(1)} px) not counted, expected ${shown} px, ${PLATE_SLACK} px either way`);
     if (width >= FULL_FROM && Math.abs(plate.top - PLATE_TOP) > PLATE_SLACK) say(`${at} the full header's plate shows from ${+plate.top.toFixed(1)} px down, expected ${PLATE_TOP} px, ${PLATE_SLACK} px either way (common to the three sites)`);
+    if (width < FULL_FROM) {
+      const middle = (plate.top + plate.bottom) / 2;
+      if (shown === PLATE_SHOWN.narrow && Math.abs(plate.top - PLATE_NARROW.top) > PLATE_SLACK) say(`${at} the full header's plate shows from ${+plate.top.toFixed(1)} px down, expected ${PLATE_NARROW.top} px, ${PLATE_SLACK} px either way, when it is ${PLATE_SHOWN.narrow} px wide`);
+      if (Math.abs(middle - PLATE_NARROW.middle) > PLATE_SLACK) say(`${at} the middle of the full header's plate as it shows is ${+middle.toFixed(1)} px down, expected ${PLATE_NARROW.middle} px, ${PLATE_SLACK} px either way, whatever its width`);
+    }
     if (width < 390 && measured[390]) {
       if (height > measured[390].height + 0.01) say(`${at} the full header is ${+height.toFixed(1)} px high, more than at 390 px (${+measured[390].height.toFixed(1)} px)`);
       if (plate.width >= measured[390].plate) say(`${at} the full header's plate is ${+plate.width.toFixed(1)} px wide, no narrower than at 390 px: it narrows with the screen`);
@@ -1414,13 +1430,19 @@ export const WORDS_WIDTHS = [...Array.from({ length: 1600 - 320 + 1 }, (_, i) =>
  * room is its column, the motto's max-width at most, and the height its words' own; in the bar, beside the
  * plate, what the plate and the paddings leave — its paddings over and under, the brown's min-height —, and
  * under WIDE_FROM px the row under the plate, the motto alone.
- *   - the motto on two lines at most; the small print on one in the full header from FULL_FROM px, on two
- *     at most elsewhere; neither wider nor higher, together, than their room;
- *   - the small print smaller than the motto wherever both show;
+ *   - the motto on two lines at most; the small print on one in either form from FULL_FROM px, on two
+ *     at most under it; neither wider nor higher, together, than their room; no line lower than its
+ *     letters: two lines never overlap;
+ *   - the small print smaller than the motto wherever both show; in the bar from FULL_FROM px,
+ *     BAR_SMALL_PRINT px at least (ticket #180);
  *   - in the full header (ticket #177), neither on the plate as it shows (plateAt) nor in the worn frame,
- *     whose inner edge is FRAME.band px over the bottom of the brown; and from FULL_FROM px, their lines at
- *     a fixed height: WORDS_AT's in English, and in every language the motto's first line starting where
- *     the English one's does, the small print WORDS_PART px at least under the motto's last.
+ *     whose inner edge is FRAME.band px over the bottom of the brown; and their lines at a fixed height:
+ *     WORDS_AT's in English — under FULL_FROM px the small print's where the two hold on one line each —,
+ *     and in every language the motto's first line starting where the English one's does, the small print
+ *     from FULL_FROM px WORDS_PART px at least under the motto's last;
+ *   - in the bar from WIDE_FROM px, beside each other (ticket #180): the middle of the plate as it shows and
+ *     that of the block of the words BAR_MIDDLE px down, BAR_SLACK px either way — the row centred between
+ *     the paddings (`align-items: center`), neither of the two placed otherwise in it.
  * The motto's own min-height is counted: past its lines, it is what puts the small print lower.
  * A size a language has of its own (`.shell-compact .shell-devise [lang=en]`) is read, a font-size in em
  * alone. A value or a letter it cannot read is a problem, never a guess.
@@ -1534,6 +1556,9 @@ export function headerWordsProblems(css, where, words) {
             fail(`read ${form} ${lang}`, width, `${where}: ${at} the letters of ${name} words cannot be read (\`${root} .shell-devise\`, \`${root} .shell-small-print\`: font-size, line-height, letter-spacing, min-height)`);
             continue;
           }
+          for (const [what, t] of [['motto', big], ...(under ? [] : [['small print', small]])]) {
+            if (t.height < t.size - 0.01) fail(`line ${what} ${form} ${lang}`, width, `${where}: ${at} a line of ${name} ${what} (${lang}) is ${+t.height.toFixed(2)} px high, its letters ${+t.size.toFixed(2)} px: expected as high at least, or two lines would overlap`);
+          }
           const two = linesOf(devise.toUpperCase(), { ...big, room: Math.min(room, cap), advance: (c) => DEVISE_ADVANCES[c] });
           const one = under ? 0 : linesOf(smallPrint, { ...small, room, advance: () => MONO_ADVANCE });
           const key = `${form} ${lang} ${scrollbar}`;
@@ -1542,7 +1567,7 @@ export function headerWordsProblems(css, where, words) {
             continue;
           }
           if (two > 2) fail(`devise ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}), ${+big.size.toFixed(2)} px, does not hold on two lines in the ${+Math.min(room, cap).toFixed(1)} px it has`);
-          const most = form === 'full' && width >= FULL_FROM ? 1 : 2;
+          const most = width >= FULL_FROM ? 1 : 2;
           if (one > most) fail(`small ${key}`, width, `${where}: ${at} ${name} small print ${JSON.stringify(smallPrint)} (${lang}), ${+small.size.toFixed(2)} px, does not hold on ${most === 1 ? 'one line' : 'two lines'} in the ${+room.toFixed(1)} px it has`);
           // The motto's box: its lines, or its min-height when they do not fill it.
           const box = Math.max(two * big.height, big.least);
@@ -1551,21 +1576,44 @@ export function headerWordsProblems(css, where, words) {
           if (place && Number.isFinite(height)) {
             const first = place.start + (place.hung === 'center' ? (high - height) / 2 : 0);
             const [motto, print] = [first + big.height / 2, first + box + own + small.height / 2];
-            place.lines[lang] = { first, motto, print, part: box + own - two * big.height };
+            place.lines[lang] = { first, motto, print, single: two === 1 && one === 1, part: box + own - two * big.height };
             if (first < place.plate) fail(`on plate ${key}`, width, `${where}: ${at} ${name} words (${lang}) begin ${+first.toFixed(1)} px down, on the plate, which shows to ${+place.plate.toFixed(1)} px`);
             if (first + height > place.edge + 0.01) fail(`in frame ${key}`, width, `${where}: ${at} ${name} words (${lang}) end ${+(first + height).toFixed(1)} px down, in the worn frame, whose inner edge is ${+place.edge.toFixed(1)} px down`);
           }
           if (!under && small.size >= Math.min(big.size, px(value(`${root} .shell-devise`, ['font-size']))) - 0.01) fail(`size ${key}`, width, `${where}: ${at} ${name} small print is ${+small.size.toFixed(2)} px, its motto ${+big.size.toFixed(2)} px (${lang}): expected the small print smaller`);
+          if (form === 'bar' && width >= FULL_FROM && small.size < BAR_SMALL_PRINT - 0.01) fail(`least ${key}`, width, `${where}: ${at} ${name} small print is ${+small.size.toFixed(2)} px (${lang}), expected ${BAR_SMALL_PRINT} px at least from ${FULL_FROM} px`);
+          // Beside the plate: the block of the words on the line of the button. The row is as high as the highest of the two, the paddings' room at least.
+          if (form === 'bar' && !under && Number.isFinite(height)) {
+            const row = Math.max(high, plate / PLATE_RATIO, height + padTop + padBottom);
+            const middle = top + (row + padTop - padBottom) / 2;
+            if (Math.abs(middle - BAR_MIDDLE) > BAR_SLACK) fail(`middle words ${key}`, width, `${where}: ${at} the middle of ${name} words (${lang}) is ${+middle.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages, not centred in the brown`);
+            const shown = top + row / 2 + (plate / PLATE_CLEAR.across) * ((PLATE_CLEAR.top - PLATE_CLEAR.bottom) / 2);
+            if (Math.abs(shown - BAR_MIDDLE) > BAR_SLACK) fail(`middle plate ${scrollbar}`, width, `${where}: ${at} the middle of ${name} plate as it shows is ${+shown.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages, not centred in the brown`);
+          }
         }
-        // From FULL_FROM px, at a fixed height, the same in every language.
+        if (form === 'bar' && !under) {
+          const align = value(inner, ['align-items', 'place-items'])?.split(' ')[0] ?? null;
+          if (align !== 'center') fail('row', width, `${where}: ${at} the compact bar's row (\`${inner}\` align-items) is ${JSON.stringify(align)}, expected center: the plate and the words on one line`);
+          for (const [what, selector] of [['plate', '.shell-compact .shell-home'], ['words', '.shell-compact .shell-words']]) {
+            const self = value(selector, ['align-self', 'place-self'])?.split(' ')[0] ?? 'auto';
+            const margins = ['top', 'bottom'].map((n) => {
+              const [t, , b = t] = splitTop(value(selector, ['margin']) ?? '0', ' ');
+              return px(value(selector, [`margin-${n}`]) ?? (n === 'top' ? t : b));
+            });
+            if (!['auto', 'center'].includes(self) || margins.some((m) => m !== 0)) fail(`placed ${what}`, width, `${where}: ${at} the compact bar's ${what} (\`${selector}\`) is placed on its own in the row (align-self ${self}, margins over and under ${JSON.stringify(margins)}): expected on the line of the row, no margin`);
+          }
+        }
+        // At a fixed height, the same in every language.
         const base1 = place?.lines[WORDS_AT.lang];
-        if (base1 && width >= FULL_FROM) {
-          for (const [what, got, want] of [['motto', base1.motto, WORDS_AT.devise], ['small print', base1.print, WORDS_AT.smallPrint]]) {
-            if (Math.abs(got - want) > WORDS_AT.slack) fail(`at ${what} ${scrollbar}`, width, `${where}: ${at} the middle of ${name} ${what} (${WORDS_AT.lang}) is ${+got.toFixed(1)} px down, expected ${want} px, ${WORDS_AT.slack} px either way (common to the three sites)`);
+        if (base1) {
+          const wide = width >= FULL_FROM;
+          const want = wide ? WORDS_AT.wide : WORDS_AT.narrow;
+          for (const [what, got, wanted] of [['motto', base1.motto, want.devise], ...(wide || base1.single ? [['small print', base1.print, want.smallPrint]] : [])]) {
+            if (Math.abs(got - wanted) > WORDS_AT.slack) fail(`at ${what} ${wide} ${scrollbar}`, width, `${where}: ${at} the middle of ${name} ${what} (${WORDS_AT.lang}) is ${+got.toFixed(1)} px down, expected ${wanted} px, ${WORDS_AT.slack} px either way${wide ? ' (common to the three sites)' : ''}`);
           }
           for (const [lang, line] of Object.entries(place.lines)) {
-            if (Math.abs(line.first - base1.first) > 0.5) fail(`first ${lang} ${scrollbar}`, width, `${where}: ${at} ${name} motto (${lang}) begins ${+line.first.toFixed(1)} px down, in ${WORDS_AT.lang} ${+base1.first.toFixed(1)} px: expected the same height`);
-            if (line.part < WORDS_PART - 0.01) fail(`part ${lang} ${scrollbar}`, width, `${where}: ${at} ${name} small print (${lang}) is ${+line.part.toFixed(1)} px under the last line of the motto, from one's line box to the other's: expected ${WORDS_PART} px at least`);
+            if (Math.abs(line.first - base1.first) > 0.5) fail(`first ${lang} ${wide} ${scrollbar}`, width, `${where}: ${at} ${name} motto (${lang}) begins ${+line.first.toFixed(1)} px down, in ${WORDS_AT.lang} ${+base1.first.toFixed(1)} px: expected the same height`);
+            if (wide && line.part < WORDS_PART - 0.01) fail(`part ${lang} ${scrollbar}`, width, `${where}: ${at} ${name} small print (${lang}) is ${+line.part.toFixed(1)} px under the last line of the motto, from one's line box to the other's: expected ${WORDS_PART} px at least`);
           }
         }
       }
@@ -1808,8 +1856,8 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     nor what lies under the plate, nor the frame's band —
  *     but, from FULL_FROM px, on its top edge, counted as it shows, FRAME_TOP.bite at most — the same at
  *     any scroll: it scrolls with the header; the plate is centred on the page from FULL_FROM px, and under it from PLATE_CENTRED_FROM;
- *     under FULL_FROM px the button lies right inside the frame, FRAME's 34 px down, centred on the
- *     plate, PLATE_GAP px on its right; the plate shows plateShown's wide, PLATE_SLACK px either way, at
+ *     under FULL_FROM px the button is centred on the plate, whose height headerMeasureProblems holds
+ *     (PLATE_NARROW), inside the frame, PLATE_GAP px on its right; the plate shows plateShown's wide, PLATE_SLACK px either way, at
  *     every one of these widths; up to PLATE_GROUPED_TO px the two are a centred group, and from
  *     there to the plate centred neither moves by more than 1 px from a width to the next. The full
  *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
@@ -2092,10 +2140,9 @@ export function langButtonProblems(css, where) {
       // The plate, centred on the page: from FULL_FROM px, and under it from PLATE_CENTRED_FROM px.
       const aside = (plate.left + plate.right - page) / 2;
       if (width >= PLATE_CENTRED_FROM && Math.abs(aside) > 1.01) failFull('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${PLATE_CENTRED_FROM} px`);
-      // Under FULL_FROM px: right inside the frame, centred on the plate, on its right; the two a
+      // Under FULL_FROM px: centred on the plate, on its right; the two a
       // centred group on a phone, and no jump from there to the plate centred.
       if (!wide) {
-        if (Math.abs(rest.top - band) > 1.01) failFull('top', `${where}: ${at} the full header's button of the languages lies ${+rest.top.toFixed(2)} px down, expected ${band} px, right inside the worn frame`);
         const off = (rest.top + rest.bottom - plate.top - plate.bottom) / 2;
         if (Math.abs(off) > 1.01) failFull('beside', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
         const gap = rest.left - plate.right;
