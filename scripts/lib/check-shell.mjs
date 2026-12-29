@@ -126,7 +126,8 @@
 //     either form lower than its letters, so that two lines never overlap; in the bar (ticket #188, the
 //     human's of 2026-12-29), at every width and in each language, the motto BAR_DEVISE px and on BAR_LINES
 //     lines: from 720 px 14 px and two lines, its small print BAR_SMALL_PRINT (12) px, the two in the middle
-//     of the page at every width (ticket #206), BAR_CLEAR (8) px off the plate as it shows at least, the plate
+//     of what the plate as it shows and the button of the languages leave (langButtonProblems, ticket #213),
+//     BAR_CLEAR (8) px off the plate as it shows at least, the plate
 //     and the block of the words on the line of the button of the languages, their middles BAR_MIDDLE (46) px
 //     down (ticket #180); the motto's tracking BAR_TRACKING's, the same at every width of a version, and its
 //     two lines two with the kerning a browser counts (DEVISE_KERNING); under 720 px 10 px, on one line in English and two in French, the middle of the
@@ -140,8 +141,8 @@
 //     the motto; under 720 px the motto alone, the small print not displayed (wanted); its plate 170 px
 //     wide as it shows (`.shell-compact .shell-home`), its picture 120 px under 720 px;
 //     there it shows from 12 px down, centred on the page from 356 px of page, narrower 6 px off the
-//     button of the languages (langButtonProblems, ticket #184); from 720 px it is at the left of its row,
-//     and on a page under 720 px, beside a classic scrollbar, may slide to the page's edge, BAR_SLIDE (ticket #206);
+//     button of the languages (langButtonProblems, ticket #184); from 720 px it is as far
+//     from the page's left edge, as it shows, as the button is from its right one (ticket #213);
 //   - the product page's bar sticky (`.shell-stick`), the home page's fixed (`.shell-fade`);
 //   - no rule changing the opacity, a filter or the blending of an element carrying a ground of the
 //     shell — the full header (`.shell-full`), the brown ground (`.shell-ground` and `.shell-framed`,
@@ -163,8 +164,8 @@
 //     the full header's worn frame), and its top 30 px down (ticket #167);
 //     under 720 px, in the full header, one over the other on the right of the plate, centred on it, the
 //     plate centred on the page from 470 px, the two a centred group up to 420, no jump between; and
-//     in the bar side by side, 10 px down and 20 px from the right, the bar's plate as it shows
-//     12 px down, centred on the page from 356 px of page, under it 6 px off the button, no jump between,
+//     in the bar side by side, 12 px down (ticket #213) and 20 px from the right, the bar's plate as it shows
+//     12 px down too, centred on the page from 356 px of page, under it 6 px off the button, no jump between,
 //     without and with a classic scrollbar (ticket #184); and,
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
 //     plate as it shows (PLATE_CLEAR, PLATE_CORNER: the round of its corner), what lies under the plate and its worn frame — but, from 720 px,
@@ -233,7 +234,8 @@ export const BAR_PICTURE_NARROW = 120;
 /**
  * The plate as it shows in the bar under FULL_FROM px (the human's, 2026-12-29, ticket #184), PLATE_SLACK px
  * either way: its top, px from the bar's; its middle that of the page from `centredFrom` px of page, under
- * which it slides left, PLATE_GAP px off the button of the languages. Not on the button's line, wanted.
+ * which it slides left, PLATE_GAP px off the button of the languages, whose top is as high (BUTTON_NARROW) and
+ * whose middle is not, wanted.
  */
 export const BAR_PLATE_NARROW = { top: 12, centredFrom: 356 };
 /**
@@ -279,7 +281,7 @@ export const BAR_TALL = { wide: 111, narrow: 100 };
  */
 export const BAR_DEVISE = { wide: 14, narrow: 10 };
 export const BAR_LINES = { wide: { en: 2, fr: 2 }, narrow: { en: 1, fr: 2 } };
-/** The tracking of that motto, em, at every width of either version: none from FULL_FROM px, where its room is short (ticket #206). */
+/** The tracking of that motto, em, at every width of either version: none from FULL_FROM px (ticket #206, kept by #213). */
 export const BAR_TRACKING = { wide: 0, narrow: 0.05 };
 /**
  * The most a browser's kerning takes off the motto of the site on one line, by language, em (0.203 and 0.378 in
@@ -296,16 +298,11 @@ export const BAR_NARROW = { first: 64, step: 14 };
 /** The bar's height with its bands, its motto on `lines` lines, in either version, px. */
 export const barTall = (wide, lines) => (wide ? BAR_TALL.wide : BAR_TALL.narrow + (lines - 1) * BAR_NARROW.step);
 /**
- * What parts the box of the bar's words, whose middle is the page's from FULL_FROM px (tickets #188, #206),
- * from the plate as it shows on its left and from the button of the languages on its right, px at least.
+ * What parts the box of the bar's words from the plate as it shows on its left and from the button of the
+ * languages on its right, from FULL_FROM px, px at least. Its middle is that of what the two leave, BAR_SLACK px
+ * either way (the human's, 2026-12-29, ticket #213).
  */
 export const BAR_CLEAR = 8;
-/**
- * The plate of the bar from FULL_FROM px (the human's, 2026-12-29, ticket #206), px: at the left of its row on a
- * page `under` px wide or more; on a narrower one, beside a classic scrollbar, slid to the page's edge by
- * `most` at most, its drawing `edge` off it at least.
- */
-export const BAR_SLIDE = { under: 720, most: 8.5, edge: 8 };
 /**
  * The line of the compact bar from FULL_FROM px, px from its top: the middle of its button of the languages
  * (BUTTON_TOP and half of CHOICE.height), on which the plate as it shows and the block of the words have
@@ -1534,8 +1531,8 @@ export const WORDS_WIDTHS = [...Array.from({ length: 1600 - 320 + 1 }, (_, i) =>
  *     letters: two lines never overlap;
  *   - the small print smaller than the motto wherever both show;
  *   - in the bar (ticket #188) the motto BAR_DEVISE px and on BAR_LINES exactly, in each language, at every width
- *     of either version; from FULL_FROM px the small print BAR_SMALL_PRINT px, and the box of the two in the middle
- *     of the page, BAR_SLACK px either way, BAR_CLEAR px off the plate as it shows at least; the motto's tracking
+ *     of either version; from FULL_FROM px the small print BAR_SMALL_PRINT px, and the box of the two BAR_CLEAR px
+ *     off the plate as it shows at least (its middle is langButtonProblems's, ticket #213); the motto's tracking
  *     BAR_TRACKING, and its lines as many when a browser's kerning (DEVISE_KERNING) narrows it; under it the middle of the motto's first line BAR_NARROW.first px down
  *     in every language and that of the second BAR_NARROW.step px lower, BAR_SLACK px either way — the rows from
  *     the top of the brown (`align-content: flex-start`);
@@ -1637,10 +1634,8 @@ export function headerWordsProblems(css, where, words) {
         }
         const room = box ? box.right - box.left : column;
         const high = under ? Infinity : form === 'full' ? min - padTop - padBottom : brown - top - bottom;
-        // In the middle of the page (ticket #188), not of what the plate and the button leave.
+        // Off the plate; in the middle of what the plate and the button leave: langButtonProblems.
         if (box) {
-          const aside = (box.left + box.right - page) / 2;
-          if (Math.abs(aside) > BAR_SLACK + 0.01) fail(`axis ${scrollbar}`, width, `${where}: ${at} the middle of ${name} words is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected on it, ${BAR_SLACK} px either way, at every width from ${FULL_FROM} px: in the middle of the page, not centred between the plate and the button of the languages`);
           const after = box.left - (start + before + (plate * (PLATE_CLEAR.across - PLATE_CLEAR.right)) / PLATE_CLEAR.across);
           if (after < BAR_CLEAR - 0.01) fail(`after ${scrollbar}`, width, `${where}: ${at} ${name} words begin ${+after.toFixed(1)} px after the plate as it shows, expected ${BAR_CLEAR} px at least`);
         }
@@ -1804,8 +1799,8 @@ export const BUTTON_COLUMN = 1140;
 export const BUTTON_EDGE = 34;
 /** The button's top in the wide version of either form of the header, px from the window's (the human's, 2026-12-28, common to the three sites: ticket #167). */
 export const BUTTON_TOP = 30;
-/** The button's place in the bar under FULL_FROM px: from the top and from the window's right edge, px. */
-export const BUTTON_NARROW = { top: 10, right: 20 };
+/** The button's place in the bar under FULL_FROM px: from the top, that of the plate as it shows (the human's, 2026-12-30, ticket #213), and from the window's right edge, px. */
+export const BUTTON_NARROW = { top: BAR_PLATE_NARROW.top, right: 20 };
 /** The button: its two choices, EN then FR, their size and what parts them, px (the human's, 2026-12-27, common to the three sites). */
 export const CHOICE = { count: 2, width: 44, height: 32, gap: 6 };
 /** The width of the compact bar's column (`.shell-compact-inner` max-width), px. */
@@ -2019,14 +2014,14 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     every one of these widths; up to PLATE_GROUPED_TO px the two are a centred group, and from
  *     there to the plate centred neither moves by more than 1 px from a width to the next. The full
  *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
- *     its wide version: 703 to 719 px, in windows of 720 to 736, and so is the bar; and the BAR'S (BUTTON_IN.bar) lies
+ *     its wide version: 703 to 719 px, in windows of 720 to 736, the bar in every window; and the BAR'S (BUTTON_IN.bar) lies
  *     within the bar's brown, and covers neither its plate nor its words (the motto and its small print),
  *     BAR_CLEAR px off the words' box (wordsBox) beside it at least;
- *   - from FULL_FROM px the bar's plate is at the left edge of its row, on a page of BAR_SLIDE.under px or
- *     more; on a narrower one, beside a classic scrollbar, it may slide to the page's edge, BAR_SLIDE.most px
- *     at most, its drawing BAR_SLIDE.edge px off it at least, and moves by no more than 1 px from a width to
- *     the next (ticket #206); under it, in every window without and with
- *     a classic scrollbar (pages of 303 to 719 px),
+ *   - from FULL_FROM px (ticket #213), in every window without and with a classic scrollbar, the bar's plate as
+ *     it shows is as far from the page's left edge as the button is from its right one, PLATE_SLACK px either
+ *     way, and the middle of the words' box is that of what the two leave, BAR_SLACK px either way; neither the
+ *     plate nor the box moves by more than 1 px from a width to the next; under it, in every window without
+ *     and with a classic scrollbar (pages of 303 to 719 px),
  *     the bar's plate as it shows (PLATE_CLEAR; ticket #184) begins BAR_PLATE_NARROW.top px down; it is
  *     centred on the page from BAR_PLATE_NARROW.centredFrom px of page, and on a narrower one lies
  *     PLATE_GAP px off the button on its right, never out of the page — each PLATE_SLACK px either way —,
@@ -2260,11 +2255,10 @@ export function langButtonProblems(css, where) {
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
   if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
 
-  // Each window, the page as wide; then, with a classic scrollbar, both forms in the windows of the wide version whose page is narrower than any of theirs, up to the first as wide, and the bar in every window under FULL_FROM px, where its plate goes with the page.
+  // Each window, the page as wide; then, with a classic scrollbar, the bar in every window, its plate and its words going with the page, and the full header in the windows of the wide version whose page is narrower than any of theirs, up to the first as wide.
   const screens = [
     ...BUTTON_WIDTHS.map((w) => [w, w, ['full', 'bar']]),
-    ...Array.from({ length: SCROLLBAR + 1 }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR, ['full', 'bar']]),
-    ...BUTTON_WIDTHS.filter((w) => w < FULL_FROM).map((w) => [w, w - SCROLLBAR, ['bar']]),
+    ...BUTTON_WIDTHS.map((w) => [w, w - SCROLLBAR, w >= FULL_FROM && w <= FULL_FROM + SCROLLBAR ? ['full', 'bar'] : ['bar']]),
   ];
   // The plate and the button at the window before, under FULL_FROM px; the bar's plate, in either version.
   let before = null;
@@ -2413,15 +2407,18 @@ export function langButtonProblems(css, where) {
     const [across, down] = [plateWidth / PLATE_CLEAR.across, plateHeight / PLATE_CLEAR.down];
     const drawn = { left: barPlate.left + PLATE_CLEAR.left * across, right: barPlate.right - PLATE_CLEAR.right * across, top: barPlate.top + PLATE_CLEAR.top * down, bottom: barPlate.bottom - PLATE_CLEAR.bottom * down };
     if (barBefore?.width === width - 1 && barBefore.wide === wide) {
-      const moved = Math.max(...['left', 'right'].map((side) => Math.abs(drawn[side] - barBefore.drawn[side])));
-      if (moved > 1.01) failForm('barjump', `${where}: ${at} the compact bar's plate is ${+moved.toFixed(1)} px from its place at ${width - 1} px (${boxText(barBefore.drawn)}, then ${boxText(drawn)}): expected no jump, 1 px at most`);
+      for (const [name, was, now] of [['plate is', barBefore.drawn, drawn], ...(wide && barBefore.words && !rows ? [['words are', barBefore.words, words]] : [])]) {
+        const moved = Math.max(...['left', 'right'].map((side) => Math.abs(now[side] - was[side])));
+        if (moved > 1.01) failForm(`barjump ${name}`, `${where}: ${at} the compact bar's ${name} ${+moved.toFixed(1)} px from ${name === 'plate is' ? 'its' : 'their'} place at ${width - 1} px (${boxText(was)}, then ${boxText(now)}): expected no jump, 1 px at most`);
+      }
     }
-    barBefore = { width, wide, drawn };
-    // From FULL_FROM px, at the left of its row, but on a page too narrow for it and the words (ticket #206).
+    barBefore = { width, wide, drawn, words: rows ? null : words };
+    // From FULL_FROM px, the plate as far from its edge as the button from its own, the words in the middle of what the two leave (ticket #213).
     if (wide) {
-      const most = page < BAR_SLIDE.under ? BAR_SLIDE.most : PLATE_SLACK;
-      if (beside > PLATE_SLACK + 0.01 || beside < -most - 0.01) failForm('barleft', `${where}: ${at} the compact bar's plate is ${+Math.abs(beside).toFixed(1)} px ${beside < 0 ? 'left' : 'right'} of the left edge of its row, expected at it from ${FULL_FROM} px${page < BAR_SLIDE.under ? `, ${BAR_SLIDE.most} px left of it at most on a page under ${BAR_SLIDE.under} px` : ''}`);
-      if (drawn.left < BAR_SLIDE.edge - 0.01) failForm('baredge', `${where}: ${at} the compact bar's plate as it shows is ${+drawn.left.toFixed(1)} px from the page's edge, expected ${BAR_SLIDE.edge} px at least`);
+      const [plateEdge, buttonEdge] = [drawn.left, page - shown.right];
+      if (Math.abs(plateEdge - buttonEdge) > PLATE_SLACK + 0.01) failForm('baredges', `${where}: ${at} the compact bar's plate as it shows is ${+plateEdge.toFixed(1)} px from the page's left edge, its button of the languages ${+buttonEdge.toFixed(1)} px from the right one: expected as far, ${PLATE_SLACK} px either way, at every width from ${FULL_FROM} px`);
+      const aside = (words.left + words.right - drawn.right - shown.left) / 2;
+      if (!rows && Math.abs(aside) > BAR_SLACK + 0.01) failForm('baraxis', `${where}: ${at} the middle of the compact bar's words is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of what the plate as it shows and the button of the languages leave, expected on it, ${BAR_SLACK} px either way, at every width from ${FULL_FROM} px: between the two, not in the middle of the page`);
     }
     // Under it, centred (ticket #184).
     if (!wide) {

@@ -44,12 +44,12 @@
 //     a 4 px cream band and the three bands, 5 px each, touching. It has TWO VERSIONS and nothing between
 //     them, as the full header and at the same width (the human's, 2026-12-29, ticket #188):
 //       · from 720 px, 92 px of brown, 111 with the bands (the human's, 2026-12-29, ticket #206): the
-//         plate on the left, 170 px wide as it shows, the words in the middle of the PAGE at every width,
-//         the motto 14 px, on two lines at every width in both languages — wanted, even where it would
-//         hold on one —, its letters with no tracking, so that it has the room, the small print 12 px, on
-//         one. On a page under 720 px, beside a classic scrollbar, the plate gives way: it slides to the
-//         page's edge, 8.5 px at most, wanted.
-//         The plate, the words and the button of the languages are on one line, their middles 46 px
+//         plate on the left, 170 px wide as it shows, its drawing as far from the page's left edge as the button of
+//         the languages is from its right one, 34 px at least, the words in the middle of what the two
+//         leave (the human's, 2026-12-29 and 30, ticket #213) — some 38 px right of the page's middle,
+//         wanted, the plate being wider than the button —, the motto 14 px, on two lines at every width in
+//         both languages — wanted, even where it would hold on one —, its letters with no tracking, the
+//         small print 12 px, on one. The plate, the words and the button of the languages are on one line, their middles 46 px
 //         down, the middle of the brown;
 //       · under 720 px, two rows: the plate, its picture 120 px wide, centred on the page (the human's,
 //         2026-12-29, ticket #184), then the motto alone, 10 px — the small print is in the page, not
@@ -89,7 +89,7 @@
 // its top 30 px down, the height common to the three sites (the human's, 2026-12-28, ticket #167): from
 // 720 px it does not jump from one form to the other. In the full header under 720 px, one over the
 // other on the right of the plate, centred on it, 45 px down; in the bar, side by side in
-// its top right corner. The full header's scrolls away with it; the bar's sits in its brown, hidden and
+// its top right corner, 12 px down, as the plate as it shows (ticket #213). The full header's scrolls away with it; the bar's sits in its brown, hidden and
 // inert with the bar at the top of the home page. Neither form puts anything under it but
 // the clear margin of the plate's picture and its shadow: on a window of 720 to 722 px with a classic
 // scrollbar the button stands in the round of the plate's top right corner, some 5 px off its drawing.
@@ -554,16 +554,18 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The picture whole, 177 px wide: the plate shows 170 (ticket #177), at the left of its row from 720 px of
-   * page. A narrower page, 703 px at the least — a window of 720 px with a classic scrollbar —, has not the
-   * room of the plate and of the words in its middle: the plate slides to the page's edge by half of what the
-   * page lacks, as the middle of the page does, 8.5 px at 703, with no jump (ticket #206). The row is the page
-   * less 32 px: `50% - 344px` is none at 720 px of page, and less under it. Its drawing is then 10.8 px off the edge.
+   * The picture whole, 177 px wide: the plate shows 170 (ticket #177), its drawing as far from the page's left
+   * edge as the button of the languages is from its right one (ticket #213), `max(34px, 50% - 570px)` of the
+   * page: 34 px up to 1208 px of page, 70 at 1280. Not on the left edge of the page's content, wanted. The
+   * margin is that place less the row's own, 16 px, and the 3.3 px clear on the left of the picture; its 50%
+   * is of the row, the page less 32 px, 1208 at most: from 1240 px of page the margin is 30.7 px, and the
+   * row, centred, goes on with the page as the button does. In percentages, never in `vw`, which counts a
+   * classic scrollbar.
    */
   .shell-compact .shell-home {
     flex: none;
     width: 177px;
-    margin: 0 0 0 min(0px, 50% - 344px);
+    margin: 0 0 0 max(14.7px, 50% - 573.3px);
   }
 
   .shell-compact .shell-plate {
@@ -571,25 +573,26 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The words, a box of a fixed width in the middle of the PAGE, not of what the plate and the button leave
-   * (ticket #188), at every width (ticket #206): half of the row (the page's middle, its paddings being even)
-   * less half of the box, the plate and the gap, 161.5 + 177 + 16 px. On a page under 741 px that margin is
-   * negative, the box taking some of the gap; under 720 px it stops at the -10.5 px it has there, since the
-   * plate itself slides as the page's middle does. The box is then 8.7 px off the plate as it shows, its
-   * longest line some 10, and 62 px off the button at least; farther everywhere else. Positioned: over the
-   * shadow of the plate, which reaches them, and over its focus ring.
+   * The words, a box of a fixed width in the middle of what the plate as it shows and the button of the
+   * languages leave (ticket #213): the two are as far from the page's edges, the plate 170.5 px wide, the
+   * button 94, so that middle is 38.2 px right of the page's, at every width. The margin is what is left
+   * before the box, after the plate's margin, its picture and the gap: it grows by half of the page up to
+   * 1208 px of page, and is 257 px from there, where the plate's margin takes over. On the narrowest page,
+   * 703 px — a window of 720 px with a classic scrollbar —, the box is 24 px off the plate and off the
+   * button, 32 at 720. Positioned: over the shadow of the plate and over its focus ring.
    */
   .shell-compact .shell-words {
     position: relative;
     flex: none;
     width: 323px;
-    margin-left: max(-10.5px, 50% - 354.5px);
+    margin-left: min(50% - 331px, 257px);
     gap: 4px;
   }
 
   /*
    * 14 px at every width from 720 px (the human's, 2026-12-29, ticket #188), with no tracking there, which the
-   * human gave up for the room (ticket #206). The box is what breaks the motto on two lines at every width:
+   * human gave up for the room (ticket #206) and which stays so now that there is more (ticket #213). The box
+   * is what breaks the motto on two lines at every width:
    * the longest line of the French is 321.0 px wide, and the English, whole, 325.2 (its kerning counted, as a
    * browser does; 328.0 without). The box must lie between the two: thin, on purpose, and
    * scripts/lib/check-shell.mjs holds both sides, the kerning counted (DEVISE_KERNING).
@@ -749,8 +752,9 @@ const Bar = home ? 'div' : 'header';
    * this one's as it was: the least height of the brown, the max-width of the motto, its tracking, the
    * height the root declares.
    * The plate (the human's, 2026-12-29, ticket #184): its picture 11 px down, its drawing, which begins
-   * 0.6 px lower, 12 px down to the pixel and over at 50.5, the motto's lines beginning at 57. It is not
-   * on the line of the button, whose middle is 26 px down, on purpose. Across, one margin on its left,
+   * 0.6 px lower, 12 px down to the pixel and over at 50.5, the motto's lines beginning at 57. The
+   * button's top is 12 px down too: the two are aligned by their tops (ticket #213), not by their middles,
+   * the button's 28 px down, the plate's 31, on purpose. Across, one margin on its left,
    * the smaller of two, in the row's width, the page's less 32 px:
    *   - `50% - 60px`: the plate centred on the page, over the motto, from 356 px of page;
    *   - `100% - 222px`: under that, its picture ends 118 px from the page's right edge, 4 px off the button
@@ -788,7 +792,7 @@ const Bar = home ? 'div' : 'header';
       display: none;
     }
     .shell-compact .lang-choices {
-      top: 10px;
+      top: 12px;
       right: 20px;
     }
   }

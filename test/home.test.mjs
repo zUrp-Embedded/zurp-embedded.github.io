@@ -876,9 +876,14 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: [/dist\/index\.html: at 504 px the compact bar's motto "On n’a pas besoin[^"]*" \(fr\) is on one line in the 472 px it has, expected on two at every width under 720 px — and so at 504–719 px/],
       },
       {
-        what: "the bar's words centred between the plate and the button, a box wide enough for the English on one line",
-        alter: inCss(/(\.shell-compact \.shell-words\{[^}]*?)flex:none;([^}]*?)width:323px;margin-left:max\(-10\.5px,\s*50% - 354\.5px\)/, '$1flex:1 1 0;$2margin-right:144px'),
-        said: [/dist\/index\.html: at 720 px the middle of the compact bar's words is 24\.5 px right of the middle of the page, expected on it, 1 px either way, .*: in the middle of the page, not centred between the plate and the button of the languages — and so at 720–1600, 1920 px/, /dist\/index\.html: at \d+ px the compact bar's motto "Talent[^"]*" \(en\) is on one line in the [\d.]+ px it has, expected on two at every width from 720 px — and so at [\d–]+, 1920 px/],
+        what: "the bar's words back in the middle of the page (ticket #213), a box wide enough for the English on one line",
+        alter: inCss(/(\.shell-compact \.shell-words\{[^}]*?)width:323px;margin-left:min\(50% - 331px,\s*257px\)/, '$1width:400px;margin-left:min(50% - 407.7px,180.3px)'),
+        said: [/dist\/index\.html: at 720 px the middle of the compact bar's words is 38\.3 px left of the middle of what the plate as it shows and the button of the languages leave, expected on it, 1 px either way, .*: between the two, not in the middle of the page — and so at 720–1600, 1920 px/, /dist\/index\.html: at \d+ px the compact bar's motto "Talent[^"]*" \(en\) is on one line in the [\d.]+ px it has, expected on two at every width from 720 px — and so at [\d–]+, 1920 px/],
+      },
+      {
+        what: "the bar's button back at 10 px under 720 px (ticket #213)",
+        alter: inCss(/(\.shell-compact \.lang-choices\{[^}]*?)top:12px/, '$1top:10px'),
+        said: ["dist/index.html: at 320 px the compact bar's button of the languages lies 10 px down and 20 px from the window's right edge, expected 12 px and 20 px — and so at 320–719 px"],
       },
       {
         // The brown of before ticket #206, 81 px high: the plate and the words where they are.
@@ -999,9 +1004,9 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: ["dist/index.html: at 720 px the middle of the compact bar's plate as it shows is 40.6 px down, expected 46 px, 1 px either way", ...['en', 'fr'].map((lang) => `dist/index.html: at 720 px the middle of the compact bar's words (${lang}) is 40.5 px down, expected 46 px, 1 px either way`)],
       },
       {
-        what: "the bar's words never nearer to the plate than its gap: right of the middle of a narrow page (ticket #206)",
-        alter: inCss(/(\.shell-compact \.shell-words\{[^}]*?margin-left:max\()-10\.5px/, (m, before) => `${before}0px`),
-        said: [/dist\/index\.html: at 720 px the middle of the compact bar's words is 10\.5 px right of the middle of the page, expected on it, 1 px either way, at every width from 720 px: .* — and so at 720–738 px/],
+        what: "the bar's plate back at the left of its row (ticket #213)",
+        alter: inCss(/(\.shell-compact \.shell-home\{[^}]*?margin:0 0 0 )max\(14\.7px,\s*50% - 573\.3px\)/, (m, before) => `${before}0`),
+        said: ["dist/index.html: at 720 px the compact bar's plate as it shows is 19.3 px from the page's left edge, its button of the languages 34 px from the right one: expected as far, 1 px either way, at every width from 720 px — and so at 720–1600, 1920 px"],
       },
       {
         what: "the bar's small print back at its size",
@@ -1016,7 +1021,7 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       {
         what: "the bar's plate centred at 320 px too, on the button",
         alter: inCss(/(\.shell-compact \.shell-home\{width:120px;margin-left:)min\(50% - 60px,\s*100% - 222px\)/, '$1calc(50% - 60px)'),
-        said: [/dist\/index\.html: at 320 px, the compact bar there, the button of the languages \(x 206–300, y 10–42\) covers the bar's plate/],
+        said: [/dist\/index\.html: at 320 px, the compact bar there, the button of the languages \(x 206–300, y 12–44\) covers the bar's plate/],
       },
       {
         what: "the bar's motto going with the window from 720 px",
