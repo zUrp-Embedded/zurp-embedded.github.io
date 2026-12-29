@@ -203,10 +203,11 @@
 //     under it 240 px high (ticket #180), its plate 300 px wide, its top 30 px down, or what the page
 //     leaves beside the button, around the same middle, centred on
 //     the page from 470 px, a centred group with the button up to 420; or its words are not at their
-//     fixed height (the English motto's line 225 px down, its small print 270, the French
+//     fixed height (the English motto's line 233 px down, ticket #183, its small print 270, the French
 //     beginning at the same height, its small print 4 px under it at least, ticket #179; under 720 px 150
 //     and 185, ticket #180), or are on
-//     the plate or in the worn frame, or its motto is not 26 px at 1280 px; or the bar is not 100 px
+//     the plate or in the worn frame, or its motto from 720 px is not 21 px
+//     at every width, on one line in English and two in French (ticket #183); or the bar is not 100 px
 //     high, its motto on two lines, or its plate does not show 170 px wide from 640 px; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)

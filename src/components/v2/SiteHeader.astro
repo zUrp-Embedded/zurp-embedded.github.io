@@ -27,16 +27,15 @@
 //   - THE FULL HEADER, home page only: set in the page with a 12 px cream margin, on the brown, one
 //     column at every width (the human's, 2026-12-05), centred: the plate (the page's one <h1>, a link
 //     to `/`), 450 px wide as it shows, its top 50 px down; right under it THE WORDS: the motto of the
-//     site `header.subtitle`, in wide-tracked capitals, 26 px on a window of 1280 px, on one line in
+//     site `header.subtitle`, in wide-tracked capitals, 21 px at every width, on one line in
 //     English and two in French, then the small print `header.smallPrint`, in the mono, as it is written,
 //     on one line. The two hang from a fixed height, whatever their lines: the first line of the motto is
-//     at the same place in both languages (ticket #177); the small print 45 px under it in English, and
-//     in French, on two lines, closer to the motto, on purpose: the room is short (ticket #179). What the
+//     at the same place in both languages (ticket #177); the small print 37 px under it in English, and
+//     in French, on two lines, lower and closer to the motto, on purpose: the room is short (ticket #179). What the
 //     English leaves empty under them stays empty, on purpose. Under it, a cream
 //     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. It has
 //     TWO VERSIONS and nothing between them (the human's, 2026-12-28, ticket #168): this one, the same
-//     at every width from 720 px — but for the size of the motto, which goes with the window from 21 to
-//     26 px, the one exception, wanted: at 26 px the French does not hold on two lines at 720 px —, and
+//     at every width from 720 px, the size of the motto too (ticket #183), and
 //     under 720 px a smaller one: the plate 300 px wide as it shows, centred on the page, the button of
 //     the languages on its right — the two a centred group on a phone, which has no room for more —, the
 //     words smaller, hung from a fixed height too, the small print on two lines at most, the
@@ -474,31 +473,35 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The words hang from the top of their room (`align-content: start`), 210 px down: the middle of the
-   * motto's first line 225 px down, that of the small print 270.5 in English, the heights common to the
-   * three sites (225 and 270, ticket #179). The French, on two lines, ends 297 px down, 2 px over the
-   * worn frame. Positioned: over the shadow of the plate, which reaches them.
+   * The words hang from the top of their room (`align-content: start`), 210 px down, 11 px of it left
+   * empty: the middle of the motto's first line is 233 px down, that of the small print 270.5 in English.
+   * The small print's height, 270, is common to the three sites (ticket #179); the motto's is this site's
+   * own (the human's, 2026-12-29, ticket #183): it was too near the plate and too far from the small
+   * print, and now stands about halfway in English. The French, on two lines, ends 296 px down, 3 px over
+   * the worn frame. Positioned: over the shadow of the plate, which reaches them.
    */
   .shell-full .shell-words {
     position: relative;
     min-height: 89px;
+    padding-top: 11px;
     align-content: start;
     gap: 6px;
   }
 
   /*
-   * 26 px from a window of 963 px; narrower, the size goes with the window, down to 21 px at 720 (the
-   * one size of this version that does): the French holds on two lines, 26.3 times its size wide with
-   * its tracking. Its line does not go with it, 30 px at every width: the words keep their heights.
-   * Its room is 44 px at least (ticket #179): one line, the English, leaves 14 px of it empty, and the
-   * small print lies 20 px under it; two, the French, fill it past that, and the small print follows them
+   * 21 px at every width (the human's, 2026-12-29, ticket #183): larger, the motto, wider than the plate,
+   * vied with it. The two languages are then about as wide, 573 px in English, 552 the longer French line.
+   * The French is on two lines at every width, wanted: whole, it is 1074 px wide, less than the column of a
+   * wide window, so it is the max-width that breaks it there. Its line is 24 px high.
+   * Its room is 33 px at least: one line, the English, leaves 9 px of it empty, and the
+   * small print lies 15 px under it; two, the French, fill it past that, and the small print follows them
    * at the 6 px of the gap. The languages differ by their lines alone, no rule names one.
    */
   .shell-full .shell-devise {
     max-width: 1000px;
-    font-size: clamp(21px, 2.7vw, 26px);
-    min-height: 44px;
-    line-height: 30px;
+    font-size: 21px;
+    min-height: 33px;
+    line-height: 24px;
     letter-spacing: 0.12em;
     text-shadow: 2px 2px 0 var(--ink);
   }

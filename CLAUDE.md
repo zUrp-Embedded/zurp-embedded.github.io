@@ -444,11 +444,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   plus grande d'autant (467, 311 et 177 px : le dessin y fait 2092 × 704 px sur 2172 × 724), jamais
   rognée, retouchée ni filtrée pour compenser, et `sizes` annonce la largeur de l'image.
   L'accroche et la petite phrase sont à une hauteur fixe, sous la plaque : dès 720 px, le milieu de leurs
-  lignes à 225 et 270 px en anglais, à 3 px près (choix de l'humain du 2026-12-28, ticket #179, commun aux
-  trois sites) ; en français la première ligne de l'accroche commence à la même hauteur, la petite phrase
+  lignes à 233 et 270 px en anglais, à 3 px près (choix de l'humain : 270 du 2026-12-28, ticket #179, commun
+  aux trois sites ; 233 du 2026-12-29, ticket #183, propre à ce site, voulu, les deux autres gardant 225 :
+  plus haut, l'accroche était trop près de la plaque et trop loin de la petite phrase) ; en français la première ligne de l'accroche commence à la même hauteur, la petite phrase
   suit la seconde de plus près qu'en anglais, voulu, faute de place (6 px entre leurs boîtes de ligne, 4 au
   moins : `WORDS_PART`), et finit au-dessus du bord intérieur du cadre usé, à 299 px ; aucune règle ne
-  nomme une langue : l'accroche a une hauteur minimale (44 px) que sa seule ligne anglaise ne remplit pas ;
+  nomme une langue : l'accroche a une hauteur minimale (33 px) que sa seule ligne anglaise ne remplit pas ;
   le vide que l'anglais laisse dessous est voulu, à ne pas combler en recentrant les textes. Sous
   720 px (ticket #180), la même construction : la première ligne de l'accroche à 150 px dans les deux
   langues, la petite phrase à 185 px en anglais, à 3 px près ; quand un texte prend deux lignes — le
@@ -461,8 +462,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   depuis le CSS). L'en-tête plein a deux versions et rien entre elles, le passage à 720 px (décision
   de l'humain du 2026-12-28, ticket #168, qui remplace pour ce site les 350 px « tablette » de la
   spécification commune) : dès 720 px les mêmes tailles à toute largeur, dessous la petite version ;
-  seule exception, voulue, la taille de l'accroche, qui suit la fenêtre dès 720 px (21 à 26 px, 26 dès
-  963 px : à 26 px, le français ne tient pas sur deux lignes à 720 px) ;
+  l'accroche aussi, 21 px à toute largeur dans les deux langues (`DEVISE_WIDE`, ticket #183 : plus grande,
+  elle faisait concurrence à la plaque ; 16 px juste sous 720 px, voulu), sur une ligne en anglais et deux en
+  français (`DEVISE_LINES` : entière, la française tiendrait sur une dans une fenêtre large, son `max-width`
+  la coupe) ;
   un palier de plus fait échouer `headerMeasureProblems`. Le corps de l'accueil garde son passage à
   1024 px et la barre réduite le sien à 640 px, à dessein. L'en-tête a deux
   formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de l'humain du 2026-12-05 : la plaque, son `h1` ; dessous, l'accroche

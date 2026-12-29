@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-import { BAR_COLUMN, BAR_MIDDLE, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BAR_MIDDLE, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_LINES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 import { FONTS, advances } from './support/image-texts.mjs';
@@ -317,8 +317,8 @@ const CSS =
   '.shell-plate{display:block;width:100%;height:auto}' +
   '.shell-full-title{margin:0;width:450px;height:157px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;line-height:0}.shell-full .shell-home{width:100%}' +
   '.shell-full .shell-plate{width:103.824%;max-width:none;margin-left:-1.95985%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.55))}' +
-  '.shell-full .shell-words{position:relative;align-content:start;gap:6px;min-height:89px}' +
-  '.shell-full .shell-devise{max-width:1000px;min-height:44px;font-size:clamp(21px,2.7vw,26px);line-height:30px;letter-spacing:.12em}' +
+  '.shell-full .shell-words{position:relative;align-content:start;gap:6px;min-height:89px;padding-top:11px}' +
+  '.shell-full .shell-devise{max-width:1000px;min-height:33px;font-size:21px;line-height:24px;letter-spacing:.12em}' +
   '.shell-full .shell-small-print{font-size:15px;line-height:1.4;letter-spacing:.02em}' +
   '.shell-compact{top:0;left:0;right:0;z-index:50}' +
   '.shell-compact-inner{max-width:1240px;min-height:81px;margin:0 auto;padding:16px 160px 5px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:6px 16px}' +
@@ -557,7 +557,7 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
   assert.match(css('@media (max-width:640px){.shell-compact .shell-home{width:120px}}'), /at 640 px the compact bar's plate .* is "120px": it shows 115\.6 px wide, .* expected 170 px/);
 });
 
-test('12b. the measures of the full header common to the three sites (ticket #156, the human\'s of 2026-12-27) in two versions and nothing between them (ticket #168, the human\'s of 2026-12-28), computed from the CSS: 365 px high from 720 px (ticket #179), 240 under (ticket #180), 5 px either way, whatever the language, no higher under 390; its plate as it shows — its drawing, not its picture (ticket #177, the human\'s of 2026-12-28) — 450 px wide, its top 50 px down, 300 px wide under 720 px, its top 30 px down, or what the page leaves beside the button, around the same middle (ticket #180); its bands 14 px in all under 720 px; its motto 26 px at 1280 px; the same sizes but the motto\'s at every width from 720 px, no step more — each value off fails', () => {
+test('12b. the measures of the full header common to the three sites (ticket #156, the human\'s of 2026-12-27) in two versions and nothing between them (ticket #168, the human\'s of 2026-12-28), computed from the CSS: 365 px high from 720 px (ticket #179), 240 under (ticket #180), 5 px either way, whatever the language, no higher under 390; its plate as it shows — its drawing, not its picture (ticket #177, the human\'s of 2026-12-28) — 450 px wide, its top 50 px down, 300 px wide under 720 px, its top 30 px down, or what the page leaves beside the button, around the same middle (ticket #180); its bands 14 px in all under 720 px; the same sizes at every width from 720 px, its motto 21 px (ticket #183), no step more — each value off fails', () => {
   assert.deepEqual(HEADER_HEIGHTS, { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 719: 240, 720: 365, 768: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 });
   assert.equal(FULL_FROM, 720);
   assert.equal(HEADER_SLACK, 5);
@@ -595,10 +595,14 @@ test('12b. the measures of the full header common to the three sites (ticket #15
   assert.match(measures('@media (width<720px){.shell-full .shell-small-print{display:none}}'), /at 320 px the full header's small print \(`\.shell-full \.shell-small-print` display\) is hidden, expected shown at every width/);
   // One height for both languages: the words' room, a height of its own.
   assert.match(without('gap:6px;min-height:89px', 'gap:6px'), /at 1280 px the full header's height cannot be computed from its CSS .*a height of its own, whatever the lines of its words/);
-  // The letters: the motto 26 px at 1280 px and past it, 10 px at least; the small print 9 px at least.
-  assert.equal(DEVISE_WIDE, 26);
-  assert.match(without('clamp(21px,2.7vw,26px)', 'clamp(21px,2vw,26px)'), /at 1280 px the motto of the site \(`\.shell-full \.shell-devise` font-size\) is 25\.6 px, expected 26 px/);
-  assert.match(without('clamp(21px,2.7vw,26px)', 'max(21px,2.03125vw)'), /at 1920 px the motto of the site .* is 39 px, expected 26 px, as at 1280 px/);
+  // The letters: the motto 21 px at every width from 720 px (ticket #183), 10 px at least under it; the small print 9 px at least.
+  assert.equal(DEVISE_WIDE, 21);
+  const goes = without('font-size:21px', 'font-size:clamp(21px,2.7vw,26px)');
+  assert.match(goes, /^p: at 1280 px the motto of the site \(`\.shell-full \.shell-devise` font-size\) is 26 px, expected 21 px at every width from 720 px\n/, 'the size of before ticket #183');
+  assert.match(goes, /at 1023 px the motto of the site .* is 26 px, expected 21 px/);
+  assert.match(goes, /at 720 px the full header has not the sizes it has at 1280 px \(letters of the motto: 21, at 1280 px 26\)/);
+  assert.match(without('font-size:21px', 'font-size:clamp(18px,2.7vw,21px)'), /^p: at 720 px the motto of the site .* is 19\.44 px, expected 21 px/, 'smaller at 720 px alone, 21 at 1280 and 1920');
+  assert.match(without('font-size:21px', 'font-size:max(21px,1.3vw)'), /^p: at 1920 px the motto of the site .* is 24\.96 px, expected 21 px/, 'larger at 1920 px alone');
   assert.match(without('font-size:clamp(10px,4vw - 3.7px,16px)', 'font-size:clamp(8px,4vw - 3.7px,16px)'), /at 320 px the letters of the motto of the site \(`\.shell-full \.shell-devise` font-size\) are "clamp\(8px,4vw - 3\.7px,16px\)", expected 10 px at least/);
   assert.match(without('clamp(9px,3vw - .7px,12.5px)', 'clamp(6px,2vw,12.5px)'), /at 320 px the letters of the small print .* expected 9 px at least/);
   // No higher under 390 px than at 390, the plate narrower.
@@ -651,14 +655,14 @@ test('12b. the measures of the full header common to the three sites (ticket #15
   assert.match(measures('@container (width>900px){.shell-full .shell-words{letter-spacing:0}}'), /cannot be read as a width in px/);
   // Not a step: the wide version written under its own query, a preference, the bar's and the footer's own.
   assert.equal(measures('@media (width>=720px){.shell-full .shell-words{letter-spacing:0}}@media (prefers-reduced-motion:reduce){.shell-full .shell-words{letter-spacing:0}}@media (width<=900px){.shell-compact .shell-words{letter-spacing:0}.shell-foot .shell-plate{letter-spacing:0}.shell-inner{gap:0}}'), '');
-  // No size but the motto's follows the window from 720 px, within the 5 px as it may be.
+  // No size follows the window from 720 px, within the 5 px as it may be.
   assert.match(without('min-height:89px', 'min-height:clamp(87px,8.1vw,89px)'), /at 768 px the full header has not the sizes it has at 1280 px \(height: 363, at 1280 px 365;[^\n]*expected one version, the same at every width from 720 px/);
   assert.match(without('.shell-full .shell-small-print{font-size:15px', '.shell-full .shell-small-print{font-size:clamp(12px,1.2vw,15px)'), /at 1023 px the full header has not the sizes it has at 1280 px \(letters of the small print: /, 'the letters of the small print, the height the same');
   // shellStyleProblems runs it on every page.
   assert.match(css('@media (width>=720px){.shell-full .shell-words{min-height:95px}}'), /at 1280 px the full header is 371 px high/);
 });
 
-test('12c. the words of the header laid out from the CSS (ticket #174), the site\'s own texts in each of its languages, at every width from 320 to 1600 px and at 1920, with a classic scrollbar too: the motto on two lines at most in either form, the small print on one from 720 px, on two at most under it, both in their room, the small print the smaller; in the full header off the plate as it shows and over the worn frame, at a fixed height (ticket #177): the English lines 225 and 270 px down (ticket #179), under 720 px 150 and 185 (ticket #180), the French motto starting where the English does, its small print closer under it, from 720 px 4 px at least between the two; in the bar from 640 px, the plate and the words on the line of the button, 46 px down, the small print 12 px at least from 720 px (ticket #180) — the sources pass, each value off fails', () => {
+test('12c. the words of the header laid out from the CSS (ticket #174), the site\'s own texts in each of its languages, at every width from 320 to 1600 px and at 1920, with a classic scrollbar too: the motto on two lines at most in either form, the small print on one from 720 px, on two at most under it, both in their room, the small print the smaller; in the full header off the plate as it shows and over the worn frame, at a fixed height (ticket #177): the motto 21 px at every width from 720 px, on one line in English and two in French, the English lines 233 (ticket #183) and 270 px down (ticket #179), under 720 px 150 and 185 (ticket #180), the French motto starting where the English does, its small print closer under it, from 720 px 4 px at least between the two; in the bar from 640 px, the plate and the words on the line of the button, 46 px down, the small print 12 px at least from 720 px (ticket #180) — the sources pass, each value off fails', () => {
   const WORDS = Object.fromEntries(['en', 'fr'].map((lang) => {
     const { subtitle, smallPrint } = siteContent(undefined, lang).header;
     return [lang, { devise: subtitle, smallPrint }];
@@ -682,7 +686,16 @@ test('12c. the words of the header laid out from the CSS (ticket #174), the site
   assert.equal(laid(), '');
   assert.equal(laid('', styles116('src/components/v2/SiteHeader.astro')), '', 'the sources as written');
   // The mock-up's sizes, which the guard refuses: 26 px at every width; the French on three lines at 640 px in the bar, at 320 px in the full header, a scrollbar there.
-  assert.match(without('clamp(21px,2.7vw,26px)', '26px'), /at 720 px the full header's motto "On n’a pas besoin[^"]*" \(fr\), 26 px, does not hold on two lines in the 644 px it has — and so at 720–759 px/);
+  assert.match(without('font-size:21px', 'font-size:26px'), /at 720 px the full header's motto "On n’a pas besoin[^"]*" \(fr\), 26 px, does not hold on two lines in the 644 px it has — and so at 720–759 px/);
+  // From 720 px, 21 px in each language at every width (ticket #183): going with the window again, or one language larger.
+  const goes = without('font-size:21px', 'font-size:clamp(21px,2.7vw,26px)').split('\n');
+  assert.equal(goes.filter((l) => !/a line of the full header's motto \((en|fr)\) is 24 px high, its letters 2[4-6]/.test(l)).length, 4, 'in each language, without and with a scrollbar; besides, letters higher than their line');
+  for (const lang of ['en', 'fr']) assert.ok(goes.includes(`p: at 779 px the full header's motto (${lang}) is 21.03 px, expected 21 px at every width from 720 px — and so at 779–1600, 1920 px`), goes.join('\n'));
+  assert.match(laid('@media (width>=720px){.shell-full .shell-devise [lang=en]{font-size:1.1em}}'), /^p: at 720 px the full header's motto \(en\) is 23\.1 px, expected 21 px at every width from 720 px — and so at 720–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/);
+  // On one line in English, on two in French: the max-width breaks the French, 1074 px whole, in a wide window.
+  assert.deepEqual(DEVISE_LINES, { en: 1, fr: 2 });
+  assert.match(without('max-width:1000px;'), /^p: at 1151 px the full header's motto "On n’a pas besoin[^"]*" \(fr\) is on one line in the 1075 px it has, expected on two from 720 px — and so at 1151–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/);
+  assert.match(without('max-width:1000px', 'max-width:500px'), /at 720 px the full header's motto "Talent[^"]*" \(en\) is on two lines in the 500 px it has, expected on one from 720 px/);
   assert.match(without('clamp(10.3px,1.25vw,16px)', 'clamp(10.5px,1.25vw,16px)'), /at 640 px with a 17 px scrollbar the compact bar's motto "On n’a [^"]*" \(fr\), 10\.5 px, does not hold on two lines in the 254 px it has/);
   assert.match(without('letter-spacing:clamp(.1px,3.5vw - 11.1px,.06em)', 'letter-spacing:.06em'), /at 320 px with a 17 px scrollbar the full header's motto "On n’a [^"]*" \(fr\), 10 px, does not hold on two lines in the 233 px it has/);
   assert.match(without('.shell-compact .shell-devise{font-size:10px;', '.shell-compact .shell-devise{font-size:12px;'), /at 320 px the compact bar's motto "On n’a [^"]*" \(fr\), 12 px, does not hold on two lines in the 288 px it has/);
@@ -697,26 +710,29 @@ test('12c. the words of the header laid out from the CSS (ticket #174), the site
   assert.match(without('clamp(9.5px,1.05vw,13px)', '11px'), /at 640 px the compact bar's small print is 11 px, its motto 10\.3 px/);
   // In the height of their room.
   assert.match(laid('.shell-compact .shell-devise [lang=en]{font-size:2em}'), /at 640 px the compact bar's words \(en\) are [\d.]+ px high, over the 60 px of their room/);
-  assert.match(without('gap:6px;min-height:89px', 'gap:40px;min-height:89px'), /the full header's words \(fr\) are 121 px high, over the 89 px of their room/);
+  assert.match(without('gap:6px;min-height:89px', 'gap:40px;min-height:89px'), /the full header's words \(fr\) are 109 px high, over the 78 px of their room/);
   // At a fixed height from 720 px, 3 px either way: the motto's line and the small print's, each off alone.
-  assert.deepEqual(WORDS_AT, { lang: 'en', wide: { devise: 225, smallPrint: 270 }, narrow: { devise: 150, smallPrint: 185 }, slack: 3 });
-  assert.match(without('min-height:89px', 'min-height:89px;padding-top:4px'), /at 720 px the middle of the full header's motto \(en\) is 229 px down, expected 225 px, 3 px either way \(common to the three sites\) — and so at 720–1600, 1920 px/);
-  assert.match(without('min-height:44px', 'min-height:35px'), /^p: at 720 px the middle of the full header's small print \(en\) is 261\.5 px down, expected 270 px, 3 px either way \(common to the three sites\) — and so at 720–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/, 'the small print where it was before ticket #179');
-  assert.match(without('min-height:44px;'), /the middle of the full header's small print \(en\) is 256\.5 px down/, 'the motto\'s room is what puts it there: without it, under the line');
-  assert.match(without('line-height:30px', 'line-height:1.36'), /at 845 px the full header's words \(fr\) end [\d.]+ px down, in the worn frame/, 'a line that goes with the letters');
+  assert.deepEqual(WORDS_AT, { lang: 'en', wide: { devise: 233, smallPrint: 270 }, narrow: { devise: 150, smallPrint: 185 }, slack: 3 });
+  // The motto back at the 225 px of before ticket #183, the small print left at its own height.
+  const back = CSS.replace('min-height:89px;padding-top:11px', 'min-height:89px;padding-top:3px').replace('min-height:33px', 'min-height:41px');
+  assert.match(laid('', back), /^p: at 720 px the middle of the full header's motto \(en\) is 225 px down, expected 233 px, 3 px either way \(this site's own, not the 225 px of the two others\) — and so at 720–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/);
+  for (const [px, ok] of [[7.9, false], [8.1, true]]) assert.equal(!/the full header's motto \(en\) is/.test(without('padding-top:11px', `padding-top:${px}px`)), ok, `${px} px`);
+  assert.match(without('min-height:33px', 'min-height:24px'), /^p: at 720 px the middle of the full header's small print \(en\) is 261\.5 px down, expected 270 px, 3 px either way \(common to the three sites\) — and so at 720–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/, 'the small print where it was before ticket #179');
+  assert.match(without('min-height:33px;'), /the middle of the full header's small print \(en\) is 261\.5 px down/, 'the motto\'s room is what puts it there: without it, under the line');
+  assert.match(without('line-height:24px', 'line-height:1.36'), /at 720 px the full header's words \(fr\) end 305\.1 px down, in the worn frame/, 'a line of its letters, the bar\'s');
   // The small print off the motto's last line, 4 px at least: the French, whose lines fill the motto's room.
   assert.equal(WORDS_PART, 4);
   assert.equal(without('gap:6px;min-height:89px', 'gap:4px;min-height:89px'), '');
   assert.match(without('gap:6px;min-height:89px', 'gap:3px;min-height:89px'), /^p: at 720 px the full header's small print \(fr\) is 3 px under the last line of the motto, from one's line box to the other's: expected 4 px at least — and so at 720–1600, 1920 px\n[^\n]*with a 17 px scrollbar[^\n]*$/);
   assert.match(without('gap:6px;min-height:89px', 'min-height:89px'), /small print \(fr\) is 0 px under the last line of the motto/, 'the two touch');
   // The words centred, as before ticket #177: the French starts higher than the English.
-  assert.match(without('align-content:start;gap:6px', 'gap:6px'), /at 720 px the full header's motto \(fr\) begins 211 px down, in en 219 px: expected the same height — and so at 720–1600, 1920 px/);
+  assert.match(without('align-content:start;gap:6px', 'gap:6px'), /at 720 px the full header's motto \(fr\) begins 222\.5 px down, in en 230 px: expected the same height — and so at 720–1600, 1920 px/);
   // The French in the worn frame, whose inner edge is 299 px down: a taller line, or a room that reaches into it.
-  assert.match(without('line-height:30px', 'line-height:32px'), /at 720 px the full header's words \(fr\) end 301 px down, in the worn frame, whose inner edge is 299 px down — and so at 720–1600, 1920 px/);
-  assert.match(laid('@media (width>=720px){.shell-full-inner{padding-bottom:12px}.shell-full .shell-words{padding-top:4px;min-height:99px}}'), /the full header's words \(fr\) end 301 px down, in the worn frame, whose inner edge is 299 px down/);
-  assert.doesNotMatch(without('line-height:30px', 'line-height:32px'), /words \(en\) end/);
+  assert.match(without('line-height:24px', 'line-height:26px'), /at 720 px the full header's words \(fr\) end 300 px down, in the worn frame, whose inner edge is 299 px down — and so at 720–1600, 1920 px/);
+  assert.match(laid('@media (width>=720px){.shell-full-inner{padding-bottom:12px}.shell-full .shell-words{padding-top:15px;min-height:99px}}'), /the full header's words \(fr\) end 300 px down, in the worn frame, whose inner edge is 299 px down/);
+  assert.doesNotMatch(without('line-height:24px', 'line-height:26px'), /words \(en\) end/);
   // On the plate: its row lower than its drawing; under 720 px too.
-  assert.match(laid('@media (width>=720px){.shell-full-title{height:135px}}'), /at 720 px the full header's words \(en\) begin 188 px down, on the plate, which shows to 190\.4 px/);
+  assert.match(laid('@media (width>=720px){.shell-full-title{height:135px}.shell-full .shell-words{padding-top:0}}'), /at 720 px the full header's words \(en\) begin 188 px down, on the plate, which shows to 190\.4 px/);
   assert.match(laid('@media (width<720px){.shell-full-title{height:78px}}'), /the full header's words \(fr\) begin [\d.]+ px down, on the plate, which shows to [\d.]+ px/);
   // Under 720 px (ticket #180): the motto's first line 150 px down in both languages, the English small print 185, 3 px either way, each off alone.
   const under = (rule) => laid(`@media (width<720px){${rule}}`);

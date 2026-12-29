@@ -786,7 +786,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when under 720 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are centred in the brown again or its small print is under 12 px at 720 px (ticket #180), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when its motto is back at 225 px or goes with the window again (ticket #183), when under 720 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are centred in the brown again or its small print is under 12 px at 720 px (ticket #180), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -836,10 +836,16 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: ['dist/index.html: at 1280 px the full header\'s plate (`.shell-full-title` width "450px") shows 433.4 px wide, the clear margins of its picture (450 px) not counted, expected 450 px, 1 px either way'],
       },
       {
-        // With the small print's 25 px letters, above, on two lines: 346 px down by them alone.
+        // With the small print's 25 px letters, above, on two lines, and the motto 10.5 px higher, below: 334.5 px down by them alone.
         what: 'the French motto pushing the small print into the worn frame',
-        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:30px/, '$1line-height:35px'),
-        said: [/dist\/index\.html: at 720 px the full header's words \(fr\) end 356 px down, in the worn frame, whose inner edge is 299 px down/],
+        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:24px/, '$1line-height:29px'),
+        said: [/dist\/index\.html: at 720 px the full header's words \(fr\) end 344\.5 px down, in the worn frame, whose inner edge is 299 px down/],
+      },
+      {
+        // Its line 29 px high, above: 14.5 px over its middle.
+        what: 'the motto back at 225 px (ticket #183)',
+        alter: inCss(/(\.shell-full \.shell-words\{[^}]*?)padding-top:11px/, '$1padding-top:.5px'),
+        said: ["dist/index.html: at 720 px the middle of the full header's motto (en) is 225 px down, expected 233 px, 3 px either way (this site's own, not the 225 px of the two others)"],
       },
       {
         what: 'under 720 px, a French text in the worn frame (ticket #180)',
@@ -927,8 +933,13 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       {
         // 267.5 px down by the two others alone, within the 3 px.
         what: 'the English small print back at 261 px',
-        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)min-height:44px/, '$1min-height:37.5px'),
+        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)min-height:33px/, '$1min-height:26.5px'),
         said: ["dist/index.html: at 720 px the middle of the full header's small print (en) is 261 px down, expected 270 px, 3 px either way"],
+      },
+      {
+        what: 'the motto going with the window again (ticket #183)',
+        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)font-size:21px/, '$1font-size:clamp(21px,2.7vw,26px)'),
+        said: ['dist/index.html: at 1280 px the motto of the site (`.shell-full .shell-devise` font-size) is 26 px, expected 21 px at every width from 720 px', ...['en', 'fr'].map((lang) => `dist/index.html: at 779 px the full header's motto (${lang}) is 21.03 px, expected 21 px at every width from 720 px`)],
       },
       // The header of before ticket #180.
       {
