@@ -17,17 +17,18 @@ interface Props {
   value: unknown;
   /** Each value is inline HTML, set as it is (the site's own rendering: the pitch). */
   html?: boolean;
+  /** No blank in the group around its versions: for an element that keeps its spaces (a <pre>), where they would show and be copied. */
+  tight?: boolean;
 }
 
-const { value, html = false } = Astro.props;
+const { value, html = false, tight = false } = Astro.props;
 const grouped = versionsOf(value);
+const gap = tight ? '' : ' ';
 ---
 
 {
   grouped ? (
-    <span {...grouped.group}>
-      {grouped.versions.map((v) => (html ? <span {...v.attrs} set:html={String(v.value)} /> : <span {...v.attrs}>{String(v.value)}</span>))}
-    </span>
+    <span {...grouped.group}>{gap}{grouped.versions.map((v) => (html ? <span {...v.attrs} set:html={String(v.value)} /> : <span {...v.attrs}>{String(v.value)}</span>))}{gap}</span>
   ) : html ? (
     <Fragment set:html={String(value)} />
   ) : (

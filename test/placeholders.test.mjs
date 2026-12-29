@@ -112,7 +112,7 @@ test('4. the build writes each one at dist/brand/placeholders/<id>.webp, and not
   for (const id of PLACEHOLDER_IDS) await assertPoster(readFileSync(join(DIST, placeholderPath(id))), `dist/${placeholderPath(id)}`);
 });
 
-test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it; and when the not-found page is one byte off, a page links to it, or dist/ holds another HTML file', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, and names it; and when the not-found page is one byte off, a page links to it, or dist/ holds another HTML file; and, of the pages the site writes (ticket #197), on a script after </html>, a comment, a poster announced too small, a prompt that is a text', { skip: !built && 'no dist/: run the build first' }, async () => {
   const id = PLACEHOLDER_IDS[PLACEHOLDER_IDS.length - 1];
   await assertRefused([
     {
@@ -151,6 +151,34 @@ test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, an
         for (const file of ['stray.html', 'kraken/404.html', 'stray/index.html']) copyFileSync(copy.path('404.html'), copy.path(file));
       },
       said: ['stray.html', 'kraken/404.html', 'stray/index.html'].map((file) => `unexpected HTML file: dist/${file} — `),
+    },
+    // The pages the site writes, as they were before ticket #197: test/document.test.mjs, home, page and style.
+    {
+      what: 'the script of a product page after </html>',
+      alter: (copy) =>
+        copy.edit('wyvern/index.html', (html) => {
+          const script = html.match(/<script type="module">(?=[^<]*[\s\S]*?data-file-tabs)[\s\S]*?<\/script>/)[0];
+          return html.replace(script, () => '') + script;
+        }),
+      said: [/dist\/wyvern\/index\.html: \d+ character\(s\) after <\/html>, expected none: "<script type=\\"module\\">/],
+    },
+    {
+      what: 'a comment in a tile of the home page',
+      alter: (copy) => copy.edit('index.html', (html) => html.replace(/<a class="tile"[^>]*>/, '$&<!-- Whole poster, never cropped. -->')),
+      said: ['dist/index.html: an HTML comment is served, "<!-- Whole poster, never cropped. -->"'],
+    },
+    {
+      what: 'the posters of the catalog announced as before',
+      alter: (copy) => copy.edit('index.html', (html) => html.replace(/(<img\b[^>]*\ssizes=")[^"]*("[^>]*\sdata-catalog-tile)/g, '$1(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 845px) 45vw, 376px$2')),
+      said: [/dist\/index\.html: the posters of the catalog are announced .* 288\.4 px wide at a window of 641 px, for a tile of 565\.0 px: they would show blurred/],
+    },
+    {
+      what: 'the prompt of an install command a text again, in the page and in the CSS',
+      alter: (copy) => {
+        copy.edit('gremlin/index.html', (html) => html.replace(/(<span class="prompt" aria-hidden="true") data-prompt="\$ "([^>]*>)<\/span>/, '$1$2$</span> '));
+        copy.editCss(/\.prompt\[[^\]]*\]:before\{/, (css) => css.replace(/\.prompt\[[^\]]*\]:before\{[^}]*\}/, ''));
+      },
+      said: ['dist/gremlin/index.html: the install command\'s line, selected whole, copies "$ pio pkg install', 'dist/gremlin/index.html: no rule gives the prompt of the install command its content'],
     },
   ]);
 });

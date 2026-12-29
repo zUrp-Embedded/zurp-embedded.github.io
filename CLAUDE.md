@@ -159,7 +159,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   catégorie : chaque intitulé une étiquette crème sur la tuile brun rouille, Archivo 800), le nom
   (seul `h1`, Archivo 900 à 125 %), la phrase (l'accroche, sans étiquette), les licences (mono,
   `--ink-soft`), le bloc INSTALL (la
-  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde) — aucun
+  commande `installCommand` de la fiche, crème sur le brun rouille, l'invite en moutarde ; la
+  ligne sélectionnée en entier copie la commande seule, ticket #197 : l'invite et l'espace qui la suit
+  sont dessinées par le CSS depuis `data-prompt`, jamais un texte, `installCopyProblems` de
+  `scripts/lib/check-page.mjs`) — aucun
   lien vers le dépôt : le bouton « Full file ↗ » est retiré (ticket #115, demande de l'humain du
   2026-12-09 : il « fait un peu tache »), le lien est dans la référence du bandeau de chaque bloc
   (ci-dessous) ; une page sans bloc n'a donc aucun lien vers le dépôt ; puis,
@@ -654,7 +657,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   milieu répété en `round`) qui porte son titre, un `h2` crème en capitales, et à sa droite une
   référence facultative (mono, manila). Dans le bloc, une étagère par section, et les tuiles
   (`PosterTile.astro` : l'affiche entière bordée de brun — pour un produit sans affiche, l'affiche
-  provisoire que son slug choisit —, le nom, la phrase). L'encre diffuse dans le
+  provisoire que son slug choisit —, le nom, la phrase ; le `sizes` de l'affiche d'un produit suit la
+  tuile que pose le CSS, à revoir avec lui : jamais plus petit, 15 % de trop au plus, une colonne annoncée
+  jusqu'à 670 px et non 653, voulu, car une barre de défilement classique y garde la page sur une
+  colonne — `posterSizesProblems` de `scripts/lib/check-home.mjs`, ticket #197). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
   0,45 px, titres d'étagère, référence et étiquettes de la fiche d'enregistrement 0,25 px, aucune sur le
   texte courant, sur les valeurs de la fiche ni sur les textes crème du brun de la coque (l'accroche, la
@@ -740,7 +746,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, la page 404 commune à l'octet près, sans lien vers elle, et aucun autre fichier HTML que
-  les bancs du catalogue (`scripts/lib/check-not-found.mjs`), cartes d'aperçu,
+  les bancs du catalogue (`scripts/lib/check-not-found.mjs`), rien après `</html>` ni aucun commentaire
+  HTML dans les pages que le site rédige — l'accueil et les pages produit, ni la page 404 ni les bancs —
+  (`scripts/lib/check-document.mjs`), cartes d'aperçu,
   fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
   mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, la plaque comptée depuis son dessin et non son image, ses deux versions sans palier de plus, la barre en deux versions sans palier de plus, dès 720 px la plaque et les textes sur la ligne du bouton, les textes au milieu de la page, l'accroche à 14 px sur deux lignes, dessous la plaque au centre de la page, à 12 px du haut et à 6 px au moins du bouton, l'accroche sur une ligne en anglais et deux en français, la barre alors à 114 px, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
@@ -845,6 +853,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `test/check-dist.test.mjs`. Les cas d'un contrôle se jouent sur sa fonction
   (`scripts/lib/check-*.mjs`). Dans `check-dist.mjs`, `oncePerCss` joue une fois par
   CSS servi, et dit de chaque page, un contrôle qui ne lit que le CSS.
+- Une note dans un gabarit Astro s'écrit `{/* … */}`, jamais `<!-- … -->`, qui serait servi ; le
+  `<script>` d'une page se place dans son layout : écrit après lui, il serait servi après `</html>`.
 - Le code ne porte pas d'en-tête de révision : les lignes `SOURCE:` et
   `REVISED: …` héritées du moteur disent une provenance vraie, elles restent telles quelles ; n'en
   ajoute pas et ne les tiens pas à jour (git tient l'histoire).
@@ -914,5 +924,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

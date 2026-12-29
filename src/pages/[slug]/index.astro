@@ -212,6 +212,10 @@ const byLang = (fields: string[]) => {
   const grouped = versionsOf(Object.fromEntries(variants.map((v) => [v.lang, v.page])));
   return { group: grouped.group, versions: grouped.versions.map((v) => ({ lang: v.lang, attrs: v.attrs, page: v.value })) };
 };
+// The prompt of the install command and the blank after it, in an attribute the CSS draws (`.prompt`):
+// the line holds the command as its only text, so that selecting it whole copies the command alone
+// (ticket #197). One space, two for a command written by language: the distance each was always drawn at.
+const prompt = page.install && `${page.install.prompt}${versionsOf(product.installCommand) ? '  ' : ' '}`;
 const measures = byLang(['measurements']);
 const statuses = byLang(['fileStatus']);
 // The slip: in a group of the mechanism (LangBox: the group and each version a <div> without a box of its own).
@@ -291,7 +295,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         {page.install && (
           <div class="install" data-install-command>
             <span class="install-label"><Lang value={page.install.label} /></span>
-            <pre><span class="prompt" aria-hidden="true">{page.install.prompt}</span> <code data-command><Lang value={product.installCommand} /></code></pre>
+            <pre><span class="prompt" aria-hidden="true" data-prompt={prompt}></span><code data-command><Lang value={product.installCommand} tight /></code></pre>
           </div>
         )}
       </div>
@@ -331,6 +335,89 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
       </div>
     )}
   </main>
+
+  {/* In the layout, never after it: Astro serves a script where it is written, and one written after
+      the layout is served after </html>, out of the document (ticket #197; scripts/lib/check-document.mjs). */}
+  <script>
+    // The agreements of the tabs (ticket #81), over THE MECHANISM, which needs none: the open tab marked
+    // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
+    // page, so that the script and the rules never disagree —, at load, at every change of the anchor,
+    // and when the band or a tab changes size (the window, the language, the fonts coming in); a tab the
+    // keyboard reaches, brought into view whole too (ticket #189). It marks nothing on the band: the band
+    // has one layout, stuck or not (ticket #100) — its tabs, the room on their left, the folder's edge; no
+    // name in it, the sheet's band says it (ticket #109).
+    // The arrows (ticket #189, THE ARROWS in the styles): both take their place when the tabs do not hold
+    // in the whole band — read from the tabs and the band, never from the row, which the arrows narrow —,
+    // each drawn while its side has a tab hidden or cut; a click moves the row, and nothing else: not the
+    // open tab, the address nor the page. The state lies on the arrows.
+    // src/lib/file-tabs.mjs computes.
+    // And a measure (ticket #104): the height of the rusty band of the sheet shown, `--sheet-band-h` on
+    // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
+    // its title on two lines, its reference on a line of its own, the name in it a little larger;
+    // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
+    import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../../lib/file-tabs.mjs';
+
+    const band = document.querySelector<HTMLElement>('[data-file-tabs]');
+    const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
+    if (band && row) {
+      const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
+      const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
+      const heads = blocks.map((block) => block.querySelector<HTMLElement>(':scope > [data-block="band"]'));
+      const arrows = [...band.querySelectorAll<HTMLElement>('[data-file-arrow]')].map((el) => ({ el, side: el.dataset.fileArrow as 'start' | 'end' }));
+      const shownNow = () => shownIndex(blocks.map((block) => getComputedStyle(block).display));
+      const measure = () => {
+        const head = heads[shownNow()];
+        if (head) document.documentElement.style.setProperty('--sheet-band-h', `${head.getBoundingClientRect().height}px`);
+      };
+      // The row as it is: its scroll position, its visible width, the sides of its tabs in its content.
+      const view = () => {
+        const from = row.getBoundingClientRect().left - row.scrollLeft;
+        const places = tabs.map((tab) => tab.getBoundingClientRect()).map(({ left, right }) => ({ left: left - from, right: right - from }));
+        return { scrollLeft: row.scrollLeft, width: row.clientWidth, tabs: places, room: TAB_ROOM };
+      };
+      const point = () => {
+        const cut = cutSides(view());
+        for (const { el, side } of arrows) el.toggleAttribute('data-idle', !cut[side]);
+      };
+      const bring = (i: number) => {
+        const now = view();
+        if (now.tabs[i]) row.scrollLeft = scrollLeftShowing({ ...now, ...now.tabs[i] });
+      };
+      // The arrows first, which set the row's width; then the open tab into it; then which arrow shows.
+      const place = () => {
+        const { paddingLeft, paddingRight } = getComputedStyle(band);
+        const overflows = rowOverflows({ tabs: view().tabs, width: band.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight), room: TAB_ROOM });
+        for (const { el } of arrows) el.hidden = !overflows;
+        bring(shownNow());
+        point();
+      };
+      const mark = () => {
+        const shown = shownNow();
+        tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
+        place();
+        measure();
+      };
+      for (const { el, side } of arrows) {
+        el.addEventListener('click', () => {
+          const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          row.scrollTo({ left: scrollLeftToward({ ...view(), side, max: row.scrollWidth - row.clientWidth }), behavior: still ? 'instant' : 'smooth' });
+        });
+      }
+      row.addEventListener('scroll', point, { passive: true });
+      // A tab the keyboard reaches, whole with its ring: a browser may leave one already half in view as
+      // it is. Never a tab pressed: the row would move under the pointer, and the click miss it.
+      row.addEventListener('focusin', () => {
+        const i = tabs.findIndex((tab) => tab.matches(':focus-visible'));
+        if (i >= 0) bring(i);
+      });
+      const resized = new ResizeObserver(measure);
+      heads.forEach((head) => head && resized.observe(head));
+      const moved = new ResizeObserver(place);
+      [band, ...tabs].forEach((el) => moved.observe(el));
+      window.addEventListener('hashchange', mark);
+      mark();
+    }
+  </script>
 </V2Layout>
 
 <style>
@@ -563,8 +650,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   /* The install block: its label above, the command in cream mono on the rusty brown, the prompt in
      mustard. A command longer than the block wraps — at its spaces, and inside a long word (a URL)
      when it must — so it reads whole without a scroll bar and the page never passes 320 px; wrapping
-     inserts no character, the command copies as it is (scripts/lib/check-style.mjs,
-     installCommandStyleProblems). */
+     inserts no character, and the prompt is no text: the line selected whole copies the command as
+     the sheet writes it (scripts/lib/check-style.mjs, installCommandStyleProblems;
+     scripts/lib/check-page.mjs, installCopyProblems). */
   .install {
     max-width: 100%;
     display: flex;
@@ -597,8 +685,14 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     overflow-wrap: anywhere;
   }
 
+  /* The prompt is drawn, never a text of the page: no browser selects nor copies what `content`
+     generates, Safari included (ticket #197). Its attribute holds the blank before the command too. */
   .prompt {
     color: var(--mustard);
+  }
+
+  .prompt::before {
+    content: attr(data-prompt);
   }
 
   /* THE BLOCKS AND THEIR TABS: a manila folder holding a loose sheet (ticket #104, the human's choice
@@ -1312,84 +1406,3 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     }
   }
 </style>
-
-<script>
-  // The agreements of the tabs (ticket #81), over THE MECHANISM, which needs none: the open tab marked
-  // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
-  // page, so that the script and the rules never disagree —, at load, at every change of the anchor,
-  // and when the band or a tab changes size (the window, the language, the fonts coming in); a tab the
-  // keyboard reaches, brought into view whole too (ticket #189). It marks nothing on the band: the band
-  // has one layout, stuck or not (ticket #100) — its tabs, the room on their left, the folder's edge; no
-  // name in it, the sheet's band says it (ticket #109).
-  // The arrows (ticket #189, THE ARROWS in the styles): both take their place when the tabs do not hold
-  // in the whole band — read from the tabs and the band, never from the row, which the arrows narrow —,
-  // each drawn while its side has a tab hidden or cut; a click moves the row, and nothing else: not the
-  // open tab, the address nor the page. The state lies on the arrows.
-  // src/lib/file-tabs.mjs computes.
-  // And a measure (ticket #104): the height of the rusty band of the sheet shown, `--sheet-band-h` on
-  // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
-  // its title on two lines, its reference on a line of its own, the name in it a little larger;
-  // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
-  import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../../lib/file-tabs.mjs';
-
-  const band = document.querySelector<HTMLElement>('[data-file-tabs]');
-  const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
-  if (band && row) {
-    const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
-    const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
-    const heads = blocks.map((block) => block.querySelector<HTMLElement>(':scope > [data-block="band"]'));
-    const arrows = [...band.querySelectorAll<HTMLElement>('[data-file-arrow]')].map((el) => ({ el, side: el.dataset.fileArrow as 'start' | 'end' }));
-    const shownNow = () => shownIndex(blocks.map((block) => getComputedStyle(block).display));
-    const measure = () => {
-      const head = heads[shownNow()];
-      if (head) document.documentElement.style.setProperty('--sheet-band-h', `${head.getBoundingClientRect().height}px`);
-    };
-    // The row as it is: its scroll position, its visible width, the sides of its tabs in its content.
-    const view = () => {
-      const from = row.getBoundingClientRect().left - row.scrollLeft;
-      const places = tabs.map((tab) => tab.getBoundingClientRect()).map(({ left, right }) => ({ left: left - from, right: right - from }));
-      return { scrollLeft: row.scrollLeft, width: row.clientWidth, tabs: places, room: TAB_ROOM };
-    };
-    const point = () => {
-      const cut = cutSides(view());
-      for (const { el, side } of arrows) el.toggleAttribute('data-idle', !cut[side]);
-    };
-    const bring = (i: number) => {
-      const now = view();
-      if (now.tabs[i]) row.scrollLeft = scrollLeftShowing({ ...now, ...now.tabs[i] });
-    };
-    // The arrows first, which set the row's width; then the open tab into it; then which arrow shows.
-    const place = () => {
-      const { paddingLeft, paddingRight } = getComputedStyle(band);
-      const overflows = rowOverflows({ tabs: view().tabs, width: band.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight), room: TAB_ROOM });
-      for (const { el } of arrows) el.hidden = !overflows;
-      bring(shownNow());
-      point();
-    };
-    const mark = () => {
-      const shown = shownNow();
-      tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
-      place();
-      measure();
-    };
-    for (const { el, side } of arrows) {
-      el.addEventListener('click', () => {
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        row.scrollTo({ left: scrollLeftToward({ ...view(), side, max: row.scrollWidth - row.clientWidth }), behavior: still ? 'instant' : 'smooth' });
-      });
-    }
-    row.addEventListener('scroll', point, { passive: true });
-    // A tab the keyboard reaches, whole with its ring: a browser may leave one already half in view as
-    // it is. Never a tab pressed: the row would move under the pointer, and the click miss it.
-    row.addEventListener('focusin', () => {
-      const i = tabs.findIndex((tab) => tab.matches(':focus-visible'));
-      if (i >= 0) bring(i);
-    });
-    const resized = new ResizeObserver(measure);
-    heads.forEach((head) => head && resized.observe(head));
-    const moved = new ResizeObserver(place);
-    [band, ...tabs].forEach((el) => moved.observe(el));
-    window.addEventListener('hashchange', mark);
-    mark();
-  }
-</script>

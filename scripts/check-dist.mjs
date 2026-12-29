@@ -44,6 +44,8 @@
 //     Industries share, is missing or differs from it by a byte; another HTML file of dist/ links to
 //     it; or dist/ holds any other HTML file than those pages, it and the web bench of each product of
 //     the built catalog that has one. That page is not one of the site's: no other check of a page reads it;
+//   - (ticket #197, scripts/lib/check-document.mjs) a page the site writes — the home page, a page per
+//     product, not the not-found page nor a bench — has anything after </html>, or an HTML comment;
 //   - a file is missing at a stable URL that the READMEs of the organisation and of the product
 //     repositories link (src/lib/brand-images.ts, src/lib/site-icons.ts — mirrored below):
 //       brand/avatar.png
@@ -155,7 +157,10 @@
 //     height; the sheet's band sticks where the band of the tabs does not, or either again in a lower
 //     window; the bar does not stick; or a rule of the window's height changes anything but what sticks;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
-//     it is served with lets the command's block scroll, or does not wrap a command longer than it;
+//     it is served with lets the command's block scroll, or does not wrap a command longer than it; or
+//     (ticket #197) its prompt is not drawn by the CSS from its attribute, in its colour, or the line,
+//     selected whole, would copy anything but the sheet's command, in one of its languages
+//     (scripts/lib/check-page.mjs, installCopyProblems);
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
 //     status », its table does not hold in its frame: a rule gives the table a negative vertical margin
 //     or a vertical border-spacing, or its header cells a height; or its frame (`.table-wrap`) does not
@@ -326,7 +331,9 @@
 //     width it has in a narrower one; or its sections and its tiles do not go from one column to two at
 //     the same window, 654 px; or, on two columns, a section of one product takes more than one case,
 //     a section of several less than the whole width; or a section may leave its place in the order of
-//     the page, or an empty case holds anything;
+//     the page, or an empty case holds anything; or (ticket #197, posterSizesProblems) at a window of 320
+//     to 1920 px the `sizes` of a product's own poster announces less than its tile, by more than 2 px,
+//     or more than 15 % over it, the page with or without a classic scrollbar;
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the rusty brown, src/lib/site-card.mjs), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -392,10 +399,10 @@ import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { manualImages, manualTabs } from '../src/lib/manual.mjs';
 import { installArtifactProblems, installDistProblems } from './lib/check-install.mjs';
 import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublishedProblems, UNPUBLISHED_MARKER } from './lib/check-manual.mjs';
-import { PICTURE_SIDE, SAME_PICTURE, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
+import { PICTURE_SIDE, SAME_PICTURE, installCopyProblems, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, headerWordsProblems, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from './lib/check-home.mjs';
+import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
@@ -407,6 +414,7 @@ import { SITE_LANG, SITE_LANGS, inLanguage, siteLangOf } from '../src/lib/langua
 import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mjs';
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
 import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoundPageProblems } from './lib/check-not-found.mjs';
+import { documentProblems } from './lib/check-document.mjs';
 import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
@@ -529,6 +537,12 @@ const linking = htmlFiles.filter((f) => f !== notFound);
 for (const f of linking) errors.push(...notFoundLinkProblems(readFileSync(f.abs, 'utf8'), f.rel, siteHost));
 console.log(`Not-found page: dist/${NOT_FOUND_PAGE} compared with the page the three sites share; ${linking.length} other HTML file(s) read, only the site's pages and the benches of the catalog allowed, none to link to it`);
 
+// --- 2c. The pages the site writes, as documents: nothing after </html>, no comment (ticket #197) ----
+// Not the not-found page nor the benches: served as they are, the site does not write them.
+const written = files.filter((f) => expected.has(f.rel));
+for (const f of written) errors.push(...documentProblems(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
+console.log(`Documents: ${written.length} page(s) of the site read, nothing after </html> and no HTML comment`);
+
 // --- 3. Files at the stable URLs the READMEs consume ----------------------------------------------
 const stable = [...FIXED_URLS, ...catalog.products.flatMap(productUrls)];
 for (const path of stable) {
@@ -578,6 +592,7 @@ for (const p of catalog.products) {
   const html = readFileSync(page, 'utf8');
   errors.push(...productPageProblems(html, p, pageOptions));
   errors.push(...pageTopProblems(html, p, pageOptions));
+  errors.push(...installCopyProblems(html, p, pageOptions));
   errors.push(...manualPageProblems(html, p, pageOptions));
   errors.push(...repoLinkProblems(html, p, pageOptions));
 }
@@ -624,7 +639,7 @@ for (const f of pages) {
   errors.push(...problemsInEachLanguage(html, (page) => fileTableProblems(page, css, `dist/${f.rel}`)));
 }
 const withFileStatus = catalog.products.filter((p) => p.fileStatus).length;
-console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster bare —, and the row of their filing tabs, one row that scrolls`);
+console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) read; the install command wraps, and its line copies as the command alone, on ${installing.size} page(s); the « File status » table holds in its frame on ${withFileStatus} page(s); the top of ${pages.length - 1} product page(s) — the head centred, the brown rule, the poster bare —, and the row of their filing tabs, one row that scrolls`);
 
 // --- 8. The shell of every page: the header and the footer of the template, their colours, no rounded corner --
 const site = siteContent(repoRoot);
@@ -868,8 +883,9 @@ if (found.has(HOME_PAGE)) {
   // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide, its sections in it --
   errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
   errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
+  errors.push(...posterSizesProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
 }
-console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip headed by the Bureau, one line of title at every width, with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across — checked');
+console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip headed by the Bureau, one line of title at every width, with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across; its posters announced at their tile\'s width at every window — checked');
 
 // --- 10. The charte rév. C, § 10, read without a browser: COL-01 (palette), TYPO-01 (fonts) -------
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];

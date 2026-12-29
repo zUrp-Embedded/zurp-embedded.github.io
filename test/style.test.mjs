@@ -104,12 +104,13 @@ test('5. ↗ for a new tab: every link with target="_blank" shows content/site.y
 test('6. the install command reads whole (ticket #14): its block wraps a long command, breaks a long URL, never scrolls; the product page\'s own style passes', () => {
   const install = (css) => installCommandStyleProblems(css, 'p').join('\n');
   // As Astro minifies the product page's style, and as the page's source writes it.
-  const block = '.install[data-astro-cid-p] pre[data-astro-cid-p]{padding:13px 16px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}';
+  const prompt = '.prompt[data-astro-cid-p]{color:var(--mustard)}.prompt[data-astro-cid-p]:before{content:attr(data-prompt)}';
+  const block = `.install[data-astro-cid-p] pre[data-astro-cid-p]{padding:13px 16px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}${prompt}`;
   assert.equal(install(block), '');
   const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
   assert.equal(install(page), '', 'src/pages/[slug]/index.astro');
   assert.equal(INSTALL_COMMAND, '.install pre');
-  assert.equal(install('.install pre{white-space:break-spaces;word-break:break-all}'), '');
+  assert.equal(install(`.install pre{white-space:break-spaces;word-break:break-all}${prompt}`), '');
   // The style of the page before ticket #14: a scroll bar under a command cut at the block's edge.
   const before = install('.install[data-astro-cid-p] pre[data-astro-cid-p]{padding:13px 16px;font-size:14px;overflow-x:auto}');
   assert.match(before, /`\.install pre` scrolls \(overflow-x: auto\)/);
@@ -125,6 +126,20 @@ test('6. the install command reads whole (ticket #14): its block wraps a long co
   assert.match(install(`${block}.install[data-astro-cid-p] pre[data-astro-cid-p]{white-space:pre}`), /white-space "pre", expected pre-wrap/);
   // No rule for the block at all.
   assert.match(install('.other pre{white-space:pre-wrap;overflow-wrap:anywhere}'), /no rule styles the install command's block/);
+
+  // THE PROMPT, drawn and never a text (ticket #197): its content its attribute, its colour, nothing else.
+  const without = (rule) => {
+    assert.ok(block.includes(rule), rule);
+    return install(block.replace(rule, ''));
+  };
+  assert.match(without('.prompt[data-astro-cid-p]:before{content:attr(data-prompt)}'), /^p: no rule gives the prompt of the install command its content \(`\.prompt::before`\)/, 'the CSS of before ticket #197');
+  assert.match(without('.prompt[data-astro-cid-p]{color:var(--mustard)}'), /^p: no rule gives the prompt of the install command its color \(`\.prompt`\)/);
+  assert.match(install(block.replace('attr(data-prompt)', '"$ "')), /`\.prompt::before`\) is given content: "\$ ", expected/);
+  assert.match(install(block.replace('var(--mustard)', 'var(--cream)')), /`\.prompt`\) is given color: var\(--cream\)/);
+  for (const rule of ['.prompt{margin-right:8px}', '.install .prompt::before{display:none}', '@media (max-width:640px){.prompt[data-astro-cid-p]{font-size:12px}}']) assert.match(install(`${block}${rule}`), /the prompt of the install command \(`[^`]*\.prompt(::before)?`\) is given /, rule);
+  assert.match(install(block.replace(prompt, `@media (min-width:640px){${prompt}}`)), /no rule gives the prompt of the install command its color[\s\S]*its content/, 'on a wide screen only');
+  // The command itself can be selected.
+  assert.match(install(`${block}.install code{-webkit-user-select:none}`), /the command inside `\.install pre` cannot be selected \(-webkit-user-select: none\)/);
 });
 
 // The « File status » section as the build writes it (src/components/v2/FileStatusSection.astro, its

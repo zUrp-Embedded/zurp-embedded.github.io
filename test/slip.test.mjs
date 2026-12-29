@@ -409,6 +409,7 @@ test('7. the page\'s CSS: the top (cartouche, name, licences, install, tabs), th
   const install = rule(page, '.install pre');
   assert.deepEqual([install['background-image'], install.color, install['font-size'], install['white-space'], install['overflow-wrap']], ['url(/texture/brun-rouille.webp)', 'var(--cream)', '17px', 'pre-wrap', 'anywhere']);
   assert.equal(rule(page, '.prompt').color, 'var(--mustard)');
+  assert.equal(rule(page, '.prompt::before').content, 'attr(data-prompt)');
   // The tabs: Archivo 800 capitals, a brown edge of 1.5 px, 4 px corners.
   const tab = rule(page, '.file-tab');
   assert.deepEqual([tab['font-weight'], tab['text-transform'], tab.border, tab['border-radius']], ['800', 'uppercase', '1.5px solid var(--brown)', '4px']);

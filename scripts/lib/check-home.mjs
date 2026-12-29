@@ -133,6 +133,13 @@
 //     ::after: an empty case stays empty.
 // A value it cannot read is a problem, never a guess.
 //
+// THE POSTERS OF ITS TILES (posterSizesProblems, ticket #197), on the same layout: at every window of
+// POSTER_SIZES, one px at a time, the width the `sizes` of a product's own poster ([data-catalog-tile]
+// with a `srcset`: a provisional poster is one file) announces is never less than its tile's, within 2 px —
+// the browser would take a file too small, shown blurred —, nor more than 15 % over it. The tile is the
+// wider of the two the CSS lays out, the page without a scrollbar and with a classic one (SCROLLBAR): `sizes`
+// cannot tell them apart, and from CATALOG_SPLIT to 670 px the first is on two columns, the second on one.
+//
 // THE CERTIFICATE WHOLE (certificateStyleProblems): no rule whose subject is the certificate
 // (`.certificate`, under any media query or state) crops it or changes its proportions — no
 // `object-fit` but `contain`, no `object-position`, `clip-path`, `clip` nor mask, no `height` but
@@ -1192,29 +1199,31 @@ function tracksIn(columns, width, gap, items) {
 }
 
 /**
- * The problems of the catalog's width, of its place, of its columns and of its sections (THE CATALOG,
- * TWO TILES WIDE, above).
+ * The catalog of the home page, to lay out from the CSS: its shelves (`grids`, in the order of the
+ * page), `layout(W, scrollbar)` — the block, the columns of the sections and each shelf at a window `W`
+ * px wide, a classic scrollbar of `scrollbar` px taken from the page (a media query and a `vw` count
+ * it); throws on a value it cannot read —, `misplaced(W)`; or { problem } when the page has no such
+ * catalog.
  * @param {string} html the home page
  * @param {string} css the stylesheets the home page is served with, and its own styles
  * @param {string} where the page, for the messages
- * @returns {string[]}
  */
-export function catalogLayoutProblems(html, css, where) {
+function catalogOf(html, css, where) {
   const nodes = elementsOf(html);
   const catalogs = nodes.filter((n) => n.attrs['data-home'] === 'catalog');
-  if (catalogs.length !== 1) return [`${where}: ${catalogs.length} catalog(s) [data-home="catalog"], expected exactly one`];
+  if (catalogs.length !== 1) return { problem: `${where}: ${catalogs.length} catalog(s) [data-home="catalog"], expected exactly one` };
   const [catalog] = catalogs;
   const blocks = nodes.filter((n) => n.attrs['data-block'] === 'block');
   const grids = nodes.filter((n) => n.classes.includes('tiles') && pathOf(n).includes(catalog));
-  if (blocks.length !== 1 || !pathOf(blocks[0]).includes(catalog)) return [`${where}: ${blocks.length} block(s) on the page, expected exactly one, in the catalog [data-home="catalog"]`];
-  if (!grids.length) return [`${where}: the catalog holds no shelf of tiles (.tiles)`];
+  if (blocks.length !== 1 || !pathOf(blocks[0]).includes(catalog)) return { problem: `${where}: ${blocks.length} block(s) on the page, expected exactly one, in the catalog [data-home="catalog"]` };
+  if (!grids.length) return { problem: `${where}: the catalog holds no shelf of tiles (.tiles)` };
   // The sections, each a shelf: its title over its grid of tiles; their own grid holds nothing else.
   const childrenOf = (node) => nodes.filter((n) => n.parent === node);
   const sections = grids.map((grid) => grid.parent);
   const holder = sections[0].parent;
   const strangers = childrenOf(holder).filter((n) => !sections.includes(n));
-  if (new Set(sections).size !== grids.length || sections.some((n) => n.parent !== holder)) return [`${where}: the catalog's sections are not one grid of tiles (.tiles) each, side by side in one element`];
-  if (strangers.length || holder.text) return [`${where}: the catalog's sections are held with ${strangers.length ? strangers.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ') : `the text ${JSON.stringify(holder.text)}`}, expected nothing but them: an empty case stays empty`];
+  if (new Set(sections).size !== grids.length || sections.some((n) => n.parent !== holder)) return { problem: `${where}: the catalog's sections are not one grid of tiles (.tiles) each, side by side in one element` };
+  if (strangers.length || holder.text) return { problem: `${where}: the catalog's sections are held with ${strangers.length ? strangers.map((n) => `<${n.tag} class="${n.attrs.class ?? ''}">`).join(', ') : `the text ${JSON.stringify(holder.text)}`}, expected nothing but them: an empty case stays empty` };
   const products = grids.map((grid) => childrenOf(grid).length);
   const { valueOf } = cascadeOf(css);
   const named = (node) => node.classes.filter((c) => !/^astro-/.test(c)).map((c) => `.${c}`).join('') || node.tag;
@@ -1282,14 +1291,14 @@ export function catalogLayoutProblems(html, css, where) {
     return v === '1/-1';
   };
 
-  /** The catalog, the columns of its sections and its shelves laid out at a window `W` px wide. */
-  const layout = (W) => {
+  /** The catalog, the columns of its sections and its shelves laid out at a window `W` px wide, a scrollbar in it. */
+  const layout = (W, scrollbar = 0) => {
     let block = null;
     let cases = null; // the columns of the sections: { count, tile, width }, tile the width of a case
     const boxes = new Map(); // what the shelves share, laid out once
     const whole = sections.map((section) => spansAll(section, W));
     const shelves = grids.map((grid, i) => {
-      let at = { left: 0, width: W };
+      let at = { left: 0, width: W - scrollbar };
       let fills = true;
       const path = pathOf(grid);
       for (const node of path.slice(path.findIndex((n) => n.tag === 'main'))) {
@@ -1328,6 +1337,20 @@ export function catalogLayoutProblems(html, css, where) {
     return out;
   };
 
+  return { nodes, grids, layout, misplaced };
+}
+
+/**
+ * The problems of the catalog's width, of its place, of its columns and of its sections (THE CATALOG,
+ * TWO TILES WIDE, above).
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function catalogLayoutProblems(html, css, where) {
+  const { problem, layout, misplaced } = catalogOf(html, css, where);
+  if (problem) return [problem];
   const { from, to, step } = CATALOG_SWEEP;
   const widths = [...new Set([...widthsOf(css), CATALOG_SPLIT - 1, CATALOG_SPLIT, ...Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)])].filter((W) => W <= to).sort((a, b) => a - b);
   const { say, list } = byWidth(widths);
@@ -1368,4 +1391,47 @@ export function catalogLayoutProblems(html, css, where) {
     problems.push(`${where}: the catalog cannot be laid out from the CSS (${e.message} is not read)`);
   }
   return [...problems, ...list()];
+}
+
+/** What the `sizes` of a tile's poster may be off, from the narrowest window to the widest: `under` px less than the tile, `over` times it at most. */
+export const POSTER_SIZES = Object.freeze({ from: 320, to: 1920, under: 2, over: 1.15 });
+
+/**
+ * The problems of the width the products' own posters are announced at (THE POSTERS OF ITS TILES, above).
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function posterSizesProblems(html, css, where) {
+  const { problem, nodes, grids, layout } = catalogOf(html, css, where);
+  if (problem) return [problem];
+  // Each `sizes` with the shelves it is on: the posters of a shelf share its tile's width.
+  const announced = new Map();
+  for (const img of nodes.filter((n) => 'data-catalog-tile' in n.attrs && 'srcset' in n.attrs)) {
+    const sizes = img.attrs.sizes ?? '';
+    const shelf = grids.findIndex((grid) => pathOf(img).includes(grid));
+    if (shelf < 0) return [`${where}: a poster of the catalog [data-catalog-tile] is in no shelf of tiles (.tiles)`];
+    announced.set(sizes, (announced.get(sizes) ?? new Set()).add(shelf));
+  }
+  const { from, to, under, over } = POSTER_SIZES;
+  const found = new Map();
+  const say = (kind, W, text) => (found.has(kind) ? found.get(kind).widths.push(W) : found.set(kind, { text, widths: [W] }));
+  try {
+    for (let W = from; W <= to; W++) {
+      const laid = [0, SCROLLBAR].map((scrollbar) => layout(W, scrollbar).shelves);
+      for (const [sizes, shelves] of announced) {
+        const width = lengthAt(sizeEntryAt(sizes, W), W);
+        // The widest tile showing it, the page with a classic scrollbar or without.
+        const tile = Math.max(...laid.flatMap((all) => [...shelves].map((i) => all[i].tile)));
+        const what = `${where}: the posters of the catalog are announced (sizes=${JSON.stringify(sizes)})`;
+        if (width === null) say(`none ${sizes}`, W, `${what} at no length that can be read at a window of ${W} px`);
+        else if (width < tile - under) say(`under ${sizes}`, W, `${what} ${width.toFixed(1)} px wide at a window of ${W} px, for a tile of ${tile.toFixed(1)} px: they would show blurred`);
+        else if (width > tile * over) say(`over ${sizes}`, W, `${what} ${width.toFixed(1)} px wide at a window of ${W} px, for a tile of ${tile.toFixed(1)} px: more than ${Math.round((over - 1) * 100)} % over`);
+      }
+    }
+  } catch (e) {
+    return [`${where}: the posters of the catalog cannot be measured from the CSS (${e.message} is not read)`];
+  }
+  return [...found.values()].map(({ text, widths }) => (widths.length > 1 ? `${text} — and so at ${widths.length} widths, up to ${widths.at(-1)} px` : text));
 }

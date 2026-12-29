@@ -18,7 +18,8 @@
 // shows (accessibleNameOf), its `aria-label` alone of before failing; tests 16 and 17 read it in dist/.
 // Tests 22 to 24 (ticket #143): the registration slip on perforated paper, square and straight
 // (registrySlipProblems; its head, the Bureau: test 22b, ticket #174), the catalog two tiles wide (catalogLayoutProblems); test 23b (ticket #173):
-// its sections of one product two by two, those of several across; test 24 reads dist/.
+// its sections of one product two by two, those of several across; test 23c (ticket #197): the width its
+// posters are announced at (posterSizesProblems); test 24 reads dist/.
 // Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
 // and their shelves, written out here.
 // Tests 26 to 29 (ticket #151): the site's social card (src/lib/site-card.mjs) — its ground, the tile,
@@ -39,7 +40,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
+import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, POSTER_SIZES, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
 import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
@@ -1416,12 +1417,32 @@ test('23b. the sections of the catalog (ticket #173): one product, one case; sev
   assert.match(with_('.home { grid-template-columns: repeat(2, 1fr); }'), /`\.catalog` grid-template-columns: repeat\(2, 1fr\) is not read/, 'another grid of several columns above');
 });
 
+test('23c. the posters of the catalog announced at their tile\'s width (ticket #197): the sources pass, at every window from 320 to 1920 px; the `sizes` of before, one that goes to two columns at 654 px (a classic scrollbar keeps one up to 670), one too large, none, one that cannot be read, a catalog laid out otherwise: each fails', () => {
+  assert.deepEqual(POSTER_SIZES, { from: 320, to: 1920, under: 2, over: 1.15 });
+  const SIZES = readFileSync(join(ROOT, 'src', 'components', 'v2', 'PosterTile.astro'), 'utf8').match(/\ssizes="([^"]*)"/)[1];
+  const tile = (sizes) => `<a class="tile" href="/x/"><img src="/x.webp" srcset="/x.webp 600w"${sizes === null ? '' : ` sizes="${sizes}"`} data-catalog-tile="true"></a>`;
+  const posters = (sizes, css = PAPER_CSS) => posterSizesProblems(paperPage().replaceAll('<a class="tile" href="/x/">x</a>', tile(sizes)), css, 'p').join('\n');
+  assert.equal(posters(SIZES), '');
+  // Before: 45 % of the window from 641 px, the catalog on one column up to 653 px, 670 with a scrollbar.
+  assert.match(posters('(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 845px) 45vw, 376px'), /288\.4 px wide at a window of 641 px, for a tile of 565\.0 px: they would show blurred — and so at 30 widths, up to 670 px$/);
+  assert.match(posters(SIZES.replace('670px', '653px')), /280\.0 px wide at a window of 654 px, for a tile of 561\.0 px: they would show blurred — and so at 17 widths, up to 670 px$/);
+  // Announced large where the page is on two columns, whatever the scrollbar; larger than the tile everywhere.
+  assert.match(posters(SIZES.replace('670px', '680px')), /595\.0 px wide at a window of 671 px, for a tile of 288\.5 px: more than 15 % over — and so at 10 widths, up to 680 px$/);
+  assert.match(posters('100vw'), /320\.0 px wide at a window of 320 px, for a tile of 256\.0 px: more than 15 % over/);
+  assert.match(posters(SIZES.replace('376px', '373px')), /373\.0 px wide at a window of 846 px, for a tile of 376\.0 px: they would show blurred/);
+  for (const sizes of [null, '20em']) assert.match(posters(sizes), /at no length that can be read at a window of 320 px/, String(sizes));
+  // The CSS changed, the `sizes` not.
+  assert.match(posters(SIZES, inRule(PAPER_CSS, '.catalog', '814px', '1100px')), /376\.0 px wide at a window of \d+ px, for a tile of 3\d\d\.\d px: they would show blurred/);
+  assert.equal(posterSizesProblems(paperPage({ after: CATALOG }), PAPER_CSS, 'p').join('\n'), 'p: 0 catalog(s) [data-home="catalog"], expected exactly one');
+});
+
 test('24. the built home page: its slip on perforated paper and its catalog two tiles wide, its sections in their cases; its strip out of the scope of its rules fails though every rule is in the CSS; three sections of one product pass, and each section out of its place fails', { skip: !built && 'no dist/: run the build first' }, () => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
   const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
   const slip = (page, sheet = css) => registrySlipProblems(page, sheet, 'p', PIECES).join('\n');
   assert.equal(slip(html), '');
   assert.equal(catalogLayoutProblems(html, css, 'p').join('\n'), '');
+  assert.equal(posterSizesProblems(html, css, 'p').join('\n'), '');
   const strip = html.match(/<div\b[^>]*\sdata-home-strip\b[^>]*>/)[0];
   const scope = strip.match(/data-astro-cid-[\w-]+/)[0];
   assert.match(slip(html.replace(strip, strip.replace(scope, 'data-astro-cid-elsewhere'))), /has no top piece/);

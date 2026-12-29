@@ -27,7 +27,12 @@
 //   - THE LICENCES: one stamp [data-licence] per licence the product has (software, then hardware),
 //     saying its stamp (src/lib/license-stamp.mjs), none for a licence it has not;
 //   - THE INSTALL BLOCK: with an install command in the catalog, exactly one [data-install-command]
-//     whose [data-command] is that command; without one, none;
+//     whose [data-command] is that command; without one, none. ITS LINE COPIES AS THE COMMAND
+//     (installCopyProblems, ticket #197): the text of its <pre>, every blank kept — those between the
+//     elements and around the versions of a command written by language too, which pageInLanguage and
+//     textOf drop —, is the sheet's command and nothing else, in each language; the prompt is no text of
+//     it but an attribute ([data-prompt], hidden from a screen reader) the CSS draws before the command
+//     (scripts/lib/check-style.mjs, installCommandStyleProblems), the blank after it included;
 //   - THE MEASUREMENT SLIP: with measurements, exactly one [data-slip], for the first of them: its
 //     line, its figure (the factor as src/lib/sheet-page.mjs writes it — one decimal, whole from 10, a
 //     decimal comma in French — with a comparison, the value and its unit without), who wins (with a
@@ -215,6 +220,46 @@ export function productPageProblems(html, product, options) {
   const fields = PAGE_FIELDS.filter((f) => pageLangs([product[f]]).some((l) => missing.includes(l)));
   const problems = missing.length ? [`${where}: the page holds no version in ${missing.join(', ')}, a language the catalog writes a field of it in (${fields.join(', ')})`] : [];
   return [...problems, ...problemsInEachLanguage(html, (page, lang) => pageProblems(page, inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), optionsFor(options, lang)))];
+}
+
+const unescaped = (t) => t.replace(/&quot;|&#34;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&lt;|&#60;/g, '<').replace(/&gt;|&#62;/g, '>').replace(/&amp;|&#38;/g, '&');
+
+/**
+ * The problems of the install command's line as a reader copies it (ITS LINE COPIES AS THE COMMAND,
+ * above), read on the page as it is served, its blanks kept.
+ * @param {string} html the page, dist/<slug>/index.html
+ * @param {any} product a product of the built catalog
+ * @param {any} options those of productPageProblems
+ * @returns {string[]}
+ */
+export function installCopyProblems(html, product, options) {
+  if (!product.installCommand) return [];
+  const where = `dist/${product.slug}/index.html`;
+  const lines = elementsWith(html, 'data-install-command').flatMap((el) => [...el.inner.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi)].map((m) => m[1]));
+  if (lines.length !== 1) return [`${where}: ${lines.length} line(s) of an install command (a <pre> in [data-install-command]), expected 1`];
+  const [line] = lines;
+  const problems = [];
+  const langs = pageLanguages(line);
+  for (const lang of langs.length ? langs : [null]) {
+    // The other versions are not displayed: no browser copies them. What is left is what it copies.
+    const shown = line.replace(/<span\b[^>]*\slang="([^"]*)"[^>]*>([^<]*)<\/span>/g, (_, l, said) => (l === lang ? said : ''));
+    const copied = unescaped(shown.replace(/<[^>]*>/g, ''));
+    const want = inLanguage(product, lang ?? SITE_LANG, ['installCommand']).installCommand;
+    if (copied !== want) problems.push(`${where}: the install command's line, selected whole, copies ${show(copied)}, expected ${show(want)}: the command alone, no prompt, no blank${lang ? ` (read in ${lang})` : ''}`);
+  }
+  // The prompt, drawn from its attribute: before the command, and the blank it was always drawn at —
+  // one space, two before a command written by language.
+  const prompts = [...line.matchAll(/<[a-z][^>]*\sdata-prompt(?:="([^"]*)")?[^>]*>/gi)];
+  const want = `${optionsFor(options, null).texts.install.prompt}${langs.length ? '  ' : ' '}`;
+  if (prompts.length !== 1) problems.push(`${where}: ${prompts.length} prompt(s) [data-prompt] on the install command's line, expected 1`);
+  else {
+    const [[tag, value], attrs] = [prompts[0], attributesOf(prompts[0][0])];
+    if (unescaped(value ?? '') !== want) problems.push(`${where}: the prompt of the install command is ${show(value ?? '')}, expected ${show(want)}: it is drawn at another distance, or in other words`);
+    if (attrs['aria-hidden'] !== 'true') problems.push(`${where}: the prompt of the install command is not hidden from a screen reader (aria-hidden="true")`);
+    if (!(attrs.class ?? '').split(/\s+/).includes('prompt')) problems.push(`${where}: the prompt of the install command has not the class the CSS draws it by (prompt): ${tag}`);
+    if (prompts[0].index > line.search(/<[a-z][^>]*\sdata-command\b/i)) problems.push(`${where}: the prompt of the install command is not before the command`);
+  }
+  return problems;
 }
 
 /** The problems of `html`, the page read in one language, against `product` in that language. */

@@ -119,7 +119,7 @@ const PAGE = (stampCommit = COMMIT.slice(0, 7)) =>
   `<dl class="cartouche"><div class="box"><dt class="cartouche-label">CLASS</dt><dd class="cartouche-value" data-cartouche-value="class">${LONG.category}</dd></div></dl>` +
   `<h1 class="product-name">${LONG.name}</h1><p class="tagline">${LONG.tagline}</p>` +
   '<p class="licences"><span class="licence" data-licence="software">Software · MIT</span></p>' +
-  `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true">$</span> <code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
+  `<div class="install" data-install-command><span class="install-label">INSTALL</span><pre><span class="prompt" aria-hidden="true" data-prompt="$ "></span><code data-command>${LONG.installCommand.replaceAll('"', '&quot;')}</code></pre></div>` +
   '</div></section>' +
   `<div class="sheets" data-sheets><nav class="file-band" data-file-tabs><div class="file-tabs" data-file-tabs-row><a class="file-tab" href="#measurements" data-file-tab>Measurements</a><a class="file-tab" href="#status" data-file-tab>Status</a></div></nav><div class="file-sheets" data-file-sheets>` +
   `<section class="block" id="measurements" aria-labelledby="measurements-title" data-block="block" data-measurements>${band(1)}<div class="block-body" data-block="body"><div class="measures"><div class="table-place"><div class="table-wrap"><table aria-labelledby="measurements-title">` +

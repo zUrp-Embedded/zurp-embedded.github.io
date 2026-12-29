@@ -48,14 +48,20 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
 ---
 
 <a class="tile" href={href}>
-  <!-- Whole poster, never cropped. Weight budget: no variant wider than 600 px, `width` pins the fallback src at 600 too. The provisional poster is the one file of its stable URL (1200 px, a flat drawing, shared by every tile that shows it and by the READMEs). -->
+  {/* Whole poster, never cropped. Weight budget: no variant wider than 600 px, `width` pins the
+      fallback src at 600 too. `sizes`: the tile as the catalog lays it out (src/pages/index.astro) —
+      one column, the window less 64 px, or less 76 px over 640 px (the padding of the block's body,
+      Block.astro); two, half of the window less 94 px; 376 px once the block is at its widest. One column is announced up to 670 px, not 653: a classic scrollbar (17 px) keeps the
+      page on one column up to there, where half a window would show a blurred poster
+      (scripts/lib/check-home.mjs, posterSizesProblems). The provisional poster is the one file of its
+      stable URL (1200 px, a flat drawing, shared by every tile that shows it and by the READMEs). */}
   {poster ? (
     <Image
       src={poster}
       {...attributesOf({ alt: posterAlt })}
       width={600}
       widths={[320, 480, 600]}
-      sizes="(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 845px) 45vw, 376px"
+      sizes="(max-width: 640px) calc(100vw - 64px), (max-width: 670px) calc(100vw - 76px), (max-width: 845px) calc(50vw - 47px), 376px"
       format="webp"
       quality={78}
       class="tile-poster"

@@ -24,7 +24,7 @@ import { catalogContent, licenseContent, siteContent } from '../src/lib/content.
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { formatFactor, pageOptionsIn, productPage, productPageTexts, productVariants } from '../src/lib/sheet-page.mjs';
 import { manualHtml } from '../src/lib/manual.mjs';
-import { HEAD_GONE, HEAD_PARTS, PICTURE_SIDE, SAME_PICTURE, elementsWith, pageTopProblems, pictureDistance, posterPictureProblems, posterUrlsOf, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
+import { HEAD_GONE, HEAD_PARTS, PICTURE_SIDE, SAME_PICTURE, elementsWith, installCopyProblems, pageTopProblems, pictureDistance, posterPictureProblems, posterUrlsOf, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
 import { pagePoster } from '../src/lib/sheet-page.mjs';
 import { PLACEHOLDER_IDS, placeholderFor } from '../src/lib/placeholder-posters.mjs';
 import { manualPageProblems } from '../scripts/lib/check-manual.mjs';
@@ -83,7 +83,7 @@ function pageHtml(product, options = OPTIONS) {
   const cartouche = `<dl>${w.cartouche.map((b) => `<div><dt data-cartouche-label="${b.key}">${esc(b.label)}</dt><dd data-cartouche-value="${b.key}">${esc(b.value)}</dd></div>`).join('')}</dl>`;
   const licences = w.licences.length ? `<p>${w.licences.map((l) => `<span class="licence" data-licence="${l.kind}">${esc(l.text)}</span>`).join('')}</p>` : '';
   const install = w.install
-    ? `<div class="install" data-install-command><span>${esc(w.install.label)}</span><pre><span aria-hidden="true">${esc(w.install.prompt)}</span> <code data-command>${esc(w.install.command)}</code></pre></div>`
+    ? `<div class="install" data-install-command><span>${esc(w.install.label)}</span><pre><span class="prompt" aria-hidden="true" data-prompt="${esc(w.install.prompt)} "></span><code data-command>${esc(w.install.command)}</code></pre></div>`
     : '';
   const band =
     `<nav class="file-band" data-file-tabs data-file-pile="${w.tabs.slices}">${Array.from({ length: w.tabs.slices }, (_, i) => `<span class="file-slice" aria-hidden="true" data-file-slice="${w.tabs.slices - i}"></span>`).join('')}` +
@@ -1145,4 +1145,43 @@ test('28. the built pages (dist/, ticket #196): Basilisk\'s, measured in one run
       assert.ok(seen(html, 'data-slip-field', 'machine')[0].endsWith('ESP32-S3 at 240 MHz, ESP-IDF 5.3'), `${reader}: the machine as written`);
     }
   }
+});
+
+// 29 ------------------------------------------------------------------------------------------------
+test('29. the install command\'s line, selected whole, copies the command alone (ticket #197): written once or by language, no prompt, no blank before nor after; the prompt drawn from its attribute at the distance it always had, hidden from a screen reader; each way back is refused', () => {
+  const COMMAND = 'pio pkg install --library "zurp-embedded/gremlin"';
+  const copy = (html, product = GREMLIN) => installCopyProblems(html, product, OPTIONS).join('\n');
+  const line = (inner) => `<div class="install" data-install-command><span>INSTALL</span><pre>${inner}</pre></div>`;
+  const prompt = (blank) => `<span class="prompt" aria-hidden="true" data-prompt="$${blank}"></span>`;
+  const once = line(`${prompt(' ')}<code data-command>${esc(COMMAND)}</code>`);
+  assert.ok(pageHtml(GREMLIN).includes(once), 'the line as the page writes it');
+  assert.equal(copy(once), '');
+  assert.equal(copy('<p>x</p>', CATALOG.kraken), '', 'no command in the sheet: no line');
+  assert.match(copy('<p>x</p>'), /0 line\(s\) of an install command/);
+  // Before: the prompt a text, a space after it.
+  const before = copy(line(`<span class="prompt" aria-hidden="true">$</span> <code data-command>${esc(COMMAND)}</code>`));
+  assert.ok(before.includes(`selected whole, copies ${JSON.stringify(`$ ${COMMAND}`)}, expected ${JSON.stringify(COMMAND)}`), before);
+  assert.match(before, /0 prompt\(s\) \[data-prompt\]/);
+  assert.match(copy(once.replace('</span><code', '</span> <code')), /selected whole, copies " pio/, 'a space between them');
+  assert.match(copy(once.replace('<pre>', '<pre> \n')), /selected whole, copies/, 'a line break before');
+  assert.match(copy(once.replace('</code>', ' </code>')), /selected whole, copies/, 'a space at the end');
+  // The prompt: its distance, its words, hidden, drawn by its class, before the command.
+  for (const value of ['$', '$  ', '# ', '']) assert.match(copy(once.replace('data-prompt="$ "', () => `data-prompt="${value}"`)), /the prompt of the install command is "[^"]*", expected "\$ "/, value);
+  assert.match(copy(once.replace(' aria-hidden="true"', '')), /not hidden from a screen reader/);
+  assert.match(copy(once.replace('class="prompt" ', '')), /has not the class the CSS draws it by/);
+  assert.match(copy(line(`<code data-command>${esc(COMMAND)}</code>${prompt(' ')}`)), /is not before the command/);
+  // By language: the blanks of the group, which the other guards do not see.
+  const byLang = { ...GREMLIN, installCommand: { en: 'a b', fr: 'c' } };
+  const group = (gap, blank = '  ') =>
+    line(`${prompt(blank)}<code data-command><span class="lang-group" data-lang-group="en fr">${gap}<span class="lang-version" lang="en">a b</span><span class="lang-version" lang="fr" data-lang-off>c</span>${gap}</span></code>`);
+  assert.equal(copy(group(''), byLang), '');
+  assert.match(copy(group(' '), byLang), /copies " a b ", expected "a b".* \(read in en\)\n.*copies " c ", expected "c".* \(read in fr\)/);
+  assert.match(copy(group('', ' '), byLang), /the prompt of the install command is "\$ ", expected "\$ {2}"/);
+});
+
+// 30 ------------------------------------------------------------------------------------------------
+test('30. the built install lines (dist/, ticket #197): each copies its sheet\'s command; Basilisk\'s, by language, too', { skip: !(built && existsSync(join(DIST, 'basilisk', 'index.html'))) && 'no dist/: run the build first' }, () => {
+  const installing = Object.values(CATALOG).filter((p) => p.installCommand);
+  assert.ok(installing.length >= 3 && installing.some((p) => typeof p.installCommand === 'object'), 'one of them by language');
+  for (const p of installing) assert.deepEqual(installCopyProblems(raw(p.slug), p, OPTIONS), [], p.slug);
 });

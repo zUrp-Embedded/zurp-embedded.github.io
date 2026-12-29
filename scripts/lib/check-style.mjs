@@ -27,7 +27,12 @@
 //     (`overflow-wrap: anywhere | break-word`, or `word-break: break-all`) — and never scrolls
 //     (no `overflow` / `overflow-x` auto or scroll); nothing inside it forbids the wrap (`nowrap`,
 //     `pre`). Wrapping is the browser's: the command's text, which scripts/lib/check-page.mjs
-//     compares to the sheet's, holds no character more.
+//     compares to the sheet's, holds no character more. AND IT COPIES ALONE (ticket #197): the prompt
+//     before it is drawn by the CSS from its attribute (`.prompt::before`, `content: attr(data-prompt)`),
+//     never a text of the page: no browser selects nor copies generated content, Safari included, which
+//     knows `user-select` by its prefix only. The prompt keeps its look: its colour (--mustard) and that
+//     content are all its rules give it, its size and its place the line's; and nothing keeps the command
+//     itself from being selected. The line's text is scripts/lib/check-page.mjs's (installCopyProblems).
 //   - THE TOP OF A PRODUCT PAGE (topStyleProblems, ticket #65): the head of the file is centred
 //     (`.head`: a column of flex, its items centred, its text centred; `.cartouche` and `.licences`
 //     rows centred), the rule between the board and the head is a brown line
@@ -204,6 +209,11 @@ export function styleProblems(css, where) {
 /** The block of the install command, and the elements inside it that hold the command. */
 export const INSTALL_COMMAND = '.install pre';
 const INSIDE_INSTALL = ['.install code', '.install pre code'];
+/** The prompt before the command, what each of its rules gives it, and nothing else. */
+export const INSTALL_PROMPT = Object.freeze({
+  '.prompt': { color: /^var\(--mustard\)$/ },
+  '.prompt::before': { content: /^attr\(data-prompt\)$/ },
+});
 
 /** A selector as written in the sources: Astro's scope attribute and :where() dropped. */
 const unscoped = (selector) =>
@@ -215,7 +225,8 @@ const unscoped = (selector) =>
 
 /**
  * The problems of the install command's block in the CSS a product page is served with: it wraps a
- * long command and never scrolls (THE INSTALL COMMAND READS WHOLE, above).
+ * long command and never scrolls, its prompt is drawn and not a text (THE INSTALL COMMAND READS WHOLE,
+ * above).
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -225,8 +236,17 @@ export function installCommandStyleProblems(css, where) {
   // The last value each property takes on the block, in the order of the rules.
   const block = {};
   let found = false;
-  for (const { selectors, declarations } of cssRules(css)) {
+  const drawn = new Set();
+  for (const { selectors, declarations, at } of cssRules(css)) {
     const bare = selectors.map(unscoped);
+    // The prompt: its colour, its content, by a rule outside any at-rule; nothing else, anywhere.
+    for (const s of bare.filter((x) => /\.prompt(?![-\w])/.test(x))) {
+      const name = s.replace(/(^|[^:]):before$/, '$1::before');
+      for (const { property, value } of declarations) {
+        if (!INSTALL_PROMPT[name]?.[property]?.test(value)) problems.push(`${where}: the prompt of the install command (\`${name}\`) is given ${property}: ${value}, expected its colour (\`.prompt\`, var(--mustard)) and its content (\`.prompt::before\`, attr(data-prompt)) only`);
+        else if (!at.length) drawn.add(`${name} ${property}`);
+      }
+    }
     const onBlock = bare.includes(INSTALL_COMMAND);
     const inside = bare.some((s) => INSIDE_INSTALL.includes(s));
     if (!onBlock && !inside) continue;
@@ -238,6 +258,7 @@ export function installCommandStyleProblems(css, where) {
       if ((property === 'white-space' && /^(pre|nowrap)$/.test(value)) || (/^text-wrap(-mode)?$/.test(property) && value === 'nowrap')) {
         problems.push(`${where}: ${what} does not wrap (${property}: ${value}), a long install command must`);
       }
+      if (/^(-webkit-)?user-select$/.test(property) && value === 'none') problems.push(`${where}: ${what} cannot be selected (${property}: ${value}), the install command must be copied`);
     }
   }
   if (!found) return [`${where}: no rule styles the install command's block (\`${INSTALL_COMMAND}\`)`];
@@ -246,6 +267,9 @@ export function installCommandStyleProblems(css, where) {
   }
   const breaks = /^(anywhere|break-word)$/.test(block['overflow-wrap'] ?? block['word-wrap'] ?? '') || block['word-break'] === 'break-all';
   if (!breaks) problems.push(`${where}: \`${INSTALL_COMMAND}\` does not break a long word (overflow-wrap: anywhere or break-word, or word-break: break-all): a URL in the command would overflow`);
+  for (const [name, given] of Object.entries(INSTALL_PROMPT)) {
+    for (const property of Object.keys(given)) if (!drawn.has(`${name} ${property}`)) problems.push(`${where}: no rule gives the prompt of the install command its ${property} (\`${name}\`): it is not drawn as it must`);
+  }
   return problems;
 }
 
