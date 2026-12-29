@@ -148,6 +148,12 @@
 //     them, one is under 24 px, lies over the row (so over a tab, or its ring), is drawn with nothing left
 //     on its side, or the two leave the row less, at 320 px, than its widest tab needs; or one is read by a
 //     screen reader or stops the Tab key;
+//   - (ticket #194, scripts/lib/check-stuck.mjs) on a product page with blocks, read in each language, at
+//     every width from 320 to 1920 px and every height of the window its CSS tells apart: the band of the
+//     filing tabs, or the sheet's band, still sticks where the whole stuck on top — the bar, the band, the
+//     sheet's band as its title and its reference lay it, what parts them — takes more than 40 % of the
+//     height; the sheet's band sticks where the band of the tabs does not, or either again in a lower
+//     window; the bar does not stick; or a rule of the window's height changes anything but what sticks;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -220,9 +226,10 @@
 //     without or with a classic scrollbar, does not show from 12 px down, centred on the page from 356 px
 //     of page, on a narrower one 6 px off the button, 1 px either way, with no jump (ticket #184); or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
-//     the bar, or a product page's anchors would land behind the bar and the band — at that height, and at the
+//     the bar in a window 568 px high (720 px, from 640 px of width; ticket #194), or does not lie in the
+//     flow as if it stuck where it does not, or a product page's anchors would land behind the bar and the band — at that height, and at the
 //     114 px the page's script measures —; or (ticket #104)
-//     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
+//     from 640 px of width, in a window 720 px high, the rusty band of the sheet shown does not stick right where it lies when the band
 //     of the tabs sticks (the bar, the band, the folder's gap: nothing jumps), or an anchor in the
 //     sheet's body would land behind it — its height the CSS declares under its smallest, or the
 //     height measured not counted; or (ticket #116, paperProblems, paperPageProblems) the page's paper
@@ -393,6 +400,7 @@ import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSlic
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { WIDTHS as TAB_WIDTHS, tabArrowsProblems, tabsMechanismProblems } from './lib/check-tabs.mjs';
+import { STUCK_SHARE, STUCK_WIDTHS, stuckCheck } from './lib/check-stuck.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, SITE_LANGS, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
@@ -831,6 +839,7 @@ console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.si
 
 // --- 8e. One block shown at a time, chosen by the anchor, without JavaScript (ticket #81) -----------
 let tabbed = 0;
+let mostStuck = null;
 for (const f of pages) {
   const product = productOf.get(f.rel);
   if (!product) continue;
@@ -838,8 +847,13 @@ for (const f of pages) {
   errors.push(...tabsMechanismProblems(html, cssOf(html), product));
   errors.push(...tabArrowsProblems(html, cssOf(html), product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
+  // What sticks on top of it, against the height of the window (ticket #194).
+  const stuck = stuckCheck(html, cssOf(html), product);
+  errors.push(...stuck.problems);
+  if (stuck.most && !(mostStuck?.share >= stuck.most.share)) mostStuck = { ...stuck.most, slug: product.slug };
 }
 console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, each closed tab on the folder of its depth, no label of the name in the band, its layout the same in every state of the band, an arrow on each side of the row, in the page's flow, none shown without JavaScript; ${productOf.size - tabbed} page(s) without a block, without a band`);
+console.log(`Stuck on top: on ${tabbed} product page(s) with blocks, from ${STUCK_WIDTHS[0]} to ${STUCK_WIDTHS.at(-1)} px wide and at every height, in each language, once more than the bar sticks the whole takes ${STUCK_SHARE * 100} % of the window at most${mostStuck ? ` (the most: ${(mostStuck.share * 100).toFixed(1)} %, ${mostStuck.slug} at ${mostStuck.width} × ${mostStuck.height} px)` : ''}, the sheet's band letting go first, the bar never`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));

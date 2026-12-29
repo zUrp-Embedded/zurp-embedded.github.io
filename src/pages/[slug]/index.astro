@@ -62,7 +62,7 @@
 //     block present, in their order, nothing else: no label of the product's name (ticket #109, the
 //     human's remark of 2026-12-08: the sheet's band, stuck, says it) —, on the page's paper laid on as
 //     a texture, which sticks under the bar from the moment it reaches it to the bottom of the folder,
-//     one layout stuck or not, with JavaScript or without (ticket #100: nothing moves when the band
+//     in a window 480 px high or more (ticket #194), one layout stuck or not, with JavaScript or without (ticket #100: nothing moves when the band
 //     sticks); one row at every width, centred in the band less a room left empty on its left where the
 //     label stood (212 px from 1024 px, 106 px under, none under 640 px: ticket #109, the tabs where
 //     the human liked them), which gives way, down to nothing, as the tabs need it (ticket #189);
@@ -82,7 +82,8 @@
 //     folder per other block, filed in a staircase at the band's bottom — its slice, the top of the
 //     folder, 4 px higher at each depth back, none for a block alone —, each closed tab, on a darker
 //     manila, one with the slice of its own folder. The folder of the tab opened comes to the front;
-//     the others stay behind it in the order of the blocks. From 640 px, once the band sticks, the sheet's rusty band sticks under it, the top
+//     the others stay behind it in the order of the blocks. In a window 640 px wide and 720 px high or
+//     more, once the band sticks, the sheet's rusty band sticks under it, the top
 //     of the folder between them, to the bottom of the sheet: the sheet's body scrolls under its torn
 //     edge, and nothing of it shows over the band (THE SHEET'S BAND, in the styles below).
 //     The blocks not shown stay in the page, hidden. Each block only when its datum exists, numbered
@@ -90,7 +91,7 @@
 //     under the brown wavy band, which says « n / Title » and the reference « <PRODUCT> / FILE ON
 //     GITHUB ↗ », the product's name in it set apart, a little larger and bolder — ticket #109 —, and
 //     the link to the product's repository in place of « SECT. n », in a new tab — ticket #115, the
-//     human's request of 2026-12-09: the sheet's band sticks, the link stays at hand all through the
+//     human's request of 2026-12-09: where the sheet's band sticks, the link stays at hand all through the
 //     reading; the button « Full file ↗ » the head had is gone, and the page holds no other link to
 //     the repository, none on a page without a block): the manual's (ticket #49, the human's
 //     decision of 2026-12-02 — src/components/v2/ManualSection.astro: a tab of the vocabulary the
@@ -611,10 +612,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      bottom is the folder's top. The band sticks under the bar of the page (SiteHeader.astro: its
      height is `--shell-bar-h`, 100 px by the CSS, measured by its script: 114 px in French under
      720 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
-     containing block. Its own height is fixed for a page, `--file-band-h` (THE MECHANISM's styles,
+     containing block — in a window 480 px high or more (WHERE IT STICKS, below). Its own height is fixed for a page, `--file-band-h` (THE MECHANISM's styles,
      global: the root holds it) — the number of its blocks sets it, the staircase of the folders behind
      the room it needs, never the tab opened (ticket #111) —, which the shell counts in the scroll
-     margin of the page: an anchor lands under the band (scripts/lib/check-shell.mjs). */
+     margin of the page, stuck or not: an anchor lands under the band (scripts/lib/check-shell.mjs). */
   .sheets {
     display: flex;
     flex-direction: column;
@@ -651,10 +652,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      BAND'S COPY OF THE PAPER, below). No dark strip: the folders behind stand on its bottom, their tabs
      on them. Its content in the flow: the room on the left of the tabs, their row, and the two arrows
      on its sides once the script shows them (ticket #189) — the label of the product's name is gone,
-     ticket #109: the sheet's band, stuck from 640 px, says the name. */
+     ticket #109: the sheet's band, stuck in a large enough window, says the name. */
   .file-band {
-    position: sticky;
-    top: var(--shell-bar-h, 100px);
+    position: relative;
     z-index: 40;
     height: var(--file-band-h);
     display: flex;
@@ -664,6 +664,20 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-image: url(/texture/papier-creme.webp);
     background-position: 0 0;
     background-attachment: fixed;
+  }
+
+  /* WHERE IT STICKS (ticket #194, the human's of 2026-12-29: what sticks on top takes 40 % of the window
+     at most, whatever its height): in a window 480 px high or more, at every width. The tallest it can
+     be, 40 % of 480 px, 192 px, holds the bar, 114 px at most, the band, 67.5 px at most (seven folders
+     behind), and the 6 px of the folder's corners it draws under itself. In a lower one it scrolls with
+     the page, `relative`, where it would lie if it stuck: its drawing is laid against it, and nothing
+     else changes; the bar alone sticks. The sheet's band lets go first (THE SHEET'S BAND). Any bar or
+     band made higher moves this height: scripts/lib/check-stuck.mjs holds the 40 % on every page. */
+  @media (min-height: 480px) {
+    .file-band {
+      position: sticky;
+      top: var(--shell-bar-h, 100px);
+    }
   }
 
   /* THE BAND'S COPY OF THE PAPER (ticket #116): the page's copy over the seams of its tile
@@ -1234,8 +1248,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
   /*
    * THE SHEET'S BAND (ticket #104, the human's request of 2026-12-08: scrolling, the sheet keeps its
-   * heading). From 640 px, the rusty band of the sheet shown (Block.astro's `.block-band`, its drawing
-   * untouched) sticks under the band of the filing tabs, `--sheet-gap` under it — the top of the
+   * heading). In a window 640 px wide and 720 px high or more, the rusty band of the sheet shown
+   * (Block.astro's `.block-band`, its drawing untouched) sticks under the band of the filing tabs, `--sheet-gap` under it — the top of the
    * folder between them —, to the bottom of the sheet; the sheet's body scrolls under its torn edge.
    * It sticks at the bar's height, the band's and the gap: the place it has in the page's flow when
    * the band reaches the bar, so that the two stick at the same moment and nothing jumps (ticket #100).
@@ -1250,17 +1264,23 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *     rounded corners are the band of the tabs' (THE TOP OF THE FOLDER IN FRONT, ticket #109): its
    *     top edge across the band's bottom, its corners, its sides down to the folder's, which run on
    *     beside the cover, and the page's paper outside the corners.
-   * Under 640 px the band does not stick: at 320 × 568, the bar (100 px, 114 in French), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
+   * Under 640 px of width the band does not stick, whatever the height: at 320 × 568, the bar (100 px, 114 in French), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
    * 65 px; three with a title on two lines, 88 px) would take 227 to 250 px, 40 to 44 % of the screen, 241 to 264 px, 42 to 46 %, in French
-   * — past the 40 % the brief allows. The cover and the brown are laid at every width: they only
+   * — past the 40 % the human allows. Nor does it in a window under 720 px high (ticket #194, the same
+   * 40 %): 288 px, 40 % of 720, hold the bar in French under 720 px of width (114 px), the tallest band
+   * of the tabs (67.5 px), the gap (16 px) and a sheet's band of 90 px — a title on
+   * one line and, under it, a reference on two (81 px), a product's name of some seventy letters. It lets go before the band of the tabs, which holds down
+   * to 480 px (`.file-band`), and scrolls with its sheet, where it lies if it sticks: nothing jumps;
+   * scripts/lib/check-stuck.mjs computes the whole on every page, at every width and height. The cover and the brown are laid at every width: they only
    * paint.
    * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under
-   * the sheet's band stuck: its scroll margin, the gap and `--sheet-band-h`, the height of the sheet's
+   * the sheet's band where it sticks: its scroll margin, the gap and `--sheet-band-h`, the height of the sheet's
    * band — measured by the page's script on the sheet shown, its CSS value without JavaScript the band
    * with one line of title and its reference on a line of its own, the name in it 14 px (Block.astro,
    * ticket #109: 67 px, under its 68). An anchor of a block, or of its
-   * title, lands under the band of the tabs (the shell's scroll padding): the sheet's band is then
-   * shown whole, in its place in the flow or stuck. scripts/lib/check-a11y.mjs (fileFolderProblems)
+   * title, lands under the band of the tabs (the shell's scroll padding, which counts that band in every
+   * window: where it does not stick, a block lands right under it, the tabs in view): the sheet's band is
+   * then shown whole, in its place in the flow or stuck. scripts/lib/check-a11y.mjs (fileFolderProblems)
    * reads the cover; scripts/lib/check-shell.mjs the places and the anchors, at every width.
    */
   .file-sheets > .block > .block-band {
@@ -1280,7 +1300,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     background-blend-mode: multiply;
   }
 
-  @media (min-width: 640px) {
+  @media (min-width: 640px) and (min-height: 720px) {
     .file-sheets > .block > .block-band {
       position: sticky;
       top: calc(var(--shell-bar-h, 100px) + var(--file-band-h) + var(--sheet-gap));

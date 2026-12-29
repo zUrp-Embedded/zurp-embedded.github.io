@@ -603,12 +603,13 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * The height of the sticky bar, `--shell-bar-h`, under which the band of a product page's filing
-   * tabs sticks (ticket #81, src/pages/[slug]/index.astro): 100 px, 81 px of brown and 19 px of bands
+   * tabs sticks (ticket #81, src/pages/[slug]/index.astro) in a window high enough: 100 px, 81 px of brown and 19 px of bands
    * (ticket #156), the bar's in English at every width, and so without JavaScript. Under 720 px the French one is
    * 114 px (ticket #188), and a reader's own settings — a larger text, another font — may make either
    * taller, which no media query tells: the script above measures the bar and writes its height on the
    * root, whatever it is. A link the bar would cover lands under the bar and the band
-   * (`--file-band-h`, the page's; none on a page without it), not behind them, with some room.
+   * (`--file-band-h`, the page's; none on a page without it), not behind them, with some room — and so in
+   * a low window too, where the band does not stick (ticket #194): the block lands under its tabs, in view.
    * scripts/lib/check-shell.mjs computes the bar at every width against these values, and what sticks
    * and lands under it at the height the script measures too.
    */

@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-import { BAR_AXIS, BAR_COLUMN, BAR_DEVISE, BAR_LINES, BAR_MIDDLE, BAR_NARROW, BAR_PICTURE_NARROW, BAR_PLATE_NARROW, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, barAside, barTall, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_LINES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_AXIS, BAR_COLUMN, BAR_DEVISE, BAR_LINES, BAR_MIDDLE, BAR_NARROW, BAR_PICTURE_NARROW, BAR_PLATE_NARROW, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, barAside, barTall, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_LINES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, STICKS_AT, SHELL_MATTER, STACKED_AT, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 import { FONTS, advances } from './support/image-texts.mjs';
@@ -1125,6 +1125,19 @@ test('14b. the band of a product page\'s filing tabs under the bar (ticket #81),
   assert.match(band('', PILED.replace('height:var(--file-band-h)}', 'height:48px}')), /at 320 px on the band of 5 folder\(s\) behind .* the band of the filing tabs \(`\.file-band` height\) is "48px", the height the anchors count \(`html:has\(\.file-band\[data-file-pile="5"\]\)` --file-band-h\) "52px": expected one length, the same/);
   assert.match(band('', PILED.replace('{--file-band-h:52px}', "{--file-band-h:auto}")), /on the band of 5 folder\(s\) behind .* the height the anchors count .* "auto"/);
   assert.equal(band('', BAND + "html:has(.file-band[data-file-pile='5']){--file-band-h:52px}"), '', 'the root as the source writes it');
+  // By the height of the window (ticket #194): stuck from 568 px (720, from 640 px of width) at least; in a
+  // lower one free to let go, then in the flow where it would lie if it stuck; a lower window it sticks in
+  // is held to the same place, and its anchors land clear all the same.
+  assert.deepEqual(STICKS_AT, { wide: 720, narrow: 568 });
+  const LOW = (at, rest = 'position:relative') => BAND.replace('{position:sticky;top:var(--shell-bar-h,100px);', `{${rest};`) + `@media (height>=${at}px){.file-band{position:sticky;top:var(--shell-bar-h,100px)}}`;
+  assert.equal(band('', LOW(480)), '');
+  assert.equal(band('', LOW(568)), '');
+  assert.match(band('', LOW(569)), /at 320 px in a window 568 px high the band of the filing tabs \(`\.file-band` position\) is "relative", expected sticky: .* — and so at 320–639 px/);
+  assert.match(band('', LOW(721)), /at 320 px in a window 720 px high the band of the filing tabs .* expected sticky: .* — and so at 320–1600, 1920 px/);
+  assert.match(band('', LOW(480, 'position:relative;top:var(--shell-bar-h,100px)')), /at 320 px in a window 1 px high the band of the filing tabs \(`\.file-band`\), which does not stick there, has the position "relative" and the top "100px": expected relative, with no top/, 'pushed down by its own top');
+  assert.match(band('', LOW(480, 'z-index:40')), /which does not stick there, has the position null and the top null: expected relative/, 'its drawing laid against nothing');
+  assert.match(band('@media (height<600px){.file-band{top:90px}}', LOW(480)), /at 320 px in a window 568 px high the band of the filing tabs sticks at 90 px/);
+  assert.match(band('@media (height<600px){html:has(.shell-stick){scroll-padding-top:110px}}', LOW(480)), /at 320 px in a window 568 px high a product page's sections would land behind the bar and the band/);
   // Without the band in the CSS, the bar alone, as before.
   assert.equal(langButtonProblems(base + BAND.slice(0, BAND.indexOf('html:has(.file-band)')), 'p').join('\n'), '');
   // The sources as written: SiteHeader.astro and the product page. The script writes the height it measures on
@@ -1181,6 +1194,13 @@ test('14c. the rusty band of the sheet shown under the band of the filing tabs (
   assert.equal(sheet('', LINKED('.block-ref-link[data-astro-cid-b]{padding:4px 6px}')), '', 'an inline box: its padding does not raise the line');
   assert.equal(sheet('', LINKED('.block-ref-link[data-astro-cid-b]{font-size:10px}')), '', 'a link smaller than the name: the name\'s line');
   assert.match(sheet('', SHEET.replace('{position:relative;gap:4px 10px;padding:10px 22px 15px}', '{position:relative;gap:4px 10px;padding:10px 22px 30px}')), /the height of the sheet's band the CSS declares .* is "68px", under the 82 px/, 'its smallest read from the band\'s own CSS');
+  // By the height of the window (ticket #194): stuck in one 720 px high; where it sticks lower, at the same
+  // place, its anchors under it; where it does not, in its sheet's flow.
+  const TALL = (at) => SHEET.replace('@media (width>=640px){.file-sheets', `@media (width>=640px) and (height>=${at}px){.file-sheets`);
+  assert.equal(sheet('', TALL(720)), '');
+  assert.match(sheet('', TALL(721)), /at 640 px in a window 720 px high the sheet's band \(`\.file-sheets>\.block>\.block-band` position\) is "relative", expected sticky from 640 px/);
+  assert.match(sheet('@media (width>=640px) and (height<700px){.file-sheets>.block>.block-body [id]{scroll-margin-top:0}}', TALL(600)), /at 640 px in a window 600 px high an anchor in the sheet's body would land behind the sheet's band stuck/);
+  assert.match(sheet('.file-sheets>.block>.block-band{top:20px}', TALL(720)), /at 640 px in a window 568 px high the sheet's band \(`\.file-sheets>\.block>\.block-band`\), which does not stick there, has the position "relative" and the top "20px"/);
   // Under 640 px it does not stick: no place, no margin asked.
   assert.equal(sheet('', SHEET.replace(/@media \(width>=640px\)\{\.file-sheets>.*$/, '@media (width>=640px){.file-sheets>.block>.block-band{position:sticky;top:calc(var(--shell-bar-h,100px) + var(--file-band-h) + var(--sheet-gap));z-index:2}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}')), '');
   // The sources as written: SiteHeader.astro, Block.astro and the product page.

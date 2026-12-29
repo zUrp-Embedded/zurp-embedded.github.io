@@ -602,31 +602,58 @@ export const TABS_ROOM = '.file-room';
 export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
 
 /**
- * Whether a screen `width` px wide meets an at-rule's prelude: @media by its width — `min-width`,
- * `max-width`, or the range syntax the minifier writes (`width<=639.98px`, `640px<=width<1024px`) —,
- * any other feature never; every other at-rule always.
+ * Whether a window `width` px wide and `height` px high meets one condition of a media query, on its
+ * width or on its height, in px: `min-`, `max-`, or the range syntax the minifier writes
+ * (`(width<=639.98px)`, `(640px<=width<1024px)`, `(height>=480px)`). Null when it is not such a
+ * condition. With no height given (null), a condition on the height is not met: it is not every window
+ * of that width that meets it.
  */
-function meetsAt(prelude, width) {
+export function windowMeets(condition, width, height = null) {
+  const f = String(condition).toLowerCase().replace(/\s+/g, '').match(/^\((?:(min|max)-(width|height):([\d.]+)px|(width|height)(<=|>=|<|>)([\d.]+)px|([\d.]+)px(<=|<)(width|height)(<=|<)([\d.]+)px)\)$/);
+  if (!f) return null;
+  const v = (f[2] ?? f[4] ?? f[9]) === 'width' ? width : height;
+  if (v === null) return false;
+  if (f[1]) return f[1] === 'min' ? v >= Number(f[3]) : v <= Number(f[3]);
+  if (f[4]) {
+    const n = Number(f[6]);
+    return { '<=': v <= n, '>=': v >= n, '<': v < n, '>': v > n }[f[5]];
+  }
+  const [lo, hi] = [Number(f[7]), Number(f[11])];
+  return (f[8] === '<' ? v > lo : v >= lo) && (f[10] === '<' ? v < hi : v <= hi);
+}
+
+/**
+ * Whether a window `width` px wide — and `height` px high, when it is given — meets an at-rule's
+ * prelude: @media by its width and its height (windowMeets), any other feature never; every other
+ * at-rule always.
+ */
+export function meetsAt(prelude, width, height = null) {
   const p = prelude.trim().toLowerCase();
   if (!p.startsWith('@media')) return true;
   return p
     .replace(/^@media\s*/, '')
     .split(',')
-    .some((query) =>
-      query.split(/\s+and\s+/).every((part, i) => {
-        const t = part.trim();
-        if (i === 0 && /^(only\s+)?(screen|all)$/.test(t)) return true;
-        const f = t.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px|([\d.]+)px(<=|<)width(<=|<)([\d.]+)px)\)$/);
-        if (!f) return false;
-        if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
-        if (f[3]) {
-          const v = Number(f[4]);
-          return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
-        }
-        const [lo, hi] = [Number(f[5]), Number(f[8])];
-        return (f[6] === '<' ? width > lo : width >= lo) && (f[7] === '<' ? width < hi : width <= hi);
-      }),
-    );
+    .some((query) => query.split(/\s+and\s+/).every((part, i) => (i === 0 && /^(only\s+)?(screen|all)$/.test(part.trim())) || windowMeets(part, width, height) === true));
+}
+
+/**
+ * The heights of a window, px, the media queries of `preludes` tell apart (a container's height is not the window's): the lowest whole one of each run
+ * of heights they do not — 1, and each height a condition starts or stops at —, with those of `more`,
+ * from the highest down.
+ */
+export function heightsOf(preludes, more = []) {
+  const out = new Set([1, ...more]);
+  for (const prelude of preludes) {
+    if (!/^@media\b/i.test(prelude)) continue;
+    const p = prelude.toLowerCase().replace(/\s+/g, '');
+    // Where a condition starts to hold, or stops: at the height written, or right over it.
+    for (const [n, at] of [
+      ...[...p.matchAll(/\((min|max)-height:([\d.]+)px\)/g)].map((m) => [m[2], m[1] === 'min']),
+      ...[...p.matchAll(/\bheight(<=|>=|<|>)([\d.]+)px/g)].map((m) => [m[2], ['>=', '<'].includes(m[1])]),
+      ...[...p.matchAll(/([\d.]+)px(<=|<)height\b/g)].map((m) => [m[1], m[2] === '<=']),
+    ]) out.add(Math.max(1, at ? Math.ceil(Number(n)) : Math.floor(Number(n)) + 1));
+  }
+  return [...out].sort((a, b) => b - a);
 }
 
 /** The grow, shrink and basis a `flex` sets, as written; null when it cannot be read. */

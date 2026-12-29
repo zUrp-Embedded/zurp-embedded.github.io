@@ -33,6 +33,7 @@ const LINES = [
   'Measurement slip: ',
   'Reflow: ',
   'Tabs: on ',
+  'Stuck on top: on 5 product page(s) with blocks, from 320 to 1920 px wide and at every height, in each language, once more than the bar sticks the whole takes 40 % of the window at most (the most: ',
   'Home page: ',
   'Charte: ',
   'Fonts: 45 @font-face rule(s), 27 file(s) of dist/; no stylesheet, no font and no connection of another host in ',

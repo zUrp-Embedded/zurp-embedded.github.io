@@ -432,6 +432,14 @@ test('4e. the folder and its loose sheet (ticket #104): the folder manila under 
   assert.match(folderOf(SHEET_CSS.replace('content:"";position:absolute;z-index:-2', 'content:"";position:relative;z-index:-2')), /has the position "relative", expected absolute/);
   // What the band lies in, cutting what passes it: the band would stick to it.
   assert.match(folderOf(SHEET_CSS + '.sheets[data-astro-cid-x]{overflow-x:hidden}'), /`\.sheets` has overflow-x: hidden: the sheet's band, which lies in it, would stick to it, never under the band of the tabs — at 640–1600 px/);
+  // Stuck in a high window alone (ticket #194): read there all the same, and in a lower one it sticks in.
+  const HIGH = SHEET_CSS.replace('@media (width>=640px){.file-sheets', '@media (width>=640px) and (height>=720px){.file-sheets');
+  assert.notEqual(HIGH, SHEET_CSS);
+  assert.equal(folderOf(HIGH), '');
+  assert.match(folderOf(HIGH.replace(';z-index:2', '')), /the sheet's band stuck .* has the z-index null: expected a positive one .* — at 640–1600 px/);
+  assert.match(folderOf(HIGH.replace('.file-sheets>.block>.block-band{background-color:var(--brown)}', '')), /has the background colour null: expected an opaque colour/);
+  assert.match(folderOf(HIGH.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '')), /has no cover \(its ::after, with a content\)/);
+  assert.match(folderOf(`${SHEET_CSS}@media (height<600px){.file-sheets>.block>.block-band{z-index:auto}}`), /has the z-index "auto": expected a positive one .* — in a window 1 px high — at 640–1600 px/, 'a lower window alone');
   // Where it does not stick (under 640 px), no cover is asked: it scrolls with its sheet.
   assert.equal(folderOf(SHEET_CSS.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '').replace(`{${SHEET_STUCK}}`, '{}')), '');
 });

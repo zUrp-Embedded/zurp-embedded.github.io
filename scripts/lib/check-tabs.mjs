@@ -78,7 +78,7 @@
 // :not(), :is(), :where(), :has() —; a rule naming a pseudo-class it does not know does not apply
 // (said by the result: the block or the tab it would have shown is missing).
 
-import { cssRules, splitTop } from './check-style.mjs';
+import { cssRules, meetsAt, splitTop } from './check-style.mjs';
 import { PALETTE, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { problemsInEachLanguage } from './check-languages.mjs';
@@ -462,29 +462,8 @@ const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
 // --- The cascade ---------------------------------------------------------------------------------
 
-/** Whether a width meets an at-rule's prelude: @supports, @container, @layer always; @media by its widths (any other feature, never). */
-export function preludeMeets(prelude, width) {
-  const p = prelude.trim().toLowerCase();
-  if (!p.startsWith('@media')) return true;
-  return p
-    .replace(/^@media\s*/, '')
-    .split(',')
-    .some((query) =>
-      query.split(/\s+and\s+/).every((part, i) => {
-        const t = part.trim();
-        if (i === 0 && /^(only\s+)?(screen|all)$/.test(t)) return true;
-        const f = t.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px|([\d.]+)px(<=|<)width(<=|<)([\d.]+)px)\)$/);
-        if (!f) return false;
-        if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
-        if (f[3]) {
-          const v = Number(f[4]);
-          return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
-        }
-        const [lo, hi] = [Number(f[5]), Number(f[8])];
-        return (f[6] === '<' ? width > lo : width >= lo) && (f[7] === '<' ? width < hi : width <= hi);
-      }),
-    );
-}
+/** Whether a window meets an at-rule's prelude: @supports, @container, @layer always; @media by its width, and by its height when one is given (any other feature, never). */
+export const preludeMeets = meetsAt;
 
 /** The longhands a declaration sets, each its value (the few the mechanism reads; other properties as they are). */
 function longhands({ property, value }) {
@@ -523,27 +502,34 @@ function longhands({ property, value }) {
   return { [property]: value };
 }
 
-/**
- * The rules of `css` that a width meets, each with its selectors' parts and specificities and its
- * longhands, in their order — read once per stylesheet and width.
- */
-function rulesAt(css, width) {
-  return cssRules(css)
-    .filter((r) => r.at.every((p) => preludeMeets(p, width)))
-    .map((r, order) => ({
-      order,
-      selectors: r.selectors,
-      specificities: r.selectors.map((sel) => specificityOf(parseList(sel)[0] ?? [])),
-      set: Object.assign({}, ...r.declarations.map(longhands)),
-    }));
+const readByCss = new Map();
+/** The rules of `css`, each with its at-rules' preludes, its selectors' specificities and its longhands, in their order — read once per stylesheet. */
+export function readRules(css) {
+  if (!readByCss.has(css)) {
+    readByCss.clear();
+    readByCss.set(
+      css,
+      cssRules(css).map((r, order) => ({
+        order,
+        at: r.at,
+        selectors: r.selectors,
+        specificities: r.selectors.map((sel) => specificityOf(parseList(sel)[0] ?? [])),
+        set: Object.assign({}, ...r.declarations.map(longhands)),
+      })),
+    );
+  }
+  return readByCss.get(css);
 }
+
+/** The rules of `css` that a width meets, in their order. */
+const rulesAt = (css, width) => readRules(css).filter((r) => r.at.every((p) => preludeMeets(p, width)));
 
 /**
  * The cascaded value of each of `properties` on `el`, in the state `ctx`: the declaration of the
  * highest specificity, then the last; an inline style over every rule; `hidden` the browser's own
  * `display: none`, under every rule.
  */
-function cascaded(rules, el, properties, ctx) {
+export function cascaded(rules, el, properties, ctx) {
   const out = {};
   const best = {};
   if ('hidden' in el.attrs && properties.includes('display')) out.display = 'none';

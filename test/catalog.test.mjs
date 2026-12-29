@@ -496,7 +496,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // in the vocabulary's order; the anchors; a link between files leading to a block — and nothing of
   // the Install block in Setup: each former sentence fails on the former text. Ticket #81 (the human's
   // choices of 2026-12-07): one block shown at a time, by its filing tab in a band that sticks under
-  // the bar, the anchor choosing it without JavaScript, else the first — and no longer the manual read
+  // the bar — in a window high enough (ticket #194) —, the anchor choosing it without JavaScript, else the first — and no longer the manual read
   // in one go, without a tab that toggles (#49's sentence, now a former one). zurp-o-matic 7ec8e70 (ticket #57): every language of a tab
   // published, the reader's shown; a tab written in one language other than English marked; no file
   // left out for its language. French and English expected, a language missing said by the report of the
@@ -506,7 +506,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   for (const said of [
     'Chaque onglet que le projet écrit est **un bloc de la page du produit**, numéroté comme les sections de sa fiche',
     "Les blocs se suivent dans l'ordre du vocabulaire",
-    '**La page montre un bloc à la fois** : chaque bloc a son onglet de classement, dans une bande qui reste collée sous la barre du site pendant la lecture, et l\'onglet ouvert est celui du bloc affiché',
+    '**La page montre un bloc à la fois** : chaque bloc a son onglet de classement, dans une bande qui reste collée sous la barre du site pendant la lecture (dans une fenêtre peu haute, comme un téléphone couché, elle défile avec la page pour laisser la place au texte), et l\'onglet ouvert est celui du bloc affiché',
     "Le bloc affiché est celui que nomme l'ancre de l'adresse (plus bas), ou celui qui contient la cible de l'ancre ; à défaut, le premier bloc de la page",
     'Le choix marche sans JavaScript (seul le choix de la langue en demande, plus bas)',
     'la recherche du navigateur ne trouve que le texte du bloc affiché',

@@ -120,7 +120,8 @@
 //     z-index over the body's positioned parts, an opaque colour under its picture (all but opaque, as
 //     the stylesheet cannot read), its cover (its ::after) on the folder's ground from the band of the
 //     tabs and the folder's edges down into it, under its picture; nothing it lies in cutting what
-//     passes it. Whether it sticks, and where, is scripts/lib/check-shell.mjs's;//   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
+//     passes it. Whether it sticks, and where, is scripts/lib/check-shell.mjs's;
+//   - THE STAMPS (A11Y-01, text): « MEASURED » ([data-stamp]) and « SPECIMEN » ([data-specimen],
 //     ticket #29), each read alike: the effective colour of each text of the stamp — its
 //     colour, its opacity and its ancestors', a color-mix() resolved — over the ground it lies on is
 //     at least 4.5:1 (its date and commit line is 13 px, normal weight); the ground of an element of
@@ -168,7 +169,7 @@
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
-import { cssRules, splitTop } from './check-style.mjs';
+import { cssRules, heightsOf, splitTop } from './check-style.mjs';
 import { PALETTE, colourMix, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { FILE_BAND_HEIGHT, SHELL_MATTER, filePileOf, lengthAt } from './check-shell.mjs';
@@ -1533,7 +1534,9 @@ function widthRuns(widths) {
 /**
  * The problems of the folder and of the loose sheet in it, in the CSS a product page is served with
  * (ticket #104, the human's choice of 2026-12-08), at every width the media queries tell apart (each
- * width a query names, the pixel on each side, 320 and 1600 px):
+ * width a query names, the pixel on each side, 320 and 1600 px), in the windows they tell apart by their
+ * height (heightsOf, ticket #194: the sheet's band sticks in a tall one alone), a problem of a lower
+ * window said when a higher one has not it:
  *   - THE FOLDER (`.file-sheets`): its ground the manila (FOLDER_COLOUR, opaque) under the paper's
  *     tiles (FILE_BAND_GROUNDS), multiplied — never the tile in a normal blend, opaque, which would
  *     hide the manila; the sheet's card keeps its paper (`.block::before` on --paper), so the sheet
@@ -1559,18 +1562,25 @@ export function fileFolderProblems(css, where) {
   const rules = cssRules(css);
   const failing = new Map();
   let widths = [];
+  // The height of the window read, px, and the lower ones said as such: the highest is any tall window.
+  let high = null;
   const fail = (text) => {
-    if (!failing.has(text)) failing.set(text, []);
-    failing.get(text).push(...widths);
+    const known = heights.filter((h) => h > high).map((h) => failing.get(`${h}|${text}`)?.widths ?? []);
+    const mine = widths.filter((w) => !known.some((ws) => ws.includes(w)));
+    if (!mine.length) return;
+    const key = `${high}|${text}`;
+    if (!failing.has(key)) failing.set(key, { text: high === heights[0] ? text : `${text} — in a window ${high} px high`, widths: [] });
+    failing.get(key).widths.push(...mine);
   };
   // Every width from 320 to 1600 px, played once per set of the at-rules it meets (a run of widths
   // the media queries do not tell apart reads the same rules): its failures said at every width of it.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
+  const heights = heightsOf(preludes);
   const groups = new Map();
-  for (let w = 320; w <= 1600; w++) {
-    const signature = preludes.map((p) => (preludeMeets(p, w) ? 1 : 0)).join('') + (w >= FOLDER_WIDE_FROM ? 'w' : 'n');
-    if (!groups.has(signature)) groups.set(signature, []);
-    groups.get(signature).push(w);
+  for (const h of heights) for (let w = 320; w <= 1600; w++) {
+    const signature = `${h}|${preludes.map((p) => (preludeMeets(p, w, h) ? 1 : 0)).join('')}${w >= FOLDER_WIDE_FROM ? 'w' : 'n'}`;
+    if (!groups.has(signature)) groups.set(signature, { height: h, group: [] });
+    groups.get(signature).group.push(w);
   }
   const sidesOf = (decls, property) => {
     const out = { top: null, right: null, bottom: null, left: null };
@@ -1584,7 +1594,7 @@ export function fileFolderProblems(css, where) {
     return out;
   };
   const readAt = (width) => {
-    const met = rules.filter((r) => r.at.every((p) => preludeMeets(p, width)));
+    const met = rules.filter((r) => r.at.every((p) => preludeMeets(p, width, high)));
     const props = {};
     for (const r of met) {
       if (!r.selectors.some((sel) => /^(:root|html)\b/.test(unscoped(sel)))) continue;
@@ -1596,15 +1606,17 @@ export function fileFolderProblems(css, where) {
   };
   const lastOf = (decls, properties) => decls.filter((d) => properties.includes(d.property)).pop()?.value ?? null;
   const textures = Object.keys(FILE_BAND_GROUNDS);
-  const wide = (() => {
+  const wideAt = () => {
     const { of, length } = readAt(FOLDER_WIDE_FROM);
     const v = Object.values(sidesOf(of(FILE_SHEETS), 'padding')).map(length);
     return v.some((x) => x === null) ? null : Math.min(...v);
-  })();
+  };
 
-  for (const group of groups.values()) {
+  for (const { height, group } of groups.values()) {
     widths = group;
+    high = height;
     const width = group[0];
+    const wide = wideAt();
     const { of, length } = readAt(width);
     // The folder: its ground, and the sheet's paper.
     const folder = of(FILE_SHEETS);
@@ -1665,7 +1677,7 @@ export function fileFolderProblems(css, where) {
     }
     if (at.top !== null && (at.height === null || at.top + at.height < -0.01)) fail(`${where}: ${what} is laid at top ${JSON.stringify(lastOf(cover, ['top']))}, height ${JSON.stringify(lastOf(cover, ['height']))}: expected it down to the band's top at least — a strip over the band left open`);
   }
-  return [...failing].map(([text, ws]) => `${text} — at ${widthRuns(ws)} px`);
+  return [...failing.values()].map(({ text, widths: ws }) => `${text} — at ${widthRuns(ws)} px`);
 }
 
 // --- The open folder edged and rounded, in the flow and stuck (ticket #109) ------------------------

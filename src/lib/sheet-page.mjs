@@ -52,7 +52,8 @@
 //     the human's request of 2026-12-09: the number is already in « n / Title »), the link to the
 //     product's repository — « GREMLIN / FILE ON GITHUB ↗ »: the template `section.reference` writes
 //     `{{product}}` then `{{repo}}`, the link's text `repoLink` and `newTabArrow`, in a new tab. The
-//     sheet's band sticks from 640 px (ticket #104): the link stays at hand all through the reading,
+//     sheet's band sticks in a window 640 px wide and 720 px high or more (tickets #104, #194): the
+//     link stays at hand all through the reading there,
 //     where the button of the head (« Full file ↗ », tickets #81 to #113) went at the first scroll —
 //     it is gone, and the page holds no other link to the repository;
 //   - the head of the product's column in the « Measurements » table is its name in capitals, as

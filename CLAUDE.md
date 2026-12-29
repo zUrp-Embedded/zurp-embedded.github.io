@@ -212,7 +212,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   derrière, posée sur
   `html:has(.file-band[data-file-pile="n"])`, que lisent la marge de défilement de la coque et le
   bandeau figé ; jamais selon l'onglet ouvert) du moment où elle l'atteint jusqu'au
-  bas de la chemise, une seule disposition, collée ou non, avec JavaScript ou sans (ticket #100,
+  bas de la chemise, dans une fenêtre de 480 px de haut ou plus (ticket #194, ci-dessous « ce qui
+  colle »), une seule disposition, collée ou non, avec JavaScript ou sans (ticket #100,
   décision de l'humain du 2026-12-08 : rien ne bouge quand elle se colle ; la page ne marque plus
   l'état de la bande) ; aucune étiquette du nom du produit (ticket #109, décision de l'humain du
   2026-12-08 : le bandeau rouille, figé, le dit ; l'étiquette `[data-file-band-name]` de #96 et
@@ -243,8 +244,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   GITHUB ↗ » en français), le nom du produit à part, un peu plus grand et plus gras (ticket #109 :
   `.block-ref-name`, 14 px en 600, la même mono, le manille et l'encre de 0,25 px ; le reste à 12 px
   en 500, sur la même ligne de base), et, à la place de « SECT. n » (ticket #115, demande de
-  l'humain du 2026-12-09 : le numéro est déjà dans « n / Titre », et le bandeau, figé dès 640 px,
-  garde le lien à portée pendant toute la lecture), le lien vers le dépôt du produit (`<a
+  l'humain du 2026-12-09 : le numéro est déjà dans « n / Titre », et le bandeau, figé dans une
+  fenêtre assez grande, garde le lien à portée pendant toute la lecture), le lien vers le dépôt du produit (`<a
   class="block-ref-link" data-block="ref-link">`, `product.repo`, `target="_blank"` et
   `rel="noopener"`, son texte `product.repoLink` de `content/` — « File on GitHub », « Dossier
   GitHub » — puis `newTabArrow`, masquée aux lecteurs d'écran ; un seul lien par bloc, autour des
@@ -267,19 +268,31 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   jusqu'au haut de la chemise, ni vide ni trait (`fileTabJoinProblems` de
   `scripts/lib/check-a11y.mjs`) ; les onglets fermés ont un fond plus sombre (`groundBehind` de
   `scripts/lib/check-tabs.mjs`), sont moins hauts et ne descendent pas sous l'ouvert, leur
-  jonction ne couvrant que le bord de leur tranche (sa forme le marque, pas sa couleur seule). Dès
-  640 px, le bandeau rouille de la feuille affichée (`.block-band`) se fige sous la bande collée,
+  jonction ne couvrant que le bord de leur tranche (sa forme le marque, pas sa couleur seule). Dans
+  une fenêtre de 640 px de large et 720 px de haut ou plus, le bandeau rouille de la feuille affichée (`.block-band`) se fige sous la bande collée,
   le haut de la chemise entre eux, jusqu'au bas de la feuille (« THE SHEET'S BAND » de la page,
   ticket #104) : figé là où il est quand la bande se colle (`top` : la barre, la bande et l'écart),
   rien ne saute ; le corps de la feuille défile sous son bord découpé, et rien de lui ne se voit —
   ni à travers le bandeau (un brun opaque sous son image, presque opaque ; son `z-index` au-dessus
   des pastilles et du tampon), ni au-dessus (son `::after`, le haut de la chemise, de la bande au
-  bandeau, sous son image) ; sous 640 px il ne se fige pas : à 320 × 568, barre, bande, écart et
-  bandeau prendraient 227 à 250 px, 40 à 44 % de l'écran (241 à 264 px, 42 à 46 %, en français), au-delà des 40 % admis. Une ancre du corps
+  bandeau, sous son image) ; sous 640 px de large il ne se fige à aucune hauteur : à 320 × 568, barre, bande, écart et
+  bandeau prendraient 227 à 250 px, 40 à 44 % de l'écran (241 à 264 px, 42 à 46 %, en français), au-delà des 40 % admis. **Ce qui
+  colle** en haut d'une page produit prend au plus 40 % de la hauteur de la fenêtre (décision de l'humain
+  du 2026-12-29, ticket #194), par deux seuils de hauteur, en CSS seul, sans palier de plus : sous
+  720 px de haut le bandeau de la feuille ne se fige pas, sous 480 px la bande des onglets non plus — le
+  lecteur remonte pour changer d'onglet, voulu — ; la barre, elle, colle toujours, même quand elle passe
+  seule les 40 % (sous 250 px de haut, 285 en français), voulu. Chaque seuil tient le pire cas : 288 px
+  pour la barre de 114 px, la bande de sept dossiers, l'écart et un bandeau de 90 px (une ligne de
+  titre et, dessous, une référence sur deux lignes : 81 px) ; 192 px pour la barre et la bande. Ce qui ne colle pas est en `position: relative`, sans `top`,
+  à la place qu'il aurait : une règle de hauteur ne change rien d'autre, rien ne saute
+  (`scripts/lib/check-stuck.mjs`, à chaque largeur de 320 à 1920 px et à chaque hauteur que distingue le
+  CSS, avec les titres et les noms de chaque page : un nom qui ferait passer les 40 % échoue, nommé).
+  Une ancre du corps
   de la feuille (la phrase des conditions, un titre du manuel) arrive sous le bandeau figé
   (`scroll-margin-top` : l'écart et `--sheet-band-h`, la hauteur du bandeau, 68 px sans JavaScript —
   une ligne de titre, la référence sur sa ligne, le nom compté à 14 px : 67 px au plus petit) ; une ancre de bloc ou de titre de bloc arrive sous
-  la bande, le bandeau montré entier. Le script de la page
+  la bande, le bandeau montré entier, et à la même place dans une fenêtre basse où la bande ne colle pas :
+  les onglets sont alors en vue au-dessus du bloc. Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée (celui que le clavier atteint aussi, jamais celui qu'on presse : la rangée
   bougerait sous le pointeur), les flèches de la rangée, leur état porté par elles et jamais par la
@@ -524,7 +537,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   bandes collées de 5 px ; une ancre
   d'une page produit arrive sous elle et sous la bande des onglets (`scroll-padding-top` : la hauteur
   de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h` ; une ancre du corps de la
-  feuille, dès 640 px, sous le bandeau figé aussi, par son `scroll-margin-top`).
+  feuille, là où le bandeau se fige, sous lui aussi, par son `scroll-margin-top`).
   `headerWordsProblems` de `scripts/lib/check-shell.mjs` met en page les deux textes, dans chaque langue,
   depuis le CSS et les chasses de leurs polices, à chaque largeur de 320 à 1600 px et à 1920, sans et
   avec une barre de défilement classique : leurs lignes, leur place, leur hauteur fixe
@@ -778,8 +791,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   une flèche de chaque côté de la rangée, aucune montrée sans JavaScript, et, montrées, 24 px au moins,
   dans le flux et jamais sur la rangée, qui garde à 320 px la place du plus large onglet et de son
   anneau (194 px : un onglet plus long que « Vue d’ensemble » demande de remesurer `ARROW`) —
-  `scripts/lib/check-tabs.mjs` ; le bandeau de la feuille figé dès 640 px là où il est quand la
-  bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur, sur la bande de chaque nombre de dossiers — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
+  `scripts/lib/check-tabs.mjs` ; la bande collée dans une fenêtre de 568 px de haut (720 px dès 640 px de
+  large), le bandeau de la feuille figé dès 640 px de large et 720 px de haut là où il est quand la
+  bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur, sur la bande de chaque nombre de dossiers — `scripts/lib/check-shell.mjs` ; ce qui
+  colle en haut d'une page produit à 40 % au plus de la hauteur de la fenêtre dès que la bande ou le bandeau
+  colle, le bandeau lâchant le premier, la barre jamais, et aucune règle de hauteur qui change autre chose —
+  `scripts/lib/check-stuck.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
   propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
@@ -895,5 +912,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

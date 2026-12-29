@@ -796,7 +796,8 @@ de sa fiche (« Measurements », « File status ») et titré par le site. Les b
 l'ordre du vocabulaire (ci-dessous) : le premier onglet d'abord — ce qu'est le produit —, puis les
 mesures de la fiche, puis les autres onglets, puis l'état du dossier. **La page montre un bloc à la
 fois** : chaque bloc a son onglet de classement, dans une bande qui reste collée sous la barre du
-site pendant la lecture, et l'onglet ouvert est celui du bloc affiché. Le bloc affiché est celui que
+site pendant la lecture (dans une fenêtre peu haute, comme un téléphone couché, elle défile avec la
+page pour laisser la place au texte), et l'onglet ouvert est celui du bloc affiché. Le bloc affiché est celui que
 nomme l'ancre de l'adresse (plus bas), ou celui qui contient la cible de l'ancre ; à défaut, le
 premier bloc de la page. Le choix marche sans JavaScript (seul le choix de la langue en demande, plus
 bas) ; les autres blocs restent dans la page, masqués, et la recherche du navigateur ne trouve que le

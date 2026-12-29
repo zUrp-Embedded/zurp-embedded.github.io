@@ -570,7 +570,9 @@ test('10. the top of the page (ticket #14, then #29, then #65, then #81): a fili
   assert.deepEqual(w.tabs.anchors.map((a) => a.text), ['Measurements', 'Status']);
   // The band sticks under the bar, its height the one the shell's anchors count.
   const band = styleOf(PAGE, '.file-band');
-  assert.deepEqual([band.position, band.top, band.height], ['sticky', 'var(--shell-bar-h, 100px)', 'var(--file-band-h)']);
+  // In the flow, and stuck in a window high enough (ticket #194; scripts/lib/check-stuck.mjs).
+  assert.deepEqual([band.position, band.top, band.height], ['relative', undefined, 'var(--file-band-h)']);
+  assert.match(readFileSync(PAGE, 'utf8'), /@media \(min-height: 480px\) \{\s+\.file-band \{\s+position: sticky;\s+top: var\(--shell-bar-h, 100px\);\s+\}\s+\}/);
   // The head of the file under the board, centred, every part on its own line (ticket #65); the
   // slip on the board beside the poster, each column of the board shrinking alone below its width.
   const head = styleOf(PAGE, '.head');

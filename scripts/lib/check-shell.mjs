@@ -168,9 +168,11 @@
 //     114 (barTall, ticket #188) —, a product page's anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
 //     right under the bar, at the bar's height the CSS declares, the English one, and at the height the page's
 //     script measures and writes over it; and, from 640 px, under the rusty band of the sheet shown (ticket #104),
-//     which sticks under the band where it lies when the band sticks — nothing jumps.
+//     which sticks under the band where it lies when the band sticks — nothing jumps. The two stick in a
+//     high enough window (STICKS_AT) and may let go in a lower one, where they lie in the flow (ticket #194);
+//     how much of it they may take is scripts/lib/check-stuck.mjs's.
 
-import { cssRules, splitTop } from './check-style.mjs';
+import { cssRules, heightsOf, splitTop, windowMeets } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
 
 /** The colours of the shell (the charte's tokens). */
@@ -821,24 +823,16 @@ const SIDES = ['top', 'right', 'bottom', 'left'];
 const TWELVE = /^(12px|max\(12px,env\(safe-area-inset-(top|right|bottom|left)(,0(px)?)?\)\))$/;
 
 /**
- * Whether a screen `width` px wide meets an at-rule's prelude: a media query on the width alone
- * (`max-width`, `min-width`, `width <=`, `width >=`, `width <`, `width >`, in px, joined by `and`, a
- * `screen` or `all` type allowed). Any other at-rule or feature (a preference, forced colours, print)
- * is not every screen of that width: it is not met.
+ * Whether a screen `width` px wide — and `height` px high, when it is given — meets an at-rule's
+ * prelude: a media query on the width, and on that height (windowMeets: `min-`, `max-` or the range
+ * syntax, in px), joined by `and`, a `screen` or `all` type allowed. Any other at-rule or feature (a
+ * preference, forced colours, print), and a condition on the height when none is given, is not every
+ * screen of that width: it is not met.
  */
-function widthMeets(prelude, width) {
+function widthMeets(prelude, width, height = null) {
   const m = prelude.trim().toLowerCase().match(/^@media\s+(.*)$/);
   if (!m) return false;
-  const parts = m[1].split(/\s+and\s+/);
-  return parts.every((part, i) => {
-    const p = part.trim();
-    if (i === 0 && /^(only\s+)?(screen|all)$/.test(p)) return true;
-    const f = p.replace(/\s+/g, '').match(/^\((?:(min|max)-width:([\d.]+)px|width(<=|>=|<|>)([\d.]+)px)\)$/);
-    if (!f) return false;
-    if (f[1]) return f[1] === 'min' ? width >= Number(f[2]) : width <= Number(f[2]);
-    const v = Number(f[4]);
-    return { '<=': width <= v, '>=': width >= v, '<': width < v, '>': width > v }[f[3]];
-  });
+  return m[1].split(/\s+and\s+/).every((part, i) => (i === 0 && /^(only\s+)?(screen|all)$/.test(part.trim())) || windowMeets(part, width, height) === true);
 }
 
 /** The number of columns a `grid-template-columns` value makes (`repeat(<n>, …)` counted out; any auto-repeat counted as more than one), 0 for none. */
@@ -1825,8 +1819,9 @@ export function filePileOf(selector) {
 }
 /**
  * The folder of a product page (ticket #104), the rusty band of its sheet shown, which sticks under the
- * band of the filing tabs from SHEET_STICKS_FROM px up (under it, at 320 × 568, the bar, the band and
- * the sheet's band would take more than 40 % of the screen: it does not stick), the anchors in the
+ * band of the filing tabs from SHEET_STICKS_FROM px of width up (under it, at 320 × 568, the bar, the
+ * band and the sheet's band would take more than 40 % of the screen: it does not stick, whatever the
+ * height) in a window STICKS_AT high, the anchors in the
  * sheet's body, and the custom property of the sheet's band's height they count (its CSS value, which
  * the page's script overwrites with the band measured), as the minifier writes their selectors.
  */
@@ -1835,6 +1830,13 @@ export const SHEET_BAND = '.file-sheets>.block>.block-band';
 export const SHEET_ANCHORS = '.file-sheets>.block>.block-body [id]';
 export const SHEET_BAND_HEIGHT = '--sheet-band-h';
 export const SHEET_STICKS_FROM = 640;
+/**
+ * The height of a window, px, from which what sticks under the bar must stick (ticket #194, the human's
+ * of 2026-12-29): the band of the filing tabs and the sheet's band from `wide`, in a window
+ * SHEET_STICKS_FROM px wide or more; the band of the tabs from `narrow`, in a narrower one. In a lower
+ * window either may let go, and must before the whole takes more than 40 % of it (scripts/lib/check-stuck.mjs).
+ */
+export const STICKS_AT = Object.freeze({ wide: 720, narrow: 568 });
 /**
  * The parts of the sheet's band whose CSS gives its smallest height (src/components/v2/Block.astro):
  * its box, its number, its title, its reference — and the product's name in it, set apart, larger
@@ -2002,13 +2004,18 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     JavaScript, in English. The page's script writes the measured one over it: under FULL_FROM px, what
  *     follows — the anchors, the band of the tabs, the sheet's band — is computed at the height it
  *     measures with two lines too, the French one, whatever the CSS declares;
- *   - the band of the filing tabs (FILE_BAND, when the CSS has it) is sticky, its `top` the bar's height at
- *     every width (no gap under the bar, no overlap), and its height the one the anchors count
+ *   - what follows is computed at every height of a window the media queries tell apart, 568 and 720 px
+ *     among them (heightsOf, ticket #194); a lower window's failure is said when a higher one has not it;
+ *   - the band of the filing tabs (FILE_BAND, when the CSS has it) is sticky in a window STICKS_AT high,
+ *     its `top` the bar's height at every width and height it sticks at (no gap under the bar, no
+ *     overlap); where it does not stick, in a lower one, it lies in the flow as if it did: `relative`
+ *     (its drawing is laid against it), with no offset; and its height the one the anchors count
  *     (FILE_BAND_HEIGHT on FILE_BAND_ROOT) — on the band of every page, and on the band of n folders
  *     behind wherever the root of such a page sets its own (FILE_BAND_PILE_ROOT, ticket #111): what
  *     follows of the band, the anchors and the sheet's band is computed on each;
  *   - the rusty band of the sheet shown (SHEET_BAND, when the CSS has the page's rule of it, ticket
- *     #104) is sticky from SHEET_STICKS_FROM px, its `top` the place it has when the band of the tabs
+ *     #104) is sticky from SHEET_STICKS_FROM px in a window STICKS_AT.wide px high — in a lower one, or a
+ *     narrower, it may lie in the flow, as the band of the tabs —, its `top` the place it has when the band of the tabs
  *     sticks — the bar's height, the band's and the folder's padding-top (FOLDER) —, so that nothing
  *     jumps; where it sticks, the anchors in the sheet's body (SHEET_ANCHORS) land under it: their
  *     scroll margin the folder's gap and the sheet's band's height, the height measured
@@ -2055,9 +2062,14 @@ export function langButtonProblems(css, where) {
   // The rules a screen meets, by width: the same set for a run of widths, its values read once.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
   const signatures = new Map();
+  // The height of the window every reading below is made at, px: none for the header and its button, the
+  // same in every window of a width; each of `heights` for what sticks under the bar (ticket #194).
+  let high = null;
+  const heights = heightsOf(preludes, Object.values(STICKS_AT));
   const signatureOf = (width) => {
-    if (!signatures.has(width)) signatures.set(width, preludes.map((p) => (widthMeets(p, width) ? 1 : 0)).join(''));
-    return signatures.get(width);
+    const key = `${width}|${high}`;
+    if (!signatures.has(key)) signatures.set(key, preludes.map((p) => (widthMeets(p, width, high) ? 1 : 0)).join(''));
+    return signatures.get(key);
   };
   const metAt = (r, width) => r.at.every((prelude) => signatureOf(width)[preludes.indexOf(prelude)] === '1');
   // The custom properties the root holds at a width: those of the page's root rules (STICK_ROOT,
@@ -2378,15 +2390,15 @@ export function langButtonProblems(css, where) {
       barBefore = { width, drawn };
     }
     // Its height with its bands: one from FULL_FROM px; under it one by the lines of its motto, the French one's higher.
-    const heights = (wide ? [1] : [1, 2]).map((n) => brown[n - 1] + BAR_BANDS.reduce((sum, [, h]) => sum + h, 0));
-    heights.forEach((height, i) => {
+    const bars = (wide ? [1] : [1, 2]).map((n) => brown[n - 1] + BAR_BANDS.reduce((sum, [, h]) => sum + h, 0));
+    bars.forEach((height, i) => {
       const want = barTall(wide, i + 1);
       if (Math.abs(height - want) > 0.01) failForm(`bartall ${i}`, `${where}: ${at} the compact bar is ${+height.toFixed(1)} px high with its bands${wide ? '' : i ? ', its motto on two lines, the French' : ', its motto on one line'}, expected ${want} px${i ? ': as much more as its second line' : ' (the measures common to the three sites)'}`);
     });
     // What lies under the bar does not go with the page's width: read on the windows alone.
     if (barred) continue;
     // The bar's height the CSS declares (its script writes the measured one over it): the bar's.
-    const [barHeight] = heights;
+    const [barHeight] = bars;
     if (v.barVar !== null) {
       const declared = lengthOf(v.barVar, width, 0);
       if (declared === null || Math.abs(declared - barHeight) > 0.01) fail('barvar', width, `${where}: ${at} the bar's height the CSS declares (\`${STICK_ROOT}\` ${BAR_HEIGHT}) is ${JSON.stringify(v.barVar)}, the bar is ${+barHeight.toFixed(1)} px high: the band of the filing tabs would leave a gap under it or slide under it`);
@@ -2394,8 +2406,24 @@ export function langButtonProblems(css, where) {
     // On every band a product page may have (ticket #111: the band of every page, and the band of n
     // folders behind where its root sets its own height): the band, the anchors, the sheet's band.
     // And, under FULL_FROM px, with the bar on two lines of motto: its height measured, which the script writes.
-    for (const [barHeight, measured] of heights.map((h, i) => [h, i ? h : null])) for (const pile of banded ? piles : [null]) {
+    // In each window the media queries tell apart by their height, from the highest down (ticket #194).
+    // A window that meets the rules of a higher one reads as it does, and less must stick in it.
+    const met = new Set();
+    const windows = heights.filter((h) => {
+      high = h;
+      const signature = signatureOf(width);
+      return met.has(signature) ? false : met.add(signature);
+    });
+    for (const tall of windows) for (const [barHeight, measured] of bars.map((h, i) => [h, i ? h : null])) for (const pile of banded ? piles : [null]) {
+      high = tall;
       const p = valuesAt(width, pile, measured);
+      const here = tall === heights[0] ? at : `${at} in a window ${tall} px high`;
+      const failHere = (kind, text) => {
+        if (!heights.some((h) => h > tall && failing.get(`${kind}|${h}`)?.widths.includes(width))) fail(`${kind}|${tall}`, width, text);
+      };
+      // What must stick there; what does not lies in the flow where it would if it did.
+      const must = tall >= (width >= SHEET_STICKS_FROM ? STICKS_AT.wide : STICKS_AT.narrow);
+      const rests = (position, top) => position === 'relative' && [null, 'auto', '0', '0px'].includes(top);
       const on = `${measured === null ? '' : `, the bar measured with its motto on two lines (${BAR_HEIGHT} ${+measured.toFixed(1)}px),`}${pile === null ? '' : ` on the band of ${pile} folder(s) behind (\`${FILE_BAND_PILE_ROOT(pile)}\`)`}`;
       const key = (kind) => `${kind}${pile === null ? '' : ` ${pile}`}${measured === null ? '' : ' measured'}`;
       const bandRoot = pile !== null && pileValueAt(pile, FILE_BAND_HEIGHT, width) !== null ? FILE_BAND_PILE_ROOT(pile) : FILE_BAND_ROOT;
@@ -2406,13 +2434,15 @@ export function langButtonProblems(css, where) {
         band = lengthOf(p.bandVar, width, 0);
         const height = lengthOf(p.bandHeight, width, 0);
         const top = lengthOf(p.bandTop, width, 0);
-        if (band === null || height === null || Math.abs(height - band) > 0.01) fail(key('bandheight'), width, `${where}: ${at}${on} the band of the filing tabs (\`${FILE_BAND}\` height) is ${JSON.stringify(p.bandHeight)}, the height the anchors count (\`${bandRoot}\` ${FILE_BAND_HEIGHT}) ${JSON.stringify(p.bandVar)}: expected one length, the same`);
-        if (p.bandPosition !== 'sticky') fail(key('bandsticky'), width, `${where}: ${at}${on} the band of the filing tabs (\`${FILE_BAND}\` position) is ${JSON.stringify(p.bandPosition)}, expected sticky: it stays under the bar to the bottom of the block shown`);
-        else if (top === null || Math.abs(top - barHeight) > 0.01) fail(key('bandtop'), width, `${where}: ${at}${on} the band of the filing tabs sticks at ${top === null ? JSON.stringify(p.bandTop) : `${+top.toFixed(2)} px`} (\`${FILE_BAND}\` top), the bar is ${+barHeight.toFixed(1)} px high: expected right under it, no gap, no overlap`);
+        if (band === null || height === null || Math.abs(height - band) > 0.01) failHere(key('bandheight'), `${where}: ${here}${on} the band of the filing tabs (\`${FILE_BAND}\` height) is ${JSON.stringify(p.bandHeight)}, the height the anchors count (\`${bandRoot}\` ${FILE_BAND_HEIGHT}) ${JSON.stringify(p.bandVar)}: expected one length, the same`);
+        if (p.bandPosition !== 'sticky' && must) failHere(key('bandsticky'), `${where}: ${here}${on} the band of the filing tabs (\`${FILE_BAND}\` position) is ${JSON.stringify(p.bandPosition)}, expected sticky: it stays under the bar to the bottom of the block shown`);
+        else if (p.bandPosition !== 'sticky') {
+          if (!rests(p.bandPosition, p.bandTop)) failHere(key('bandrests'), `${where}: ${here}${on} the band of the filing tabs (\`${FILE_BAND}\`), which does not stick there, has the position ${JSON.stringify(p.bandPosition)} and the top ${JSON.stringify(p.bandTop)}: expected relative, with no top — its drawing is laid against it, and it lies in the page where it would if it stuck`);
+        } else if (top === null || Math.abs(top - barHeight) > 0.01) failHere(key('bandtop'), `${where}: ${here}${on} the band of the filing tabs sticks at ${top === null ? JSON.stringify(p.bandTop) : `${+top.toFixed(2)} px`} (\`${FILE_BAND}\` top), the bar is ${+barHeight.toFixed(1)} px high: expected right under it, no gap, no overlap`);
         band ??= 0;
       }
       if (padding === null || padding < barHeight + band) {
-        fail(key('anchor'), width, `${where}: ${at}${on} a product page's sections would land behind the bar${banded ? ' and the band of the filing tabs' : ''}: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${+padding.toFixed(2)} px`}, the bar ${+barHeight.toFixed(1)} px high at least${banded ? `, the band ${band} px` : ''}`);
+        failHere(key('anchor'), `${where}: ${here}${on} a product page's sections would land behind the bar${banded ? ' and the band of the filing tabs' : ''}: \`html:has(.shell-stick)\` scroll-padding-top is ${padding === null ? 'not set' : `${+padding.toFixed(2)} px`}, the bar ${+barHeight.toFixed(1)} px high at least${banded ? `, the band ${band} px` : ''}`);
       }
       // The sheet's band (ticket #104): stuck from SHEET_STICKS_FROM px up, right where it lies when the
       // band of the tabs sticks — the bar, the band, the folder's gap over the sheet —, so that the two
@@ -2422,11 +2452,12 @@ export function langButtonProblems(css, where) {
       if (sheeted) {
         const gap = lengthOf(p.folderPad.top ?? null, width, 0);
         const sticky = p.sheetPosition === 'sticky';
-        if (width >= SHEET_STICKS_FROM && !sticky) fail(key('sheetsticky'), width, `${where}: ${at}${on} the sheet's band (\`${SHEET_BAND}\` position) is ${JSON.stringify(p.sheetPosition)}, expected sticky from ${SHEET_STICKS_FROM} px: it stays under the band of the filing tabs to the bottom of the sheet`);
+        if (width >= SHEET_STICKS_FROM && must && !sticky) failHere(key('sheetsticky'), `${where}: ${here}${on} the sheet's band (\`${SHEET_BAND}\` position) is ${JSON.stringify(p.sheetPosition)}, expected sticky from ${SHEET_STICKS_FROM} px: it stays under the band of the filing tabs to the bottom of the sheet`);
+        else if (!sticky && !rests(p.sheetPosition, p.sheetTop)) failHere(key('sheetrests'), `${where}: ${here}${on} the sheet's band (\`${SHEET_BAND}\`), which does not stick there, has the position ${JSON.stringify(p.sheetPosition)} and the top ${JSON.stringify(p.sheetTop)}: expected relative, with no top — it lies in its sheet where it would if it stuck`);
         if (sticky) {
           const top = lengthOf(p.sheetTop, width, 0);
-          if (gap === null) fail(key('sheetgap'), width, `${where}: ${at}${on} the folder's padding-top (\`${FOLDER}\`) is ${JSON.stringify(p.folderPad.top ?? null)}, which cannot be read as a length: where the sheet's band lies under the band of the tabs is not known`);
-          else if (top === null || Math.abs(top - (barHeight + band + gap)) > 0.01) fail(key('sheettop'), width, `${where}: ${at}${on} the sheet's band sticks at ${top === null ? JSON.stringify(p.sheetTop) : `${+top.toFixed(2)} px`} (\`${SHEET_BAND}\` top), where it lies when the band of the tabs sticks is ${+(barHeight + band + gap).toFixed(2)} px (the bar ${+barHeight.toFixed(1)} px, the band ${band} px, the folder's gap ${gap} px): it would jump when they stick`);
+          if (gap === null) failHere(key('sheetgap'), `${where}: ${here}${on} the folder's padding-top (\`${FOLDER}\`) is ${JSON.stringify(p.folderPad.top ?? null)}, which cannot be read as a length: where the sheet's band lies under the band of the tabs is not known`);
+          else if (top === null || Math.abs(top - (barHeight + band + gap)) > 0.01) failHere(key('sheettop'), `${where}: ${here}${on} the sheet's band sticks at ${top === null ? JSON.stringify(p.sheetTop) : `${+top.toFixed(2)} px`} (\`${SHEET_BAND}\` top), where it lies when the band of the tabs sticks is ${+(barHeight + band + gap).toFixed(2)} px (the bar ${+barHeight.toFixed(1)} px, the band ${band} px, the folder's gap ${gap} px): it would jump when they stick`);
           const [padTop, padBottom] = ['top', 'bottom'].map((side) => lengthOf(p.sheetPad[side] ?? null, width, 0));
           const lineOf = ([size, height]) => {
             const fs = lengthOf(size, width, 0);
@@ -2445,13 +2476,13 @@ export function langButtonProblems(css, where) {
           const refLine = ref === null || name === null || linkLine === null ? null : Math.max(ref, name, linkLine);
           const smallest = [padTop, padBottom, number, title, refLine, rowGap].some((x) => x === null) ? null : padTop + padBottom + Math.max(number, title) + rowGap + refLine;
           const declared = lengthOf(p.sheetVar, width, 0);
-          if (smallest === null) fail(key('sheetread'), width, `${where}: ${at}${on} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`, \`${SHEET_BAND_PARTS.name}\`, \`${SHEET_BAND_PARTS.link}\`)`);
-          else if (declared === null || declared < smallest - 0.01) fail(key('sheetvar'), width, `${where}: ${at}${on} the height of the sheet's band the CSS declares (\`${FILE_BAND_ROOT}\` ${SHEET_BAND_HEIGHT}) is ${JSON.stringify(p.sheetVar)}, under the ${+smallest.toFixed(2)} px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it`);
+          if (smallest === null) failHere(key('sheetread'), `${where}: ${here}${on} the smallest height of the sheet's band cannot be read from its CSS (\`${SHEET_BAND_PARTS.band}\` padding and gap, the font-size and line-height of \`${SHEET_BAND_PARTS.number}\`, \`${SHEET_BAND_PARTS.title}\`, \`${SHEET_BAND_PARTS.ref}\`, \`${SHEET_BAND_PARTS.name}\`, \`${SHEET_BAND_PARTS.link}\`)`);
+          else if (declared === null || declared < smallest - 0.01) failHere(key('sheetvar'), `${where}: ${here}${on} the height of the sheet's band the CSS declares (\`${FILE_BAND_ROOT}\` ${SHEET_BAND_HEIGHT}) is ${JSON.stringify(p.sheetVar)}, under the ${+smallest.toFixed(2)} px of the band with one line of title and its reference on a line of its own: without JavaScript an anchor would land under it`);
           if (declared !== null && gap !== null) {
             for (const measured of [declared, declared + 100]) {
               const margin = p.sheetMargin === null ? null : lengthAt(resolve(p.sheetMargin, { ...p.propsAt, [SHEET_BAND_HEIGHT]: `${measured}px` }), width, 0);
               if (margin === null || margin < gap + measured - 0.01) {
-                fail(key('sheetanchor'), width, `${where}: ${at}${on} an anchor in the sheet's body would land behind the sheet's band stuck: its scroll margin (\`${SHEET_ANCHORS}\` scroll-margin-top) is ${margin === null ? JSON.stringify(p.sheetMargin) : `${+margin.toFixed(2)} px`} with the sheet's band ${measured} px high (${SHEET_BAND_HEIGHT}), expected the folder's gap (${gap} px) and the band's height at least`);
+                failHere(key('sheetanchor'), `${where}: ${here}${on} an anchor in the sheet's body would land behind the sheet's band stuck: its scroll margin (\`${SHEET_ANCHORS}\` scroll-margin-top) is ${margin === null ? JSON.stringify(p.sheetMargin) : `${+margin.toFixed(2)} px`} with the sheet's band ${measured} px high (${SHEET_BAND_HEIGHT}), expected the folder's gap (${gap} px) and the band's height at least`);
                 break;
               }
             }
@@ -2459,13 +2490,14 @@ export function langButtonProblems(css, where) {
         }
       }
     }
+    high = null;
   }
   for (const { text, widths } of failing.values()) problems.push(widths.length > 1 ? `${text} — and so at ${spans(widths)} px` : text);
   return problems;
 }
 
 /** Widths, as their runs: `320–703, 1000`. */
-function spans(widths) {
+export function spans(widths) {
   const out = [];
   for (const w of widths) {
     const last = out[out.length - 1];

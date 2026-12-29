@@ -159,7 +159,7 @@ product:
   install:
     label: INSTALL
     prompt: $
-  # The filing tabs, in the band that sticks under the bar: each opens its block, shown only with it;
+  # The filing tabs, in the band that sticks under the bar (in a window 480 px high or more): each opens its block, shown only with it;
   # a block of the manual has its tab too, titled by the vocabulary (`manual.tabs[].title`). `label`
   # names the row for screen readers. `repoLink`, the link to the product's repository, in the
   # reference of each block's band (`section.reference`, its {{repo}}): it opens a new tab, followed
