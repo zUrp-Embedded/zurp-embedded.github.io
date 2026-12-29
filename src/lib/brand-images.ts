@@ -12,7 +12,11 @@
 // THE CONVENTION (what the READMEs link to — keep it stable, a README link is never updated):
 //
 //   https://zurp-embedded.github.io/brand/posters/<slug>.webp      series 2 poster of one product
-//                                                                     600 × 600 px, <slug> = the
+//                                                                     600 px wide, its proportions
+//                                                                     kept (narrower only for a
+//                                                                     poster too heavy at 600:
+//                                                                     src/lib/poster-images.ts);
+//                                                                     <slug> = the
 //                                                                     product's `slug` in the catalog
 //                                                                     (src/data/catalog.ts)
 //   https://zurp-embedded.github.io/brand/social/<slug>.jpg        GitHub "Social preview" card of
@@ -61,12 +65,14 @@
 //                                                                     (src/lib/site-card.mjs)
 //
 // Plate and posters are WebP; the social cards are JPEG (GitHub's upload form takes PNG, JPG or
-// GIF). All well under the 614 400-byte ceiling of scripts/check-dist.mjs.
+// GIF). All under the 614 400-byte ceiling of scripts/check-dist.mjs — a product's poster, whatever
+// picture a project chose, by src/lib/poster-images.ts.
 //
 // HOW. Static endpoints write them at build time, from the SAME sources as the site, so they
 // follow the next poster change on their own (nothing is copied by hand):
 //   src/pages/brand/posters/[slug].webp.ts      ← each catalog product's `poster` (src/data/catalog.ts:
-//                                                 the product repository's sheet)
+//                                                 the product repository's sheet), weighed by
+//                                                 src/lib/poster-images.ts
 //   src/pages/brand/social/[slug].jpg.ts        ← each product's `poster`, `name`, `slogan`
 //                                                 (composition: src/lib/social-card.ts)
 //   src/pages/brand/zurp-plate.webp.ts          ← src/assets/brand/zurp-embedded-plaque.png
@@ -102,12 +108,21 @@ export const BRAND_POSTER_WIDTH = 600;
 export const BRAND_PLATE_WIDTH = 800;
 
 /** The original file of an imported image (see brandWebp: `fsPath` is the one property to read). */
-function sourcePath(image: ImageMetadata): string {
+export function sourcePath(image: ImageMetadata): string {
   const fsPath = (image as ImageMetadata & { fsPath?: string }).fsPath;
   if (!fsPath) {
     throw new Error('brand image: no fsPath on the imported image — Astro internals changed?');
   }
   return fsPath;
+}
+
+/** Astro's configured image service, the one the pages' images go through. */
+export async function localImageService() {
+  const service = await getConfiguredImageService();
+  if (!('transform' in service) || typeof service.transform !== 'function') {
+    throw new Error('brand image: the configured image service cannot transform local images');
+  }
+  return service;
 }
 
 /**
@@ -123,10 +138,7 @@ function sourcePath(image: ImageMetadata): string {
  */
 export async function brandWebp(image: ImageMetadata, width: number, quality: number): Promise<Response> {
   const fsPath = sourcePath(image);
-  const service = await getConfiguredImageService();
-  if (!('transform' in service) || typeof service.transform !== 'function') {
-    throw new Error('brand image: the configured image service cannot transform local images');
-  }
+  const service = await localImageService();
   const source = await readFile(fsPath);
   const { data } = await service.transform(
     new Uint8Array(source),

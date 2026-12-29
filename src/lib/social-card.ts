@@ -8,9 +8,10 @@
 // src/pages/brand/social/[slug].jpg.ts (convention: src/lib/brand-images.ts). The human downloads it
 // and uploads it in the repository's Settings → Social preview (readme-kit/README.md says which).
 //
-// LAYOUT (1280 × 640, GitHub's recommended size). Left: the whole series 2 poster, never cropped,
-// 576 px square — its near-black corners are the wall's own colour (soot), so the worn plate
-// sits on the wall with no visible edge. Right: the name in a red block (the posters' and the
+// LAYOUT (1280 × 640, GitHub's recommended size). Left: the whole poster, never cropped nor
+// stretched, as large as a place of 576 px square holds it: a square one fills it, another is centred
+// in it, the wall showing on its two other sides. A series 2 poster's near-black corners are the wall's
+// own colour (soot), so the worn plate sits on the wall with no visible edge. Right: the name in a red block (the posters' and the
 // site's red name band), the poster's slogan in wide-tracked capitals, and the site's name as a
 // signature between two red rules, as on the posters (`name` in content/site.yml, passed in by the
 // endpoint). The slogan is an optional field of the sheet (zurp-o-matic.yml): without it, no slogan
@@ -52,7 +53,7 @@ const CREAM_LIGHT = '#f4ead0';
 const CREAM_DIM = '#c9bb98';
 const RED = '#dc2a1c';
 
-const POSTER = 576; // px, square
+const POSTER = 576; // px, the side of the square place the poster is held in
 const MARGIN = (SOCIAL_CARD_HEIGHT - POSTER) / 2; // 32 px around the poster
 const PANEL_X = MARGIN + POSTER + 40; // right column
 const PANEL_W = SOCIAL_CARD_WIDTH - PANEL_X - 48;
@@ -111,7 +112,7 @@ function wallSvg(blocks: string): Buffer {
  * import: only its `fsPath` is read, for the reason given in src/lib/brand-images.ts (reading any
  * other property would make Astro copy the heavy original into dist/). For a product the engine
  * publishes without a poster (zurp-o-matic/catalog/read.mjs), the bytes of the provisional poster
- * the site shows in its place (src/lib/placeholder-posters.mjs, placeholderFor): the same square,
+ * the site shows in its place (src/lib/placeholder-posters.mjs, placeholderFor): the same place,
  * on the left.
  */
 export async function socialCard(poster: ImageMetadata | Buffer, name: string, slogan: string | null | undefined, signature: string): Promise<Response> {
@@ -123,7 +124,8 @@ export async function socialCard(poster: ImageMetadata | Buffer, name: string, s
     throw new Error('social card: no fsPath on the imported poster — Astro internals changed?');
   }
 
-  const posterPng = await sharp(source).resize(POSTER, POSTER).png().toBuffer();
+  const { data: posterPng, info: posterSize } = await sharp(source).resize(POSTER, POSTER, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
+  const inPlace = (side: number) => MARGIN + Math.round((POSTER - side) / 2);
 
   // Name in its red block; slogan (when the sheet has one) and signature below, each centred on the right column.
   const nameText = await textLine(
@@ -161,7 +163,7 @@ export async function socialCard(poster: ImageMetadata | Buffer, name: string, s
 
   const jpeg = await sharp(wallSvg(blocks))
     .composite([
-      { input: posterPng, left: MARGIN, top: MARGIN },
+      { input: posterPng, left: inPlace(posterSize.width), top: inPlace(posterSize.height) },
       { input: nameText.data, left: centreX(nameText.width), top: blockY + Math.round((blockH - nameText.height) / 2) },
       ...(sloganText ? [{ input: sloganText.data, left: centreX(sloganText.width), top: sloganY }] : []),
       { input: signText.data, left: signX, top: signY },

@@ -165,6 +165,7 @@
 // (scripts/lib/check-page.mjs): it finds the parts by their `data-*` attributes — keep them.
 import { Image, getImage } from 'astro:assets';
 import { brandSocialPath } from '../../lib/brand-images';
+import { posterImage } from '../../lib/poster-images';
 import V2Layout from '../../layouts/V2Layout.astro';
 import { getCatalog } from '../../data/catalog';
 import { fill } from '../../lib/content.mjs';
@@ -231,11 +232,13 @@ const posterAlt = poster.written ? product.posterAlt : inSiteLangs((lang) => pag
 const langs = withSiteLangs([...new Set([...pageLangsOf(product, manualTabs(product) ?? []), ...pageLangs([poster.written ? product.posterAlt : null])])]);
 
 // The social card: the series 2 poster as a JPEG. The grainy, worn print weighs more than a flat
-// drawing at the same settings, hence 1000 px / q78 to stay well under the 600 KB per-image ceiling.
+// drawing at the same settings, hence 1000 px / q78; a poster too heavy for the 600 KB per-image ceiling
+// at those settings gets lighter ones, here as on top of the page (src/lib/poster-images.ts).
 // A product the engine publishes without a poster (`poster` null): its own social card, served for
 // every product (src/pages/brand/social/[slug].jpg.ts), the provisional poster the site shows in its
 // place on it — still the product's card, never the site's.
-const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1000, format: 'jpg', quality: 78 })).src : `/${brandSocialPath(product.slug)}`;
+const og = product.poster && (await posterImage(product.poster, [1000], 'jpg'));
+const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.format, quality: og.quality })).src : `/${brandSocialPath(product.slug)}`;
 ---
 
 <V2Layout
@@ -250,13 +253,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         <div class="mount" data-poster-mount>
           {product.poster ? (
             <Image
-              src={product.poster}
+              {...await posterImage(product.poster, [480, 720, 960, 1200], 'webp')}
               {...attributesOf({ alt: posterAlt })}
-              width={1200}
-              widths={[480, 720, 960, 1200]}
               sizes="(max-width: 860px) min(calc(100vw - 32px), 620px), 620px"
-              format="webp"
-              quality={78}
               loading="eager"
               fetchpriority="high"
               class="poster"
