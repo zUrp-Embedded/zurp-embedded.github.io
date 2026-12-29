@@ -160,6 +160,15 @@
 //     LIGHTEST — the footer on THE SHELL'S BROWN as rendered, the button on its own tile at its lightest
 //     pixel as dist/ serves it — and at the brown token, the worse of the two. A colour, an
 //     opacity or a ground that cannot be read is said, never passed.
+//   - THE LINE OF THE BUILD (ticket #204; stampLineProblems): the line of the footer's stamp that dates
+//     the build ([data-shell="stamp-line"]) can be selected, with a mouse or a finger, and does not
+//     pass for a link. No rule whose selector matches it, an element in it or one of its ancestors —
+//     whatever its specificity, its media or its state — takes its selection (`user-select` other than
+//     auto or text) or the pointer (`pointer-events: none`) away, or gives it the hand (`cursor:
+//     pointer`). And nothing of the stamp lies over it: in the stamp ([data-shell="stamp"]) no
+//     ::before or ::after is drawn (a `content`), and no element is positioned — a link stretched
+//     over the whole stamp by either is the link of before again. THE LIMIT: a link widened in its
+//     line (a padding, a negative margin, a transform) is not measured;
 //   - THE HEADER'S WORDS AND THE BUREAU'S (A11Y-01, text; ticket #174): the texts of each form of the
 //     header ([data-shell="words"]: the motto, its small print) and of the head of the home page's
 //     registration slip ([data-home="bureau"]) are read as the footer's texts are, on THE SHELL'S BROWN as
@@ -2356,6 +2365,48 @@ export const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
  */
 export function footerContrastProblems(html, css, rust, where) {
   return shellTextProblems(html, css, rust, where, { root: (el) => el.attrs['data-shell'] === 'footer', what: 'the footer', named: 'the footer [data-shell="footer"]' });
+}
+
+/** What the line of the build keeps: the values each property may have on it and around it. */
+const LINE_KEEPS = [
+  { properties: ['user-select', '-webkit-user-select', '-moz-user-select', '-ms-user-select'], ok: (v) => /^(auto|text|initial|unset|inherit|revert|revert-layer)$/.test(v), loses: 'its selection' },
+  { properties: ['pointer-events'], ok: (v) => v !== 'none', loses: 'the pointer' },
+  { properties: ['cursor'], ok: (v) => !/\bpointer$/.test(v), loses: "the text's cursor, as if it were a link" },
+];
+const DRAWN_PSEUDO = /::?(before|after)$/i;
+
+/**
+ * The problems of the line of the build in the footer's stamp, to be selected (THE LINE OF THE BUILD, above).
+ * @param {string} html the page
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function stampLineProblems(html, css, where) {
+  const texts = textElements(html, (el) => el.attrs['data-shell'] === 'stamp');
+  const isLine = (el) => el.attrs['data-shell'] === 'stamp-line';
+  const lines = texts.filter(({ path }) => path.some(isLine));
+  if (!lines.length) return [`${where}: the footer's stamp has no line of the build [data-shell="stamp-line"] that holds a text`];
+  const problems = new Set();
+  // Whether a selector matches an element of the paths of `among`, from its first element `from` accepts.
+  const reaches = (selector, among, from) => among.some(({ path }) => path.some((_, i) => i >= path.findIndex(from) && selectorMatches(selector, path, i)));
+  const inStamp = (el) => el.attrs['data-shell'] === 'stamp';
+  for (const { selectors, declarations } of cssRules(css)) {
+    const kept = declarations.flatMap((d) => LINE_KEEPS.filter((k) => k.properties.includes(d.property) && !k.ok(d.value.toLowerCase())).map((k) => ({ ...d, loses: k.loses })));
+    const draws = declarations.find((d) => d.property === 'content' && !/^(none|normal)$/i.test(d.value));
+    const placed = declarations.find((d) => d.property === 'position' && !/^(static|initial|unset|revert|revert-layer)$/i.test(d.value));
+    if (!kept.length && !draws && !placed) continue;
+    for (const s of selectors) {
+      if (DRAWN_PSEUDO.test(s)) {
+        // A pseudo-element alone (`::before`) is every element's.
+        if (draws && reaches(s.replace(DRAWN_PSEUDO, '').replace(/(^|[\s>+~])$/, '$1*'), texts, inStamp)) problems.add(`${where}: \`${s}\` draws a pseudo-element in the footer's stamp (content: ${draws.value}), expected none: it may lie over the line of the build, to be selected`);
+        continue;
+      }
+      for (const d of kept) if (reaches(s, lines, () => true)) problems.add(`${where}: \`${s}\` takes from the line of the build, in the footer's stamp, ${d.loses} (${d.property}: ${d.value}): it is text to be selected`);
+      if (placed && texts.some(({ path }) => path.some((_, i) => i > path.findIndex(inStamp) && selectorMatches(s, path, i)))) problems.add(`${where}: \`${s}\` positions a part of the footer's stamp (position: ${placed.value}), expected it in its line: it may lie over the line of the build, to be selected`);
+    }
+  }
+  return [...problems];
 }
 
 /**

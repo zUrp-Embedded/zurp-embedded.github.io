@@ -106,7 +106,7 @@ test('4. the plate\'s ring on the brown, read in the CSS served: at least 3:1 on
   assert.match(brownRingProblems(before, ground, 'dist').join('\n'), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1 on the lightest pixel of the rusty tile/);
 });
 
-test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing; and when the not-found page is missing', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing; and when the not-found page is missing; and when the line of the build in the footer cannot be selected, or the whole stamp is a link', { skip: !built && 'no dist/: run the build first' }, async () => {
   await assertRefused([
     {
       what: 'the cream paper at quality 80',
@@ -117,6 +117,17 @@ test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again,
       what: "the plate's ring in mustard",
       alter: (copy) => copy.editCss(/\.shell-home:focus-visible\{/, (css) => css.replace(/(\.shell-home:focus-visible\{[^}]*outline:2px solid )var\(--cream\)/, '$1var(--mustard)')),
       said: [/`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1/],
+    },
+    // The footer's stamp (ticket #204): the line of the build is text to be selected.
+    {
+      what: 'the line of the build that cannot be selected',
+      alter: (copy) => copy.editCss(/\.shell-stamp-line\[/, (css) => `${css}.shell-stamp-line{user-select:none}`),
+      said: ["dist/index.html: `.shell-stamp-line` takes from the line of the build, in the footer's stamp, its selection (user-select: none)"],
+    },
+    {
+      what: 'the whole stamp a link again',
+      alter: (copy) => copy.edit('kraken/index.html', (html) => html.replace(/<div( class="shell-stamp"[\s\S]*?)<\/div>/, '<a href="/zurp-o-matic/"$1</a>')),
+      said: ['dist/kraken/index.html: the footer\'s stamp is a link ("/zurp-o-matic/"), expected none'],
     },
     // The fonts of the pages (scripts/lib/check-fonts.mjs, check-charte.mjs fontRequestProblems).
     {

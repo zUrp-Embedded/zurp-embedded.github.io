@@ -188,8 +188,9 @@
 //     bands reversed, then the framed brown footer in two sides (ticket #35): on its left the site's
 //     name, the owner and the link to the GitHub organisation — no filing line, no motto —; on its
 //     right the stamp of zurp-o-matic, the build's date and rev
-//     (zurp-o-matic/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
-//     catalog has that product; nothing else said, « filed with » least of all (its line
+//     (zurp-o-matic/build-stamp.mjs, read as the build read them), its engine's name alone a link to
+//     /zurp-o-matic/ exactly when the catalog has that product, the line of the build in one piece of
+//     text; nothing else said, « filed with » least of all (its line
 //     before ticket #35; elsewhere the words are free); or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, colour and size the bands, stick or fix the compact bar, set
 //     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
@@ -365,7 +366,9 @@
 //     not a solid ring of 2 px at least 3:1 on its ink edge, else on the band's body at its lightest
 //     pixel (ticket #115, bandRingProblems); a text of the footer, its stamp included, is under 4.5:1 on
 //     the brown (that rendered brown and the brown token), at rest, under the pointer, focused or
-//     pressed, the cascade applied (ticket #35), and so the text of a choice of the button of the
+//     pressed, the cascade applied (ticket #35); the line of the build in that stamp loses its selection
+//     or the pointer, takes the hand of a link, or something of the stamp may lie over it (ticket #204,
+//     stampLineProblems); and so the text of a choice of the button of the
 //     languages, the one shown and the others, in each form of the header, on its own tile's lightest
 //     pixel (tickets #75, #79); the
 //     grain of the shell cannot be read (ticket #76); on a product page,
@@ -418,7 +421,7 @@ import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fon
 import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoundPageProblems } from './lib/check-not-found.mjs';
 import { documentProblems } from './lib/check-document.mjs';
 import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
-import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, tableProblems } from './lib/check-a11y.mjs';
+import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, stampLineProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -647,8 +650,8 @@ console.log(`Styles: ${sheets.length} stylesheet(s) and ${pages.length} page(s) 
 const site = siteContent(repoRoot);
 const productOf = new Map(catalog.products.map((p) => [`${p.slug}/index.html`, p]));
 // The footer's stamp: the build's day (today's, or yesterday's for a build just before midnight, UTC)
-// and the commit built, read as the build read it (zurp-o-matic/build-stamp.mjs); a link to the engine's
-// page exactly when the catalog has one.
+// and the commit built, read as the build read it (zurp-o-matic/build-stamp.mjs); its engine's name, and
+// it alone, a link to the engine's page exactly when the catalog has one.
 const rev = shortRev(builtCommit({ root: repoRoot }));
 // One clock for every page and language of this check.
 const now = new Date();
@@ -741,7 +744,7 @@ for (const { id, tile } of SHELL_TEXTURES) {
     }
   }
 }
-console.log(`Shell: header and footer checked on ${pages.length} page(s), the header's words laid out in ${SITE_LANGS.join(' and ')} at every width, the Bureau in none, the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
+console.log(`Shell: header and footer checked on ${pages.length} page(s), the header's words laid out in ${SITE_LANGS.join(' and ')} at every width, the Bureau in none, the footer's stamp ${JSON.stringify(stampLines(site.shell.footer.stamp, { rev, now })[0])}${engineHref ? `, its engine's name alone a link to ${engineHref}` : ', no link (the catalog has no page of the engine)'}; ${SHELL_TEXTURES.length} texture(s) served; the tiles: ${measured.join('; ')}; the page's paper one sheet on ${pages.length} page(s), its tile ${paperTile.width} × ${paperTile.height} px fixed to the window, the copy over its seams half a tile off`);
 
 // --- 8b. The blocks: the paper card capped by its band; on the home page, the spread of the ink, the pitch --
 const blockOnce = oncePerCss(blockStyleProblems);
@@ -940,6 +943,7 @@ for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const css = cssOf(html);
   errors.push(...ringsOnce(css, `dist/${f.rel}`));
+  errors.push(...stampLineProblems(html, css, `dist/${f.rel}`));
   if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
   if (shellGround) errors.push(...shellWordsContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`, { bureau: f.rel === HOME_PAGE }));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));

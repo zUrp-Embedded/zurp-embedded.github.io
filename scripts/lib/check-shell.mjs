@@ -50,8 +50,12 @@
 //       · on the right, after it, the stamp (data-shell="stamp"): `shell.footer.stamp.by`
 //         (data-shell="stamp-by"), `.engine` (data-shell="stamp-engine"), and its line
 //         (data-shell="stamp-line", `.line` with the build's date and rev: one of the lines the guard
-//         is given); a link to the engine's page (an <a>, same tab) exactly when it is given one, else
-//         no link at all — and nothing else;
+//         is given), in one piece: no tag inside it, so that a double click takes the whole rev and
+//         it alone (ticket #204). Exactly when the guard is given the engine's page, one link to it (an
+//         <a>, same tab), in the engine's name, its text that name alone; else no link at all. The
+//         stamp itself is never a link, nor in one: the line of the build is plain text, to be
+//         selected (what the CSS must leave it: scripts/lib/check-a11y.mjs, stampLineProblems) — and
+//         nothing else;
 //     the footer says those two sides and nothing else (no credit, no joke), « filed with » least of
 //     all, in any case: its line before ticket #35. Elsewhere on the page the words are free: a project
 //     may write them in its sheet or its manual.
@@ -512,8 +516,8 @@ function blockProblems(html, open, what, want, { inH1, named, framed, bands: wan
  *   `header.homeLabel`, `header.subtitle` as `devise` — the header's, and the footer's no more —,
  *   `header.smallPrint`, `home.bureau`, which no header says, `shell.footer`, `org.url`):
  *   `stamp.lines` the lines the stamp may say (the build's date — today's or yesterday's, a build
- *   just before midnight — and its rev), `stamp.href` the engine's page it links to, or null when it
- *   is not a link
+ *   just before midnight — and its rev), `stamp.href` the engine's page its engine's name links to,
+ *   or null when it holds no link
  * @returns {string[]}
  */
 export function shellPageProblems(html, where, want) {
@@ -650,26 +654,41 @@ function footerProblems(footHtml, where, want) {
   // The right side: the stamp.
   const stamp = one('stamp', 'stamp(s)');
   if (stamp) {
-    const stampHtml = inner(footHtml, stamp).html;
+    const { html: stampHtml, close: stampClose } = inner(footHtml, stamp);
     const inStamp = tags(stampHtml);
     const part = (value, what) => {
       const found = inStamp.filter((t) => t.attrs['data-shell'] === value);
       if (found.length !== 1) problems.push(`${where}: ${found.length} ${what} [data-shell="${value}"] in the footer's stamp, expected 1`);
       return found.length === 1 ? textOf(inner(stampHtml, found[0]).html) : null;
     };
+    const htmlIn = (value) => inner(stampHtml, inStamp.find((t) => t.attrs['data-shell'] === value)).html;
     const by = part('stamp-by', 'line(s) « by »');
     const engine = part('stamp-engine', "engine's name(s)");
     const line = part('stamp-line', 'line(s) of the build');
     if (by !== null && by !== want.stamp.by) problems.push(`${where}: the footer's stamp says ${JSON.stringify(by)}, expected ${JSON.stringify(want.stamp.by)}`);
     if (engine !== null && engine !== want.stamp.engine) problems.push(`${where}: the footer's stamp names ${JSON.stringify(engine)}, expected ${JSON.stringify(want.stamp.engine)}`);
     if (line !== null && !want.stamp.lines.includes(line)) problems.push(`${where}: the footer's stamp dates the build ${JSON.stringify(line)}, expected ${want.stamp.lines.map((l) => JSON.stringify(l)).join(' or ')} (the day of the build, UTC, and the commit built)`);
+    if (line && !htmlIn('stamp-line').split(/<[^>]*>/).some((piece) => textOf(piece) === line)) problems.push(`${where}: the line of the build in the footer's stamp ${JSON.stringify(line)} is cut by a tag, expected one piece of text: a double click on the rev takes it whole`);
     if (by !== null && engine !== null && line !== null && squash(textOf(stampHtml)) !== squash(`${by}${engine}${line}`)) problems.push(`${where}: the footer's stamp says ${JSON.stringify(textOf(stampHtml))}, expected its three lines and nothing else`);
     if (identity && stamp.at < inner(footHtml, identity).close) problems.push(`${where}: the footer's stamp is not after its left side: it is the right side`);
+    // The links: the engine's name alone, when it has a page. A link around the stamp, or the stamp
+    // itself, holds the line of the build: dragging over it pulls the link, a double click follows it.
+    const around = inFoot.find((t) => t.tag === 'a' && t.at <= stamp.at && inner(footHtml, t).close >= stampClose);
     const links = inStamp.filter((t) => t.tag === 'a');
-    if (want.stamp.href) {
-      if (stamp.tag !== 'a' || stamp.attrs.href !== want.stamp.href) problems.push(`${where}: the footer's stamp is ${stamp.tag === 'a' ? `a link to ${JSON.stringify(stamp.attrs.href ?? null)}` : `a <${stamp.tag}>`}, expected a link to the engine's page ${JSON.stringify(want.stamp.href)}`);
-      else if ('target' in stamp.attrs) problems.push(`${where}: the footer's stamp opens elsewhere (target=${JSON.stringify(stamp.attrs.target)}), expected the same tab`);
-    } else if (stamp.tag === 'a' || links.length) problems.push(`${where}: the footer's stamp is a link (${JSON.stringify((stamp.tag === 'a' ? stamp : links[0]).attrs.href ?? null)}), expected none: the catalog has no page of the engine, a link would be dead`);
+    const goes = (t) => JSON.stringify(t.attrs.href ?? null);
+    if (!want.stamp.href) {
+      if (around || links.length) problems.push(`${where}: the footer's stamp ${around ? 'is' : 'holds'} a link (${goes(around ?? links[0])}), expected none: the catalog has no page of the engine, a link would be dead`);
+    } else {
+      if (around) problems.push(`${where}: the whole footer's stamp is a link (${goes(around)}), expected its engine's name alone: the line of the build is text to be selected`);
+      if (links.length !== 1) problems.push(`${where}: the footer's stamp holds ${links.length} link(s), expected 1, its engine's name, to ${JSON.stringify(want.stamp.href)}`);
+      for (const link of links) {
+        const said = textOf(inner(stampHtml, link).html);
+        if (said !== want.stamp.engine) problems.push(`${where}: the link of the footer's stamp says ${JSON.stringify(said)}, expected the engine's name alone, ${JSON.stringify(want.stamp.engine)}`);
+        if (link.attrs.href !== want.stamp.href) problems.push(`${where}: the link of the footer's stamp goes to ${goes(link)}, expected the engine's page ${JSON.stringify(want.stamp.href)}`);
+        if ('target' in link.attrs) problems.push(`${where}: the link of the footer's stamp opens elsewhere (target=${JSON.stringify(link.attrs.target)}), expected the same tab`);
+      }
+      if (links.length === 1 && engine !== null && !tags(htmlIn('stamp-engine')).some((t) => t.tag === 'a')) problems.push(`${where}: the link of the footer's stamp is not in its engine's name [data-shell="stamp-engine"]`);
+    }
   }
 
   // Nothing else said.

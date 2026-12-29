@@ -15,9 +15,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
+import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PILE_STEP, PILL_CONTRAST, PILL_STATES, RING_CONTRAST, STAMP_CONTRAST, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, grainBounds, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, stampLineProblems, tableProblems } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
+import { cssRules } from '../scripts/lib/check-style.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The <style> blocks of a source file of src/, as written. */
@@ -642,20 +643,20 @@ test('10. the pills of the file status (ticket #29): the text of each of the fou
 
 // The footer as the build writes it (src/components/v2/Footer.astro, its scope `f`), and the rules that
 // reach it: the layout's links, the shell's ground, the footer's own.
-const FOOT_HTML = (stamp = 'a') =>
+const FOOT_HTML = (link = true) =>
   '<!DOCTYPE html><html lang="en"><body><main>Page</main><footer class="shell-ground shell-framed shell-foot" data-shell="footer" data-astro-cid-f><div class="shell-inner" data-astro-cid-f>' +
   '<div class="shell-foot-id" data-shell="identity" data-astro-cid-f><p class="shell-foot-name" data-shell="name" data-astro-cid-f>zUrp Embedded</p>' +
   '<p data-shell="owner" data-astro-cid-f>A division of zUrp Industries.</p><p data-astro-cid-f><a href="https://github.com/zUrp-Embedded" data-shell="org" data-astro-cid-f>GitHub · @zUrp-Embedded</a></p></div>' +
-  `<${stamp} class="shell-stamp"${stamp === 'a' ? ' href="/zurp-o-matic/"' : ''} data-shell="stamp" data-astro-cid-f><span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-f>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-f>zurp-o-matic</span>` +
-  `<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-f>01 DEC 2026 · rev 4218de0</span></${stamp}></div></footer></body></html>`;
+  `<div class="shell-stamp" data-shell="stamp" data-astro-cid-f><span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-f>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-f>${link ? '<a href="/zurp-o-matic/" data-astro-cid-f>zurp-o-matic</a>' : 'zurp-o-matic'}</span>` +
+  `<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-f>01 DEC 2026 · rev 4218de0</span></div></div></footer></body></html>`;
 const FOOT_CSS =
   'a{color:var(--vermilion);text-decoration:underline}a:hover{color:var(--brown)}' +
   '.shell-ground{position:relative;background-color:var(--brown);background-image:url(/texture/brun-rouille.webp);color:var(--cream)}' +
   '.shell-inner{display:flex;font-family:var(--font-mono);text-shadow:1px 1px 0 var(--ink)}' +
-  '.shell-stamp[data-astro-cid-f]{display:grid;border:4px double var(--cream);color:var(--cream);text-decoration:none;text-transform:uppercase}' +
+  '.shell-stamp[data-astro-cid-f]{display:grid;border:4px double var(--cream);color:var(--cream);text-transform:uppercase}' +
   '.shell-foot[data-astro-cid-f] a[data-astro-cid-f]{color:var(--cream);text-decoration-color:var(--mustard)}' +
   '.shell-foot[data-astro-cid-f] a[data-astro-cid-f]:hover{color:var(--cream);text-decoration-color:var(--cream)}' +
-  '.shell-foot[data-astro-cid-f] .shell-stamp[data-astro-cid-f]:hover{border-color:var(--mustard)}';
+  '.shell-stamp-engine[data-astro-cid-f] a[data-astro-cid-f]{text-decoration-line:none}.shell-stamp-engine[data-astro-cid-f] a[data-astro-cid-f]:hover{text-decoration-line:underline}';
 // The rusty tile's lightest pixel, as dist/ serves it (scripts/check-dist.mjs prints it): cream is 5.15:1 on it.
 const RUST_LIGHT = { r: 0x6e, g: 0x47, b: 0x2c };
 const foot = (css, html = FOOT_HTML()) => footerContrastProblems(html, css, RUST_LIGHT, 'p').join('\n');
@@ -663,7 +664,7 @@ const foot = (css, html = FOOT_HTML()) => footerContrastProblems(html, css, RUST
 test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the rusty tile\'s lightest pixel and the brown token — at rest, under the pointer, focused, pressed; the cascade decides, scope included; under 4.5:1 fails', () => {
   assert.ok(contrast(token('cream'), RUST_LIGHT) >= STAMP_CONTRAST, `cream on the lightest pixel: ${contrast(token('cream'), RUST_LIGHT).toFixed(2)}`);
   assert.equal(foot(FOOT_CSS), '');
-  assert.equal(foot(FOOT_CSS, FOOT_HTML('div')), '', 'the stamp without a link (the simulator)');
+  assert.equal(foot(FOOT_CSS, FOOT_HTML(false)), '', 'the stamp without a link (the simulator)');
   assert.equal(foot(SITE_CSS, FOOT_HTML().replaceAll(' data-astro-cid-f', '')), '', 'the styles of src/ as written');
   // The layout's `a:hover` (brown) does not reach the footer's links: the footer's own rule is more specific.
   assert.doesNotMatch(foot(FOOT_CSS), /brown/);
@@ -676,7 +677,7 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.doesNotMatch(early, /at rest/, 'at rest the later `a` rule is less specific: the footer\'s cream wins');
   // The mustard under the pointer, the hover of before: 3.3:1 on the lightest pixel.
   const mustard = foot(FOOT_CSS.replace('a[data-astro-cid-f]:hover{color:var(--cream)', 'a[data-astro-cid-f]:hover{color:var(--mustard)'));
-  assert.match(mustard, /« Stamped & filed by » \(\.shell-stamp-by\) is #d29a2c on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 under the pointer — under 4\.5:1 \(its colour var\(--mustard\)\)/);
+  assert.match(mustard, /« GitHub · @zUrp-Embedded » \(<a>\[data-shell="org"\]\) is #d29a2c on the rusty tile's lightest pixel #6e472c, \d\.\d\d:1 under the pointer — under 4\.5:1 \(its colour var\(--mustard\)\)/);
   assert.match(mustard, /« zurp-o-matic » .* pressed/);
   assert.doesNotMatch(mustard, /at rest/, 'at rest the text stays cream');
   // A text of the left side: faded, or in a colour too dark; a rule of another scope does not reach it.
@@ -689,6 +690,36 @@ test('11. the footer\'s texts (ticket #35): each at 4.5:1 on the brown — the r
   assert.match(foot(`${FOOT_CSS}.shell-stamp-by[data-astro-cid-f]{color:rgb(calc(1*200),0,0)}`), /« Stamped & filed by » .* has the colour rgb\(calc\(1\*200\),0,0\), which cannot be read/);
   assert.match(foot(`${FOOT_CSS}.shell-stamp[data-astro-cid-f]{background-image:url(/texture/papier-carte.webp)}`), /lies on url\(\/texture\/papier-carte\.webp\), which cannot be read/);
   assert.match(footerContrastProblems('<html><body><footer data-shell="footer"></footer></body></html>', FOOT_CSS, RUST_LIGHT, 'p').join('\n'), /the footer \[data-shell="footer"\] holds no text/);
+});
+
+test('11b. the line of the build in the footer\'s stamp (ticket #204): to be selected, no hand of a link on it, nothing of the stamp over it — a rule that takes its selection or the pointer away, on it or around it, a pseudo-element or a position in the stamp fail', () => {
+  const line = (css, html = FOOT_HTML()) => stampLineProblems(html, css, 'p').join('\n');
+  assert.equal(line(FOOT_CSS), '');
+  assert.equal(line(FOOT_CSS, FOOT_HTML(false)), '', 'without a link (the simulator)');
+  assert.equal(line(SITE_CSS, FOOT_HTML().replaceAll(' data-astro-cid-f', '')), '', 'the styles of src/ as written');
+  // The selection, the pointer, the hand: on the line, on an ancestor, under a media query or a state.
+  assert.match(line(`${FOOT_CSS}.shell-stamp-line[data-astro-cid-f]{user-select:none}`), /`\.shell-stamp-line\[data-astro-cid-f\]` takes from the line of the build, in the footer's stamp, its selection \(user-select: none\)/);
+  for (const rule of ['body{-webkit-user-select:none}', '*{user-select:none}', '.shell-stamp:hover{user-select:none}', '@media (pointer:coarse){.shell-foot span{user-select:none}}', '.shell-stamp-line{user-select:all}']) assert.match(line(FOOT_CSS + rule), /its selection \(/, rule);
+  for (const rule of ['.shell-stamp-line{pointer-events:none}', '.shell-foot{pointer-events:none}']) assert.match(line(FOOT_CSS + rule), /the pointer \(pointer-events: none\)/, rule);
+  assert.match(line(`${FOOT_CSS}.shell-stamp{cursor:pointer}`), /the text's cursor, as if it were a link \(cursor: pointer\)/);
+  // A link stretched over the whole stamp: by its pseudo-element, by its own position.
+  const stretched = '.shell-stamp-engine[data-astro-cid-f] a[data-astro-cid-f]:after{content:"";position:absolute;inset:0}';
+  assert.match(line(`${FOOT_CSS}.shell-stamp{position:relative}${stretched}`), /`[^`]*a\[data-astro-cid-f\]:after` draws a pseudo-element in the footer's stamp \(content: ""\), expected none/);
+  assert.match(line(`${FOOT_CSS}.shell-stamp::before{content:"x"}`), /draws a pseudo-element/);
+  assert.match(line(`${FOOT_CSS}.shell-stamp ::before{content:""}`), /draws a pseudo-element/);
+  assert.match(line(`${FOOT_CSS}.shell-stamp a{position:absolute;inset:0}`), /`\.shell-stamp a` positions a part of the footer's stamp \(position: absolute\)/);
+  // What does not reach the line passes: another element, a pseudo-element without content or outside the stamp.
+  assert.equal(line(`${FOOT_CSS}.shell-stamp{position:relative}.file-tabs{user-select:none}.shell-stamp a{cursor:pointer}*::before{box-sizing:border-box}.shell-ground::before{content:"";position:absolute;pointer-events:none}.shell-stamp-line{user-select:text}`), '');
+  assert.match(line(FOOT_CSS, FOOT_HTML().replace(' data-shell="stamp-line"', '')), /has no line of the build \[data-shell="stamp-line"\]/);
+});
+
+test('11c. the engine\'s name in the stamp (ticket #204), in the styles of src/: at rest as the other lines, without an underline; underlined under the pointer; its ring the footer\'s, cream', () => {
+  const rules = cssRules(styles('src/components/v2/Footer.astro'));
+  const said = (selector, property) => rules.filter((r) => r.selectors.includes(selector)).flatMap((r) => r.declarations).filter((d) => d.property === property).at(-1)?.value;
+  assert.equal(said('.shell-stamp-engine a', 'text-decoration-line'), 'none');
+  assert.equal(said('.shell-stamp-engine a:hover', 'text-decoration-line'), 'underline');
+  assert.equal(said('.shell-foot a:focus-visible', 'outline-color'), 'var(--cream)');
+  assert.ok(!rules.some((r) => r.selectors.some((s) => /\.shell-stamp(-line|-by)?:hover/.test(s))), 'the rest of the stamp shows no sign of a link');
 });
 
 // The button of the languages as the shell's header draws it in each of its forms (src/components/v2/LangChoice.astro,

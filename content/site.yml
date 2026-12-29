@@ -69,7 +69,7 @@ shell:
   # as a date stamp prints it (`27 DEC 2026`), `{{rev}}` the commit built, short; the part between
   # `{{#rev}}` and `{{/rev}}` shows only when the build knows its commit —, and `stamp.months`, the
   # twelve months of that date, in short, without a point, January first. The footer sets the stamp
-  # in capitals; the stamp links to the engine's page when the catalog has one.
+  # in capitals; `stamp.engine`, and it alone, links to the engine's page when the catalog has one.
   footer:
     owner: A division of zUrp Industries.
     orgLink: GitHub · @zUrp-Embedded

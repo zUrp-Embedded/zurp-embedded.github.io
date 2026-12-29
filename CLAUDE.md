@@ -469,8 +469,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`27 DEC 2026`, `27 DÉC 2026` en français : `src/lib/stamp-line.mjs`, ses mois
   `shell.footer.stamp.months` de `content/`, jamais l'`Intl` de la machine) et `rev` du commit
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
-  `zurp-o-matic/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
-  quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
+  `zurp-o-matic/build-stamp.mjs`, que `scripts/check-dist.mjs` relit) ; le nom ZURP-O-MATIC, et lui
+  seul, lien vers `/zurp-o-matic/`, dans le même onglet, souligné au survol seulement, quand le catalogue construit
+  a ce produit (le simulateur ne l'a pas : aucun lien) ; la ligne du build est du texte ordinaire, d'un seul morceau : elle
+  se sélectionne, un double clic sur le sha prend le sha seul (choix de l'humain du 2026-12-29,
+  ticket #204 : il dit quelle version du site le lecteur a sous les yeux ; copié en capitales par
+  certains navigateurs, voulu), et rien du tampon ne se pose sur elle ni ne lui retire la
+  sélection (`stampLineProblems` de `scripts/lib/check-a11y.mjs`) ; ni crédit Astro ni ligne
   d'humour, « filed with » nulle part dans le pied (ailleurs, un projet peut l'écrire) ; chaque texte crème à 4,5:1 sur le brun de la
   coque tel que rendu, au plus clair, au survol aussi (`footerContrastProblems` de
   `scripts/lib/check-a11y.mjs`). L'en-tête a
@@ -795,7 +800,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   coins du haut arrondis comme les tranches, dans le flux et collée — le haut dessiné par la bande
   sous la jonction de l'onglet ouvert, le papier de la page hors des coins — et le bandeau figé
   opaque sur le corps qui défile — sans rien au-dessus de lui —, tampons MEASURED et SPECIMEN à 4,5:1, puces de l'état du dossier à 4,5:1, textes du pied
-  et du bouton des langues à 4,5:1 dans chaque état, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
+  et du bouton des langues à 4,5:1 dans chaque état, la ligne du build du pied sélectionnable, tableaux avec leurs en-têtes — `scripts/lib/check-a11y.mjs` — ; la fiche
   de mesure et ses pièces, les jointures de sa bande perforée et ses paliers, sa place sur l'affiche
   à nu (hors de la zone protégée, touchant l'image, pas plus profond qu'avec le cadre d'avant), sa
   pince du dessin de celle de l'accueil, ombre et fente comprises, la fente à l'échelle —

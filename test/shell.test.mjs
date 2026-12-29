@@ -81,13 +81,18 @@ const FOOT_BANDS =
   '<div class="shell-bands shell-foot-bands" aria-hidden="true" data-shell="foot-bands" data-astro-cid-x7k2m> ' +
   [fb('shell-band-brown-light shell-band-h10'), fb('shell-band-cream shell-band-h2'), fb('shell-band-mustard shell-band-h10'), fb('shell-band-cream shell-band-h2'), fb('shell-band-orange shell-band-h10'), fb('shell-band-cream shell-band-h10')].join(' ') +
   ' </div>';
-// The footer's two sides: who we are (the filing line on a product page only), then the stamp — a
-// link to the engine's page, or a <div> when the catalog has none.
-const STAMP_INNER =
-  '<span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-x7k2m>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-x7k2m>zurp-o-matic</span>' +
-  '<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-x7k2m>01 DEC 2026 · rev 4218de0</span>';
-const STAMP_LINK = `<a class="shell-stamp" href="/zurp-o-matic/" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</a>`;
-const STAMP_PLAIN = `<div class="shell-stamp" data-shell="stamp" data-astro-cid-x7k2m>${STAMP_INNER}</div>`;
+// The footer's two sides: who we are (the filing line on a product page only), then the stamp — its
+// engine's name a link to the engine's page, or no link when the catalog has none (ticket #204).
+const ENGINE = '<a href="/zurp-o-matic/" data-astro-cid-x7k2m>zurp-o-matic</a>';
+const BUILD = '<span class="shell-stamp-line" data-shell="stamp-line" data-astro-cid-x7k2m>01 DEC 2026 · rev 4218de0</span>';
+const stampInner = (engine) =>
+  '<span class="shell-stamp-by" data-shell="stamp-by" data-astro-cid-x7k2m>Stamped &amp; filed by</span><span class="shell-stamp-engine" data-shell="stamp-engine" data-astro-cid-x7k2m>' +
+  `${engine}</span>${BUILD}`;
+const stampOf = (engine) => `<div class="shell-stamp" data-shell="stamp" data-astro-cid-x7k2m>${stampInner(engine)}</div>`;
+const STAMP_LINK = stampOf(ENGINE);
+const STAMP_PLAIN = stampOf('zurp-o-matic');
+// The stamp of before ticket #204: the whole of it the link, the line of the build in it.
+const STAMP_WHOLE = `<a class="shell-stamp" href="/zurp-o-matic/" data-shell="stamp" data-astro-cid-x7k2m>${stampInner('zurp-o-matic')}</a>`;
 // The left side as it was before ticket #75 — a product page's filing line, then the site's motto —,
 // for the mutations that bring them back.
 const FILED = '<p class="shell-foot-filed" data-shell="filed" data-astro-cid-x7k2m>Basilisk &amp; Co · filed under Libraries</p>';
@@ -244,7 +249,7 @@ test('4. the bands: under the full header a cream rule then orange, mustard, lig
   assert.match(problems(page({ footBands: `${FOOT_BANDS}<p>x</p>` })), /not right over the footer/);
 });
 
-test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>; on its left the name, the owner, the link to the organisation, in this order, same tab — no filing line, no motto of the site, on any page; on its right the stamp of zurp-o-matic, its date and rev, a link to the engine\'s page exactly when there is one; nothing else, « filed with » least of all — free elsewhere on the page', () => {
+test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>; on its left the name, the owner, the link to the organisation, in this order, same tab — no filing line, no motto of the site, on any page; on its right the stamp of zurp-o-matic, its date and rev, its engine\'s name alone a link to the engine\'s page exactly when there is one; nothing else, « filed with » least of all — free elsewhere on the page', () => {
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-foot') })), /shell footer is not the framed brown ground/);
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-ground shell-foot') })), /shell footer is not the framed brown ground/);
   assert.match(problems(page({ foot: `${footer()}<div class="z2-stamp">abc</div>` })), /not the last element of <body>/);
@@ -269,28 +274,53 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   assert.match(problems(page({ foot: footer({ devise: FOOT_DEVISE }) })), /the footer has the motto of the site \[data-shell="devise"\] \("Talent optional\. Quitting isn’t\."\), expected none[\s\S]*the footer says the motto of the site "Talent optional\. Quitting isn’t\.", expected it nowhere in the footer/);
   assert.match(productProblems(productPage({ foot: footer({ devise: FOOT_DEVISE.replace(' data-shell="devise"', '') }) })), /the footer says the motto of the site "Talent optional\. Quitting isn’t\.", expected it nowhere in the footer/);
   assert.match(productProblems(productPage({ foot: footer({ filed: FILED, devise: FOOT_DEVISE }) })), /filing line[\s\S]*motto of the site/, 'the footer of before ticket #75');
-  // The stamp: its three lines, its date and rev, its link exactly when the engine has a page.
+  // The stamp: its three lines, its date and rev, its engine's name a link exactly when the engine has a page.
   assert.match(problems(page({ foot: footer().replace('Stamped &amp; filed by', 'Filed by') })), /the footer's stamp says "Filed by", expected "Stamped & filed by"/);
-  assert.match(problems(page({ foot: footer().replace('>zurp-o-matic</span>', '>Astro</span>') })), /the footer's stamp names "Astro", expected "zurp-o-matic"/);
+  assert.match(problems(page({ foot: footer().replace('>zurp-o-matic</a>', '>Astro</a>') })), /the footer's stamp names "Astro", expected "zurp-o-matic"/);
   assert.match(problems(page({ foot: footer().replace('rev 4218de0', 'rev 0000000') })), /the footer's stamp dates the build "01 DEC 2026 · rev 0000000", expected "01 DEC 2026 · rev 4218de0" or "30 NOV 2026 · rev 4218de0"/);
   assert.match(problems(page({ foot: footer().replace('01 DEC 2026', '02 NOV 2026') })), /dates the build "02 NOV 2026 · rev 4218de0"/);
   assert.equal(problems(page({ foot: footer().replace('01 DEC 2026 · rev 4218de0', '01 DEC 2026') }), { ...WANT, stamp: { ...WANT.stamp, lines: ['01 DEC 2026', '30 NOV 2026'] } }), '', 'no rev when the build cannot read its commit');
-  assert.match(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) })), /the footer's stamp is a <div>, expected a link to the engine's page "\/zurp-o-matic\/"/);
-  assert.match(problems(page({ foot: footer({ stamp: STAMP_LINK.replace('href="/zurp-o-matic/"', 'href="/zurp/"') }) })), /the footer's stamp is a link to "\/zurp\/", expected a link to the engine's page "\/zurp-o-matic\/"/);
+  assert.match(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) })), /the footer's stamp holds 0 link\(s\), expected 1, its engine's name, to "\/zurp-o-matic\/"/);
+  assert.match(problems(page({ foot: footer({ stamp: STAMP_LINK.replace('href="/zurp-o-matic/"', 'href="/zurp/"') }) })), /the link of the footer's stamp goes to "\/zurp\/", expected the engine's page "\/zurp-o-matic\/"/);
   const noEngine = { ...WANT, stamp: { ...WANT.stamp, href: null } };
   assert.equal(problems(page({ foot: footer({ stamp: STAMP_PLAIN }) }), noEngine), '', 'the simulator: no page of the engine, no link');
-  assert.match(problems(page(), noEngine), /the footer's stamp is a link \("\/zurp-o-matic\/"\), expected none: the catalog has no page of the engine, a link would be dead/);
-  assert.match(problems(page({ foot: footer().replace(/(<\/div> )(<a class="shell-stamp"[\s\S]*?<\/a>)/, '$2$1').replace('<div class="shell-foot-id"', '<div class="shell-foot-id"') })), /the footer's stamp is not after its left side|left side \[data-shell="identity"\] does not hold/);
-  assert.match(problems(page({ foot: footer().replace('</span></a>', '</span> Built with Astro</a>') })), /the footer's stamp says ".*Built with Astro", expected its three lines and nothing else/);
+  assert.match(problems(page(), noEngine), /the footer's stamp holds a link \("\/zurp-o-matic\/"\), expected none: the catalog has no page of the engine, a link would be dead/);
+  assert.match(problems(page({ foot: footer().replace(/(<\/div> )(<div class="shell-stamp"[\s\S]*?<\/div>)/, '$2$1') })), /the footer's stamp is not after its left side|left side \[data-shell="identity"\] does not hold/);
+  assert.match(problems(page({ foot: footer().replace(BUILD, `${BUILD} Built with Astro`) })), /the footer's stamp says ".*Built with Astro", expected its three lines and nothing else/);
   // Nothing else: no credit, no joke, on either side or between them.
-  assert.match(problems(page({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>Powered by coffee</p> <a class="shell-stamp"') })), /the footer says .*Powered by coffee.*, expected its two sides and nothing else/);
+  assert.match(problems(page({ foot: footer().replace('</div> <div class="shell-stamp"', '</div> <p>Powered by coffee</p> <div class="shell-stamp"') })), /the footer says .*Powered by coffee.*, expected its two sides and nothing else/);
   assert.match(problems(page({ foot: footer().replace('GitHub · @zUrp-Embedded</a></p>', 'GitHub · @zUrp-Embedded</a></p><p>Made with Astro</p>') })), /the footer's left side says ".*Made with Astro", expected ".*" and nothing else/);
   // « Filed with », the footer's line before the stamp: never in the footer, whatever its case; free
   // elsewhere, where a project writes it in its sheet or its manual.
-  assert.match(problems(page({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>FILED   with zUrp Embedded</p> <a class="shell-stamp"') })), /the footer says « filed with », its line before the stamp of zurp-o-matic/);
-  assert.match(productProblems(productPage({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>Filed with zUrp Embedded</p> <a class="shell-stamp"') })), /the footer says « filed with »/);
+  assert.match(problems(page({ foot: footer().replace('</div> <div class="shell-stamp"', '</div> <p>FILED   with zUrp Embedded</p> <div class="shell-stamp"') })), /the footer says « filed with », its line before the stamp of zurp-o-matic/);
+  assert.match(productProblems(productPage({ foot: footer().replace('</div> <div class="shell-stamp"', '</div> <p>Filed with zUrp Embedded</p> <div class="shell-stamp"') })), /the footer says « filed with »/);
   assert.equal(problems(page({ main: MAIN.replace('Pitch', 'Filed with zUrp Embedded') })), '');
   assert.equal(productProblems(productPage({ main: '<main class="z2-container"><h1>Basilisk</h1><p>Its bugs are filed with Pinefeat</p></main>' })), '');
+});
+
+test('5b. the footer\'s stamp (ticket #204): one link, its engine\'s name and nothing else, in the same tab; the line of the build in no link, in one piece — the stamp of before, a link as a whole, fails', () => {
+  const stamped = (stamp, want = WANT) => problems(page({ foot: footer({ stamp }) }), want);
+  assert.equal(stamped(STAMP_LINK), '');
+  // The stamp of before, and one wrapped in the link: the line of the build in the link.
+  const whole = /the whole footer's stamp is a link \("\/zurp-o-matic\/"\), expected its engine's name alone: the line of the build is text to be selected/;
+  assert.match(stamped(STAMP_WHOLE), whole);
+  assert.match(stamped(`<a href="/zurp-o-matic/">${STAMP_PLAIN}</a>`), whole);
+  // A link that takes the line of the build in with the name, one on the line, one more on the first line.
+  assert.match(stamped(STAMP_PLAIN.replace('<span class="shell-stamp-engine"', '<a href="/zurp-o-matic/"><span class="shell-stamp-engine"').replace(BUILD, `${BUILD}</a>`)), /the link of the footer's stamp says "zurp-o-matic01 DEC 2026 · rev 4218de0", expected the engine's name alone, "zurp-o-matic"/);
+  const onRev = STAMP_LINK.replace('rev 4218de0', 'rev <a href="/zurp-o-matic/">4218de0</a>');
+  assert.match(stamped(onRev), /holds 2 link\(s\), expected 1[\s\S]*the link of the footer's stamp says "4218de0", expected the engine's name alone/);
+  assert.match(stamped(STAMP_PLAIN.replace('Stamped &amp; filed by', '<a href="/zurp-o-matic/">Stamped &amp; filed by</a>')), /the link of the footer's stamp says "Stamped & filed by"[\s\S]*is not in its engine's name/);
+  assert.match(stamped(STAMP_LINK.replace('<a href', '<a target="_blank" href')), /the link of the footer's stamp opens elsewhere \(target="_blank"\), expected the same tab/);
+  // Without a page of the engine: no link, on the name nor on the whole stamp.
+  const noEngine = { ...WANT, stamp: { ...WANT.stamp, href: null } };
+  assert.equal(stamped(STAMP_PLAIN, noEngine), '');
+  assert.match(stamped(STAMP_WHOLE, noEngine), /the footer's stamp is a link \("\/zurp-o-matic\/"\), expected none/);
+  // The rev in one piece: a tag or an invisible character in it, in either language.
+  const cut = /the line of the build in the footer's stamp "01 DEC 2026 · rev 4218de0" is cut by a tag/;
+  assert.match(stamped(STAMP_LINK.replace('4218de0', '4218<wbr>de0')), cut);
+  assert.match(stamped(STAMP_LINK.replace('4218de0', '<b>4218</b>de0')), cut);
+  assert.equal(stamped(STAMP_LINK.replace('01 DEC 2026 · rev 4218de0', '<span><span lang="en">01 DEC 2026 · rev 4218de0</span></span>')), '', 'in its group of the languages, whole');
+  for (const hidden of ['\u200b', '\u2060', '\ufeff', '\u00ad', '&shy;', '&#8203;']) assert.match(stamped(STAMP_LINK.replace('4218de0', `4218${hidden}de0`)), /the footer's stamp dates the build /, JSON.stringify(hidden));
 });
 
 // The CSS of a page, as Astro minifies it: the layout's palette and page ground, the header's global
