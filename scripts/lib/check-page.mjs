@@ -29,10 +29,11 @@
 //   - THE INSTALL BLOCK: with an install command in the catalog, exactly one [data-install-command]
 //     whose [data-command] is that command; without one, none;
 //   - THE MEASUREMENT SLIP: with measurements, exactly one [data-slip], for the first of them: its
-//     line, its figure (the factor as src/lib/sheet-page.mjs writes it — one decimal, whole from 10 —
-//     with a comparison, the value and its unit without), who wins (with a comparison only,
-//     `data-winner` the catalog's), its two graduated rules — reference, then product, each with its
-//     raw value — with a comparison and none without,
+//     line, its figure (the factor as src/lib/sheet-page.mjs writes it — one decimal, whole from 10, a
+//     decimal comma in French — with a comparison, the value and its unit without), who wins (with a
+//     comparison only, `data-winner` the catalog's: `tie`, no side named, beside « ×1.0 »), its two
+//     graduated rules — reference, then product, each with its value, unrounded — with a comparison
+//     and none without,
 //     its four fields (commit, passes, machine, date of the conditions), its validity line; without
 //     measurements, none;
 //   - « MEASUREMENTS »: with measurements, exactly one [data-measurements] section (id

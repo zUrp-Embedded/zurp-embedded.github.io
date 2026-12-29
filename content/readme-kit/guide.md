@@ -545,8 +545,11 @@ installCommand: pio pkg install --library "zurp-embedded/gremlin"
   est un cas normal, pas un manque. Les deux valeurs d'une comparaison sont strictement positives.
 - **L'écart à la référence n'est jamais écrit dans la fiche : le site le déduit** des deux valeurs,
   pour qu'il ne les contredise jamais. Il en tire le facteur (la plus grande valeur sur la plus
-  petite, au moins 1) et le côté qui gagne (le produit, ou la référence ; à égalité, aucun). Une
-  mesure qui écrit elle-même un écart (`factor`, `winner`, `gap`, `comparison`) n'est pas publiée.
+  petite, au moins 1) et le côté qui gagne, le produit ou la référence. **Quand le facteur s'affiche
+  « ×1.0 »** (« ×1,0 » en français), c'est-à-dire quand la plus grande valeur dépasse la plus petite
+  de moins de 5 %, la page annonce une égalité (« Tie », « Égalité ») et ne nomme aucun gagnant ; dès
+  « ×1.1 », elle le nomme. Une mesure qui écrit elle-même un écart (`factor`, `winner`, `gap`,
+  `comparison`) n'est pas publiée.
 - **L'état du dossier** est une liste d'entrées : chacune a un état, `done` (fait), `in-progress`
   (en cours), `not-started` (pas commencé) ou `out-of-scope` (hors champ), et un texte.
 - **La commande d'installation** est un texte, la commande telle que l'utilisateur la tape.

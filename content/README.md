@@ -136,7 +136,11 @@ mesures n'a ni bordereau, ni section « Measurements », ni onglet « Measuremen
 texte sont dits dans les commentaires du fichier : `{{product}}` est le nom du produit, `{{factor}}`
 l'écart à la référence (celui du catalogue, arrondi à une décimale, à l'entier à partir de 10 :
 « ×2.5 », « ×500 »), `{{value}}` et `{{unit}}` une
-valeur et son unité, `{{name}}` le nom de celui qui gagne. Les données (les mesures, leurs
+valeur et son unité, `{{name}}` le nom de celui qui gagne — à « ×1.0 », personne : la page dit `tie`
+(« Tie », « Égalité ») —, `{{passes}}` le nombre de passes accordé (`measurements.pass` pour une
+seule, `measurements.passes` au-delà). `{{factor}}` et `{{value}}` portent le signe décimal de la
+langue, `decimal` : le point en anglais, la virgule en français (« ×2,5 »), leur seule différence ;
+les textes de la fiche ne changent pas. Les données (les mesures, leurs
 conditions, l'état du dossier, la commande) sont celles de la fiche, dans le dépôt du produit (la
 norme : § 5 de `readme-kit/guide.md`).
 

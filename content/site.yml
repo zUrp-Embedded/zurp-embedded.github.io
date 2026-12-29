@@ -173,12 +173,14 @@ product:
   newTabArrow: ↗
   # The two numbers of a measurement. `value`: a value and its unit ({{value}}, {{unit}}); `factor`:
   # the gap to the reference, the larger value over the smaller, one decimal, whole from 10 — ×2.5,
-  # ×500 ({{factor}}); `none`: no comparison, in the reference and gap columns.
+  # ×500 ({{factor}}); `decimal`: the decimal mark of both numbers in this language, the only thing a
+  # language changes in them; `none`: no comparison, in the reference and gap columns.
   value: '{{value}} {{unit}}'
   factor: '×{{factor}}'
+  decimal: '.'
   none: —
   # Who wins a comparison, said in the slip and in the gap column: {{name}} is the product's or the
-  # reference's name.
+  # reference's name; `tie`, no winner, when the gap is shown as ×1.0.
   wins: '{{name}} wins'
   tie: Tie
   # The measurement slip, beside the top of the page, for the first measurement the sheet publishes.
@@ -206,9 +208,10 @@ product:
     separator: /
     reference: '{{product}} / {{repo}}'
   # The section of the measurements: its title, the heads of the four columns of its table
-  # ({{product}} in `product`: the product's name in capitals), the sentence of the conditions under it ({{machine}}, {{runs}},
-  # {{statistic}}), and the stamp beside it: `stamp` on measurements, with `stampLine` ({{date}},
-  # {{commit}}); `specimen` on test data, the word alone.
+  # ({{product}} in `product`: the product's name in capitals), the sentence of the conditions under it
+  # ({{machine}}, {{passes}}, {{statistic}}; {{passes}} is `pass` for a single run, `passes` for two
+  # or more, each with {{runs}}), and the stamp beside it: `stamp` on measurements, with `stampLine`
+  # ({{date}}, {{commit}}); `specimen` on test data, the word alone.
   measurements:
     title: Measurements
     quantity: QUANTITY
@@ -217,8 +220,10 @@ product:
     gap: RATIO
     referenceValue: '{{name}} · {{value}}'
     conditions: >-
-      Measurement conditions: {{machine}}, {{runs}} passes, {{statistic}}. Each quantity links to
+      Measurement conditions: {{machine}}, {{passes}}, {{statistic}}. Each quantity links to
       its protocol, replayable. A line without a protocol is not published.
+    pass: '{{runs}} pass'
+    passes: '{{runs}} passes'
     stamp: MEASURED
     stampLine: '{{date}} · {{commit}}'
     # When the sheet declares its measurements test data (`measurements.illustrative: true`): the

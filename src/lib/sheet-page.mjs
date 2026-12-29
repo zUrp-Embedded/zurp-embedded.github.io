@@ -39,7 +39,12 @@
 //   - the factor is the catalog's (`comparison.factor`, never recomputed), rounded to one decimal, and
 //     shown whole when that reaches 10 (ticket #117, the human on 2026-12-09: « ×500 tout court » —
 //     past 10 a decimal says nothing of an order of magnitude, and « ×500.0 » broke the slip's line):
-//     500 → ×500, 12.4 → ×12, 9.96 → ×10, 9.94 → ×9.9, 2 → ×2.0, 1.449 → ×1.4;
+//     500 → ×500, 12.4 → ×12, 9.96 → ×10, 9.94 → ×9.9, 2 → ×2.0, 1.449 → ×1.4. Shown as ×1.0, it is a
+//     tie, and no side is named (ticket #196: the catalog's `winner`, src/lib/sheet-data.mjs, deducedGap);
+//   - the numbers of a measurement — its value, its reference's, the factor — carry the decimal mark of
+//     the site's language the page is read in (`decimal` of content/: « 14.31 », « 14,31 » in French;
+//     the human, 2026-12-29, ticket #196), and nothing else of them changes: no thousands separator,
+//     no rounding. A text the sheet writes (a quantity, a unit, a name, a machine) is never touched;
 //   - the sections are numbered in the order of those present — their band says the number, the
 //     separator, the title (ticket #29: « 1 / Measurements », the mock-up « Bureau chaleureux ») —,
 //     and their reference carries the product's name in capitals, as the template's « ZE-014 / SECT.
@@ -89,7 +94,7 @@ import { catalogContent, fill, licenseContent, manualContentOf, siteContent, sta
 import { licenseStamps } from './license-stamp.mjs';
 import { manualTabs } from './manual.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf, withSiteLangs } from './languages.mjs';
-import { SHEET_DATA } from './sheet-data.mjs';
+import { SHEET_DATA, factorDigits } from './sheet-data.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from './placeholder-posters.mjs';
 
 /** The four states of a file entry, in the order the template shows them. */
@@ -119,6 +124,7 @@ const TEXT_KEYS = [
   'newTabArrow',
   'value',
   'factor',
+  'decimal',
   'none',
   'wins',
   'tie',
@@ -141,6 +147,8 @@ const TEXT_KEYS = [
   'measurements.gap',
   'measurements.referenceValue',
   'measurements.conditions',
+  'measurements.pass',
+  'measurements.passes',
   'measurements.stamp',
   'measurements.stampLine',
   'measurements.specimen',
@@ -176,17 +184,17 @@ export function productPageTexts(site) {
   return texts;
 }
 
-/** A value and its unit, as the page writes it. */
-export const formatValue = (value, unit, texts) => fill(texts.value, { value: String(value), unit });
+/** The digits of a number, with the decimal mark of the texts' language in place of the dot. */
+const withDecimal = (digits, texts) => digits.replace('.', texts.decimal);
 
-/**
- * A factor (≥ 1, unrounded, the catalog's): rounded to one decimal, and written whole when that is 10
- * or more (9.96 is « 10.0 » at one decimal, hence ×10; 9.94 stays ×9.9).
- */
-export const formatFactor = (factor, texts) => {
-  const tenth = factor.toFixed(1);
-  return fill(texts.factor, { factor: Number(tenth) >= 10 ? factor.toFixed(0) : tenth });
-};
+/** A value and its unit, as the page writes it: the number in the texts' language, the unit as the sheet writes it. */
+export const formatValue = (value, unit, texts) => fill(texts.value, { value: withDecimal(String(value), texts), unit });
+
+/** A factor (≥ 1, unrounded, the catalog's), as the page writes it (factorDigits), in the texts' language. */
+export const formatFactor = (factor, texts) => fill(texts.factor, { factor: withDecimal(factorDigits(factor), texts) });
+
+/** The number of runs in words, agreeing with it: « 1 pass », « 50 passes ». */
+const passesText = (runs, texts) => fill(runs === 1 ? texts.measurements.pass : texts.measurements.passes, { runs });
 
 /** Who wins a comparison, in words. */
 const winsText = (comparison, product, texts) =>
@@ -337,7 +345,7 @@ export function productPage(written, { texts, statuses, licences }) {
         winner: r.comparison?.winner ?? null,
         wins: r.comparison ? winsText(r.comparison, product, t) : null,
       })),
-      conditions: fill(t.measurements.conditions, { machine: conditions.machine, runs: conditions.runs, statistic: conditions.statistic }),
+      conditions: fill(t.measurements.conditions, { machine: conditions.machine, passes: passesText(conditions.runs, t), statistic: conditions.statistic }),
       stamp: illustrative ? null : { title: t.measurements.stamp, line: fill(t.measurements.stampLine, { date: conditions.date, commit: conditions.commit.slice(0, SHORT_COMMIT) }) },
       specimen: illustrative ? { word: t.measurements.specimen } : null,
     },

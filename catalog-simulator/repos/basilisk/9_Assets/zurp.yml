@@ -51,7 +51,7 @@ measurements:
   en:
     conditions:
       machine: Raspberry Pi 5, libcamera 0.3
-      runs: 20
+      runs: 1               # une seule passe : la phrase des conditions s'accorde
       statistic: median
       date: 2026-11-25
       commit: 'a1b2c3d'
@@ -64,10 +64,18 @@ measurements:
           name: Pinefeat
           value: 360
           better: lower     # le produit gagne : facteur 2
+      - quantity: Aperture step, f/2.8 to f/4.0
+        value: 10.2
+        unit: ms
+        protocol: BENCHMARKS.md#aperture
+        reference:
+          name: Pinefeat
+          value: 10
+          better: lower     # une égalité : l'écart s'affiche ×1.0, aucun gagnant
   fr:
     conditions:
       machine: Raspberry Pi 5, libcamera 0.3
-      runs: 20
+      runs: 1
       statistic: médiane
       date: 2026-11-25
       commit: 'a1b2c3d'
@@ -79,6 +87,14 @@ measurements:
         reference:
           name: Pinefeat
           value: 360
+          better: lower
+      - quantity: Pas du diaphragme, de f/2.8 à f/4.0
+        value: 10.2
+        unit: ms
+        protocol: BENCHMARKS.md#aperture
+        reference:
+          name: Pinefeat
+          value: 10
           better: lower
 
 fileStatus:

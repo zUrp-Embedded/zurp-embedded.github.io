@@ -19,9 +19,10 @@ import { readConfig } from '../zurp-o-matic/config.mjs';
 import { artifactFile, readAndSnapshot } from '../zurp-o-matic/catalog/loader.mjs';
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { withInterpretation } from '../src/lib/interpretation.mjs';
+import { readSheetData } from '../src/lib/sheet-data.mjs';
 import { catalogContent, licenseContent, siteContent } from '../src/lib/content.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
-import { formatFactor, pageOptionsIn, productPage, productPageTexts } from '../src/lib/sheet-page.mjs';
+import { formatFactor, pageOptionsIn, productPage, productPageTexts, productVariants } from '../src/lib/sheet-page.mjs';
 import { manualHtml } from '../src/lib/manual.mjs';
 import { HEAD_GONE, HEAD_PARTS, PICTURE_SIDE, SAME_PICTURE, elementsWith, pageTopProblems, pictureDistance, posterPictureProblems, posterUrlsOf, productPageProblems, repoLinkProblems } from '../scripts/lib/check-page.mjs';
 import { pagePoster } from '../src/lib/sheet-page.mjs';
@@ -75,10 +76,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /**
  * A page holding what the guard reads, as src/pages/[slug]/index.astro and its components write it
  * (their data-* attributes, the order of the parts), from the model of `product` — the blocks of its
- * manual among them.
+ * manual among them —, in the words of `options` (the site's English by default).
  */
-function pageHtml(product) {
-  const w = productPage(product, OPTIONS);
+function pageHtml(product, options = OPTIONS) {
+  const w = productPage(product, options);
   const cartouche = `<dl>${w.cartouche.map((b) => `<div><dt data-cartouche-label="${b.key}">${esc(b.label)}</dt><dd data-cartouche-value="${b.key}">${esc(b.value)}</dd></div>`).join('')}</dl>`;
   const licences = w.licences.length ? `<p>${w.licences.map((l) => `<span class="licence" data-licence="${l.kind}">${esc(l.text)}</span>`).join('')}</p>` : '';
   const install = w.install
@@ -983,4 +984,163 @@ test('24. a factor of 10 or more written whole on the built pages (dist/, ticket
     }
   }
   assert.ok(large.length >= 2, `a factor of 10 or more on a slip and in a section: ${large.join(', ')}`);
+});
+
+// 25 ------------------------------------------------------------------------------------------------
+/** Gremlin measured otherwise: `results` and `conditions` as a sheet writes them, judged as the site judges a sheet (readSheetData). */
+const CONDITIONS = { machine: 'ESP32-S3', runs: 50, statistic: 'median', date: '2026-11-20', commit: '3f9c2e1' };
+function measured(results, conditions = {}, product = {}) {
+  const set = { conditions: { ...CONDITIONS, ...conditions }, results: results.map((r) => ({ quantity: 'Decode', unit: 'ms', protocol: 'BENCHMARKS.md', ...r })) };
+  const { measurements, problems: wrong } = readSheetData({ measurements: set }, { repoUrl: GREMLIN.repo, where: 'gremlin' });
+  assert.deepEqual(wrong, [], 'a valid sheet');
+  return { ...GREMLIN, ...product, measurements };
+}
+/** The numbers the page writes: the slip's figure and rules, and each row's reference, value and gap. */
+const numbersOf = (w) => ({ figure: w.slip.figure, rules: w.slip.rules.map((r) => r.value), rows: w.measurements.rows.map((r) => [r.reference, r.value, r.gap]) });
+
+test('25. the number of runs agrees in the conditions\' sentence (ticket #196): « 1 pass », « 2 passes » in English, « 1 passe », « 2 passes » in French; the slip\'s PASSES field keeps its form', () => {
+  const said = (runs, lang) => productPage(measured([{ value: 412 }], { runs }), OPTIONS_IN(lang));
+  const EN = (passes) => `Measurement conditions: ESP32-S3, ${passes}, median. Each quantity links to its protocol, replayable. A line without a protocol is not published.`;
+  const FR = (passes) => `Conditions de mesure\u00a0: ESP32-S3, ${passes}, median. Chaque grandeur renvoie à son protocole, rejouable. Une ligne sans protocole n’est pas publiée.`;
+  assert.equal(said(1, 'en').measurements.conditions, EN('1 pass'));
+  assert.equal(said(2, 'en').measurements.conditions, EN('2 passes'));
+  assert.equal(said(50, 'en').measurements.conditions, EN('50 passes'));
+  assert.equal(said(1, 'fr').measurements.conditions, FR('1 passe'));
+  assert.equal(said(2, 'fr').measurements.conditions, FR('2 passes'));
+  assert.equal(said(50, 'fr').measurements.conditions, FR('50 passes'));
+  for (const lang of ['en', 'fr']) {
+    assert.deepEqual(said(1, lang).slip.fields.find((f) => f.key === 'passes'), { key: 'passes', label: 'PASSES', value: '1 · median' }, lang);
+  }
+});
+
+// 26 ------------------------------------------------------------------------------------------------
+test('26. the decimal mark of the numbers of a measurement is the reader\'s language\'s (ticket #196): a comma in French, in the slip and in the table, and nothing else changes — no thousands separator, no rounding —; the dot in English, without JavaScript and in a third language; no text of the sheet changes', () => {
+  const p = measured([
+    { value: 14.31, unit: 'J', reference: { name: 'Upstream', value: 17.172, better: 'lower' } },
+    { value: 1234567.125, unit: 'B' },
+    { value: 412, unit: 'µs', reference: { name: 'Upstream', value: 1030, better: 'lower' } },
+    { value: 1.5, unit: 's', reference: { name: 'Upstream', value: 750, better: 'lower' } },
+  ]);
+  const english = {
+    figure: '×1.2',
+    rules: ['17.172 J', '14.31 J'],
+    rows: [['Upstream · 17.172 J', '14.31 J', '×1.2'], ['—', '1234567.125 B', '—'], ['Upstream · 1030 µs', '412 µs', '×2.5'], ['Upstream · 750 s', '1.5 s', '×500']],
+  };
+  const french = {
+    figure: '×1,2',
+    rules: ['17,172 J', '14,31 J'],
+    rows: [['Upstream · 17,172 J', '14,31 J', '×1,2'], ['—', '1234567,125 B', '—'], ['Upstream · 1030 µs', '412 µs', '×2,5'], ['Upstream · 750 s', '1,5 s', '×500']],
+  };
+  assert.deepEqual(numbersOf(productPage(p, OPTIONS_IN('en'))), english);
+  assert.deepEqual(numbersOf(productPage(p, OPTIONS_IN('fr'))), french);
+  // A first measurement without a comparison: its value is the slip's figure.
+  assert.deepEqual(['en', 'fr'].map((lang) => productPage(measured([{ value: 14.31, unit: 'J' }]), OPTIONS_IN(lang)).slip.figure), ['14.31 J', '14,31 J']);
+  // The versions of the page: a sheet written once follows its reader; a third language reads the
+  // numbers as English, as it reads the site's words.
+  const versions = (product) => Object.fromEntries(productVariants(product, OPTIONS_IN, ['measurements']).map((v) => [v.lang, numbersOf(v.page)]));
+  assert.deepEqual(versions(p), { en: english, fr: french });
+  assert.deepEqual(versions({ ...p, measurements: { fr: p.measurements, de: p.measurements } }), { en: english, fr: french, de: english });
+
+  // The texts of the sheet, each with a dot (a commit and a date hold none): as written, in each language.
+  const dotted = measured(
+    [{ quantity: 'Decode v1.2', value: 3.5, unit: 'MB/s.core', reference: { name: 'Lib 3.4', value: 7.7, better: 'higher' } }],
+    { machine: 'ESP32 at 2.4 GHz', statistic: 'p99.9' },
+    { name: 'Gremlin 2.0' },
+  );
+  for (const [lang, ref, own, gap, line, wins] of [
+    ['en', '7.7', '3.5', '×2.2', 'Decode v1.2, against Lib 3.4', 'Lib 3.4 wins'],
+    ['fr', '7,7', '3,5', '×2,2', 'Decode v1.2, face à Lib 3.4', 'Lib 3.4 l’emporte'],
+  ]) {
+    const { slip, measurements: m } = productPage(dotted, OPTIONS_IN(lang));
+    assert.equal(slip.line, line, lang);
+    assert.equal(slip.figure, gap, lang);
+    assert.equal(slip.verdict.text, wins, lang);
+    assert.deepEqual(slip.rules.map((r) => [r.label, r.value]), [[lang === 'fr' ? 'RÉF.' : 'REF.', `${ref} MB/s.core`], ['Gremlin 2.0', `${own} MB/s.core`]], lang);
+    assert.deepEqual(slip.fields.map((f) => f.value), ['3f9c2e1', '50 · p99.9', 'ESP32 at 2.4 GHz', '2026-11-20'], lang);
+    assert.equal(m.heads[2], 'GREMLIN 2.0', lang);
+    assert.deepEqual([m.rows[0].quantity, m.rows[0].reference, m.rows[0].value, m.rows[0].gap, m.rows[0].wins], ['Decode v1.2', `Lib 3.4 · ${ref} MB/s.core`, `${own} MB/s.core`, gap, wins], lang);
+    assert.ok(m.conditions.includes('ESP32 at 2.4 GHz, 50 passes, p99.9.'), `${lang}: ${m.conditions}`);
+    assert.equal(m.stamp.line, '2026-11-20 · 3f9c2e1', lang);
+  }
+  // The guard: the French page with the dot is refused, and the comma passes.
+  const html = pageHtml(p, OPTIONS_IN('fr'));
+  assert.deepEqual(productPageProblems(html, p, OPTIONS_IN('fr')), []);
+  const dot = productPageProblems(html.replaceAll('×1,2', '×1.2').replaceAll('14,31', '14.31'), p, OPTIONS_IN('fr')).join('\n');
+  assert.match(dot, /the slip's figure is \["×1\.2"\], expected \["×1,2"\]/);
+  assert.match(dot, /measurement row 1 .*: the value says "14\.31 J", expected "14,31 J"/);
+  assert.match(dot, /measurement row 1 .*: the gap is \["×1\.2"\], expected "×1,2"/);
+});
+
+// 27 ------------------------------------------------------------------------------------------------
+test('27. a gap shown as ×1.0 is a tie (ticket #196): « Tie », « Égalité », no side named in the slip nor in the table, by a word nor a mark; shown as ×1.1, the winner is named; whichever way wins; the guard refuses the page that names the wrong one', () => {
+  for (const [value, reference, better, shown, winner] of [
+    [10, 10.2, 'lower', '1.0', 'tie'],
+    [10, 10.2, 'higher', '1.0', 'tie'],
+    [10.2, 10, 'lower', '1.0', 'tie'],
+    [10.2, 10, 'higher', '1.0', 'tie'],
+    [100, 104.9, 'lower', '1.0', 'tie'],
+    [104.9, 100, 'higher', '1.0', 'tie'],
+    [7, 7, 'lower', '1.0', 'tie'],
+    [100, 105.1, 'lower', '1.1', 'product'],
+    [100, 105.1, 'higher', '1.1', 'reference'],
+    [105.1, 100, 'lower', '1.1', 'reference'],
+    [105.1, 100, 'higher', '1.1', 'product'],
+  ]) {
+    const p = measured([{ value, reference: { name: 'Upstream', value: reference, better } }]);
+    for (const [lang, words] of [
+      ['en', { tie: 'Tie', product: 'Gremlin wins', reference: 'Upstream wins' }],
+      ['fr', { tie: 'Égalité', product: 'Gremlin l’emporte', reference: 'Upstream l’emporte' }],
+    ]) {
+      const at = `${value} against ${reference}, ${better}, in ${lang}`;
+      const options = OPTIONS_IN(lang);
+      const w = productPage(p, options);
+      const gap = `×${lang === 'fr' ? shown.replace('.', ',') : shown}`;
+      const [row] = w.measurements.rows;
+      assert.deepEqual([w.slip.figure, w.slip.verdict], [gap, { winner, text: words[winner] }], at);
+      assert.deepEqual([row.gap, row.winner, row.wins], [gap, winner, words[winner]], at);
+      const html = pageHtml(p, options);
+      const problemsOf = (page) => productPageProblems(page, p, options).join('\n');
+      assert.equal(problemsOf(html), '', at);
+      // The page that names another side — or, the winner known, a tie: refused, by its word and by its mark.
+      for (const other of ['tie', 'product', 'reference'].filter((x) => x !== winner)) {
+        const marked = problemsOf(html.replaceAll(`data-winner="${winner}"`, `data-winner="${other}"`));
+        assert.match(marked, /the slip does not say who wins as the catalog does/, `${at}, marked ${other}`);
+        assert.ok(marked.includes(`data-winner is "${other}", the catalog's winner is "${winner}"`), `${at}, marked ${other}`);
+        const worded = problemsOf(html.replaceAll(`>${words[winner]}<`, `>${words[other]}<`));
+        assert.match(worded, /the slip does not say who wins as the catalog does/, `${at}, said ${other}`);
+        assert.ok(worded.includes(`says who wins ["${words[other]}"], expected ["${words[winner]}"]`), `${at}, said ${other}`);
+      }
+    }
+  }
+});
+
+// 28 ------------------------------------------------------------------------------------------------
+test('28. the built pages (dist/, ticket #196): Basilisk\'s, measured in one run, says « 1 pass », « 1 passe », and its second measurement, 10.2 against 10, a tie, its mark no side\'s; Gremlin\'s numbers with the dot in English and without JavaScript, the comma in French, in its slip and its table', { skip: !(built && existsSync(join(DIST, 'basilisk', 'index.html'))) && 'no dist/: run the build first' }, () => {
+  const seen = (html, name, value) => elementsWith(html, name, value).map((el) => textOf(el.inner));
+  assert.equal(problems(raw('basilisk'), CATALOG.basilisk), '', 'the guard takes the page of a tie');
+  for (const [lang, sentence, cells] of [
+    ['en', 'Raspberry Pi 5, libcamera 0.3, 1 pass, median.', ['Pinefeat · 10 ms', '10.2 ms', '×1.0', 'Tie']],
+    ['fr', 'Raspberry Pi 5, libcamera 0.3, 1 passe, médiane.', ['Pinefeat · 10 ms', '10,2 ms', '×1,0', 'Égalité']],
+  ]) {
+    const html = pageInLanguage(raw('basilisk'), lang);
+    assert.ok(seen(html, 'data-conditions')[0].includes(sentence), `${lang}: ${seen(html, 'data-conditions')[0]}`);
+    const rows = elementsWith(html, 'data-measure');
+    assert.deepEqual(rows.map((r) => r.attrs['data-winner']), ['product', 'tie'], lang);
+    const { inner } = rows[1];
+    assert.deepEqual([...seen(inner, 'data-cell', 'reference'), ...seen(inner, 'data-cell', 'value'), ...seen(inner, 'data-gap'), ...seen(inner, 'data-wins')], cells, lang);
+  }
+  // Without JavaScript the page shows its English versions: what an English reader sees.
+  for (const [lang, values, gaps, references] of [
+    ['en', ['412 µs', '3.2 MB/s', '14.2 KB', '312 bytes'], ['×2.5', '×2.0', '×1.4', '—'], ['ArduinoJson 7 · 1030 µs', 'ArduinoJson 7 · 1.6 MB/s', 'jsmn · 9.8 KB', '—']],
+    ['fr', ['412 µs', '3,2 MB/s', '14,2 KB', '312 bytes'], ['×2,5', '×2,0', '×1,4', '—'], ['ArduinoJson 7 · 1030 µs', 'ArduinoJson 7 · 1,6 MB/s', 'jsmn · 9,8 KB', '—']],
+  ]) {
+    for (const reader of lang === 'en' ? ['en', null] : [lang]) {
+      const html = pageInLanguage(raw('gremlin'), reader);
+      assert.deepEqual(seen(html, 'data-slip-figure'), [gaps[0]], `${reader}: the slip`);
+      assert.deepEqual(seen(html, 'data-cell', 'value'), values, `${reader}: the values`);
+      assert.deepEqual(seen(html, 'data-gap'), gaps, `${reader}: the gaps`);
+      assert.deepEqual(seen(html, 'data-cell', 'reference'), references, `${reader}: the references`);
+      assert.ok(seen(html, 'data-slip-field', 'machine')[0].endsWith('ESP32-S3 at 240 MHz, ESP-IDF 5.3'), `${reader}: the machine as written`);
+    }
+  }
 });

@@ -74,6 +74,7 @@ product:
   newTabArrow: ↗
   value: '{{value}} {{unit}}'
   factor: '×{{factor}}'
+  decimal: ','
   none: —
   wins: '{{name}} l’emporte'
   tie: Égalité
@@ -99,8 +100,10 @@ product:
     gap: RAPPORT
     referenceValue: '{{name}} · {{value}}'
     conditions: >-
-      Conditions de mesure : {{machine}}, {{runs}} passes, {{statistic}}. Chaque grandeur renvoie
+      Conditions de mesure : {{machine}}, {{passes}}, {{statistic}}. Chaque grandeur renvoie
       à son protocole, rejouable. Une ligne sans protocole n’est pas publiée.
+    pass: '{{runs}} passe'
+    passes: '{{runs}} passes'
     stamp: MESURÉ
     stampLine: '{{date}} · {{commit}}'
     specimen: SPÉCIMEN

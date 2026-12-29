@@ -1040,6 +1040,13 @@ test('15. the gap is deduced, never declared: a factor ≥ 1 and the side that w
   assert.deepEqual(deducedGap(1000, 400, 'lower'), { factor: 2.5, winner: 'reference' });
   assert.deepEqual(deducedGap(400, 1000, 'higher'), { factor: 2.5, winner: 'reference' });
   assert.deepEqual(deducedGap(7, 7, 'lower'), { factor: 1, winner: 'tie' });
+  // A factor the page writes 1.0 is a tie, the factor kept unrounded (ticket #196); written 1.1, one wins.
+  for (const better of ['lower', 'higher']) {
+    assert.deepEqual(deducedGap(10, 10.2, better), { factor: 10.2 / 10, winner: 'tie' }, better);
+    assert.deepEqual(deducedGap(10.2, 10, better), { factor: 10.2 / 10, winner: 'tie' }, better);
+  }
+  assert.deepEqual(deducedGap(10, 11, 'lower'), { factor: 1.1, winner: 'product' });
+  assert.deepEqual(deducedGap(10, 11, 'higher'), { factor: 1.1, winner: 'reference' });
 
   const sheet = withResults(`    - { quantity: LowWins, value: 400, unit: s, protocol: P.md, reference: { name: R, value: 1000, better: lower } }
     - { quantity: HighWins, value: 30, unit: s, protocol: P.md, reference: { name: R, value: 10, better: higher } }

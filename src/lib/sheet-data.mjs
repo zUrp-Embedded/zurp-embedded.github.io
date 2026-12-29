@@ -49,9 +49,10 @@
 //
 // THE GAP IS DEDUCED, NEVER DECLARED (§ 4 and § 8 of the brief: it never contradicts the two
 // values). With a reference, the built catalog carries `comparison.factor` ≥ 1 (the larger value
-// over the smaller) and `comparison.winner`: `product`, `reference`, or `tie` when the two values
-// are equal (factor 1). The factor is a ratio, so a comparison needs two values > 0; a measurement
-// that compares a value ≤ 0 is left out. Without a reference: `comparison: null`. A measurement or
+// over the smaller, unrounded) and `comparison.winner`: `product`, `reference`, or `tie` when the
+// factor is written 1.0 (factorDigits: under 1.05, equal values included) — the page never names a
+// winner beside « ×1.0 » (ticket #196). The factor is a ratio, so a comparison needs two values > 0;
+// a measurement that compares a value ≤ 0 is left out. Without a reference: `comparison: null`. A measurement or
 // a reference that declares a deduced key (DEDUCED) is left out, like any key it does not know —
 // the measurement-level counterpart of the engine's DEDUCED (zurp-o-matic/catalog/fields.mjs), which
 // skips the product for a field of the sheet.
@@ -135,8 +136,20 @@ export function protocolLink(ref, repoUrl) {
 }
 
 /**
+ * The digits of a factor (≥ 1, unrounded) as the page writes it: rounded to one decimal, and whole when
+ * that is 10 or more (9.96 is « 10.0 » at one decimal, hence 10; 9.94 stays 9.9). The decimal mark is
+ * the dot: the page writes its language's (src/lib/sheet-page.mjs, formatFactor).
+ * @param {number} factor
+ */
+export function factorDigits(factor) {
+  const tenth = factor.toFixed(1);
+  return Number(tenth) >= 10 ? factor.toFixed(0) : tenth;
+}
+
+/**
  * The deduced gap of a measurement to its reference: the factor (≥ 1, the larger value over the
- * smaller) and the side that wins. Both values must be > 0.
+ * smaller, unrounded) and the side that wins — none, `tie`, when the factor is written 1.0: what the
+ * reader reads decides, not the exact values. Both values must be > 0.
  * @param {number} value the product's
  * @param {number} reference the reference's
  * @param {'lower' | 'higher'} better
@@ -144,7 +157,7 @@ export function protocolLink(ref, repoUrl) {
  */
 export function deducedGap(value, reference, better) {
   const factor = Math.max(value, reference) / Math.min(value, reference);
-  if (value === reference) return { factor: 1, winner: 'tie' };
+  if (factorDigits(factor) === '1.0') return { factor, winner: 'tie' };
   const productLower = value < reference;
   return { factor, winner: productLower === (better === 'lower') ? 'product' : 'reference' };
 }

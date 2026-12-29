@@ -27,7 +27,9 @@ site juge chaque langue des trois données seule ; sa page et sa tuile portent l
 l'accroche, son cartouche les deux de sa catégorie, sa commande d'installation, sa fiche de mesure,
 ses mesures et l'état de son dossier une version par langue — les sections, leurs ancres et les
 onglets de classement une seule fois —, et le lecteur en voit une (l'anglais sans JavaScript) ; le
-README de l'organisation écrit les deux langues de l'accroche. Son onglet Overview est lui aussi en
+README de l'organisation écrit les deux langues de l'accroche. Ses mesures tiennent en une seule passe
+(« 1 pass », « 1 passe »), et la seconde est une égalité : 10,2 contre 10, un écart affiché ×1.0, sans
+gagnant (ticket #196). Son onglet Overview est lui aussi en
 deux langues (plus bas). C'est le seul produit du simulateur à tenir deux langues : les pages de
 tous les autres restent celles qu'elles étaient avant les langues.
 

@@ -158,6 +158,7 @@ export const SHOWN_TEXTS = Object.freeze({
     'product.newTabArrow',
     'product.value',
     'product.factor',
+    'product.decimal',
     'product.none',
     'product.wins',
     'product.tie',

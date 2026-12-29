@@ -91,7 +91,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   zurp-o-matic, les licences), le `<title>`, la meta description et `og:*`, les textes du kit et
   des images (badges, signature, affiches, cartes d'aperçu). Une page calcule ses textes dans
   chaque langue du site (`inSiteLangs` de `src/lib/languages.mjs`) : un texte qui diffère est un
-  groupe du mécanisme, le reste (un nom, une valeur de fiche) s'écrit une fois ; les parties que
+  groupe du mécanisme, le reste (un nom, un texte de fiche) s'écrit une fois ; les parties que
   font les trois données (fiche de mesure, « Measurements », « File status ») ont une version par
   langue du site et de la donnée (`productVariants`), chacune dans les mots de sa langue. Toute page
   tient donc au moins l'anglais et le français, le mécanisme et le bouton : sur chaque page, le
@@ -308,7 +308,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `perforationProblems` de `scripts/lib/check-slip.mjs`), la feuille sur `fiche-papier`, son titre
   sur `fiche-titre` étirée, les barres de la référence et du produit sur `fiche-barre-brune` et
   `fiche-barre-orange`, et une fiche d'ombre en papier bordée de `--brown-light`
-  (`scripts/lib/check-slip.mjs`). Le tableau des mesures est dans un cadre
+  (`scripts/lib/check-slip.mjs`). Dans la fiche et dans le tableau (ticket #196), les nombres d'une
+  mesure (sa valeur, celle de la référence, le rapport) portent le signe décimal du lecteur
+  (`product.decimal` de `content/` : la virgule en français, décision de l'humain du 2026-12-29 ; une
+  troisième langue écrit comme l'anglais), sans autre différence, et les textes de la fiche ne changent
+  pas ; un rapport affiché ×1.0 est une égalité, sans gagnant (`deducedGap` de
+  `src/lib/sheet-data.mjs` : ce que le lecteur lit décide, pas la valeur exacte). Le tableau des mesures est dans un cadre
   `--brown-light` qui défile seul sur un écran étroit, son en-tête sur manila grainé ; celui de l'état
   du dossier défile seul en travers, jamais en hauteur : il tient dans son cadre, ses entrées espacées
   de 10 px par le padding de leurs cellules (ni marge négative ni `border-spacing` vertical, que la

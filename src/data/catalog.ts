@@ -115,7 +115,7 @@ export interface MeasurementComparison {
   better: 'lower' | 'higher';
   /** Deduced: the larger value over the smaller, ≥ 1 (unrounded). */
   factor: number;
-  /** Deduced: the side that wins; `tie` when the two values are equal (factor 1). */
+  /** Deduced: the side that wins; `tie` when the page writes the factor 1.0 (under 1.05). */
   winner: 'product' | 'reference' | 'tie';
 }
 

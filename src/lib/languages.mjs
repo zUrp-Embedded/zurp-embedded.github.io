@@ -18,7 +18,7 @@
 // in content/, French in content/fr/ (src/lib/content.mjs, SHOWN_TEXTS). A page computes them in each
 // (inSiteLangs): a text that differs is a table of languages, which the page renders as a content
 // written by language — a group of the mechanism, an attribute the mechanism sets —; the rest (a
-// name, a value of a sheet) stays one. The <title>, the meta description and the social cards, which
+// name, a text of a sheet) stays one. The <title>, the meta description and the social cards, which
 // cannot change with the reader, stay English (src/lib/content.mjs, UNSHOWN_TEXTS; fixedOf).
 //
 // WHAT A PAGE HOLDS BY LANGUAGE: the languages of the site, then (pageLangsOf) those of the fields of a
@@ -73,7 +73,7 @@ function zipLangs(entries) {
 /**
  * What a page makes of the site's texts, in every language of the site, as one value
  * (zipLangs): `of(lang)` is computed in each language of SITE_LANGS; a text that differs becomes a
- * table of languages, the rest stays as it is — a name, a value of a sheet, a number.
+ * table of languages, the rest stays as it is — a name, a text of a sheet, a whole number.
  * @template T
  * @param {(lang: string) => T} of
  * @returns {T}

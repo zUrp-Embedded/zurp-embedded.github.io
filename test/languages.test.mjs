@@ -320,7 +320,7 @@ test('9. the guard of a product page read in each language (scripts/lib/check-pa
   assert.equal(problems(html), '', 'as the catalog says, in each language');
   const count = (re) => (html.match(re) ?? []).length;
   for (const part of ['data-file-tabs', 'data-measurements', 'data-file-status', 'data-install-command', 'data-conditions']) assert.equal(count(new RegExp(`\\s${part}[\\s>=]`, 'g')), 1, `${part}: once`);
-  for (const [part, n] of [['data-slip', 2], ['data-stamp', 2], ['data-measure', 2], ['data-file-entry', 4]]) assert.equal(count(new RegExp(`\\s${part}[\\s>=]`, 'g')), n, `${part}: one per language`);
+  for (const [part, n] of [['data-slip', 2], ['data-stamp', 2], ['data-measure', 4], ['data-file-entry', 4]]) assert.equal(count(new RegExp(`\\s${part}[\\s>=]`, 'g')), n, `${part}: as many in each language`);
   assert.match(problems(html.replace('>Adaptateur<', '>Adapteur<')), /the cartouche's class says \["Adapteur"\], expected "Adaptateur" \(read in fr\)/);
   // A word of the site in French wrong: caught in French only.
   const label = problems(html.replace('>STATUT<', '>STATUS<'));
