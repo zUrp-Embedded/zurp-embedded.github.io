@@ -219,11 +219,25 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   #100 est retirée, et `check-page`, `check-tabs` échouent si elle revient, `topStyleProblems` de
   `scripts/lib/check-style.mjs` si sa règle `.file-band-name` reste dans les styles, `TOP_GONE`) ; une seule rangée à
   toute largeur, centrée tant qu'elle tient (marges auto du premier et du dernier onglet) dans la
-  bande moins une réserve vide à sa gauche, là où était l'étiquette — les onglets là où l'humain
-  les aimait (« calé à gauche ça ferait trop ordonné ») : `--file-band-reserve`, une longueur du
-  CSS, la même pour tout produit, 212 px dès 1024 px (entre 180 et 220), 106 px dessous, aucune
-  sous 640 px, jamais plus grande quand l'écran rétrécit (`fileBandReserveProblems` de
-  `scripts/lib/check-style.mjs`) —, qui défile en travers dans la bande sinon, jamais à la ligne ;
+  bande moins une réserve vide à sa gauche (`.file-room`), là où était l'étiquette — les onglets là où
+  l'humain les aimait (« calé à gauche ça ferait trop ordonné ») : `--file-band-reserve`, une longueur
+  du CSS, la même pour tout produit, au plus 212 px dès 1024 px (entre 180 et 220), 106 px dessous,
+  aucune sous 640 px, jamais plus grande quand l'écran rétrécit — ; la réserve cède (ticket #189, choix
+  de l'humain du 2026-12-29), en CSS seul : quand les onglets ne tiennent plus à côté d'elle, elle
+  rétrécit d'autant, au pixel, jusqu'à rien (`fileBandReserveProblems` de
+  `scripts/lib/check-style.mjs`) ; quand ils ne tiennent pas dans la bande entière, la rangée défile en
+  travers dans la bande, jamais à la ligne, sa barre de défilement masquée, à dessein, et le script de
+  la page montre une **flèche** de chaque côté où un onglet est caché ou coupé (`[data-file-arrow]`,
+  `start` et `end`, `tabArrowsProblems` de `scripts/lib/check-tabs.mjs`) : un petit onglet fermé de
+  26 × 32 px posé sur la chemise de devant, brun à signe crème au survol ; un clic amène le premier
+  onglet caché de ce côté, entier, avec ceux qui suivent, sans changer ni l'onglet ouvert, ni
+  l'adresse, ni la place de la page (immédiat avec `prefers-reduced-motion`). Les flèches sont **dans le
+  flux** de la bande, jamais par-dessus la rangée : elles ne couvrent aucun onglet ni son anneau ; les
+  deux prennent leur place ensemble, et celle d'un côté où l'on est au bout n'est que non dessinée
+  (`data-idle`), le vide qu'elle laisse voulu : la rangée ne change pas de largeur en défilant. Elles ne
+  sont qu'au pointeur, à dessein : ni bouton ni lien, sans nom, masquées aux lecteurs d'écran et hors de
+  l'ordre de Tab, qui atteignent chaque onglet sans elles. Sans JavaScript, aucune flèche, la réserve
+  cède quand même, la rangée défile ;
   puis les blocs du manuel et les sections « Measurements » et « File status », chacun dans un bloc
   dont le bandeau dit « n / Titre » et la référence « <PRODUIT> / FILE ON GITHUB ↗ » (« DOSSIER
   GITHUB ↗ » en français), le nom du produit à part, un peu plus grand et plus gras (ticket #109 :
@@ -267,7 +281,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   une ligne de titre, la référence sur sa ligne, le nom compté à 14 px : 67 px au plus petit) ; une ancre de bloc ou de titre de bloc arrive sous
   la bande, le bandeau montré entier. Le script de la page
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
-  ramené dans la rangée, et une mesure, la hauteur du bandeau de la feuille affichée
+  ramené dans la rangée (celui que le clavier atteint aussi, jamais celui qu'on presse : la rangée
+  bougerait sous le pointeur), les flèches de la rangée, leur état porté par elles et jamais par la
+  bande, et une mesure, la hauteur du bandeau de la feuille affichée
   (`--sheet-band-h`) ; celui de la coque mesure la barre
   (`--shell-bar-h` : 100 px, mais 114 en français sous 720 px, après un changement de langue sur place
   aussi ; plus quand les réglages du lecteur grossissent le texte, qu'aucune media query ne distingue).
@@ -737,7 +753,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   pince du dessin de celle de l'accueil, ombre et fente comprises, la fente à l'échelle —
   `scripts/lib/check-slip.mjs` — ; le bord crème du bandeau servi ; la table de l'état du dossier
   dans son cadre, la rangée des onglets qui défile sans jamais passer à la ligne, la réserve à sa
-  gauche (180 à 220 px dès 1024 px, aucune sous 640 px, jamais croissante quand l'écran rétrécit) —
+  gauche (au plus 180 à 220 px dès 1024 px, aucune sous 640 px, jamais croissante quand l'écran
+  rétrécit, et qui cède aux onglets jusqu'à rien avant que la rangée ne défile) —
   `scripts/lib/check-style.mjs`, qui refuse aussi toute règle de `.file-repo`, le bouton retiré de
   la tête ; le nom du produit à part dans la référence du bandeau, plus grand ou plus gras, le reste
   à 12 px en 500, et le lien vers le dépôt dans cette référence à l'allure de « SECT. n » (mono,
@@ -752,7 +769,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-page.mjs` ; un bloc à la fois, choisi par l'ancre sans JavaScript, son onglet
   ouvert, aucune étiquette du nom dans la bande et sa disposition la même dans chaque état de la bande (sans
   JavaScript, avant et après le collage), les onglets fermés un ton en retrait de l'ouvert, chacun
-  sur la tranche de sa profondeur pour chaque ancre (l'onglet k ouvert : i avant lui, i − 1 après) —
+  sur la tranche de sa profondeur pour chaque ancre (l'onglet k ouvert : i avant lui, i − 1 après),
+  une flèche de chaque côté de la rangée, aucune montrée sans JavaScript, et, montrées, 24 px au moins,
+  dans le flux et jamais sur la rangée, qui garde à 320 px la place du plus large onglet et de son
+  anneau (194 px : un onglet plus long que « Vue d’ensemble » demande de remesurer `ARROW`) —
   `scripts/lib/check-tabs.mjs` ; le bandeau de la feuille figé dès 640 px là où il est quand la
   bande se colle, les ancres du corps de la feuille sous lui, la ligne du nom comptée dans sa hauteur, sur la bande de chaque nombre de dossiers — `scripts/lib/check-shell.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile

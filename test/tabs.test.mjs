@@ -12,8 +12,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { TAB_ROOM, scrollLeftShowing, shownIndex } from '../src/lib/file-tabs.mjs';
-import { PARTS, WIDTHS, descendants, matches, parseHtml, preludeMeets, tabsMechanismProblems } from '../scripts/lib/check-tabs.mjs';
+import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../src/lib/file-tabs.mjs';
+import { ARROW, PARTS, WIDTHS, descendants, matches, parseHtml, preludeMeets, tabArrowsProblems, tabsMechanismProblems } from '../scripts/lib/check-tabs.mjs';
+import { assertRefused } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -85,11 +86,12 @@ const tab = (id) => `<a class="file-tab" href="#${id}" data-file-tab>${id}</a>`;
 /** The folders behind in the band (ticket #111): a slice per other block, no cap, the farthest first. */
 const pile = (ids) => Math.max(ids.length - 1, 0);
 const slices = (n) => Array.from({ length: n }, (_, i) => `<span class="file-slice" aria-hidden="true" data-file-slice="${n - i}"></span>`).join('');
+const [ARROW_START, ARROW_END] = ['start', 'end'].map((side) => `<span class="file-arrow" aria-hidden="true" data-file-arrow="${side}" hidden></span>`);
 /** A page with a manual, its blocks and its band as src/pages/[slug]/index.astro writes them. */
 const page = ({ ids = ['overview', 'measurements', 'setup', 'status'], tabs = ids, extra = '' } = {}) =>
   '<!DOCTYPE html><html lang="en"><body><header class="shell-compact shell-stick"></header><main class="file"><section class="top"><div class="head" data-page-head><h1 data-product-name>Chimera</h1></div></section>' +
   `<div class="sheets" data-sheets><nav class="file-band" aria-label="Chimera file" data-file-tabs data-file-pile="${pile(ids)}">${slices(pile(ids))}` +
-  `<div class="file-tabs" data-file-tabs-row>${tabs.map(tab).join('')}</div></nav><div class="file-sheets" data-file-sheets>` +
+  `${ARROW_START}<span class="file-room" aria-hidden="true" data-file-room></span><div class="file-tabs" data-file-tabs-row>${tabs.map(tab).join('')}</div>${ARROW_END}</nav><div class="file-sheets" data-file-sheets>` +
   ids
     .map((id) =>
       block(
@@ -172,9 +174,9 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.doesNotMatch(PAGE_CSS, /data-js|data-stuck/, 'no rule of the page on the band\'s state');
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-tab{padding:6px 8px}`), /with JavaScript, the band stuck, the tab #overview has padding-right "8px", without JavaScript "12px": a rule on the band's state changes its layout/);
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{height:40px}`), /with JavaScript, the band stuck, the band has height "40px", without JavaScript "var\(--file-band-h\)"/);
-  assert.match(problems(page(), `${PAGE_CSS}.file-band[data-js] .file-tabs{flex:none}`), /with JavaScript, the band not stuck, the row of the tabs has flex "none", without JavaScript "1 1 0"[\s\S]*with JavaScript, the band stuck, the row of the tabs has flex "none"/);
-  assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-tabs{margin-left:0}`), /with JavaScript, the band stuck, the row of the tabs has margin-left "0", without JavaScript "var\(--file-band-reserve\)": a rule on the band's state changes its layout/, 'the reserve dropped once stuck');
-  assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-tabs{margin-left:0}`), /with JavaScript, the band not stuck, the row of the tabs has margin-left "var\(--file-band-reserve\)", without JavaScript "0"/, 'a rule of the state without JavaScript');
+  assert.match(problems(page(), `${PAGE_CSS}.file-band[data-js] .file-tabs{flex:none}`), /with JavaScript, the band not stuck, the row of the tabs has flex "none", without JavaScript "1 0 auto"[\s\S]*with JavaScript, the band stuck, the row of the tabs has flex "none"/);
+  assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-room{flex:none}`), /with JavaScript, the band stuck, <span class="file-room"> in the band has flex "none", without JavaScript "0 1 var\(--file-band-reserve\)": a rule on the band's state changes its layout/, 'the reserve dropped once stuck');
+  assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-room{flex:none}`), /with JavaScript, the band not stuck, <span class="file-room"> in the band has flex "0 1 var\(--file-band-reserve\)", without JavaScript "none"/, 'a rule of the state without JavaScript');
   assert.match(problems(page(), `${PAGE_CSS}html:has(.file-band[data-stuck]){--file-band-reserve:0px}`), /`html:has\(\.file-band\[data-stuck\]\)` sets --file-band-reserve on a state of the band: a length its layout reads changes with the state/, 'the reserve changed on the root by the state');
   assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-tab{margin:0}}`), /the band stuck, the tab #overview has margin-right "0", without JavaScript .* — at 320, 639 px/, 'at its widths');
   assert.equal(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{box-shadow:0 2px 0 var(--ink)}.file-band[data-stuck] .file-tab{color:var(--ink);background-color:var(--cream)}`), '', 'what only paints may change with the state');
@@ -226,4 +228,130 @@ test('5. the built pages (dist/): every product page passes, read with the CSS o
   const opening = all.replace(/border-top:3px solid var\(--orange\)/g, 'border-top:1.5px solid var(--brown)');
   assert.notEqual(opening, all, 'the open tab\'s line is in the built CSS');
   assert.match(tabsMechanismProblems(html, opening, chimera).join('\n'), /arriving with #conditions, the open tab \(#measurements\) has no orange line on its top/);
+});
+
+// 6 ------------------------------------------------------------------------------------------------
+/** Tabs `widths` px wide, 6 px apart, in a row whose padding is TAB_ROOM: their left and right in it. */
+const laid = (...widths) => {
+  let x = TAB_ROOM;
+  return widths.map((w) => {
+    const left = x;
+    x += w + 6;
+    return { left, right: left + w };
+  });
+};
+
+test('6. the arrows of the row (ticket #189, src/lib/file-tabs.mjs): whether the tabs hold in the whole band, the sides with a tab hidden or cut, where a click takes the row — each click brings the next tab in whole, and the clicks reach the last one, at every width', () => {
+  const tabs = laid(100, 80, 120, 90); // 6–106, 112–192, 198–318, 324–414: 420 px with the room of the rings
+  assert.equal(rowOverflows({ tabs, width: 420, room: TAB_ROOM }), false, 'they hold, to the pixel');
+  assert.equal(rowOverflows({ tabs, width: 419, room: TAB_ROOM }), true, 'a pixel short');
+  const centred = tabs.map(({ left, right }) => ({ left: left + 50, right: right + 50 }));
+  assert.equal(rowOverflows({ tabs: centred, width: 420, room: TAB_ROOM }), false, 'centred: their place in the row says nothing');
+  assert.equal(rowOverflows({ tabs: [], width: 0, room: TAB_ROOM }), false);
+
+  const at = (scrollLeft, width) => ({ scrollLeft, width, tabs });
+  assert.deepEqual(cutSides(at(0, 420)), { start: false, end: false }, 'all seen');
+  assert.deepEqual(cutSides(at(0, 300)), { start: false, end: true });
+  assert.deepEqual(cutSides(at(120, 300)), { start: true, end: false }, 'at the end');
+  assert.deepEqual(cutSides(at(60, 300)), { start: true, end: true });
+  assert.deepEqual(cutSides(at(6, 409)), { start: false, end: false }, 'the row\'s padding alone out of view: no tab cut');
+  assert.deepEqual(cutSides(at(8, 420)), { start: true, end: false }, 'the first cut by 2 px');
+  assert.deepEqual(cutSides(at(0, 412)), { start: false, end: true }, 'the last cut by 2 px');
+
+  const go = (side, scrollLeft, width, list = tabs) => scrollLeftToward({ side, scrollLeft, width, tabs: list, room: TAB_ROOM, max: Math.max(0, list.at(-1).right + TAB_ROOM - width) });
+  assert.equal(go('end', 0, 200), 192, 'the third, hidden, to the left side');
+  assert.equal(go('end', 0, 150), 106, 'the second, cut, to the left side');
+  assert.equal(go('end', 0, 300), 120, 'no farther than the end');
+  assert.equal(go('end', 120, 300), 120, 'nothing left on that side: no move');
+  assert.equal(go('start', 220, 200), 124, 'the third, cut, to the right side');
+  assert.equal(go('start', 0, 200), 0, 'nothing left on that side: no move');
+  assert.equal(go('start', 106, 150), 0, 'never under 0');
+
+  // From either end, at every width a tab holds in: each click shows the tab it was asked for whole,
+  // its ring with it, and the clicks reach the other end.
+  const whole = (tab, scrollLeft, width) => tab.left - 4 >= scrollLeft && tab.right + 4 <= scrollLeft + width;
+  const FR = laid(198, 118, 130, 96, 138, 82); // six tabs, near the French ones
+  for (let width = 210; width < 800; width++) {
+    for (const side of ['end', 'start']) {
+      const max = Math.max(0, FR.at(-1).right + TAB_ROOM - width);
+      let scrollLeft = side === 'end' ? 0 : max;
+      let clicks = 0;
+      while (cutSides({ scrollLeft, width, tabs: FR })[side]) {
+        const wanted = side === 'end' ? FR.find((t) => t.right > scrollLeft + width) : FR.findLast((t) => t.left < scrollLeft);
+        scrollLeft = go(side, scrollLeft, width, FR);
+        assert.ok(whole(wanted, scrollLeft, width), `${width} px, ${side}: the tab at ${wanted.left} whole at ${scrollLeft}`);
+        assert.ok(++clicks <= FR.length, `${width} px, ${side}: the clicks end`);
+      }
+      const last = side === 'end' ? FR.at(-1) : FR[0];
+      assert.ok(last.left >= scrollLeft - 0.5 && last.right <= scrollLeft + width + 0.5, `${width} px: the ${side} reached`);
+    }
+  }
+  // A tab wider than the row (a reader's larger text): a click still moves on, and reaches the end.
+  const wide = laid(100, 400, 90);
+  assert.equal(go('end', 0, 200, wide), 106, 'its left side first');
+  assert.equal(go('end', 106, 200, wide), 414, 'then the next one, at the end');
+  assert.equal(go('end', 0, 200, laid(400)), 212, 'alone: its end');
+  assert.equal(go('start', 414, 200, wide), 106, 'and back');
+
+  // The page's script: the arrows' state on the arrows, the row alone moved, at once when asked.
+  const script = readFileSync(join(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.match(script, /row\.scrollTo\(\{ left: scrollLeftToward\(/, 'a click moves the row, not the page');
+  assert.match(script, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+  assert.match(script, /behavior: still \? 'instant' : 'smooth'/);
+  assert.match(script, /row\.addEventListener\('scroll', point/);
+  assert.match(script, /\[band, \.\.\.tabs\]\.forEach\(\(el\) => moved\.observe\(el\)\)/, 'the window, the language and the fonts change their size');
+  assert.match(script, /addEventListener\('focusin', [\s\S]*?tab\.matches\(':focus-visible'\)/, 'a tab the keyboard reaches, never one pressed');
+  assert.doesNotMatch(script, /\.focus\(|scrollIntoView|window\.scroll/, 'neither the focus nor the page');
+});
+
+// 7 ------------------------------------------------------------------------------------------------
+const arrowProblems = (html, css = PAGE_CSS) => tabArrowsProblems(html, `*{box-sizing:border-box}${css}`, CHIMERA).join('\n');
+
+test('7. the guard of the arrows (scripts/lib/check-tabs.mjs, tabArrowsProblems): the page as the site writes it passes; an arrow missing or misplaced, shown without JavaScript, laid over the row, too small, taking too much of a narrow screen, drawn with nothing left on its side, a stop of the Tab key, fails', () => {
+  assert.equal(arrowProblems(page()), '', 'as written');
+  assert.equal(arrowProblems('<html><body><main class="file"></main></body></html>'), '', 'no band, no arrow');
+  // Missing, or not on its side of the row.
+  assert.match(arrowProblems(page().replace(ARROW_END, '')), /the band of the filing tabs holds \["start","the row"\], 1 arrow\(s\) \[data-file-arrow\] on the page, expected \["start","the row","end"\]: without them nothing says the row scrolls/);
+  assert.match(arrowProblems(page().replace(ARROW_START, '').replace(ARROW_END, '')), /holds \["the row"\], 0 arrow\(s\)/);
+  assert.match(arrowProblems(page().replace(ARROW_START, '').replace(ARROW_END, ARROW_END + ARROW_START)), /holds \["the row","end","start"\], 2 arrow\(s\)/);
+  // Shown without JavaScript: `hidden` not written, or a rule over it.
+  const bare = arrowProblems(page().replace(ARROW_END, ARROW_END.replace(' hidden', '')));
+  assert.match(bare, /^dist\/chimera\/index\.html: without JavaScript, the arrow \[data-file-arrow="end"\] shows: it would do nothing — only the page's script shows it \(ticket #189\)$/, 'alone');
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{display:flex}`), /without JavaScript, the arrow \[data-file-arrow="start"\] shows/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-arrow{display:flex}}`), /without JavaScript, the arrow \[data-file-arrow="start"\] shows.* — at 320, 639 px/, 'at its widths');
+  // Shown by the script: seen, and covering nothing.
+  assert.match(arrowProblems(page(), PAGE_CSS.replace('.file-arrow:not([hidden]) {\n    display: flex;', '.file-arrow:not([hidden]) {\n    display: none;')), /the arrow \[data-file-arrow="start"\], shown by the page's script \(`hidden` taken off\), does not show \(display "none"/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{position:absolute}`), /the arrow \[data-file-arrow="end"\] is not in the band's flow beside the row \(position "absolute", .*\): laid over the row, it covers the open tab or a tab focused, or its ring/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow[data-file-arrow='end']{margin-left:-20px}`), /the arrow \[data-file-arrow="end"\] is not in the band's flow .*margins \["-20px","0"\]/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{width:20px}`), /the arrow \[data-file-arrow="start"\] is \["20px","32px"\] wide and high, expected 24 px each way at least/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{width:40px}`), /at 320 px the arrows leave the row of the tabs 188 px, expected 194 px at least: the widest tab, 182 px, with the room of its ring on each side/);
+  const kept = PAGE_CSS.replace('.file-arrow:not([hidden]) ~ .file-tabs {\n    flex: 1 1 auto;', '.file-arrow:not([hidden]) ~ .file-tabs {\n    flex: 1 0 auto;');
+  assert.notEqual(kept, PAGE_CSS);
+  assert.match(arrowProblems(page(), kept), /with the arrows shown, the row of the tabs does not take what they leave it \(flex "1 0 auto", min-width "0"\): it runs under an arrow, or out of the band/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow:not([hidden])~.file-room{display:block}`), /does not take what they leave it \(.*, the room on its left still there\)/);
+  assert.match(arrowProblems(page(), PAGE_CSS.replace('visibility: hidden;', '')), /the arrow \[data-file-arrow="start"\] with nothing left on its side \(\[data-idle\]\) is not left undrawn in its place/);
+  assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow[data-idle]{display:none}`), /is not left undrawn in its place .*a row that changes width as it scrolls/);
+  // The pointer's alone.
+  assert.match(arrowProblems(page().replace(ARROW_END, '<button type="button" class="file-arrow" data-file-arrow="end" hidden></button>')), /the arrow \[data-file-arrow="end"\] is not hidden from screen readers[\s\S]*the arrow \[data-file-arrow="end"\] is a <button>: the Tab key would stop at it/);
+});
+
+// 8 ------------------------------------------------------------------------------------------------
+test('8. scripts/check-dist.mjs runs the guards of the room that gives way and of the arrows (ticket #189): on altered copies of dist/, the room fixed again, the arrows gone from the built page, an arrow shown without JavaScript, each refused by its own message', { skip: !built && 'no dist/chimera/index.html: run the build first' }, async () => {
+  await assertRefused([
+    {
+      what: 'the room fixed again',
+      alter: (copy) => copy.editCss(/\.file-room\b[^{}]*\{[^}]*flex:0 1 var\(--file-band-reserve\)/, (css) => css.replace('flex:0 1 var(--file-band-reserve)', 'flex:0 0 var(--file-band-reserve)')),
+      said: [/the room on the left of the row of the filing tabs is fixed \(`\.file-room` has flex-shrink 0\): it gives way to the tabs, down to nothing, before the row scrolls \(ticket #189\)/],
+    },
+    {
+      what: 'the arrows gone from a built page',
+      alter: (copy) => copy.edit(join('chimera', 'index.html'), (html) => html.replace(/<span\b[^>]*\sdata-file-arrow="[^"]*"[^>]*><\/span>/g, '')),
+      said: ['dist/chimera/index.html: the band of the filing tabs holds ["the row"], 0 arrow(s) [data-file-arrow] on the page'],
+    },
+    {
+      what: 'an arrow shown without JavaScript, on another page',
+      alter: (copy) => copy.edit(join('basilisk', 'index.html'), (html) => html.replace(/(<span\b[^>]*\sdata-file-arrow="end"[^>]*?)\shidden(?=[\s>])/, '$1')),
+      said: ['dist/basilisk/index.html: without JavaScript, the arrow [data-file-arrow="end"] shows: it would do nothing'],
+    },
+  ]);
 });

@@ -65,7 +65,9 @@
 //     one layout stuck or not, with JavaScript or without (ticket #100: nothing moves when the band
 //     sticks); one row at every width, centred in the band less a room left empty on its left where the
 //     label stood (212 px from 1024 px, 106 px under, none under 640 px: ticket #109, the tabs where
-//     the human liked them), scrolling across inside the band when it does not hold;
+//     the human liked them), which gives way, down to nothing, as the tabs need it (ticket #189);
+//     scrolling across inside the band when it does not hold in the whole of it, with, by the page's
+//     script, an arrow on each side where tabs are left to see;
 //   - the blocks, ONE SHOWN AT A TIME — the block the anchor of the address names, or holds, else the
 //     first: CSS alone (`:target`, THE MECHANISM in the styles below), without JavaScript. The block
 //     shown is a loose sheet in an open folder: the folder (`.file-sheets`) is manila, as wide as the
@@ -109,7 +111,7 @@
 // each closed tab's join with its slice (filePileProblems), the folder
 // around the sheet and the sheet's band stuck over its body (fileFolderProblems), the folder's edge and
 // its rounded corners (fileFolderEdgeProblems); scripts/lib/check-style.mjs the room on the row's left
-// (fileBandReserveProblems);
+// (fileBandReserveProblems), scripts/lib/check-tabs.mjs the arrows (tabArrowsProblems);
 // scripts/lib/check-shell.mjs the band under the bar, the sheet's band under the band, and the anchors
 // under them;
 // scripts/check-dist.mjs compares the picture of the product's own poster with its stable URL
@@ -298,9 +300,12 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
         <nav class="file-band" {...attributesOf({ 'aria-label': page.tabs.label })} data-file-tabs data-file-pile={page.tabs.slices}>
           <span class="file-band-paper" aria-hidden="true" data-file-band-paper></span>
           {Array.from({ length: page.tabs.slices }, (_, i) => <span class="file-slice" aria-hidden="true" data-file-slice={page.tabs.slices - i}></span>)}
+          <span class="file-arrow" aria-hidden="true" data-file-arrow="start" hidden></span>
+          <span class="file-room" aria-hidden="true" data-file-room></span>
           <div class="file-tabs" data-file-tabs-row>
             {page.tabs.anchors.map((tab) => <a class="file-tab" href={tab.href} data-file-tab><Lang value={tab.text} /></a>)}
           </div>
+          <span class="file-arrow" aria-hidden="true" data-file-arrow="end" hidden></span>
         </nav>
         <div class="file-sheets" data-file-sheets>
           {page.blocks.map((block) =>
@@ -644,8 +649,9 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      top left corner (`background-attachment: fixed`), in the flow as stuck — no edge where the band
      meets the page, its seams the page's —, and the copy over the seams laid by its first child (THE
      BAND'S COPY OF THE PAPER, below). No dark strip: the folders behind stand on its bottom, their tabs
-     on them. Its only content in the flow is the row of the tabs (the label of the product's name is
-     gone, ticket #109: the sheet's band, stuck from 640 px, says the name). */
+     on them. Its content in the flow: the room on the left of the tabs, their row, and the two arrows
+     on its sides once the script shows them (ticket #189) — the label of the product's name is gone,
+     ticket #109: the sheet's band, stuck from 640 px, says the name. */
   .file-band {
     position: sticky;
     top: var(--shell-bar-h, 100px);
@@ -856,11 +862,14 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
   /* The row of the tabs: one row at every width, centred while it holds (the auto margins of its first
      and last tab), scrolling across inside the band when it does not — never wrapping. It is centred in
-     the band less a room left empty on its left, `--file-band-reserve` (THE MECHANISM's styles), where
-     the label of the product's name stood (ticket #109: the label is gone, the tabs stay where the
-     human liked them — « calé à gauche ça ferait trop ordonné »): a length of the CSS, the same for
-     every product, whatever its name; none on a narrow screen, where the row needs the whole band. The
-     same stuck or not (ticket #100). scripts/lib/check-style.mjs, fileBandReserveProblems.
+     the band less a room left empty on its left (`.file-room`, below), where the label of the product's
+     name stood (ticket #109: the label is gone, the tabs stay where the human liked them — « calé à
+     gauche ça ferait trop ordonné »). THE ROOM GIVES WAY (ticket #189, the human's choice of
+     2026-12-29), in CSS alone: the row is as wide as its tabs at least (its flex-basis, and no
+     shrinking), and takes what the room leaves; once the tabs do not hold beside the whole room, the
+     room, the one thing here that shrinks, gives them what they lack, pixel for pixel, down to nothing;
+     past that the row is the whole band (its max-width) and scrolls. The same stuck or not (ticket
+     #100). scripts/lib/check-style.mjs, fileBandReserveProblems.
      Its bottom is the band's, the top of the folder shown. Every ring of a tab lies inside the row's box, which is
      the scroll container: 6 px of padding above and on its sides, 4 px under the open tab and the
      nearest closed ones, the reach of the focus ring (V2Layout.astro: its ink 4 px from the tab's
@@ -871,10 +880,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      its folder. */
   .file-tabs {
     position: relative;
-    flex: 1 1 0;
+    flex: 1 0 auto;
     min-width: 0;
+    max-width: 100%;
     height: 100%;
-    margin-left: var(--file-band-reserve);
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-end;
@@ -884,6 +893,89 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     overflow-y: hidden;
     scroll-padding-inline: 6px;
     scrollbar-width: none;
+  }
+
+  /* The room on the left of the row: `--file-band-reserve` (THE MECHANISM's styles) at most, a length
+     of the CSS, the same for every product, whatever its name; none on a narrow screen. Empty. */
+  .file-room {
+    flex: 0 1 var(--file-band-reserve);
+    min-width: 0;
+  }
+
+  /* THE ARROWS (ticket #189): the row scrolls with its scrollbar hidden, on purpose, so nothing said
+     that it does and a mouse without a sideways wheel never reached its last tabs. Once the tabs do not
+     hold in the whole band, the page's script takes `hidden` off the two arrows, one on each side of
+     the row; a click brings the next tabs in. They are for the pointer alone: neither links nor
+     buttons, no name, out of the Tab order and hidden from screen readers — a keyboard and a screen
+     reader reach every tab as it is. Without JavaScript they stay hidden: an arrow would do nothing.
+     In the band's flow, never over the row: an arrow takes its place beside the tabs (26 px and a gap
+     of 4 px), so it covers no tab nor its ring, by construction. The two take their place together, and
+     the one of a side with nothing left to see is only not drawn (`data-idle`): the row's width does not
+     change as it scrolls, nothing jumps under the finger. At 320 px the row keeps 216 px: the widest
+     tab, « VUE D’ENSEMBLE », holds in it with its ring.
+     A small closed tab: their ground, their brown edge, their height, standing on the top edge of the
+     folder in front (the band's last 1.5 px); under the pointer, brown, its sign cream. The sign is a
+     shape cut in a brown ground, no image, and no rotation (the site's rule: nothing tilts). scripts/lib/check-tabs.mjs, tabArrowsProblems. */
+  .file-arrow {
+    flex: none;
+    align-self: flex-end;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 32px;
+    margin: 0 0 1.5px 4px;
+    border: 1.5px solid var(--brown);
+    border-bottom: 0;
+    border-radius: 4px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    background-color: var(--manila);
+    background-image: url(/texture/papier-creme.webp), url(/texture/papier-carte.webp);
+    background-blend-mode: multiply;
+    color: var(--brown);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .file-arrow:not([hidden]) {
+    display: flex;
+  }
+
+  .file-arrow[data-idle] {
+    visibility: hidden;
+  }
+
+  .file-arrow[data-file-arrow='start'] {
+    margin: 0 4px 1.5px 0;
+  }
+
+  .file-arrow::before {
+    content: '';
+    width: 9px;
+    height: 14px;
+    background-color: currentColor;
+    clip-path: polygon(0 0, 35% 0, 100% 50%, 35% 100%, 0 100%, 65% 50%);
+  }
+
+  .file-arrow[data-file-arrow='start']::before {
+    clip-path: polygon(100% 0, 65% 0, 0 50%, 65% 100%, 100% 100%, 35% 50%);
+  }
+
+  .file-arrow:hover {
+    background-color: var(--brown);
+    background-image: none;
+    color: var(--cream);
+  }
+
+  /* With the arrows, the tabs do not hold in the whole band: no room left, and the row takes what the
+     arrows leave it. */
+  .file-arrow:not([hidden]) ~ .file-tabs {
+    flex: 1 1 auto;
+  }
+
+  .file-arrow:not([hidden]) ~ .file-room {
+    display: none;
   }
 
   /* A tab: Archivo 800 capitals, a brown edge, its top corners rounded 4 px, its height fixed, never
@@ -989,7 +1081,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    * depth, so a page with more blocks fails the build.
    * Global: the blocks are other components', which a scoped rule would not reach. A browser without
    * :has() shows every block, one after the other, and no tab open.
-   * With JavaScript, the page's script marks the open tab `aria-current` and brings it into the row.
+   * With JavaScript, the page's script marks the open tab `aria-current` and brings it into the row,
+   * and shows the arrows of a row that scrolls (ticket #189): they move the row, never the block shown.
    */
   html:has(.file-band) {
     --file-band-h: 54px;
@@ -998,9 +1091,10 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     --sheet-band-h: 68px;
   }
 
-  /* The room left empty on the left of the row of the tabs (ticket #109): 212 px from 1024 px, the
-     place the label of zurp-o-matic's name gave the tabs; half of it on a middling screen, to leave the
-     tabs room; none under 640 px. It never grows as the screen narrows. */
+  /* The room left empty on the left of the row of the tabs (ticket #109), at most: 212 px from 1024 px,
+     the place the label of zurp-o-matic's name gave the tabs; half of it on a middling screen; none
+     under 640 px. It never grows as the screen narrows. The tabs take of it what they need (ticket
+     #189, `.file-room`). */
   @media (max-width: 1023.98px) {
     html:has(.file-band) {
       --file-band-reserve: 106px;
@@ -1202,15 +1296,21 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 <script>
   // The agreements of the tabs (ticket #81), over THE MECHANISM, which needs none: the open tab marked
   // `aria-current` and brought into the row's view — the tab of the block the CSS shows, read from the
-  // page, so that the script and the rules never disagree —, at load and at every change of the
-  // anchor. It marks nothing on the band: the band has one layout, stuck or not, with JavaScript or
-  // without (ticket #100) — its tabs, the room on their left, the folder's edge; no name in it, the
-  // sheet's band says it (ticket #109). src/lib/file-tabs.mjs computes.
+  // page, so that the script and the rules never disagree —, at load, at every change of the anchor,
+  // and when the band or a tab changes size (the window, the language, the fonts coming in); a tab the
+  // keyboard reaches, brought into view whole too (ticket #189). It marks nothing on the band: the band
+  // has one layout, stuck or not (ticket #100) — its tabs, the room on their left, the folder's edge; no
+  // name in it, the sheet's band says it (ticket #109).
+  // The arrows (ticket #189, THE ARROWS in the styles): both take their place when the tabs do not hold
+  // in the whole band — read from the tabs and the band, never from the row, which the arrows narrow —,
+  // each drawn while its side has a tab hidden or cut; a click moves the row, and nothing else: not the
+  // open tab, the address nor the page. The state lies on the arrows.
+  // src/lib/file-tabs.mjs computes.
   // And a measure (ticket #104): the height of the rusty band of the sheet shown, `--sheet-band-h` on
   // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
   // its title on two lines, its reference on a line of its own, the name in it a little larger;
   // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
-  import { TAB_ROOM, scrollLeftShowing, shownIndex } from '../../lib/file-tabs.mjs';
+  import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../../lib/file-tabs.mjs';
 
   const band = document.querySelector<HTMLElement>('[data-file-tabs]');
   const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
@@ -1218,19 +1318,57 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
     const tabs = [...row.querySelectorAll<HTMLElement>('[data-file-tab]')];
     const blocks = [...document.querySelectorAll<HTMLElement>('[data-file-sheets] > *')];
     const heads = blocks.map((block) => block.querySelector<HTMLElement>(':scope > [data-block="band"]'));
+    const arrows = [...band.querySelectorAll<HTMLElement>('[data-file-arrow]')].map((el) => ({ el, side: el.dataset.fileArrow as 'start' | 'end' }));
+    const shownNow = () => shownIndex(blocks.map((block) => getComputedStyle(block).display));
     const measure = () => {
-      const head = heads[shownIndex(blocks.map((block) => getComputedStyle(block).display))];
+      const head = heads[shownNow()];
       if (head) document.documentElement.style.setProperty('--sheet-band-h', `${head.getBoundingClientRect().height}px`);
     };
+    // The row as it is: its scroll position, its visible width, the sides of its tabs in its content.
+    const view = () => {
+      const from = row.getBoundingClientRect().left - row.scrollLeft;
+      const places = tabs.map((tab) => tab.getBoundingClientRect()).map(({ left, right }) => ({ left: left - from, right: right - from }));
+      return { scrollLeft: row.scrollLeft, width: row.clientWidth, tabs: places, room: TAB_ROOM };
+    };
+    const point = () => {
+      const cut = cutSides(view());
+      for (const { el, side } of arrows) el.toggleAttribute('data-idle', !cut[side]);
+    };
+    const bring = (i: number) => {
+      const now = view();
+      if (now.tabs[i]) row.scrollLeft = scrollLeftShowing({ ...now, ...now.tabs[i] });
+    };
+    // The arrows first, which set the row's width; then the open tab into it; then which arrow shows.
+    const place = () => {
+      const { paddingLeft, paddingRight } = getComputedStyle(band);
+      const overflows = rowOverflows({ tabs: view().tabs, width: band.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight), room: TAB_ROOM });
+      for (const { el } of arrows) el.hidden = !overflows;
+      bring(shownNow());
+      point();
+    };
     const mark = () => {
-      const shown = shownIndex(blocks.map((block) => getComputedStyle(block).display));
+      const shown = shownNow();
       tabs.forEach((tab, i) => (i === shown ? tab.setAttribute('aria-current', 'true') : tab.removeAttribute('aria-current')));
-      const tab = tabs[shown];
-      if (tab) row.scrollLeft = scrollLeftShowing({ scrollLeft: row.scrollLeft, width: row.clientWidth, left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth, room: TAB_ROOM });
+      place();
       measure();
     };
+    for (const { el, side } of arrows) {
+      el.addEventListener('click', () => {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        row.scrollTo({ left: scrollLeftToward({ ...view(), side, max: row.scrollWidth - row.clientWidth }), behavior: still ? 'instant' : 'smooth' });
+      });
+    }
+    row.addEventListener('scroll', point, { passive: true });
+    // A tab the keyboard reaches, whole with its ring: a browser may leave one already half in view as
+    // it is. Never a tab pressed: the row would move under the pointer, and the click miss it.
+    row.addEventListener('focusin', () => {
+      const i = tabs.findIndex((tab) => tab.matches(':focus-visible'));
+      if (i >= 0) bring(i);
+    });
     const resized = new ResizeObserver(measure);
     heads.forEach((head) => head && resized.observe(head));
+    const moved = new ResizeObserver(place);
+    [band, ...tabs].forEach((el) => moved.observe(el));
     window.addEventListener('hashchange', mark);
     mark();
   }

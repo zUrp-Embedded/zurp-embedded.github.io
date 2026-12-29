@@ -433,14 +433,16 @@ test('7. the page\'s CSS: the top (cartouche, name, licences, install, tabs), th
   for (const file of PAGE_FILES) assert.doesNotMatch(styles(file), /color-mix\(/, file);
 
   // 320 px: nothing forces the page wider than its column (320 − 2 × 16 px) outside a frame that
-  // scrolls by itself (the tables' .table-wrap). Every flex item may shrink, every min-width is 0,
+  // scrolls by itself (the tables' .table-wrap). Every flex item may shrink — or is its container's
+  // width at most and scrolls by itself (the row of the filing tabs, ticket #189) —, every min-width is 0,
   // every fixed width or grid track is narrow, and `nowrap` holds only short words or what lies in a
   // frame that scrolls.
   const all = PAGE_FILES.map(styles).join('\n');
-  const declarations = cssRules(all).flatMap((r) => r.declarations.map((d) => ({ ...d, selectors: r.selectors })));
+  const bounded = (r) => ['max-width: 100%', 'overflow-x: auto'].every((want) => r.declarations.some((d) => `${d.property}: ${d.value}` === want));
+  const declarations = cssRules(all).flatMap((r) => r.declarations.map((d) => ({ ...d, selectors: r.selectors, bounded: bounded(r) })));
   for (const d of declarations.filter((x) => x.property === 'flex')) {
     const [, shrink = '1'] = d.value.split(/\s+/);
-    assert.ok(d.value === 'none' || d.value === '1' || shrink !== '0', `${d.selectors}: flex ${d.value} never shrinks`);
+    assert.ok(d.value === 'none' || d.value === '1' || shrink !== '0' || d.bounded, `${d.selectors}: flex ${d.value} never shrinks`);
   }
   for (const d of declarations.filter((x) => x.property === 'min-width')) assert.equal(d.value, '0', `${d.selectors}: min-width ${d.value}`);
   for (const d of declarations.filter((x) => x.property === 'width' && /px$/.test(x.value))) assert.ok(parseFloat(d.value) <= 150, `${d.selectors}: width ${d.value}`);

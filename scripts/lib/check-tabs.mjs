@@ -50,6 +50,26 @@
 //      2026-12-08: the sheet's band, stuck, says it): no label of it ([data-file-band-name]) in the
 //      band, in any state — the room it held is the row's reserve, a length of the CSS
 //      (scripts/lib/check-style.mjs, fileBandReserveProblems), the same in every state.
+//
+// THE ARROWS (tabArrowsProblems, ticket #189, the human's choice of 2026-12-29: the row scrolls, its
+// scrollbar hidden, and nothing said it did): the band holds, on the sides of the row of its tabs —
+// never in it —, two arrows ([data-file-arrow], `start` before the row, `end` after it), which the
+// page's script shows when the tabs do not hold in the band. Read from the page as it is served, and as
+// the script changes it, at every width of WIDTHS:
+//   1. THEY ARE THERE, one of each, in that order around the row;
+//   2. WITHOUT JAVASCRIPT NONE SHOWS: an arrow would do nothing;
+//   3. SHOWN (`hidden` taken off both), each is displayed, ARROW.min px wide and high at least, and
+//      COVERS NOTHING: in the band's flow (no `position` that takes it out, no negative margin, no
+//      shrinking), the row narrowed to what the two leave it (it shrinks, under its content's width; the
+//      room on its left gone) — so no tab brought into the row, open or focused, lies under one, nor its
+//      ring. And they leave the row ARROW.row px on a screen of 320 px, what the widest tab and its rings
+//      need: every tab can be seen whole. An arrow with nothing left on its side (`data-idle`) is not
+//      drawn, its place kept: the row never changes width as it scrolls;
+//   4. they are the pointer's: hidden from screen readers, and nothing the Tab key stops at (every tab
+//      is reached without them); neither a button without a name nor a link.
+// Which arrow shows, and where a click takes the row, is src/lib/file-tabs.mjs's, called by
+// test/tabs.test.mjs.
+//
 // What the rules hold of the band's place, under the bar, is scripts/lib/check-shell.mjs's; the row of
 // the tabs, scripts/lib/check-style.mjs's; the rings in it, scripts/lib/check-a11y.mjs's; what the
 // tabs and the blocks say, scripts/lib/check-page.mjs's.
@@ -89,6 +109,14 @@ export const WIDTHS = Object.freeze([320, 639, 640, 860, 1280, 1600]);
 
 /** The orange of the open tab's line: the token and its value. */
 const ORANGE = /^(var\(--orange\)|#e8641b)$/i;
+
+/**
+ * The arrows of the row (THE ARROWS, above): their attribute, its two values, the mark of the one with
+ * nothing left on its side; the smallest side of a target, px (WCAG 2.2, 2.5.8); and the width the row
+ * keeps at 320 px, px: the widest tab the site writes, « VUE D’ENSEMBLE » (`widest`, measured in
+ * Chromium with the site's font), and the row's 6 px on each of its sides, where the ring lies.
+ */
+export const ARROW = Object.freeze({ attr: 'data-file-arrow', sides: Object.freeze(['start', 'end']), idle: 'data-idle', min: 24, widest: 182, row: 194 });
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW = new Set(['script', 'style', 'textarea', 'title']);
@@ -806,4 +834,109 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
 function nameText(html, el) {
   const m = html.match(new RegExp(`<${el.tag}\\b[^>]*\\s${PARTS.name}(?:=(?:"[^"]*"|'[^']*'))?[^>]*>([\\s\\S]*?)</${el.tag}>`));
   return m ? m[1] : '';
+}
+
+// --- The arrows of the row (ticket #189) -----------------------------------------------------------
+
+const ROOM = 'data-file-room';
+const ARROW_READS = ['display', 'visibility', 'position', 'width', 'height', 'flex', 'min-width', 'margin-left', 'margin-right', 'padding-left', 'padding-right'];
+const arrowsByCss = new Map();
+/** The rules that decide the arrows and what they leave the row, by width (as mechanismRules: [rules, widths]). */
+function arrowRules(css) {
+  if (arrowsByCss.has(css)) return arrowsByCss.get(css);
+  const groups = new Map();
+  for (const width of WIDTHS) {
+    const rules = rulesAt(css, width).filter((r) => ARROW_READS.some((p) => p in r.set));
+    const key = rules.map((r) => r.order).join(',');
+    if (!groups.has(key)) groups.set(key, [rules, []]);
+    groups.get(key)[1].push(width);
+  }
+  const out = [...groups.values()];
+  arrowsByCss.clear();
+  arrowsByCss.set(css, out);
+  return out;
+}
+
+/**
+ * The problems of the arrows on the sides of the row of the filing tabs of a product page (THE ARROWS,
+ * above); none on a page without a band.
+ * @param {string} html the page, dist/<slug>/index.html
+ * @param {string} css the site's stylesheets and the page's own styles
+ * @param {{ slug: string }} product a product of the built catalog
+ * @returns {string[]}
+ */
+export function tabArrowsProblems(html, css, product) {
+  const where = `dist/${product.slug}/index.html`;
+  const root = parseHtml(html);
+  const all = descendants(root);
+  const band = all.find((el) => PARTS.band in el.attrs);
+  if (!band) return [];
+  const inBand = descendants(band);
+  const row = inBand.find((el) => ROW in el.attrs);
+  const arrows = all.filter((el) => ARROW.attr in el.attrs);
+  const order = band.children.filter((el) => el === row || arrows.includes(el)).map((el) => (el === row ? 'the row' : el.attrs[ARROW.attr]));
+  const want = [ARROW.sides[0], 'the row', ARROW.sides[1]];
+  if (arrows.length !== 2 || order.join('|') !== want.join('|')) {
+    return [`${where}: the band of the filing tabs holds ${JSON.stringify(order)}, ${arrows.length} arrow(s) [${ARROW.attr}] on the page, expected ${JSON.stringify(want)}: without them nothing says the row scrolls, and a mouse does not reach its last tabs (ticket #189)`];
+  }
+  const problems = [];
+  for (const el of arrows) {
+    const said = `the arrow [${ARROW.attr}="${el.attrs[ARROW.attr]}"]`;
+    if (el.attrs['aria-hidden'] !== 'true') problems.push(`${where}: ${said} is not hidden from screen readers (aria-hidden="true"): it has no name, and they reach every tab without it`);
+    if (['a', 'button', 'input', 'summary'].includes(el.tag) || 'tabindex' in el.attrs) problems.push(`${where}: ${said} is a <${el.tag}>${'tabindex' in el.attrs ? ` with a tabindex` : ''}: the Tab key would stop at it, between the tabs — it is the pointer's alone`);
+  }
+  const failing = new Map();
+  const fail = (key, text, widths) => {
+    if (!failing.has(key)) failing.set(key, { text, widths: [] });
+    failing.get(key).widths.push(...widths);
+  };
+  const main = all.find((el) => el.tag === 'main') ?? root;
+  const room = band.children.find((el) => ROOM in el.attrs) ?? null;
+  const side = (el) => `the arrow [${ARROW.attr}="${el.attrs[ARROW.attr]}"]`;
+  const length = (v) => (/^calc|^var|%|em$/.test(String(v ?? '').trim()) ? NaN : px(v));
+  for (const [rules, widths] of arrowRules(css)) {
+    // As served, without JavaScript.
+    for (const el of arrows) {
+      if (displayed(rules, el, main, {})) fail(`served ${side(el)}`, `${where}: without JavaScript, ${side(el)} shows: it would do nothing — only the page's script shows it (ticket #189)`, widths);
+    }
+    // As the script shows them.
+    const saved = arrows.map((el) => el.attrs);
+    arrows.forEach((el) => {
+      const { hidden, ...rest } = el.attrs;
+      el.attrs = rest;
+    });
+    let taken = 0;
+    for (const el of arrows) {
+      const v = cascaded(rules, el, ARROW_READS, {});
+      if (!displayed(rules, el, main, {}) || /^(hidden|collapse)$/.test(v.visibility ?? '')) fail(`shown ${side(el)}`, `${where}: ${side(el)}, shown by the page's script (\`hidden\` taken off), does not show (display ${JSON.stringify(v.display ?? null)}, visibility ${JSON.stringify(v.visibility ?? null)})`, widths);
+      const [w, h, ml, mr] = [length(v.width), length(v.height), length(v['margin-left']), length(v['margin-right'])];
+      if (!(w >= ARROW.min && h >= ARROW.min)) fail(`size ${side(el)}`, `${where}: ${side(el)} is ${JSON.stringify([v.width ?? null, v.height ?? null])} wide and high, expected ${ARROW.min} px each way at least: a target the pointer finds`, widths);
+      if (!/^(static|relative)$/.test(v.position ?? 'static') || v.flex !== 'none' || !(ml >= 0 && mr >= 0)) {
+        fail(`over ${side(el)}`, `${where}: ${side(el)} is not in the band's flow beside the row (position ${JSON.stringify(v.position ?? 'static')}, flex ${JSON.stringify(v.flex ?? null)}, margins ${JSON.stringify([v['margin-left'] ?? '0', v['margin-right'] ?? '0'])}): laid over the row, it covers the open tab or a tab focused, or its ring`, widths);
+      }
+      taken += w + ml + mr;
+      el.attrs = { ...el.attrs, [ARROW.idle]: '' };
+      if (cascaded(rules, el, ['visibility'], {}).visibility !== 'hidden' || !displayed(rules, el, main, {})) fail(`idle ${side(el)}`, `${where}: ${side(el)} with nothing left on its side ([${ARROW.idle}]) is not left undrawn in its place (visibility: hidden): an arrow that leads nowhere, or a row that changes width as it scrolls`, widths);
+      const { [ARROW.idle]: gone, ...rest } = el.attrs;
+      el.attrs = rest;
+    }
+    const r = cascaded(rules, row, ['flex', 'min-width'], {});
+    const roomLeft = room && displayed(rules, room, main, {});
+    if (!/^(auto|1|(\d*\.?\d+) 0*[1-9]\d*( .+)?)$/.test((r.flex ?? '').trim()) || px(r['min-width']) !== 0 || r['min-width'] === undefined || roomLeft) {
+      fail('narrowed', `${where}: with the arrows shown, the row of the tabs does not take what they leave it (flex ${JSON.stringify(r.flex ?? null)}, min-width ${JSON.stringify(r['min-width'] ?? null)}${roomLeft ? ', the room on its left still there' : ''}): it runs under an arrow, or out of the band`, widths);
+    }
+    if (widths.includes(WIDTHS[0])) {
+      const b = cascaded(rules, band, ['padding-left', 'padding-right'], {});
+      const m = cascaded(rules, main, ['padding-left', 'padding-right'], {});
+      // The page's sides: `max(16px, env(…))`, 16 px without a notch.
+      const pad = (v) => length(String(v ?? '0').replace(/^max\(\s*([\d.]+px)\s*,\s*env\([^)]*\)\s*\)$/, '$1'));
+      const left = WIDTHS[0] - pad(m['padding-left']) - pad(m['padding-right']) - pad(b['padding-left']) - pad(b['padding-right']) - taken;
+      if (!(left >= ARROW.row)) fail('row', `${where}: at ${WIDTHS[0]} px the arrows leave the row of the tabs ${Number.isNaN(left) ? 'a width that cannot be read' : `${+left.toFixed(2)} px`}, expected ${ARROW.row} px at least: the widest tab, ${ARROW.widest} px, with the room of its ring on each side`, [WIDTHS[0]]);
+    }
+    arrows.forEach((el, k) => {
+      el.attrs = saved[k];
+    });
+  }
+  for (const { text, widths } of failing.values()) problems.push(widths.length === WIDTHS.length ? text : `${text} — at ${widths.sort((a, b) => a - b).join(', ')} px`);
+  return problems;
 }

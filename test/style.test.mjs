@@ -287,29 +287,50 @@ test('9. the row of the filing tabs (ticket #81, the human\'s choice of 2026-12-
   assert.match(row(`${ROW}@media (max-width:640px){.file-tab[data-astro-cid-p]{white-space:normal}}`), /`\.file-tab` is given white-space: normal \(@media \(max-width:640px\)\): a tab is whole at every width/);
 });
 
-test('10. the room left empty on the left of the row of the filing tabs (ticket #109: the label of the name gone, the tabs where they were), computed from the CSS at every width from 320 to 1600 px: 180 to 220 px from 1024 px, none under 640 px, never growing as the screen narrows, a length of the CSS; the page\'s own style passes, each value off fails', () => {
+test('10. the room left empty on the left of the row of the filing tabs (ticket #109: the label of the name gone, the tabs where they were), computed from the CSS at every width from 320 to 1920 px: 180 to 220 px from 1024 px, none under 640 px, never growing as the screen narrows, a length of the CSS, and giving way to the tabs down to nothing (ticket #189); the page\'s own style passes, each value off fails', () => {
   const reserve = (css) => fileBandReserveProblems(css, 'p').join('\n');
   assert.deepEqual(RESERVE, { wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
   // As the build writes it (minified, the range syntax of the media queries).
   const ROOT_VARS = 'html:has(.file-band){--file-band-h:54px;--file-band-reserve:212px}@media (width<=1023.98px){html:has(.file-band){--file-band-reserve:106px}}@media (width<=639.98px){html:has(.file-band){--file-band-reserve:0px}}';
-  const BAND = '.file-band[data-astro-cid-p]{position:sticky;display:flex;padding:0 6px}.file-tabs[data-astro-cid-p]{flex:1 1 0;min-width:0;margin-left:var(--file-band-reserve);display:flex}';
+  const BAND = '.file-band[data-astro-cid-p]{position:sticky;display:flex;padding:0 6px}.file-room[data-astro-cid-p]{flex:0 1 var(--file-band-reserve);min-width:0}.file-tabs[data-astro-cid-p]{flex:1 0 auto;min-width:0;max-width:100%;display:flex}';
   assert.equal(reserve(ROOT_VARS + BAND), '');
   const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
   assert.equal(reserve(page), '', 'src/pages/[slug]/index.astro');
   // The band of before: no room (the label held it, a text's width).
-  assert.match(reserve(ROOT_VARS + BAND.replace('margin-left:var(--file-band-reserve);', '')), /the room on the left of the row of the filing tabs is 0 px, expected 180 to 220 px from 1024 px — where the label of the name left the tabs \(ticket #109\) — at 1024–1600 px/);
+  assert.match(reserve(ROOT_VARS + BAND.replace('flex:0 1 var(--file-band-reserve);', '')), /the room on the left of the row of the filing tabs is 0 px, expected 180 to 220 px from 1024 px — where the label of the name left the tabs \(ticket #109\) — at 1024–1920 px/);
   // Out of its bounds, wide or narrow; growing as the screen narrows.
-  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:240px') + BAND), /is 240 px, expected 180 to 220 px from 1024 px .* — at 1024–1600 px/);
+  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:240px') + BAND), /is 240 px, expected 180 to 220 px from 1024 px .* — at 1024–1920 px/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:160px') + BAND), /is 160 px, expected 180 to 220 px/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:0px', '--file-band-reserve:40px') + BAND), /is 40 px under 640 px, expected none: the row needs the whole band — at 320–639 px/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:106px', '--file-band-reserve:250px') + BAND), /is 250 px at 1023 px, 212 px at 1024 px: it grows as the screen narrows/);
   assert.match(reserve(`${ROOT_VARS}@media (width<=800px){html:has(.file-band){--file-band-reserve:150px}}@media (width<=639.98px){html:has(.file-band){--file-band-reserve:0px}}${BAND}`), /is 150 px at 800 px, 106 px at 801 px: it grows as the screen narrows/);
   // A text's width, or a value that is not a length of px: unread, never passed.
-  assert.match(reserve(ROOT_VARS + BAND.replace('margin-left:var(--file-band-reserve)', 'margin-left:auto')), /the room on the left of the row of the filing tabs cannot be read \(the row's margin-left "auto"\): expected lengths in px — a value of the CSS, never the width of a text/);
-  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:18%') + BAND), /cannot be read \(the row's margin-left "18%"\)/);
+  assert.match(reserve(ROOT_VARS + BAND.replace('max-width:100%', 'max-width:100%;margin-left:auto')), /the room on the left of the row of the filing tabs cannot be read \(the row's margin-left "auto"\): expected lengths in px — a value of the CSS, never the width of a text/);
+  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:18%') + BAND), /cannot be read \(the room's flex-basis "18%"\)/);
   // The room measured from the band's edges: its padding counts, on either side.
   const padded = reserve(ROOT_VARS + BAND.replace('padding:0 6px', 'padding:0 6px 0 60px'));
   assert.match(padded, /is 266 px, expected 180 to 220 px/);
   assert.match(padded, /is 54 px under 640 px, expected none/);
-  assert.equal(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:152px') + BAND.replace('padding:0 6px', 'padding:0 6px 0 60px').replace('margin-left:var(--file-band-reserve)', 'margin-left:var(--file-band-reserve);margin-right:0')).match(/1024–1600/), null, 'the band\'s padding and the row\'s margin, together, in the bounds');
+  // It gives way (ticket #189). Fixed: the margin of before; an item that does not shrink, or not to
+  // nothing; a padding of the band.
+  const FIXED = /the room on the left of the row of the filing tabs is fixed \(.*\): it gives way to the tabs, down to nothing, before the row scrolls \(ticket #189\)/;
+  const before = BAND.replace('flex:0 1 var(--file-band-reserve)', 'flex:0 1 0px').replace('max-width:100%', 'max-width:100%;margin-left:var(--file-band-reserve)');
+  assert.match(reserve(ROOT_VARS + before), /is fixed \(212 px of it a padding of the band or a margin of the row, which never shrinks\).* — at 1024–1920 px/, 'the margin of before');
+  assert.match(reserve(ROOT_VARS + before), /is fixed \(106 px of it .* — at 640–1023 px/);
+  assert.doesNotMatch(reserve(ROOT_VARS + before), /expected 180 to 220/, 'where the tabs hold it is the same: refused for being fixed alone');
+  assert.match(reserve(ROOT_VARS + BAND.replace('flex:0 1 var', 'flex:0 0 var')), /is fixed \(`\.file-room` has flex-shrink 0\).* — at 640–1920 px/);
+  assert.match(reserve(ROOT_VARS + BAND.replace('reserve);min-width:0', 'reserve);min-width:40px')), /is fixed \(`\.file-room` has min-width 40px\)/);
+  assert.match(padded, FIXED);
+  // The row takes it as its tabs need it: as wide as they are before the room is gone, the band at most.
+  const TAKES = /the row of the filing tabs does not take the room on its left as its tabs need it/;
+  for (const [what, css, said] of [
+    ['the row of before, as wide as what is left', BAND.replace('flex:1 0 auto', 'flex:1 1 0'), /`\.file-tabs` has flex-shrink 1 and flex-basis 0, expected 0 and auto/],
+    ['the row shrinking with the room', BAND.replace('flex:1 0 auto', 'flex:auto'), /`\.file-tabs` has flex-shrink 1 and flex-basis auto, expected 0 and auto/],
+    ['the row out of the band', BAND.replace('max-width:100%;', ''), /`\.file-tabs` has max-width null, expected 100%/],
+    ['the row not taking what is left', BAND.replace('flex:1 0 auto', 'flex:none'), /`\.file-tabs` has flex-grow 0, expected 1/],
+    ['the room growing', BAND.replace('flex:0 1 var', 'flex:1 1 var'), /`\.file-room` has flex-grow 1, expected 0/],
+  ]) {
+    assert.match(reserve(ROOT_VARS + css), TAKES, what);
+    assert.match(reserve(ROOT_VARS + css), said, what);
+  }
 });

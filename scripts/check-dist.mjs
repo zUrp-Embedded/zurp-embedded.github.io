@@ -128,9 +128,10 @@
 //     `.file-band-name`: TOP_GONE); (ticket #81, fileTabsRowProblems) the
 //     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
-//     shrinks; (ticket #109, fileBandReserveProblems) the room left empty on its left, a length of
-//     the CSS, is out of 180–220 px from 1024 px, not none under 640 px, or grows as the screen
-//     narrows;
+//     shrinks; (tickets #109, #189, fileBandReserveProblems) the room left empty on its left, at most,
+//     a length of the CSS, is out of 180–220 px from 1024 px, not none under 640 px, or grows as the
+//     screen narrows; or it is fixed: it does not give way to the tabs, down to nothing, before the
+//     row scrolls;
 //   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
 //     at every width of WIDTHS: arriving with any anchor — none, a block's, one inside a block (the
 //     conditions' sentence among them), one outside the blocks, one the page does not have —, not
@@ -142,7 +143,11 @@
 //     back in the band (ticket #109: the sheet's band says it), or a rule on the band's states
 //     (without JavaScript; with a script, the band not stuck; stuck) that changes the layout of the
 //     band or of anything in it — the room on the row's left among them (ticket #100: one layout,
-//     nothing moves when the band sticks);
+//     nothing moves when the band sticks); (ticket #189, tabArrowsProblems) the band has not its two
+//     arrows, one on each side of the row; one shows without JavaScript; or, as the page's script shows
+//     them, one is under 24 px, lies over the row (so over a tab, or its ring), is drawn with nothing left
+//     on its side, or the two leave the row less, at 320 px, than its widest tab needs; or one is read by a
+//     screen reader or stops the Tab key;
 //   - (ticket #14, scripts/lib/check-style.mjs) on a product page with an install command, the CSS
 //     it is served with lets the command's block scroll, or does not wrap a command longer than it;
 //   - (ticket #35, scripts/lib/check-style.mjs, fileTableProblems) on a product page with a « File
@@ -387,7 +392,7 @@ import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
-import { WIDTHS as TAB_WIDTHS, tabsMechanismProblems } from './lib/check-tabs.mjs';
+import { WIDTHS as TAB_WIDTHS, tabArrowsProblems, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
 import { PAGE_FIELDS } from './lib/check-page.mjs';
 import { SITE_LANG, SITE_LANGS, inLanguage, siteLangOf } from '../src/lib/languages.mjs';
@@ -831,9 +836,10 @@ for (const f of pages) {
   if (!product) continue;
   const html = readFileSync(f.abs, 'utf8');
   errors.push(...tabsMechanismProblems(html, cssOf(html), product));
+  errors.push(...tabArrowsProblems(html, cssOf(html), product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
 }
-console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, each closed tab on the folder of its depth, no label of the name in the band, its layout the same in every state of the band; ${productOf.size - tabbed} page(s) without a block, without a band`);
+console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played against the CSS at ${TAB_WIDTHS.join(', ')} px, in each language — one block shown, its tab open, each closed tab on the folder of its depth, no label of the name in the band, its layout the same in every state of the band, an arrow on each side of the row, in the page's flow, none shown without JavaScript; ${productOf.size - tabbed} page(s) without a block, without a band`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
 if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));

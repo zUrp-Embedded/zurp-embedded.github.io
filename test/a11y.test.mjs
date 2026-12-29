@@ -222,7 +222,7 @@ test('4. the filing tabs: never clipped, and in the row that scrolls the ring of
   // The sources: the tabs of the mock-up, edged and rounded at their top, never clipped (tickets #29, #102).
   const page = styles('src/pages/[slug]/index.astro');
   assert.match(page, /\.file-tab \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 4px;[^}]*border-bottom-left-radius: 0px;[^}]*font-family: var\(--font-display\);[^}]*font-weight: 800;[^}]*text-transform: uppercase;/);
-  assert.doesNotMatch(page, /clip-path/, 'nothing clipped on the page');
+  assert.doesNotMatch(page.replace(/\.file-arrow[^{},]*::before \{[^}]*\}/g, ''), /clip-path/, 'nothing clipped on the page but the sign of the arrows (ticket #189), a pseudo-element of theirs');
 });
 
 const ground = (css) => fileBandGroundProblems(css, 'p').join('\n');

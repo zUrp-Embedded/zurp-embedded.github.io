@@ -63,10 +63,13 @@
 //     nowrap`) nor shrinks (`flex: none`, or a `flex-shrink` of 0). Read on the rules naming exactly
 //     the selector (scope aside), under any media query.
 //   - THE ROOM ON THE LEFT OF THE ROW (fileBandReserveProblems, ticket #109: the label of the
-//     product's name is gone, the tabs stay where they were): the row is centred in the band less a
-//     room left empty on its left, R, a length in px of the CSS, never a text's width — RESERVE.min
-//     to RESERVE.max px from RESERVE.wideFrom px, none under RESERVE.narrowUnder px, never growing
-//     as the screen narrows —, computed at every width from 320 to 1600 px.
+//     product's name is gone, the tabs stay where they were; then ticket #189: the room gives way): the
+//     row is centred in the band less a room left empty on its left, R, an element of its own before it
+//     (`.file-room`), a length in px of the CSS, never a text's width — RESERVE.min to RESERVE.max px
+//     from RESERVE.wideFrom px, none under RESERVE.narrowUnder px, never growing as the screen narrows
+//     — AT MOST: once the tabs do not hold beside it, it gives them what they lack, down to nothing,
+//     and the row scrolls only when they do not hold in the whole band. Computed at every width from
+//     320 to 1920 px.
 //   - THE « FILE STATUS » TABLE HOLDS IN ITS FRAME (fileTableProblems): its frame (`.table-wrap`, the
 //     table's parent) scrolls across by itself (`overflow-x: auto` or `scroll`), and the table's box
 //     holds in it, top to bottom: no rule that reaches the table gives it a negative vertical margin
@@ -587,11 +590,14 @@ export function fileTabsRowProblems(css, where) {
 
 /** The band of the filing tabs (src/pages/[slug]/index.astro). */
 export const TABS_BAND = '.file-band';
+/** The room on the left of the row, an empty element of the band before it (ticket #189). */
+export const TABS_ROOM = '.file-room';
 /**
- * The room left empty on the left of the row, R (ticket #109: the label of the product's name is gone,
- * the tabs stay where the human liked them, the label's place for zurp-o-matic): between `min` and
- * `max` px from `wideFrom` px; none under `narrowUnder` px, where the row needs the whole band; between
- * the two free, but never growing as the screen narrows.
+ * The room left empty on the left of the row at most, R (ticket #109: the label of the product's name
+ * is gone, the tabs stay where the human liked them, the label's place for zurp-o-matic; ticket #189:
+ * the tabs take of it what they need): between `min` and `max` px from `wideFrom` px; none under
+ * `narrowUnder` px, where the row needs the whole band; between the two free, but never growing as the
+ * screen narrows.
  */
 export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
 
@@ -623,15 +629,38 @@ function meetsAt(prelude, width) {
     );
 }
 
+/** The grow, shrink and basis a `flex` sets, as written; null when it cannot be read. */
+function flexOf(value) {
+  const v = String(value).trim().toLowerCase();
+  if (v === 'none') return { grow: 0, shrink: 0, basis: 'auto' };
+  if (v === 'auto') return { grow: 1, shrink: 1, basis: 'auto' };
+  if (v === 'initial') return { grow: 0, shrink: 1, basis: 'auto' };
+  const numbers = [];
+  let basis = null;
+  for (const t of splitTop(v, ' ')) {
+    if (/^(\d+\.?\d*|\.\d+)$/.test(t) && numbers.length < 2 && !(numbers.length && basis !== null)) numbers.push(parseFloat(t));
+    else if (basis === null) basis = t;
+    else return null;
+  }
+  return { grow: numbers[0] ?? 1, shrink: numbers[1] ?? 1, basis: basis ?? '0' };
+}
+
 /**
  * The problems of the room on the left of the row of the filing tabs in the CSS a product page is
- * served with (RESERVE, above), at every width from 320 to 1600 px. R is the room on the row's left
- * past the room on its right, both from the band's edges: the band's padding-left and the row's
- * margin-left, less the band's padding-right and the row's margin-right — the row then centres its
- * tabs (the auto margins of ROW_ENDS) in the band less R. Each value is read on the rules naming
- * exactly `.file-band` or `.file-tabs` (scope aside) that the width meets, the last one winning, a
- * custom property resolved on the root's rules (`:root`, `html…`) the width meets; every one a length
- * in px (or 0): a value of the CSS, never a text's width (no `auto`, no percentage, no em).
+ * served with (RESERVE, above), at every width from 320 to 1920 px. The band is a row of flex: the room
+ * (`.file-room`), then the row (`.file-tabs`). R, the room while the tabs hold beside it, is the room's
+ * flex-basis; the row then centres its tabs (the auto margins of ROW_ENDS) in the band less R.
+ * IT GIVES WAY (ticket #189), which these values make true whatever the tabs' width C, in a band W wide
+ * inside — the row at max(0, min(R, W − C)) from its left, the tabs scrolling only when C > W:
+ *   - nothing on the row's left stays when the room is gone: the band's paddings and the row's margins
+ *     the same on both sides — a margin or a padding of the left alone never shrinks, a fixed room;
+ *   - the room shrinks (flex-shrink over 0), to nothing (no min-width), and never grows;
+ *   - the row is as wide as its tabs at least (flex-basis auto, or max-content, flex-shrink 0), takes
+ *     what is left (flex-grow over 0), and is the band's width at most (max-width 100 %).
+ * Each value is read on the rules naming exactly `.file-band`, `.file-room` or `.file-tabs` (scope
+ * aside) that the width meets, the last one winning, a custom property resolved on the root's rules
+ * (`:root`, `html…`) the width meets; every one a length in px (or 0): a value of the CSS, never a
+ * text's width (no `auto`, no percentage, no em).
  * The same stuck or not is scripts/lib/check-tabs.mjs's (THE RULES, 4).
  * @param {string} css the site's stylesheets and the page's own styles
  * @param {string} where the page, for the messages
@@ -681,7 +710,40 @@ export function fileBandReserveProblems(css, where) {
     if (unread.length) return { r: null, unread };
     const { left: pl, right: pr } = parts["the band's padding"];
     const { left: ml, right: mr } = parts["the row's margin"];
-    return { r: pxOnly(pl) + pxOnly(ml) - pxOnly(pr) - pxOnly(mr), unread };
+    // The room and the row as items of the band (ticket #189).
+    const last = (selector, property) => {
+      const v = met.filter((r) => r.selectors.some((sel) => unscoped(sel) === selector)).flatMap((r) => r.declarations).filter((d) => d.property === property).pop()?.value;
+      return v === undefined ? null : resolve(v);
+    };
+    const itemOf = (selector) => {
+      const all = met.filter((r) => r.selectors.some((sel) => unscoped(sel) === selector)).flatMap((r) => r.declarations);
+      let flex = { grow: 0, shrink: 1, basis: 'auto' };
+      for (const d of all) {
+        if (d.property === 'flex') flex = flexOf(resolve(d.value));
+        else if (flex && /^flex-(grow|shrink)$/.test(d.property)) flex = { ...flex, [d.property.slice(5)]: parseFloat(d.value) };
+        else if (flex && d.property === 'flex-basis') flex = { ...flex, basis: resolve(d.value) };
+        if (!flex) return null;
+      }
+      return flex;
+    };
+    const room = itemOf(TABS_ROOM);
+    const row = itemOf(TABS_ROW);
+    // A basis of `auto` without a width is the empty element's own: nothing.
+    const basis = room === null ? null : room.basis === 'auto' ? (last(TABS_ROOM, 'width') ?? '0') : room.basis;
+    if (basis === null || pxOnly(basis) === null) return { r: null, unread: [`the room's flex-basis ${JSON.stringify(basis)}`] };
+    const R = pxOnly(basis);
+    const still = pxOnly(pl) + pxOnly(ml) - pxOnly(pr) - pxOnly(mr);
+    const fixed = [];
+    if (still > 0.01) fixed.push(`${+still.toFixed(2)} px of it a padding of the band or a margin of the row, which never shrinks`);
+    const min = last(TABS_ROOM, 'min-width');
+    if (R > 0.01 && !(room.shrink > 0)) fixed.push(`\`${TABS_ROOM}\` has flex-shrink ${room.shrink}`);
+    if (min !== null && min !== 'auto' && pxOnly(min) !== 0) fixed.push(`\`${TABS_ROOM}\` has min-width ${min}`);
+    const loose = [];
+    if (room.grow > 0) loose.push(`\`${TABS_ROOM}\` has flex-grow ${room.grow}, expected 0`);
+    if (!row || !(row.grow > 0)) loose.push(`\`${TABS_ROW}\` has flex-grow ${row?.grow ?? null}, expected 1: it takes what the room leaves`);
+    if (row && !(row.shrink === 0 && /^(auto|content|max-content)$/.test(row.basis))) loose.push(`\`${TABS_ROW}\` has flex-shrink ${row.shrink} and flex-basis ${row.basis}, expected 0 and auto: as wide as its tabs before the room is gone`);
+    if (last(TABS_ROW, 'max-width') !== '100%') loose.push(`\`${TABS_ROW}\` has max-width ${JSON.stringify(last(TABS_ROW, 'max-width'))}, expected 100%: past the band, it scrolls`);
+    return { r: R + still, unread, fixed, loose };
   };
   // The widths that meet the same at-rules have the same reserve: it is read once for them all.
   const preludes = [...new Set(rules.flatMap((r) => r.at))];
@@ -692,14 +754,16 @@ export function fileBandReserveProblems(css, where) {
     return known.get(met);
   };
   let before = null;
-  for (let width = 320; width <= 1600; width++) {
-    const { r, unread } = reserve(width);
+  for (let width = 320; width <= 1920; width++) {
+    const { r, unread, fixed, loose } = reserve(width);
     if (r === null) {
       fail(`unread ${unread.join()}`, `${where}: the room on the left of the row of the filing tabs cannot be read (${unread.join(', ')}): expected lengths in px — a value of the CSS, never the width of a text`, width);
       before = null;
       continue;
     }
     const at = +r.toFixed(2);
+    if (fixed.length) fail(`fixed ${fixed.join()}`, `${where}: the room on the left of the row of the filing tabs is fixed (${fixed.join('; ')}): it gives way to the tabs, down to nothing, before the row scrolls (ticket #189)`, width);
+    if (loose.length) fail(`loose ${loose.join()}`, `${where}: the row of the filing tabs does not take the room on its left as its tabs need it (${loose.join('; ')}) (ticket #189)`, width);
     if (width >= RESERVE.wideFrom && (r < RESERVE.min - 0.01 || r > RESERVE.max + 0.01)) fail(`wide ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px, expected ${RESERVE.min} to ${RESERVE.max} px from ${RESERVE.wideFrom} px — where the label of the name left the tabs (ticket #109)`, width);
     if (width < RESERVE.narrowUnder && Math.abs(r) > 0.01) fail(`narrow ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px under ${RESERVE.narrowUnder} px, expected none: the row needs the whole band`, width);
     if (r < -0.01) fail(`negative ${at}`, `${where}: the row of the filing tabs has ${at} px of room on its left: more on its right — expected the room on its left, or none`, width);
