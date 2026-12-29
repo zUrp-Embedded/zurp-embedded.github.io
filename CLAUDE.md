@@ -63,11 +63,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   donne UN avis `org-notice` au rapport du build, qui nomme ses champs et ses onglets avec la langue
   absente et ne fait échouer aucun mode, le strict compris (`languageProblems` de
   `src/lib/expected-languages.mjs`, appelée par l'interprétation). Comptent : un champ de l'org écrit
-  par langue sans l'une des deux ; `tagline`, `description`, `measurements`, `fileStatus` écrits une
-  seule fois (dits sans langue : le moteur n'en devine aucune) ; un onglet du vocabulaire sans fichier
-  dans l'une des deux. Ne comptent pas : `installCommand`, jamais ; `slogan`, `category`, `basedOn`,
-  `posterAlt` écrits une seule fois ; un champ absent. `fr-CA` vaut `fr`. Le contrôle en CI d'un membre
-  ne le dit pas (il lit sans l'interprétation), et le guide le dit. Les fiches du simulateur ne se
+  par langue sans l'une des deux ; `tagline`, `measurements`, `fileStatus` écrits une seule fois
+  (dits sans langue : le moteur n'en devine aucune) ; un onglet du vocabulaire sans fichier dans
+  l'une des deux. Ne comptent pas : `installCommand`, jamais ; `description`, jamais non plus, que
+  le site accepte et n'affiche nulle part (décision de l'humain du 2026-12-29, ticket #199 ; la
+  balise `description` d'une page est la `tagline`) ; `slogan`, `category`, `basedOn`, `posterAlt`
+  écrits une seule fois ; un champ absent. `fr-CA` vaut `fr`. Le contrôle en CI d'un membre ne le
+  dit pas (il lit sans l'interprétation), et le guide le dit. Les fiches du simulateur ne se
   traduisent pas pour autant : Basilisk seul tient deux langues, à dessein.
 - **Les langues** (moteur 7ec8e70, règle de l'humain du 2026-12-04 : « on affiche ce qu'on a et qui
   match ») : un champ de fiche propre à l'org s'écrit une fois ou par langue (`tagline: { en: …,

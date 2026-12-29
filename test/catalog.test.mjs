@@ -190,7 +190,7 @@ test('3. a repository without 9_Assets/zurp.yml is not in the catalog, without a
   assert.deepEqual(products.map((p) => p.slug), ['charlie']);
   // Charlie's sheet, in one language: the site's notice (src/lib/expected-languages.mjs), and nothing of the two others.
   assert.deepEqual(problems.map((p) => [p.repo, p.kind, p.message]), [
-    ['charlie', 'org-notice', 'repository charlie: English and French are expected in the sheet and the manual — written once, without a language: field `tagline`, field `description` — published as written'],
+    ['charlie', 'org-notice', 'repository charlie: English and French are expected in the sheet and the manual — written once, without a language: field `tagline` — published as written'],
   ]);
 });
 
@@ -602,7 +602,10 @@ test('7. the README kit is generated from the built catalog: one header per prod
     "**Le français et l'anglais sont attendus**, dans la fiche comme dans le manuel",
     "Une langue absente n'arrête rien : le produit est publié en entier, le lecteur voit la langue qui existe, et le rapport du build du site (résumé du job `build` de son déploiement, onglet **Actions**) le signale, en un seul avis par produit",
     "un champ écrit par langue, sans le français ou sans l'anglais",
-    '`tagline`, `description`, `measurements` et `fileStatus` écrits une seule fois, sans langue',
+    '`tagline`, `measurements` et `fileStatus` écrits une seule fois, sans langue',
+    // The human's decision of 2026-12-29: `description`, shown nowhere, is asked of nobody.
+    "Le site n'affiche `description` nulle part : il est inutile de l'écrire",
+    'Il ne compte jamais `installCommand`, une commande, ni `description`, ni un champ absent',
     '**Le contrôle en CI du dépôt ne donne pas cet avis** : seul le rapport du build du site le porte.',
   ]) assert.ok(byLanguage.includes(said), `the languages of a sheet: ${said}`);
   assert.ok(flat.slice(flat.indexOf('### Ce que le site signale')).includes('un onglet sans fichier en français ou sans fichier en anglais'), 'the languages of a manual, in what the site reports');

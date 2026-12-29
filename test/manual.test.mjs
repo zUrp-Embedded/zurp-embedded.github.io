@@ -145,8 +145,8 @@ const notATab = (r, file) =>
   `repository ${r}, 9_Assets/manual/${file}: ${JSON.stringify(file.split('.')[0])} is no tab of the manual (overview, assembly, setup, usage) — not published`;
 /** The site's one notice of the languages a product misses (src/lib/expected-languages.mjs), `said` written by hand. */
 const languages = (r, said) => `repository ${r}: English and French are expected in the sheet and the manual — ${said} — published as written`;
-/** What it says of SHEET, whose tagline and description are written once. */
-const SHEET_ONCE = 'written once, without a language: field `tagline`, field `description`';
+/** What it says of SHEET, whose tagline is written once (its description too, which never counts). */
+const SHEET_ONCE = 'written once, without a language: field `tagline`';
 
 /** A temporary site root: a copy of content/ and of the simulator; the site's configuration, its simulator that one. */
 function simRoot() {
@@ -376,7 +376,7 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   const messages = basilisk.map((p) => p.message);
   assert.deepEqual(messages.slice(0, 2), ['api.en.md', 'notes.en.md'].map((f) => notATab('basilisk', f)), 'one notice of the site per file of a name outside the vocabulary');
   assert.match(messages[2], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: a level-1 heading \(# Usage\)/);
-  assert.equal(messages[3], languages('basilisk', 'no English: tab `setup`; no French: tab `usage`; written once, without a language: field `description`'));
+  assert.equal(messages[3], languages('basilisk', 'no English: tab `setup`; no French: tab `usage`'));
   assert.deepEqual(messages[4], unknown('basilisk', 'Overview.md'), 'one problem of the engine per .md not named <name>.<lang>.md, and no other');
   assert.match(messages[5], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image "images\/missing-top-view\.png" .* does not exist/);
   assert.match(messages[6], /^repository basilisk, 9_Assets\/manual\/usage\.en\.md: image ".*" is not under 9_Assets\//);

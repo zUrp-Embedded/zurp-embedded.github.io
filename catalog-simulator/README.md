@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-28
+**Dernière révision** : 2026-12-29
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -79,7 +79,8 @@ démonstration, pas ceux des produits :
   `drafts/assembly.en.md`, dans un sous-dossier : ni signalés, ni publiés. Chacun de ces `.md` porte
   le marqueur `ZURP-NOT-PUBLISHED`, que `scripts/check-dist.mjs` ne doit trouver dans aucun fichier
   de `dist/`. Un dernier avis de l'interprétation (`org-notice`) dit les langues qui manquent à
-  Basilisk : l'anglais de Setup, le français de Usage, et sa `description`, écrite une seule fois.
+  Basilisk : l'anglais de Setup et le français de Usage ; pas sa `description`, écrite une seule fois,
+  qui ne compte jamais.
 - **Cyclops** (`repos/cyclops/9_Assets/manual/`) a un manuel sans `setup.*.md` et une installation
   (son `.img.xz`) : sa page n'a pas de bloc Setup — elle ne montre pas l'installation.
 - **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les quatre onglets du vocabulaire, en

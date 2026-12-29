@@ -5,13 +5,15 @@
 // product is published as written, its reader sees the language there is (src/lib/languages.mjs).
 //
 // WHAT COUNTS:
-//   - a field of the organisation (`sheetFields` of zurp-o-matic.yml) written by language without
-//     one of the two;
+//   - a field of the organisation (`sheetFields` of zurp-o-matic.yml), but the two of NEVER (below),
+//     written by language without one of the two;
 //   - a field of EXPECTED_BY_LANGUAGE written once: it has no language, and the engine never guesses
 //     one (zurp-o-matic/catalog/languages.mjs), so it is said written once, never « no French »;
 //   - a tab of the manual, of the vocabulary, without a file in one of the two.
 // WHAT DOES NOT:
 //   - `installCommand`, a command, written once or by language;
+//   - `description`, written once or by language: no page, card nor README shows it, so nobody is asked
+//     to translate it (the human's decision of 2026-12-29);
 //   - `slogan`, `category`, `basedOn`, `posterAlt` written once: a name or a joke often holds in every
 //     language;
 //   - a field absent, or a datum of the « Bureau of Measures » the site left out whole, which has its
@@ -26,10 +28,10 @@ import { langEntries } from '../../zurp-o-matic/catalog/languages.mjs';
 export const EXPECTED_LANGS = Object.freeze({ en: 'English', fr: 'French' });
 
 /** The fields expected by language: written once, they count. */
-export const EXPECTED_BY_LANGUAGE = Object.freeze(['tagline', 'description', 'measurements', 'fileStatus']);
+export const EXPECTED_BY_LANGUAGE = Object.freeze(['tagline', 'measurements', 'fileStatus']);
 
-/** The field that never counts: a command is no text to translate. */
-const NEVER = 'installCommand';
+/** The fields that never count: a command is no text to translate, and the site shows `description` nowhere. */
+const NEVER = Object.freeze(['installCommand', 'description']);
 
 /** The names of the expected languages `tags` (language tags) miss, in the order of EXPECTED_LANGS. */
 const missingOf = (tags) => {
@@ -55,7 +57,7 @@ export function languageProblems(product, { fields, tabs }) {
   };
   for (const field of fields) {
     const value = product[field];
-    if (field === NEVER || value === undefined || value === null) continue;
+    if (NEVER.includes(field) || value === undefined || value === null) continue;
     const entries = langEntries(value);
     if (entries) note(`field \`${field}\``, entries.map(([lang]) => lang));
     else if (EXPECTED_BY_LANGUAGE.includes(field)) once.push(`field \`${field}\``);

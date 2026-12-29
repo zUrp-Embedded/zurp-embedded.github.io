@@ -71,7 +71,8 @@ readmeKit:
 # holds for the two expected ones): only the engine's required fields keep a product out. A page, a
 # tile, a social card and a row of the projects table show the fields a sheet writes and nothing in
 # place of one it does not — no tagline, no CLASS line, no slogan line; a poster without `posterAlt`
-# takes the product's name as its alt text; the page's meta description falls back to the site's.
+# takes the product's name as its alt text; the page's meta description, its `tagline`, falls back to
+# the site's. Two fields are accepted and shown nowhere: `description` and `accent` (below).
 # The optional ones stay declared, so that a member's sheet that writes them gets no notice of a
 # field ignored.
 #
@@ -85,6 +86,8 @@ sheetFields:
   tagline: { type: text }
   slogan: { type: text, optional: true }
   category: { type: text }
+  # Accepted, shown nowhere (the pages' meta description is the `tagline`), its languages never asked
+  # for (src/lib/expected-languages.mjs): declared for the sheets that write it.
   description: { type: list, items: { type: text }, optional: true }
   basedOn: { type: text, optional: true }
   posterAlt: { type: text, optional: true }

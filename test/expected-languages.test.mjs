@@ -77,8 +77,8 @@ test('1. a product complete in the two languages: no notice, no problem at all; 
   assert.deepEqual(Object.keys(EXPECTED_LANGS), [...SITE_LANGS]);
 });
 
-test('2. a field written by language without one of the two counts, whatever the field but the install command — `slogan`, `category`, `basedOn`, `posterAlt` too', async () => {
-  const VALUES = { tagline: 'x', slogan: 'x', category: 'x', description: ['x'], basedOn: 'x', posterAlt: 'x', measurements: MEASURES, fileStatus: STATUS };
+test('2. a field written by language without one of the two counts, whatever the field but the install command and `description` — `slogan`, `category`, `basedOn`, `posterAlt` too', async () => {
+  const VALUES = { tagline: 'x', slogan: 'x', category: 'x', basedOn: 'x', posterAlt: 'x', measurements: MEASURES, fileStatus: STATUS };
   for (const [field, value] of Object.entries(VALUES)) {
     assert.deepEqual(await messages({ [field]: { en: value } }), notice(`no French: field \`${field}\``), `${field}, in English only`);
     assert.deepEqual(await messages({ [field]: { fr: value } }), notice(`no English: field \`${field}\``), `${field}, in French only`);
@@ -87,8 +87,8 @@ test('2. a field written by language without one of the two counts, whatever the
   }
 });
 
-test('3. `tagline`, `description`, `measurements` and `fileStatus` written once count: said written once, without a language, no language guessed', async () => {
-  for (const [field, value] of Object.entries({ tagline: 'x', description: ['x'], measurements: MEASURES, fileStatus: STATUS })) {
+test('3. `tagline`, `measurements` and `fileStatus` written once count: said written once, without a language, no language guessed', async () => {
+  for (const [field, value] of Object.entries({ tagline: 'x', measurements: MEASURES, fileStatus: STATUS })) {
     assert.deepEqual(await messages({ [field]: value }), notice(`written once, without a language: field \`${field}\``), field);
   }
 });
@@ -97,6 +97,18 @@ test('4. what does not count: `installCommand`, written once or in one language;
   assert.deepEqual(await messages({ installCommand: 'pio pkg install' }), []);
   for (const lang of ['en', 'fr', 'de']) assert.deepEqual(await messages({ installCommand: { [lang]: 'pio pkg install' } }), [], `installCommand in ${lang} only`);
   for (const field of ['slogan', 'category', 'basedOn', 'posterAlt']) assert.deepEqual(await messages({ [field]: 'x' }), [], field);
+});
+
+test('4b. `description`, which the site shows nowhere, never counts: absent, written once, in one language only or in both, the product is published with it as written, without a problem of any kind', async () => {
+  for (const description of [undefined, ['x'], { en: ['x'] }, { fr: ['x'] }, { de: ['x'] }, both(['x'])]) {
+    const { product, problems } = await read({ description });
+    const said = JSON.stringify(description) ?? 'absent';
+    assert.deepEqual(problems, [], said);
+    assert.deepEqual(product.description ?? undefined, description, `${said}: published as written`);
+  }
+  // Beside a field that counts, the notice names that one alone.
+  assert.deepEqual(await messages({ tagline: 'x', description: ['x'] }), notice('written once, without a language: field `tagline`'));
+  assert.deepEqual(await messages({ tagline: { en: 'x' }, description: { en: ['x'] } }), notice('no French: field `tagline`'));
 });
 
 test('5. a field absent does not count, nor a manual absent', async () => {
@@ -126,10 +138,10 @@ test('8. a datum one language of which is left out is read as written: that lang
 });
 
 test('9. one notice for the whole product, its fields and its tabs grouped by what they miss; nothing left out: the product published as written, and the strict mode does not fail', async () => {
-  const changes = { tagline: 'x', category: { en: 'Gadget' }, description: { fr: ['x'] }, fileStatus: STATUS };
+  const changes = { tagline: 'x', category: { en: 'Gadget' }, description: { fr: ['x'] }, basedOn: { fr: 'x' }, fileStatus: STATUS };
   const manual = ['overview.en.md', 'overview.fr.md', 'setup.fr.md', 'usage.en.md'];
   const { product, problems } = await read(changes, manual);
-  const said = 'no French: field `category`, tab `usage`; no English: field `description`, tab `setup`; written once, without a language: field `tagline`, field `fileStatus`';
+  const said = 'no French: field `category`, tab `usage`; no English: field `basedOn`, tab `setup`; written once, without a language: field `tagline`, field `fileStatus`';
   assert.deepEqual(problems, [{ kind: 'org-notice', severity: 'notice', repo: 'gizmo', release: null, file: null, field: null, message: notice(said)[0][1] }]);
   const shown = withInterpretation(product, () => assert.fail('no artifact'));
   for (const [field, value] of Object.entries(changes)) assert.deepEqual(shown[field], value, `${field}, published as written`);
