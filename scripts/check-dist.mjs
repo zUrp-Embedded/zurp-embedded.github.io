@@ -208,7 +208,9 @@
 //     and 185, ticket #180), or are on
 //     the plate or in the worn frame, or its motto from 720 px is not 21 px
 //     at every width, on one line in English and two in French (ticket #183); or the bar is not 100 px
-//     high, its motto on two lines, or its plate does not show 170 px wide from 640 px; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
+//     high, its motto on two lines, or its plate does not show 170 px wide from 640 px, or under it,
+//     without or with a classic scrollbar, does not show from 12 px down, centred on the page from 356 px
+//     of page, on a narrower one 6 px off the button, 1 px either way, with no jump (ticket #184); or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
 //     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band

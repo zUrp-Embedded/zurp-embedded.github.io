@@ -786,7 +786,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when its motto is back at 225 px or goes with the window again (ticket #183), when under 720 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are centred in the brown again or its small print is under 12 px at 720 px (ticket #180), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when its motto is back at 225 px or goes with the window again (ticket #183), when under 720 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are centred in the brown again or its small print is under 12 px at 720 px (ticket #180), when under 640 px the bar\'s plate is back on the left or at 9 px, or on the button at 320 px (ticket #184), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -851,6 +851,12 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         what: 'under 720 px, a French text in the worn frame (ticket #180)',
         alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:18px/, '$1line-height:22px'),
         said: [/dist\/index\.html: at 320 px with a 17 px scrollbar the full header's words \(fr\) end 210\.5 px down, in the worn frame, whose inner edge is 204 px down/],
+      },
+      // The compact bar under 640 px (ticket #184): its plate on the left in this copy, centred at every width in the other.
+      {
+        what: "the bar's plate back on the left",
+        alter: inCss(/(\.shell-compact \.shell-home\{width:120px);margin-left:min\(50% - 60px,\s*100% - 222px\)/, '$1'),
+        said: [/dist\/index\.html: at 356 px the compact bar's plate as it shows .* is 101\.9 px left of the middle of the page, expected centred on it, 1 px either way, from 356 px of page/],
       },
       {
         what: "the Bureau's title too large for its line",
@@ -956,6 +962,16 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         what: "the bar's small print back at its size",
         alter: inCss(/(\.shell-compact \.shell-small-print\{[^}]*?)font-size:clamp\(12px,/, '$1font-size:clamp(9.5px,'),
         said: ['en', 'fr'].map((lang) => `dist/index.html: at 720 px the compact bar's small print is 9.5 px (${lang}), expected 12 px at least from 720 px`),
+      },
+      {
+        what: "the bar's plate back at 9 px (ticket #184)",
+        alter: inCss(/(\.shell-compact-inner\{padding:)11px( max\([^}]*?gap:)1px 16px/, (m, padding, gap) => `${padding}8px${gap}4px 16px`),
+        said: ["dist/index.html: at 320 px the compact bar's plate shows from 8.6 px down, expected 12 px, 1 px either way, under 640 px"],
+      },
+      {
+        what: "the bar's plate centred at 320 px too, on the button",
+        alter: inCss(/(\.shell-compact \.shell-home\{width:120px;margin-left:)min\(50% - 60px,\s*100% - 222px\)/, '$1calc(50% - 60px)'),
+        said: [/dist\/index\.html: at 320 px, the compact bar there, the button of the languages \(x 206–300, y 10–42\) covers the bar's plate/],
       },
       {
         what: 'the plate pushed onto the button',

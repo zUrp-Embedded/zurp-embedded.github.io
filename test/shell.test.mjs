@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-import { BAR_COLUMN, BAR_MIDDLE, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_LINES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
+import { BAR_COLUMN, BAR_MIDDLE, BAR_PICTURE_NARROW, BAR_PLATE_NARROW, BAR_SLACK, BAR_SMALL_PRINT, BAR_TALL, BUTTON_COLUMN, BUTTON_EDGE, BUTTON_IN, BUTTON_NARROW, BUTTON_NO_SCRIPT, BUTTON_TOP, BUTTON_WIDTHS, CHOICE, DEVISE_ADVANCES, DEVISE_LINES, DEVISE_WIDE, FOOTER_BANDS, FRAME, FRAME_TOP, FULL_FROM, GRAIN_SVG, HEADER_BANDS, HEADER_BANDS_NARROW, HEADER_GONE, HEADER_HEIGHTS, HEADER_SLACK, PAPER_COPY, PAPER_FIRST, PAPER_TILE, NARROW_EDGE, PLATE_CENTRED_FROM, PLATE_CLEAR, PLATE_CORNER, PLATE_DRAWN, PLATE_GAP, PLATE_GROUPED_TO, PLATE_NARROW, PLATE_RATIO, PLATE_SHOWN, PLATE_SLACK, PLATE_TOP, SCROLLBAR, SHEET_STICKS_FROM, SHELL_MATTER, STACKED_AT, WIDE_FROM, WORDS_AT, WORDS_PART, headerMeasureProblems, headerWordsProblems, langButtonProblems, lengthAt, linesOf, paperPageProblems, paperProblems, plateShown, shellPageProblems, shellStyleProblems, svgOfUrl } from '../scripts/lib/check-shell.mjs';
 import { FADE_SPAN, INERT_BELOW, fadeProgress, handsFocusBack } from '../src/lib/shell-fade.mjs';
 import { siteContent } from '../src/lib/content.mjs';
 import { FONTS, advances } from './support/image-texts.mjs';
@@ -331,7 +331,7 @@ const CSS =
   '.lang-choices{position:absolute;top:30px;right:max(34px,50% - 570px);z-index:1;width:94px}' +
   '@media (width<=719.98px){.shell-full-inner{gap:0;padding:16px 23px 22px}.shell-full-title{width:min(100%,400px);height:104px;padding:0 50px 0 clamp(0px,100% - 350px,50px)}.shell-full .shell-words{gap:3px;min-height:72px;padding-top:9px}.shell-full .shell-devise{min-height:34px;font-size:clamp(10px,4vw - 3.7px,16px);line-height:18px;letter-spacing:clamp(.1px,3.5vw - 11.1px,.06em)}.shell-full .shell-small-print{font-size:clamp(9px,3vw - .7px,12.5px);line-height:1.25;letter-spacing:0}' +
   '.shell-full .shell-band-h10{height:3px}.shell-full .shell-band-h2{height:1px}.shell-full .lang-choices{top:45px;right:max(35px,50% - 200px);flex-direction:column;width:44px}.shell-full .lang-choice{flex:none}}' +
-  '@media (width<=639.98px){.shell-compact-inner{padding:8px max(16px,env(safe-area-inset-right,0px)) 5px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-content:flex-start;gap:4px 16px}.shell-compact .shell-home{width:120px}.shell-compact .shell-words{flex:1 0 100%;min-height:24px}.shell-compact .shell-devise{font-size:10px;line-height:12px}.shell-compact .shell-devise [lang=en]{font-size:1em}.shell-compact .shell-small-print{display:none}.shell-compact .lang-choices{top:10px;right:20px}}' +
+  '@media (width<=639.98px){.shell-compact-inner{padding:11px max(16px,env(safe-area-inset-right,0px)) 5px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-content:flex-start;gap:1px 16px}.shell-compact .shell-home{width:120px;margin-left:min(50% - 60px,100% - 222px)}.shell-compact .shell-words{position:relative;flex:1 0 100%;min-height:24px}.shell-compact .shell-devise{font-size:10px;line-height:12px}.shell-compact .shell-devise [lang=en]{font-size:1em}.shell-compact .shell-small-print{display:none}.shell-compact .lang-choices{top:10px;right:20px}}' +
   '@media (prefers-reduced-motion:reduce){.shell-fade{transform:none}}' +
   '.shell-foot-bands[data-astro-cid-x7k2m],.shell-foot[data-astro-cid-x7k2m]{margin-left:max(12px,env(safe-area-inset-left,0px));margin-right:max(12px,env(safe-area-inset-right,0px))}' +
   '.shell-foot[data-astro-cid-x7k2m]{margin-bottom:12px}' +
@@ -552,7 +552,7 @@ test('12. the CSS of the shell\'s layout: 12 px of cream around the full header 
   assert.match(css('@media (width<640px){.shell-compact .shell-small-print{display:block}}'), /at 320 px the compact bar's small print .* is shown/);
   // The compact bar's plate: 170 px as it shows, 1 px either way, its picture 120 px under 640 px; a picture of 168 or 170 px, short.
   assert.match(css('.shell-compact .shell-home{width:200px}'), /at 1280 px the compact bar's plate \(`\.shell-compact \.shell-home` width\) is "200px": it shows 192\.6 px wide, the clear margins of its picture not counted, expected 170 px as it shows, 1 px either way/);
-  assert.match(without('.shell-compact .shell-home{width:120px}'), /at 639 px the compact bar's plate \(`\.shell-compact \.shell-home` width\) is "177px", expected 120px, its picture whole/);
+  assert.match(without('.shell-compact .shell-home{width:120px;', '.shell-compact .shell-home{'), /at 639 px the compact bar's plate \(`\.shell-compact \.shell-home` width\) is "177px", expected 120px, its picture whole/);
   for (const width of [168, 170, 175]) assert.match(css(`@media (width>=640px){.shell-compact .shell-home{width:${width}px}}`), /at 640 px the compact bar's plate .* expected 170 px as it shows/, `${width} px of picture`);
   assert.match(css('@media (max-width:640px){.shell-compact .shell-home{width:120px}}'), /at 640 px the compact bar's plate .* is "120px": it shows 115\.6 px wide, .* expected 170 px/);
 });
@@ -909,7 +909,7 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.match(button('', CSS.replace('min-height:81px', 'min-height:76px')), /at 640 px the compact bar is 99 px high with its bands, expected 100 px \(the measures common to the three sites\) — and so at 640–1600, 1920 px/, 'a brown as high as the plate and the paddings alone');
   assert.match(button('@media (width<640px){.shell-compact-inner{min-height:0;padding-bottom:2px}}'), /at 320 px the compact bar is 97 px high with its bands/);
   assert.match(button('', CSS.replace('.shell-compact .shell-devise{font-size:10px;line-height:12px}', '.shell-compact .shell-devise{font-size:10px;line-height:16px}')), /at 320 px the compact bar is 108 px high with its bands, its motto on two lines, expected 100 px .* — and so at 320–639 px/, 'its motto counted on two lines, not on one');
-  assert.match(button('@media (width<640px){.shell-compact-inner{gap:20px 16px}}'), /at 320 px the compact bar is 116 px high with its bands, its motto on two lines, expected 100 px/, 'the bar of before ticket #174, its title on two lines: accepted no more');
+  assert.match(button('@media (width<640px){.shell-compact-inner{gap:20px 16px}}'), /at 320 px the compact bar is 119 px high with its bands, its motto on two lines, expected 100 px/, 'the bar of before ticket #174, its title on two lines: accepted no more');
   assert.match(button('@media (width<640px){.shell-compact .shell-words{min-height:30px}}'), /at 320 px the compact bar is 106 px high/);
   assert.match(button('@media (width<640px){.shell-compact .shell-devise{line-height:normal}}'), /at 320 px a line of the compact bar's motto .* cannot be read: the bar's height cannot be computed/);
   // A product page's anchors land under the bar.
@@ -918,6 +918,55 @@ test('14. the button of the languages, computed from the CSS (tickets #75, #79, 
   assert.match(button('@media (min-width:640px){html:has(.shell-stick){scroll-padding-top:99px}}'), /at 640 px a product page's sections would land behind the bar: .* is 99 px, the bar 100 px high at least — and so at 640–1600, 1920 px/, 'the bar is 81 px of brown and 19 px of bands');
   // shellStyleProblems runs it on every page.
   assert.match(css('.lang-choices{position:fixed}'), /`\.lang-choices` gives the button of the languages the position fixed/);
+});
+
+test('14 bis. the plate of the compact bar under 640 px (ticket #184), as it shows, computed from the CSS in every window without and with a classic scrollbar: 12 px down, centred on the page from 356 px of page, under it 6 px off the button of the languages, no jump between, never out of the page; back on the left, back at 9 px, centred on the button at 320 px, placed in `vw`: each alone fails, by its own message', () => {
+  assert.deepEqual([BAR_PLATE_NARROW, BAR_PICTURE_NARROW, PLATE_GAP, PLATE_SLACK], [{ top: 12, centredFrom: 356 }, 120, 6, 1]);
+  const [PLACE, PADDING, GAP] = ['margin-left:min(50% - 60px,100% - 222px)', 'padding:11px max(16px', 'gap:1px 16px'];
+  // The bar's plate alone is altered: every problem said is its own.
+  const placed = (...edits) => {
+    let base = CSS;
+    for (const [from, to] of edits) {
+      assert.equal(base.split(from).length, 2, `once in the fixture: ${from}`);
+      base = base.replace(from, to);
+    }
+    return langButtonProblems(base, 'p');
+  };
+  assert.deepEqual(placed(), []);
+  // Back on the left: off the middle of the page, far from the button under 356 px of page — and so with a scrollbar, on pages of 303 px and more.
+  const left = placed([PLACE, 'margin-left:0']);
+  assert.equal(left.length, 4, left.join('\n'));
+  assert.match(left[0], /^p: at 320 px the compact bar's plate as it shows \(x 18\.3–133\.8, y 11\.6–50\.5\) is 72\.2 px from the button of the languages \(x 206–300, y 10–42\), expected 6 px, 1 px either way, on a page under 356 px — and so at 320–355 px$/);
+  assert.match(left[1], /^p: at 356 px the compact bar's plate as it shows \(x 18\.3–133\.8, .*\) is 101\.9 px left of the middle of the page, expected centred on it, 1 px either way, from 356 px of page — and so at 356–639 px$/);
+  assert.match(left[2], /^p: at 320 px with a 17 px scrollbar .* is 55\.2 px from the button .* — and so at 320–372 px$/);
+  assert.match(left[3], /^p: at 373 px with a 17 px scrollbar .* left of the middle of the page, .* — and so at 373–639 px$/);
+  // Back at 9 px, the rest of the bar as it is.
+  const high = placed([PADDING, 'padding:8px max(16px'], [GAP, 'gap:4px 16px']);
+  assert.equal(high.length, 2, high.join('\n'));
+  assert.match(high[0], /^p: at 320 px the compact bar's plate shows from 8\.6 px down, expected 12 px, 1 px either way, under 640 px — and so at 320–639 px$/);
+  assert.match(high[1], /^p: at 320 px with a 17 px scrollbar the compact bar's plate shows from 8\.6 px down/);
+  // 1 px either way, no more.
+  for (const [top, gap, ok] of [[10.5, 1.5, true], [10, 2, false], [12, 0, true]]) assert.equal(placed([PADDING, `padding:${top}px max(16px`], [GAP, `gap:${gap}px 16px`]).length === 0, ok, `${top} px`);
+  // Centred at every width: on the button, on the pages too narrow for it.
+  const centred = placed([PLACE, 'margin-left:calc(50% - 60px)']).join('\n');
+  assert.match(centred, /p: at 320 px, the compact bar there, the button of the languages \(x 206–300, y 10–42\) covers the bar's plate \(x 100–220, y 11–51\) — and so at 320–347 px/);
+  assert.match(centred, /p: at 320 px with a 17 px scrollbar, the compact bar there, the button of the languages \(x 189–283, y 10–42\) covers the bar's plate/);
+  assert.match(centred, /p: at 320 px the compact bar's plate as it shows .* is -11\.8 px from the button/);
+  assert.doesNotMatch(centred, /middle of the page|shows from/);
+  // In `vw`, which counts the scrollbar: right without one, off with one alone.
+  const vw = placed([PLACE, 'margin-left:min(50vw - 76px,100vw - 254px)']);
+  assert.ok(vw.length && vw.every((p) => /^p: at \d+ px with a 17 px scrollbar/.test(p)), vw.join('\n'));
+  assert.match(vw.join('\n'), /is 8\.6 px right of the middle of the page/);
+  // The gap to the button, 1 px either way; a jump within the 1 px either way of the place.
+  assert.match(placed([PLACE, 'margin-left:min(50% - 60px,100% - 225px)']).join('\n'), /is 9\.2 px from the button of the languages/);
+  assert.match(placed([PLACE, 'margin-left:min(50% - 60px,100% - 220.5px)']).join('\n'), /is 4\.7 px from the button of the languages/);
+  const jump = langButtonProblems(`${CSS}@media (width>=500px) and (width<=639.98px){.shell-compact .shell-home{margin-left:calc(50% - 59.1px)}}`, 'p');
+  assert.equal(jump.length, 2, jump.join('\n'));
+  assert.match(jump[0], /^p: at 500 px the compact bar's plate is 1\.4 px from its place at 499 px \(x [^)]*, then x [^)]*\): expected no jump, 1 px at most$/);
+  // Out of the page; placed otherwise than by its margin, or by one that is no length.
+  assert.match(placed([PLACE, 'margin-left:-30px']).join('\n'), /at 320 px the compact bar's plate as it shows \(x -11\.7–103\.8, .*\) goes out of the page/);
+  for (const more of ['.shell-compact .shell-home{position:relative;left:9px}', '.shell-compact .shell-home{transform:translate(9px)}', '.shell-compact-inner{justify-content:center}']) assert.match(langButtonProblems(`${CSS}@media (width<640px){${more}}`, 'p').join('\n'), /^p: at 320 px the compact bar's plate is placed by (position: relative|transform: translate\(9px\)|justify-content: center) .*: expected by its margin alone, or where it shows cannot be computed — and so at 320–639 px$/m, more);
+  assert.match(placed([PLACE, 'margin:auto']).join('\n'), /at 320 px the margin-left of the compact bar's plate \(`\.shell-compact \.shell-home`\) is "auto", which cannot be read as a length/);
 });
 
 test('14a. the top edge of the worn frame as it shows (FRAME_TOP, ticket #167), read in the picture: what the button of the languages may cover of it is counted from there', async () => {

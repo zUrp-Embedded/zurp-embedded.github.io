@@ -42,8 +42,9 @@
 //     same bands and rules in 14 px. It scrolls away with the page;
 //   - THE COMPACT BAR: on the brown, square, full width, 100 px high with its bands: the plate 170 px
 //     wide as it shows (under 640 px its picture 120 px), a link to `/`, then the same words beside it, the motto on two lines
-//     at most, larger in English, which is shorter (under 640 px on a second row, under the plate, the
-//     motto alone: the small print is in the page, not displayed, on purpose);
+//     at most, larger in English, which is shorter (under 640 px on a second row, under the plate, itself
+//     centred on the page (the human's, 2026-12-29, ticket #184), the motto alone: the small print is
+//     in the page, not displayed, on purpose);
 //     81 px of brown, its right side left to the button of the languages. From 640 px the plate and the
 //     words are on the line of that button, their middles 46 px down (the human's, 2026-12-29, ticket
 //     #180): lower than the middle of the brown, on purpose. Then
@@ -64,7 +65,7 @@
 // 2026-12-28, ticket #168), whatever the language; the compact bar 100 px; the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
 // human's, 2026-12-28, ticket #177): its drawing, without the clear margin of its picture nor its
 // shadow — 450 px wide, its top 50 px down, from 720 px; 300 at most under it, its top 30 px down then
-// (ticket #180); 170 in the bar from 640 px. The picture is 2172 × 724 px, the drawing 2092 × 704 in it (41 columns clear on its left, 39
+// (ticket #180); 170 in the bar from 640 px, its top 12 px down under it (ticket #184). The picture is 2172 × 724 px, the drawing 2092 × 704 in it (41 columns clear on its left, 39
 // on its right, 11 rows over it, 9 under): the picture is laid out that much larger, never cropped.
 // scripts/lib/check-shell.mjs computes each from the CSS built, the plate from its drawing.
 //
@@ -84,7 +85,8 @@
 // inert with the bar at the top of the home page. Neither form puts anything under it but
 // the clear margin of the plate's picture and its shadow: on a window of 720 to 722 px with a classic
 // scrollbar the button stands in the round of the plate's top right corner, some 5 px off its drawing.
-// The bar keeps 160 px on its right. Without JavaScript it does nothing, and no button shows (LangHead.astro).
+// The bar keeps 160 px on its right from 640 px; under it, its plate, centred, slides left on a page
+// under 356 px to stay 6 px off the button. Without JavaScript it does nothing, and no button shows (LangHead.astro).
 //
 // The texts are content/site.yml's: the plate's alt text the site's `name`, the motto of the site
 // `header.subtitle`, its small print `header.smallPrint`, the
@@ -722,20 +724,32 @@ const Bar = home ? 'div' : 'header';
   /*
    * THE COMPACT BAR under 640 px, a step of its own (640 px itself is a wide screen), in two rows — the
    * plate, the button in the corner on its right, then the motto across, alone, in the room of two
-   * lines, whatever it takes: 8 + 40 + 4 + 24 + 5 px, the 81 px of brown of the wide bar. The small
+   * lines, whatever it takes: 11 + 40 + 1 + 24 + 5 px, the 81 px of brown of the wide bar. The small
    * print is not displayed (the human's, 2026-12-28).
+   * The plate (the human's, 2026-12-29, ticket #184): its picture 11 px down, its drawing, which begins
+   * 0.6 px lower, 12 px down to the pixel and over at 50.5, the motto's room beginning at 52. It is not
+   * on the line of the button, whose middle is 26 px down, on purpose. Across, one margin on its left,
+   * the smaller of two, in the row's width, the page's less 32 px:
+   *   - `50% - 60px`: the plate centred on the page, over the motto, from 356 px of page;
+   *   - `100% - 222px`: under that, its picture ends 118 px from the page's right edge, 4 px off the button
+   *     (20 px from that edge, 94 wide), so its drawing 6 px off it: the plate slides left, 1 px for each
+   *     the page loses. The two are equal at 356 px: no jump.
+   * In percentages, never in `vw`, which counts a classic scrollbar.
    */
   @media (max-width: 639.98px) {
     .shell-compact-inner {
-      padding: 8px max(16px, env(safe-area-inset-right, 0px)) 5px max(16px, env(safe-area-inset-left, 0px));
+      padding: 11px max(16px, env(safe-area-inset-right, 0px)) 5px max(16px, env(safe-area-inset-left, 0px));
       flex-wrap: wrap;
       align-content: flex-start;
-      gap: 4px 16px;
+      gap: 1px 16px;
     }
     .shell-compact .shell-home {
       width: 120px;
+      margin-left: min(50% - 60px, 100% - 222px);
     }
+    /* Positioned: over the shadow of the plate, which reaches them, and over its focus ring. */
     .shell-compact .shell-words {
+      position: relative;
       flex: 1 0 100%;
       min-height: 24px;
     }

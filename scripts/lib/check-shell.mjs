@@ -129,6 +129,8 @@
 //     1280 px draw it: its words (`.shell-compact .shell-words`) one column, the small print shown under
 //     the motto; under 640 px the motto alone, the small print not displayed (wanted); its plate 170 px
 //     wide as it shows (`.shell-compact .shell-home`), its picture 120 px under 640 px (at 639 and 320 px);
+//     there it shows from 12 px down, centred on the page from 356 px of page, narrower 6 px off the
+//     button of the languages (langButtonProblems, ticket #184);
 //   - the product page's bar sticky (`.shell-stick`), the home page's fixed (`.shell-fade`);
 //   - no rule changing the opacity, a filter or the blending of an element carrying a ground of the
 //     shell — the full header (`.shell-full`), the brown ground (`.shell-ground` and `.shell-framed`,
@@ -151,7 +153,9 @@
 //     the full header's worn frame), and its top 30 px down (ticket #167);
 //     under 720 px, in the full header, one over the other on the right of the plate, centred on it, the
 //     plate centred on the page from 470 px, the two a centred group up to 420, no jump between; under
-//     640 px, in the bar, side by side, 10 px down and 20 px from the right; and,
+//     640 px, in the bar, side by side, 10 px down and 20 px from the right, the bar's plate as it shows
+//     12 px down, centred on the page from 356 px of page, under it 6 px off the button, no jump between,
+//     without and with a classic scrollbar (ticket #184); and,
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
 //     plate as it shows (PLATE_CLEAR, PLATE_CORNER: the round of its corner), what lies under the plate and its worn frame — but, from 720 px,
 //     0.4 px of the frame's top edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
@@ -214,6 +218,12 @@ export const PLATE_SLACK = 1;
 export const PLATE_NARROW = { top: 30, middle: 80.5 };
 /** The width of the plate's PICTURE in the bar under WIDE_FROM px, px. */
 export const BAR_PICTURE_NARROW = 120;
+/**
+ * The plate as it shows in the bar under WIDE_FROM px (the human's, 2026-12-29, ticket #184), PLATE_SLACK px
+ * either way: its top, px from the bar's; its middle that of the page from `centredFrom` px of page, under
+ * which it slides left, PLATE_GAP px off the button of the languages. Not on the button's line, wanted.
+ */
+export const BAR_PLATE_NARROW = { top: 12, centredFrom: 356 };
 /**
  * The full header's words, px from the top of the page, `slack` px either way (the human's): `wide` from
  * FULL_FROM px (the small print's 2026-12-28, ticket #179, common to the three sites; the motto's
@@ -1075,7 +1085,7 @@ export function shellStyleProblems(css, where) {
 
   // The compact bar from WIDE_FROM px up (640 px itself a wide screen): its words one column, the small
   // print shown under the motto; under it the motto alone (wanted); its plate PLATE_SHOWN.bar px wide as
-  // it shows, its picture BAR_PICTURE_NARROW px under it.
+  // it shows, its picture BAR_PICTURE_NARROW px under it — where it lies there is langButtonProblems'.
   for (const width of [320, WIDE_FROM - 1, WIDE_FROM, 1280]) {
     const at = `at ${width} px`;
     problems.push(...wordsProblems(valueAt, '.shell-compact .shell-words', width, `${where}: ${at} the compact bar's words`));
@@ -1693,6 +1703,8 @@ export const BUTTON_WIDTHS = [...Array.from({ length: 1600 - 320 + 1 }, (_, i) =
 export const BUTTON_IN = { full: '.shell-full .lang-choices', bar: '.shell-compact .lang-choices' };
 /** The rule that hides the button without JavaScript: the root not marked by the engine's script (zurp-o-matic/lang/page.mjs, LANG_ATTRIBUTES.root). */
 export const BUTTON_NO_SCRIPT = 'html:not([data-lang-shown]) .lang-choices';
+/** What would place the bar's plate elsewhere than its row and its margins do, and so than it is computed. */
+const BAR_PLATE_PLACED = ['position', 'float', 'order', 'transform', 'translate', 'scale', 'zoom'];
 /** The positions that would place the button against the window, not against its form of the header. */
 const WINDOW_PLACED = new Set(['fixed', 'sticky']);
 /** The root of a page with the sticky bar, and the custom property of the bar's height it holds (ticket #81). */
@@ -1872,6 +1884,12 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
  *     its wide version: 703 to 719 px, in windows of 720 to 736; and the BAR'S (BUTTON_IN.bar) lies
  *     within the bar's brown, and covers neither its plate nor its words (the motto and its small print);
+ *   - under WIDE_FROM px, in every window without and with a classic scrollbar (pages of 303 to 639 px),
+ *     the bar's plate as it shows (PLATE_CLEAR; ticket #184) begins BAR_PLATE_NARROW.top px down; it is
+ *     centred on the page from BAR_PLATE_NARROW.centredFrom px of page, and on a narrower one lies
+ *     PLATE_GAP px off the button on its right, never out of the page — each PLATE_SLACK px either way —,
+ *     and moves by no more than 1 px from a width to the next. It is read where its row and its margins put
+ *     it: nothing else may place it there (BAR_PLATE_PLACED, a `justify-content` of the row);
  *   - the bar is BAR_TALL px high with its bands, at every width, its motto on one line or on two (the row
  *     under the plate, under WIDE_FROM px, keeps the room of two; beside the plate, headerWordsProblems
  *     holds the words in the brown's height);
@@ -1911,12 +1929,13 @@ export function langButtonProblems(css, where) {
   const failing = new Map();
   const fail = (kind, width, text) => {
     if (!failing.has(kind)) failing.set(kind, { text, widths: [] });
-    failing.get(kind).widths.push(width);
+    const { widths } = failing.get(kind);
+    if (!widths.includes(width)) widths.push(width);
   };
   const all = cssRules(css);
   const props = customProperties(all);
   // Only the rules naming what is measured: read at every width, the rest of the CSS would be read for nothing.
-  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full .lang-choice', '.shell-compact .lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-compact .shell-home', '.shell-compact .shell-words', '.shell-devise', '.shell-compact .shell-devise', '.shell-full-inner', '.shell-full-title', '.shell-plate', '.shell-full .shell-plate', '.shell-framed::after', STICK_ROOT, FILE_BAND_ROOT, FILE_BAND, BUTTON_IN.full, BUTTON_IN.bar, FOLDER, SHEET_BAND, SHEET_ANCHORS, ...Object.values(SHEET_BAND_PARTS)]);
+  const read = new Set(['.lang-choices', '.lang-choice', '.shell-full .lang-choice', '.shell-compact .lang-choice', '.shell-full', '.shell-compact', '.shell-compact-inner', '.shell-home', '.shell-compact .shell-home', '.shell-compact .shell-words', '.shell-devise', '.shell-compact .shell-devise', '.shell-full-inner', '.shell-full-title', '.shell-plate', '.shell-full .shell-plate', '.shell-framed::after', STICK_ROOT, FILE_BAND_ROOT, FILE_BAND, BUTTON_IN.full, BUTTON_IN.bar, FOLDER, SHEET_BAND, SHEET_ANCHORS, ...Object.values(SHEET_BAND_PARTS)]);
   // A selector as read: bare, its child combinators without spaces (as the minifier writes them).
   const tight = (s) => bare(s).replace(/\s*>\s*/g, '>');
   // The roots of the pages whose band holds n folders behind (ticket #111) are read too: each its
@@ -2006,6 +2025,9 @@ export function langButtonProblems(css, where) {
         fullGap: valueAt('.shell-full-inner', ['gap', 'row-gap'], width),
         barPad: sidesAt('.shell-compact-inner', 'padding', width),
         plate: valueAt('.shell-compact .shell-home', ['width'], width),
+        plateMargin: { ...sidesAt('.shell-home', 'margin', width), ...sidesAt('.shell-compact .shell-home', 'margin', width) },
+        platePlaced: Object.fromEntries(BAR_PLATE_PLACED.map((p) => [p, valueAt('.shell-compact .shell-home', [p], width) ?? valueAt('.shell-home', [p], width)])),
+        justify: valueAt('.shell-compact-inner', ['justify-content', 'place-content'], width),
         minHeight: valueAt('.shell-compact-inner', ['min-height'], width),
         gap: valueAt('.shell-compact-inner', ['gap'], width),
         deviseLine: ['font-size', 'line-height'].map((p) => valueAt('.shell-compact .shell-devise', [p], width) ?? valueAt('.shell-devise', [p], width)),
@@ -2074,20 +2096,25 @@ export function langButtonProblems(css, where) {
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
   if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
 
-  // Each window, the page as wide; then the wide version's windows whose page a classic scrollbar makes narrower than any of theirs.
-  const screens = [...BUTTON_WIDTHS.map((w) => [w, w]), ...Array.from({ length: SCROLLBAR }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR])];
-  // The plate and the button at the window before, under FULL_FROM px.
+  // Each window, the page as wide; then, with a classic scrollbar, the full header in the windows of its wide version whose page is narrower than any of theirs, and the bar in every window under WIDE_FROM px, where its plate goes with the page.
+  const screens = [
+    ...BUTTON_WIDTHS.map((w) => [w, w, ['full', 'bar']]),
+    ...Array.from({ length: SCROLLBAR }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR, ['full']]),
+    ...BUTTON_WIDTHS.filter((w) => w < WIDE_FROM).map((w) => [w, w - SCROLLBAR, ['bar']]),
+  ];
+  // The plate and the button at the window before, under FULL_FROM px; the bar's plate, under WIDE_FROM px.
   let before = null;
-  for (const [width, page] of screens) {
+  let barBefore = null;
+  for (const [width, page, forms] of screens) {
     const barred = page !== width;
     const at = barred ? `at ${width} px with a ${width - page} px scrollbar` : `at ${width} px`;
     const edge = Math.max(0, (page - BAR_COLUMN) / 2);
-    // The full header's failures, said apart with a scrollbar.
-    const failFull = (kind, text) => fail(barred ? `${kind} scrollbar` : kind, width, text);
+    // The failures of either form, said apart with a scrollbar.
+    const failForm = (kind, text) => fail(barred ? `${kind} scrollbar` : kind, width, text);
     // The button, in each form.
     const v = valuesAt(width);
     const boxes = {};
-    for (const form of barred ? ['full'] : ['full', 'bar']) {
+    for (const form of forms) {
       const wide = width >= (form === 'full' ? FULL_FROM : WIDE_FROM);
       const right = px(v[form].right, width, `the button's right (\`${BUTTON_IN[form]}\`)`, page);
       const navWidth = px(v[form].width, width, `the button's width (\`${BUTTON_IN[form]}\`)`, page);
@@ -2100,18 +2127,18 @@ export function langButtonProblems(css, where) {
       const { column: stacked } = v[form];
       const size = [stacked ? navWidth : (navWidth - (CHOICE.count - 1) * gap) / CHOICE.count, choice];
       const wantStacked = form === 'full' && !wide;
-      if (v[form].display !== 'flex' || stacked !== wantStacked) failFull(`stack-${form}`, `${where}: ${at} ${name}: its choices are ${v[form].display !== 'flex' ? `display ${JSON.stringify(v[form].display)}` : stacked ? 'one over the other' : 'side by side'}, expected ${wantStacked ? 'one over the other, beside the plate' : 'side by side'} (a flex ${wantStacked ? 'column' : 'row'})`);
-      if (stacked && !v[form].rigid) failFull(`rigid-${form}`, `${where}: ${at} ${name}: its choices, one over the other, are not \`flex: none\`: their basis of 0 would drop their ${CHOICE.height} px of height`);
-      if (Math.abs(size[0] - CHOICE.width) > 0.01 || Math.abs(size[1] - CHOICE.height) > 0.01 || Math.abs(gap - CHOICE.gap) > 0.01) failFull(`size-${form}`, `${where}: ${at} ${name}: its choices are ${+size[0].toFixed(2)} × ${+size[1].toFixed(2)} px, ${gap} px apart, expected ${CHOICE.width} × ${CHOICE.height} px, ${CHOICE.gap} px apart`);
+      if (v[form].display !== 'flex' || stacked !== wantStacked) failForm(`stack-${form}`, `${where}: ${at} ${name}: its choices are ${v[form].display !== 'flex' ? `display ${JSON.stringify(v[form].display)}` : stacked ? 'one over the other' : 'side by side'}, expected ${wantStacked ? 'one over the other, beside the plate' : 'side by side'} (a flex ${wantStacked ? 'column' : 'row'})`);
+      if (stacked && !v[form].rigid) failForm(`rigid-${form}`, `${where}: ${at} ${name}: its choices, one over the other, are not \`flex: none\`: their basis of 0 would drop their ${CHOICE.height} px of height`);
+      if (Math.abs(size[0] - CHOICE.width) > 0.01 || Math.abs(size[1] - CHOICE.height) > 0.01 || Math.abs(gap - CHOICE.gap) > 0.01) failForm(`size-${form}`, `${where}: ${at} ${name}: its choices are ${+size[0].toFixed(2)} × ${+size[1].toFixed(2)} px, ${gap} px apart, expected ${CHOICE.width} × ${CHOICE.height} px, ${CHOICE.gap} px apart`);
       const navHeight = stacked ? CHOICE.count * choice + (CHOICE.count - 1) * gap : choice;
       const wantRight = Math.max(BUTTON_EDGE, (page - BUTTON_COLUMN) / 2);
       if (wide && Math.abs(right - wantRight) > 0.01) {
-        failFull(`edge-${form}`, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${wantRight} px (${wantRight > BUTTON_EDGE ? `the edge of a centred ${BUTTON_COLUMN} px column` : `right inside the full header's worn frame`})`);
+        failForm(`edge-${form}`, `${where}: ${at} ${name}: its right edge is ${+right.toFixed(2)} px from the window's, expected ${wantRight} px (${wantRight > BUTTON_EDGE ? `the edge of a centred ${BUTTON_COLUMN} px column` : `right inside the full header's worn frame`})`);
       }
-      if (wide && Math.abs(top - BUTTON_TOP) > 0.01) failFull(`top-${form}`, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down, expected ${BUTTON_TOP} px, in either form of the header (the height common to the three sites)`);
-      if (!wide && form === 'bar' && (Math.abs(right - BUTTON_NARROW.right) > 0.01 || Math.abs(top - BUTTON_NARROW.top) > 0.01)) fail('narrow-bar', width, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down and ${+right.toFixed(2)} px from the window's right edge, expected ${BUTTON_NARROW.top} px and ${BUTTON_NARROW.right} px`);
+      if (wide && Math.abs(top - BUTTON_TOP) > 0.01) failForm(`top-${form}`, `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down, expected ${BUTTON_TOP} px, in either form of the header (the height common to the three sites)`);
+      if (!wide && form === 'bar' && (Math.abs(right - BUTTON_NARROW.right) > 0.01 || Math.abs(top - BUTTON_NARROW.top) > 0.01)) failForm('narrow-bar', `${where}: ${at} ${name} lies ${+top.toFixed(2)} px down and ${+right.toFixed(2)} px from the window's right edge, expected ${BUTTON_NARROW.top} px and ${BUTTON_NARROW.right} px`);
       boxes[form] = { left: page - right - navWidth, right: page - right, top, bottom: top + navHeight };
-      if (boxes[form].left < 0 || boxes[form].right > page) failFull(`out-${form}`, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
+      if (boxes[form].left < 0 || boxes[form].right > page) failForm(`out-${form}`, `${where}: ${at} ${name} (${boxText(boxes[form])}) goes out of the window: the page would scroll across`);
     }
     const rest = boxes.full;
     const shown = boxes.bar;
@@ -2120,12 +2147,12 @@ export function langButtonProblems(css, where) {
     const { fullPad } = v;
     px(fullPad.top, width, `the full header's padding-top (\`.shell-full-inner\`)`);
     const fullGap = lengthOf(splitTop(v.fullGap ?? '0', ' ')[0], width) ?? 0;
-    const plate = plateAt((selector, properties) => valueAt(selector, properties, width), (selector, property) => sidesAt(selector, property, width), width, page);
-    if (!plate) fail('read plate', width, `${where}: ${at} the full header's plate cannot be placed (\`.shell-full-title\` width ${JSON.stringify(valueAt('.shell-full-title', ['width'], width))}, its paddings and \`.shell-full-inner\`'s): the button's place cannot be computed`);
+    const plate = !forms.includes('full') ? null : plateAt((selector, properties) => valueAt(selector, properties, width), (selector, property) => sidesAt(selector, property, width), width, page);
+    if (!plate && forms.includes('full')) fail('read plate', width, `${where}: ${at} the full header's plate cannot be placed (\`.shell-full-title\` width ${JSON.stringify(valueAt('.shell-full-title', ['width'], width))}, its paddings and \`.shell-full-inner\`'s): the button's place cannot be computed`);
     if (rest && plate) {
       const wide = width >= FULL_FROM;
       const wanted = plateShown(width, page);
-      if (Math.abs(plate.width - wanted) > PLATE_SLACK) failFull('platewidth', `${where}: ${at} the full header's plate shows ${+plate.width.toFixed(1)} px wide, expected ${wanted} px beside the button of the languages, ${PLATE_SLACK} px either way`);
+      if (Math.abs(plate.width - wanted) > PLATE_SLACK) failForm('platewidth', `${where}: ${at} the full header's plate shows ${+plate.width.toFixed(1)} px wide, expected ${wanted} px beside the button of the languages, ${PLATE_SLACK} px either way`);
       const band = FRAME.cream + FRAME.band;
       // Its top edge: the whole band under FULL_FROM px; from there what shows of it, less what the
       // button may cover — thicker on its last columns, before the right corner.
@@ -2141,36 +2168,35 @@ export function langButtonProblems(css, where) {
         { left: FRAME.cream, right: band, top: FRAME.cream, bottom: Infinity },
         { left: page - band, right: page - FRAME.cream, top: FRAME.cream, bottom: Infinity },
       ];
-      if (bands.some((b) => overlap(rest, b))) failFull('frame', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
-      if (rest.left <= plateReach(plate, rest.bottom) && plate.left <= rest.right && rest.top <= plate.bottom && plate.top <= rest.bottom) failFull('plate', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) touches or covers the full header's plate (${boxText(plate)}, the clear margin of its picture not counted)`);
+      if (bands.some((b) => overlap(rest, b))) failForm('frame', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) lies on the full header's worn frame (its ${FRAME.band} px band, ${FRAME.cream} px from the window's edge)`);
+      if (rest.left <= plateReach(plate, rest.bottom) && plate.left <= rest.right && rest.top <= plate.bottom && plate.top <= rest.bottom) failForm('plate', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) touches or covers the full header's plate (${boxText(plate)}, the clear margin of its picture not counted)`);
       // Under the plate, in its one column: the words.
       const under = plate.rowBottom + fullGap;
-      if (rest.bottom > under) failFull('under', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its words lie (from y ${+under.toFixed(1)})`);
+      if (rest.bottom > under) failForm('under', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its words lie (from y ${+under.toFixed(1)})`);
       // The plate, centred on the page: from FULL_FROM px, and under it from PLATE_CENTRED_FROM px.
       const aside = (plate.left + plate.right - page) / 2;
-      if (width >= PLATE_CENTRED_FROM && Math.abs(aside) > 1.01) failFull('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${PLATE_CENTRED_FROM} px`);
+      if (width >= PLATE_CENTRED_FROM && Math.abs(aside) > 1.01) failForm('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${PLATE_CENTRED_FROM} px`);
       // Under FULL_FROM px: centred on the plate, on its right; the two a
       // centred group on a phone, and no jump from there to the plate centred.
       if (!wide) {
         const off = (rest.top + rest.bottom - plate.top - plate.bottom) / 2;
-        if (Math.abs(off) > 1.01) failFull('beside', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
+        if (Math.abs(off) > 1.01) failForm('beside', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
         const gap = rest.left - plate.right;
-        if (Math.abs(gap - PLATE_GAP) > 1.01) failFull('gap', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+gap.toFixed(1)} px from the plate (${boxText(plate)}), expected ${PLATE_GAP} px on its right`);
+        if (Math.abs(gap - PLATE_GAP) > 1.01) failForm('gap', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+gap.toFixed(1)} px from the plate (${boxText(plate)}), expected ${PLATE_GAP} px on its right`);
         const group = (plate.left + rest.right - page) / 2;
-        if (width <= PLATE_GROUPED_TO && (gap < 0 || Math.abs(group) > 1.01)) failFull('group', `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not a centred group, the button on the right of the plate (${+Math.abs(group).toFixed(1)} px off)`);
+        if (width <= PLATE_GROUPED_TO && (gap < 0 || Math.abs(group) > 1.01)) failForm('group', `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not a centred group, the button on the right of the plate (${+Math.abs(group).toFixed(1)} px off)`);
         if (before && before.width === width - 1) {
           const moved = Math.max(...['left', 'right'].flatMap((side) => [Math.abs(plate[side] - before.plate[side]), Math.abs(rest[side] - before.rest[side])]));
-          if (moved > 1.01) failFull('jump', `${where}: ${at} the full header's plate or its button of the languages is ${+moved.toFixed(1)} px from its place at ${width - 1} px (the plate ${boxText(before.plate)}, then ${boxText(plate)}): expected no jump, 1 px at most`);
+          if (moved > 1.01) failForm('jump', `${where}: ${at} the full header's plate or its button of the languages is ${+moved.toFixed(1)} px from its place at ${width - 1} px (the plate ${boxText(before.plate)}, then ${boxText(plate)}): expected no jump, 1 px at most`);
         }
         before = { width, plate, rest };
       }
     }
-    // The bar does not change with the full header's version: read on the windows alone.
-    if (barred) continue;
+    if (!forms.includes('bar')) continue;
 
     // Once the bar is there: within its brown, off its plate and its words.
     const { barPad } = v;
-    const [bt, br, bb, bl] = ['top', 'right', 'bottom', 'left'].map((side) => px(barPad[side], width, `the compact bar's padding-${side} (\`.shell-compact-inner\`)`));
+    const [bt, br, bb, bl] = ['top', 'right', 'bottom', 'left'].map((side) => px(barPad[side], width, `the compact bar's padding-${side} (\`.shell-compact-inner\`)`, page));
     const plateWidth = px(v.plate, width, `the compact bar's plate (\`.shell-compact .shell-home\` width)`);
     const minHeight = lengthOf(v.minHeight ?? '0', width) ?? 0;
     const gaps = splitTop(v.gap ?? '0', ' ').map((g) => lengthOf(g, width) ?? 0);
@@ -2187,24 +2213,51 @@ export function langButtonProblems(css, where) {
     }
     const rows = v.wrap === 'wrap' && /(^|\s)100%(\s|$)/.test(v.words ?? '');
     const left = edge + bl;
-    const end = width - edge - br;
+    const end = page - edge - br;
     let brown;
     let words;
     let barPlate;
     if (rows) {
-      brown = Math.max(minHeight, bt + plateHeight + rowGap + Math.max(wordsMin, 2 * line) + bb);
-      barPlate = { left, right: left + plateWidth, top: bt, bottom: bt + plateHeight };
-      words = { left, right: end, top: bt + plateHeight + rowGap, bottom: brown - bb };
+      // The plate's row, its margins in it, a percentage of the column.
+      const [over, beside, under] = ['top', 'left', 'bottom'].map((side) => px(v.plateMargin[side] ?? '0', width, `the margin-${side} of the compact bar's plate (\`.shell-compact .shell-home\`)`, end - left));
+      if ([over, beside, under].includes(null)) continue;
+      const rowBottom = bt + over + plateHeight + under;
+      brown = Math.max(minHeight, rowBottom + rowGap + Math.max(wordsMin, 2 * line) + bb);
+      barPlate = { left: left + beside, right: left + beside + plateWidth, top: bt + over, bottom: bt + over + plateHeight };
+      words = { left, right: end, top: rowBottom + rowGap, bottom: brown - bb };
     } else {
       brown = Math.max(minHeight, bt + Math.max(plateHeight, wordsMin, line) + bb);
       barPlate = { left, right: left + plateWidth, top: bt, bottom: brown - bb };
       words = { left: left + plateWidth + columnGap, right: end, top: bt, bottom: brown - bb };
     }
-    if (shown.top < 0 || shown.bottom > brown) fail('brown', width, `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not within the bar's brown (0–${+brown.toFixed(1)} px at least)`);
-    if (overlap(shown, barPlate)) fail('barplate', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's plate (${boxText(barPlate)})`);
-    if (overlap(shown, words)) fail('words', width, `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's words (${boxText(words)}): the bar keeps no room for it`);
+    if (shown.top < 0 || shown.bottom > brown) failForm('brown', `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not within the bar's brown (0–${+brown.toFixed(1)} px at least)`);
+    if (overlap(shown, barPlate)) failForm('barplate', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's plate (${boxText(barPlate)})`);
+    if (overlap(shown, words)) failForm('words', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's words (${boxText(words)}): the bar keeps no room for it`);
+    // Under WIDE_FROM px, the plate as it shows (ticket #184).
+    if (width < WIDE_FROM) {
+      const [across, down] = [plateWidth / PLATE_CLEAR.across, plateHeight / PLATE_CLEAR.down];
+      const drawn = { left: barPlate.left + PLATE_CLEAR.left * across, right: barPlate.right - PLATE_CLEAR.right * across, top: barPlate.top + PLATE_CLEAR.top * down, bottom: barPlate.bottom - PLATE_CLEAR.bottom * down };
+      const placed = Object.entries({ ...v.platePlaced, 'justify-content': /^(normal|start|flex-start|left)$/.test(v.justify ?? 'normal') ? null : v.justify }).filter(([p, value]) => value !== null && !(p === 'position' ? value === 'static' : /^(none|0|1)$/.test(value)));
+      if (placed.length) failForm('barplaced', `${where}: ${at} the compact bar's plate is placed by ${placed.map(([p, value]) => `${p}: ${value}`).join(', ')} (\`.shell-compact .shell-home\`, or its row \`.shell-compact-inner\`): expected by its margin alone, or where it shows cannot be computed`);
+      if (Math.abs(drawn.top - BAR_PLATE_NARROW.top) > PLATE_SLACK) failForm('bartop', `${where}: ${at} the compact bar's plate shows from ${+drawn.top.toFixed(1)} px down, expected ${BAR_PLATE_NARROW.top} px, ${PLATE_SLACK} px either way, under ${WIDE_FROM} px`);
+      if (page >= BAR_PLATE_NARROW.centredFrom) {
+        const aside = (drawn.left + drawn.right - page) / 2;
+        if (Math.abs(aside) > PLATE_SLACK) failForm('barcentred', `${where}: ${at} the compact bar's plate as it shows (${boxText(drawn)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it, ${PLATE_SLACK} px either way, from ${BAR_PLATE_NARROW.centredFrom} px of page`);
+      } else {
+        const gap = shown.left - drawn.right;
+        if (Math.abs(gap - PLATE_GAP) > PLATE_SLACK) failForm('bargap', `${where}: ${at} the compact bar's plate as it shows (${boxText(drawn)}) is ${+gap.toFixed(1)} px from the button of the languages (${boxText(shown)}), expected ${PLATE_GAP} px, ${PLATE_SLACK} px either way, on a page under ${BAR_PLATE_NARROW.centredFrom} px`);
+      }
+      if (drawn.left < 0 || drawn.right > page) failForm('barout', `${where}: ${at} the compact bar's plate as it shows (${boxText(drawn)}) goes out of the page`);
+      if (barBefore?.width === width - 1) {
+        const moved = Math.max(...['left', 'right'].map((side) => Math.abs(drawn[side] - barBefore.drawn[side])));
+        if (moved > 1.01) failForm('barjump', `${where}: ${at} the compact bar's plate is ${+moved.toFixed(1)} px from its place at ${width - 1} px (${boxText(barBefore.drawn)}, then ${boxText(drawn)}): expected no jump, 1 px at most`);
+      }
+      barBefore = { width, drawn };
+    }
     const barHeight = brown + BAR_BANDS.reduce((n, [, h]) => n + h, 0);
-    if (Math.abs(barHeight - BAR_TALL) > 0.01) fail('bartall', width, `${where}: ${at} the compact bar is ${+barHeight.toFixed(1)} px high with its bands${rows ? ', its motto on two lines' : ''}, expected ${BAR_TALL} px (the measures common to the three sites)`);
+    if (Math.abs(barHeight - BAR_TALL) > 0.01) failForm('bartall', `${where}: ${at} the compact bar is ${+barHeight.toFixed(1)} px high with its bands${rows ? ', its motto on two lines' : ''}, expected ${BAR_TALL} px (the measures common to the three sites)`);
+    // What lies under the bar does not go with the page's width: read on the windows alone.
+    if (barred) continue;
     // The bar's height the CSS declares (its script writes the measured one over it): the bar's.
     if (v.barVar !== null) {
       const declared = lengthOf(v.barVar, width, 0);
