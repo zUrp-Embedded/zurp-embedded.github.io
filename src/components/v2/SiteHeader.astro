@@ -43,17 +43,19 @@
 //   - THE COMPACT BAR: on the brown, square, full width, the plate a link to `/` and the same words, then
 //     a 4 px cream band and the three bands, 5 px each, touching. It has TWO VERSIONS and nothing between
 //     them, as the full header and at the same width (the human's, 2026-12-29, ticket #188):
-//       · from 720 px, 81 px of brown, 100 with the bands: the plate on the left, 170 px wide as it
-//         shows, the words in the middle of the PAGE, the motto 14 px, on two lines at every width in both
-//         languages — wanted, even where it would hold on one —, the small print 12 px, on one. On a
-//         page under 760 px the words lie a little right of the middle, 16 px after the plate's picture.
-//         The plate and the words are on the line of the button of the languages, their middles 46 px
-//         down (the human's, 2026-12-29, ticket #180): lower than the middle of the brown, on purpose;
+//       · from 720 px, 92 px of brown, 111 with the bands (the human's, 2026-12-29, ticket #206): the
+//         plate on the left, 170 px wide as it shows, the words in the middle of the PAGE at every width,
+//         the motto 14 px, on two lines at every width in both languages — wanted, even where it would
+//         hold on one —, its letters with no tracking, so that it has the room, the small print 12 px, on
+//         one. On a page under 720 px, beside a classic scrollbar, the plate gives way: it slides to the
+//         page's edge, 8.5 px at most, wanted.
+//         The plate, the words and the button of the languages are on one line, their middles 46 px
+//         down, the middle of the brown;
 //       · under 720 px, two rows: the plate, its picture 120 px wide, centred on the page (the human's,
 //         2026-12-29, ticket #184), then the motto alone, 10 px — the small print is in the page, not
 //         displayed, on purpose —, its first line 64 px down in both languages: one line in English, the
-//         bar 100 px high too; two in French, 14 px apart, and the bar 14 px higher for them, 114 px,
-//         wanted: an exception to the 100 px common to the three sites.
+//         bar 100 px high, 81 of brown; two in French, 14 px apart, and the bar 14 px higher for them,
+//         114 px, wanted.
 //     On a product page it is the page's header, sticky at the
 //     top of the screen, the band of the filing tabs sticking under it (`--shell-bar-h`, below). On
 //     the home page it is a second, fixed bar after the full header, invisible and inert at the top
@@ -68,7 +70,7 @@
 // THE MEASURES, common to the three sites of zUrp Industries (Astronomics, Embedded, SoftWorks), the
 // human's of 2026-12-27 (ticket #156): the full header, from the top of the page to the bottom of its
 // bands, 365 px high from 720 px (ticket #179), 240 under it (ticket #180; the step the human's,
-// 2026-12-28, ticket #168), whatever the language; the compact bar 100 px, but the French one under 720 px, 114 (ticket #188); the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
+// 2026-12-28, ticket #168), whatever the language; the brown of the compact bar 92 px from 720 px, each site laying its bands under it (ticket #206); the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
 // human's, 2026-12-28, ticket #177): its drawing, without the clear margin of its picture nor its
 // shadow — 450 px wide, its top 50 px down, from 720 px; 300 at most under it, its top 30 px down then
 // (ticket #180); 170 in the bar from 720 px, its top 12 px down under it (ticket #184). The picture is 2172 × 724 px, the drawing 2092 × 704 in it (41 columns clear on its left, 39
@@ -534,28 +536,34 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * From 720 px, one row: the plate, then the words. 81 px of brown, 100 with the bands (ticket #156): the
-   * button, 32 px high, lies in it from 30 to 62 px down (ticket #167), and the plate and the words come
-   * on its line (ticket #180): the paddings leave them 60 px, from 16 to 76 px down, whose middle is the
-   * button's, 46. Not centred in the brown, on purpose: some 6 px of it are left under the plate. These
-   * rules are the version of every width from 720 px (ticket #188): the other one, under 720 px, is one
-   * block, below.
+   * From 720 px, one row: the plate, then the words. 92 px of brown, 111 with the bands (the human's,
+   * 2026-12-29, ticket #206: the brown ends at the same height on the three sites, each lays its bands under
+   * it): the button, 32 px high, lies in it from 30 to 62 px down (ticket #167), and the plate and the words
+   * are on its line (ticket #180), the middle of the brown, 46 px down: the paddings leave them 60 px, from
+   * 16 to 76 px down. These rules are the version of every width from 720 px (ticket #188): the other one,
+   * under 720 px, is one block, below, which has its own heights.
    */
   .shell-compact-inner {
     max-width: 1240px;
-    min-height: 81px;
+    min-height: 92px;
     margin: 0 auto;
-    padding: 16px max(16px, env(safe-area-inset-right, 0px)) 5px max(16px, env(safe-area-inset-left, 0px));
+    padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     align-items: center;
     gap: 6px 16px;
   }
 
-  /* The picture whole, 177 px wide: the plate shows 170 (ticket #177). */
+  /*
+   * The picture whole, 177 px wide: the plate shows 170 (ticket #177), at the left of its row from 720 px of
+   * page. A narrower page, 703 px at the least — a window of 720 px with a classic scrollbar —, has not the
+   * room of the plate and of the words in its middle: the plate slides to the page's edge by half of what the
+   * page lacks, as the middle of the page does, 8.5 px at 703, with no jump (ticket #206). The row is the page
+   * less 32 px: `50% - 344px` is none at 720 px of page, and less under it. Its drawing is then 10.8 px off the edge.
+   */
   .shell-compact .shell-home {
     flex: none;
     width: 177px;
-    margin: 0;
+    margin: 0 0 0 min(0px, 50% - 344px);
   }
 
   .shell-compact .shell-plate {
@@ -564,30 +572,33 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * The words, a box of a fixed width in the middle of the PAGE, not of what the plate and the button leave
-   * (ticket #188): half of the row (the page's middle, its paddings being even) less half of the box, the
-   * plate and the gap, 171 + 177 + 16 px. On a page under 760 px that margin is none, and the box stays 16 px
-   * after the plate's picture: its middle is then right of the page's by half of what the page lacks, 20 px
-   * at 720 px of page, 28.5 at 703 (a window of 720 px with a classic scrollbar), with no jump. There it
-   * ends 24 px off the button; farther everywhere else.
+   * (ticket #188), at every width (ticket #206): half of the row (the page's middle, its paddings being even)
+   * less half of the box, the plate and the gap, 161.5 + 177 + 16 px. On a page under 741 px that margin is
+   * negative, the box taking some of the gap; under 720 px it stops at the -10.5 px it has there, since the
+   * plate itself slides as the page's middle does. The box is then 8.7 px off the plate as it shows, its
+   * longest line some 10, and 62 px off the button at least; farther everywhere else. Positioned: over the
+   * shadow of the plate, which reaches them, and over its focus ring.
    */
   .shell-compact .shell-words {
+    position: relative;
     flex: none;
-    width: 342px;
-    margin-left: max(0px, 50% - 364px);
+    width: 323px;
+    margin-left: max(-10.5px, 50% - 354.5px);
     gap: 4px;
   }
 
   /*
-   * 14 px at every width from 720 px (the human's, 2026-12-29, ticket #188). The max-width is what breaks the
-   * motto, in either version: the French on two lines at every width, its longest line 341 px wide at
-   * 14 px; the English, 348 px whole there (its kerning counted, 350 without), on two too, and on one at
-   * 10 px, under 720 px. The room between 341 and 348 px is thin, on purpose: test/shell.test.mjs holds it.
+   * 14 px at every width from 720 px (the human's, 2026-12-29, ticket #188), with no tracking there, which the
+   * human gave up for the room (ticket #206). The box is what breaks the motto on two lines at every width:
+   * the longest line of the French is 321.0 px wide, and the English, whole, 325.2 (its kerning counted, as a
+   * browser does; 328.0 without). The box must lie between the two: thin, on purpose, and
+   * scripts/lib/check-shell.mjs holds both sides, the kerning counted (DEVISE_KERNING).
    */
   .shell-compact .shell-devise {
-    max-width: 342px;
+    max-width: 323px;
     font-size: 14px;
     line-height: 1.2;
-    letter-spacing: 0.05em;
+    letter-spacing: 0;
     text-shadow: 1.5px 1.5px 0 var(--ink);
   }
 
@@ -603,8 +614,9 @@ const Bar = home ? 'div' : 'header';
 
   /*
    * The height of the sticky bar, `--shell-bar-h`, under which the band of a product page's filing
-   * tabs sticks (ticket #81, src/pages/[slug]/index.astro) in a window high enough: 100 px, 81 px of brown and 19 px of bands
-   * (ticket #156), the bar's in English at every width, and so without JavaScript. Under 720 px the French one is
+   * tabs sticks (ticket #81, src/pages/[slug]/index.astro) in a window high enough: the bar's in each of its
+   * versions, in English, and so without JavaScript — 111 px from 720 px, 92 px of brown and 19 px of bands
+   * (ticket #206), and 100 px under it, 81 and 19 (its block, below). Under 720 px the French one is
    * 114 px (ticket #188), and a reader's own settings — a larger text, another font — may make either
    * taller, which no media query tells: the script above measures the bar and writes its height on the
    * root, whatever it is. A link the bar would cover lands under the bar and the band
@@ -614,7 +626,7 @@ const Bar = home ? 'div' : 'header';
    * and lands under it at the height the script measures too.
    */
   html:has(.shell-stick) {
-    --shell-bar-h: 100px;
+    --shell-bar-h: 111px;
     scroll-padding-top: calc(var(--shell-bar-h) + var(--file-band-h, 0px) + 16px);
   }
 
@@ -729,11 +741,13 @@ const Bar = home ? 'div' : 'header';
   /*
    * THE COMPACT BAR under 720 px, its one other version (ticket #188; 720 px itself has the wide one), in
    * two rows — the plate, the button in the corner on its right, then the motto across, alone: 11 + 40 + 6
-   * + 14 + 10 px, the 81 px of brown of the wide bar, with one line of motto, its middle 64 px down. A
+   * + 14 + 10 px, 81 px of brown, with one line of motto, its middle 64 px down. A
    * second line, the French one's, comes 14 px under it and makes the brown, whose height is its content's,
    * 14 px higher: 95 px, 114 with the bands. The lines alone tell the languages apart, no rule names one:
-   * the motto's max-width, above, breaks the French at every width, wanted. The small print is not
-   * displayed (the human's, 2026-12-28).
+   * the motto's max-width breaks the French at every width, wanted. The small print is not
+   * displayed (the human's, 2026-12-28). What the wide version changed for its own room (ticket #206) is
+   * this one's as it was: the least height of the brown, the max-width of the motto, its tracking, the
+   * height the root declares.
    * The plate (the human's, 2026-12-29, ticket #184): its picture 11 px down, its drawing, which begins
    * 0.6 px lower, 12 px down to the pixel and over at 50.5, the motto's lines beginning at 57. It is not
    * on the line of the button, whose middle is 26 px down, on purpose. Across, one margin on its left,
@@ -745,7 +759,11 @@ const Bar = home ? 'div' : 'header';
    * In percentages, never in `vw`, which counts a classic scrollbar.
    */
   @media (max-width: 719.98px) {
+    html:has(.shell-stick) {
+      --shell-bar-h: 100px;
+    }
     .shell-compact-inner {
+      min-height: 81px;
       padding-top: 11px;
       padding-bottom: 10px;
       flex-wrap: wrap;
@@ -755,15 +773,15 @@ const Bar = home ? 'div' : 'header';
       width: 120px;
       margin-left: min(50% - 60px, 100% - 222px);
     }
-    /* Positioned: over the shadow of the plate, which reaches them, and over its focus ring. */
     .shell-compact .shell-words {
-      position: relative;
       flex: 1 0 100%;
       margin-left: 0;
     }
     .shell-compact .shell-devise {
+      max-width: 342px;
       font-size: 10px;
       line-height: 14px;
+      letter-spacing: 0.05em;
       text-shadow: 1px 1px 0 var(--ink);
     }
     .shell-compact .shell-small-print {

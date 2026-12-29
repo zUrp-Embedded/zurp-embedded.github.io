@@ -199,8 +199,8 @@
 //     720 px, on more than two under it, either out of its room, a line lower than its letters, the small
 //     print no smaller than the motto; or the compact bar is not in two versions and nothing between them
 //     (ticket #188): from 720 px its motto 14 px, on two lines in each language, its small print 12 px, the two
-//     in the middle of the page (from 760 px of page, on a narrower one as little on its right as leaves them 16 px
-//     after the plate), 8 px off the button at least, the middle of its plate as it shows and of its words 46 px down, on the
+//     in the middle of the page at every width (ticket #206), 8 px off the plate as it shows and off the button at
+//     least, the motto with no tracking and on two lines with a browser's kerning counted, the middle of its plate as it shows and of its words 46 px down, on the
 //     line of the button of the languages, 1 px either way (ticket #180); under 720 px its motto 10 px, on one
 //     line in English and two in French, 64 and 78 px down; or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
@@ -227,8 +227,9 @@
 //     beginning at the same height, its small print 4 px under it at least, ticket #179; under 720 px 150
 //     and 185, ticket #180), or are on
 //     the plate or in the worn frame, or its motto from 720 px is not 21 px
-//     at every width, on one line in English and two in French (ticket #183); or the bar is not 100 px
-//     high with its bands, 114 under 720 px with its motto on two lines (ticket #188), or its plate does not show 170 px wide from 720 px, or under it,
+//     at every width, on one line in English and two in French (ticket #183); or the bar is not 111 px
+//     high with its bands, 92 of brown (ticket #206), 100 under 720 px, 114 with its motto on two lines (ticket #188), or its plate does not show 170 px wide from 720 px,
+//     at the left of its row, slid to the page's edge by 8.5 px at most on a page under 720 px, with no jump (ticket #206), or under it,
 //     without or with a classic scrollbar, does not show from 12 px down, centred on the page from 356 px
 //     of page, on a narrower one 6 px off the button, 1 px either way, with no jump (ticket #184); or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under

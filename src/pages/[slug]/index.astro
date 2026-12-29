@@ -704,8 +704,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      Choosing a tab brings its folder to the front (THE MECHANISM, below: which block is shown is the
      anchor's, in CSS alone). The band of the tabs, then the folder, nothing between them: the band's
      bottom is the folder's top. The band sticks under the bar of the page (SiteHeader.astro: its
-     height is `--shell-bar-h`, 100 px by the CSS, measured by its script: 114 px in French under
-     720 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
+     height is `--shell-bar-h`, 111 px by the CSS from 720 px of width, 100 under it, measured by its
+     script: 114 px in French under 720 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
      containing block — in a window 480 px high or more (WHERE IT STICKS, below). Its own height is fixed for a page, `--file-band-h` (THE MECHANISM's styles,
      global: the root holds it) — the number of its blocks sets it, the staircase of the folders behind
      the room it needs, never the tab opened (ticket #111) —, which the shell counts in the scroll
@@ -762,15 +762,15 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
 
   /* WHERE IT STICKS (ticket #194, the human's of 2026-12-29: what sticks on top takes 40 % of the window
      at most, whatever its height): in a window 480 px high or more, at every width. The tallest it can
-     be, 40 % of 480 px, 192 px, holds the bar, 114 px at most, the band, 67.5 px at most (seven folders
-     behind), and the 6 px of the folder's corners it draws under itself. In a lower one it scrolls with
+     be, 40 % of 480 px, 192 px, holds the bar, 114 px at most (in French under 720 px of width; 111
+     from 720), the band, 67.5 px at most (seven folders behind), and the 6 px of the folder's corners it draws under itself. In a lower one it scrolls with
      the page, `relative`, where it would lie if it stuck: its drawing is laid against it, and nothing
      else changes; the bar alone sticks. The sheet's band lets go first (THE SHEET'S BAND). Any bar or
      band made higher moves this height: scripts/lib/check-stuck.mjs holds the 40 % on every page. */
   @media (min-height: 480px) {
     .file-band {
       position: sticky;
-      top: var(--shell-bar-h, 100px);
+      top: var(--shell-bar-h);
     }
   }
 
@@ -789,8 +789,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      most, centred, its padding-left) — `100vw` counts a classic scrollbar, which the window's grid
      does not: on a wide screen the columns then lie half a scrollbar off (8.5 px at 17 px), inside
      their full 19 px. Down the window it cannot follow the band as it scrolls: the mask has no rows.
-     Stuck, the band lies between 100 and 172 px under the window's top, 114 and 186 in French under
-     720 px (the bar, 100 px or 114, the
+     Stuck, the band lies between 111 and 183 px under the window's top from 720 px of width, under it
+     between 100 and 172, 114 and 186 in French (the bar, 111 px, 100 or 114, the
      band, 67.5 px at most, its corners), and neither layer has a seam there — the first layer's lie
      at 0 and every tile down, the copy's half a tile further. In the flow, a row seam of the first
      layer can cross the band, and the copy's rows near it stop at the band's edge: impossible in CSS
@@ -1397,7 +1397,7 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
   @media (min-width: 640px) and (min-height: 720px) {
     .file-sheets > .block > .block-band {
       position: sticky;
-      top: calc(var(--shell-bar-h, 100px) + var(--file-band-h) + var(--sheet-gap));
+      top: calc(var(--shell-bar-h) + var(--file-band-h) + var(--sheet-gap));
       z-index: 2;
     }
 

@@ -14,7 +14,8 @@
 // with a classic scrollbar, in every window the CSS tells apart by its height (heightsOf: the lowest
 // of each run is the one that takes the most):
 //   1. THE BAR ALWAYS STICKS, at the top of the window: it carries the way home and the languages, and is
-//      not held to the 40 % — alone, it passes them in a window under 250 px (285 in French);
+//      not held to the 40 % — alone, it passes them in a window under 278 px
+//      from 720 px of width, under 250 in a narrower one (285 in French);
 //   2. wherever THE BAND OF THE TABS sticks, the whole down to its bottom is STUCK_SHARE of the height at
 //      most; and so down to the bottom of THE SHEET'S BAND, wherever it sticks: each has its message;
 //   3. THE ORDER: as the height comes down, the sheet's band lets go before the band of the tabs, or

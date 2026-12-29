@@ -87,7 +87,7 @@ test('3. 40 % of the window at most: the styles of the site pass; those of befor
   // Before: both stuck whatever the height.
   const before = css(BAND_AT, '@media (min-width: 0px)', css(SHEET_AT, '@media (min-width: 640px)'));
   const was = stuck(before);
-  assert.match(was, /at 320 px the band of the filing tabs still sticks in a window 1 px high, the whole stuck on top then 159\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 399 px of height \(ticket #194\) — and so at 320–1920 px \(read in en\)/);
+  assert.match(was, /at 720 px the band of the filing tabs still sticks in a window 1 px high, the whole stuck on top then 170\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 427 px of height \(ticket #194\) — and so at 320–1920 px \(read in en\)/, 'the bar of 111 px from 720 px (ticket #206)');
   assert.match(was, /the band of the filing tabs still sticks .* 173\.5 px high: .* let go under 434 px of height .*\(read in fr\)/, 'the French bar of 114 px');
   // 114 px of bar, 59.5 of band, 16 of gap, 67 of the sheet's band, its reference under its title.
   assert.match(was, /at 640 px the sheet's band still sticks in a window 1 px high, the whole stuck on top then 256\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 642 px of height \(ticket #194\) — and so at 640–1920 px \(read in fr\)/);

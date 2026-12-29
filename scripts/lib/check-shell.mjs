@@ -122,10 +122,10 @@
 //     either form lower than its letters, so that two lines never overlap; in the bar (ticket #188, the
 //     human's of 2026-12-29), at every width and in each language, the motto BAR_DEVISE px and on BAR_LINES
 //     lines: from 720 px 14 px and two lines, its small print BAR_SMALL_PRINT (12) px, the two in the middle
-//     of the page — on a page under BAR_AXIS.centredFrom (760) px as little on its right as leaves them
-//     BAR_AXIS.after (16) px after the plate's picture —, the plate as it shows and the block of the words on the line
-//     of the button of the languages, their middles BAR_MIDDLE (46) px down, not centred in the brown,
-//     wanted (ticket #180); under 720 px 10 px, on one line in English and two in French, the middle of the
+//     of the page at every width (ticket #206), BAR_CLEAR (8) px off the plate as it shows at least, the plate
+//     and the block of the words on the line of the button of the languages, their middles BAR_MIDDLE (46) px
+//     down (ticket #180); the motto's tracking BAR_TRACKING's, the same at every width of a version, and its
+//     two lines two with the kerning a browser counts (DEVISE_KERNING); under 720 px 10 px, on one line in English and two in French, the middle of the
 //     first BAR_NARROW.first (64) px down in both, the second BAR_NARROW.step (14) px under it;
 //   - the motto in Archivo, at 800, at 125 % (`expanded`), in capitals; the small print in the mono, as
 //     it is written (no capitals), in either form; no rule of the Bureau's the header had
@@ -136,7 +136,8 @@
 //     the motto; under 720 px the motto alone, the small print not displayed (wanted); its plate 170 px
 //     wide as it shows (`.shell-compact .shell-home`), its picture 120 px under 720 px;
 //     there it shows from 12 px down, centred on the page from 356 px of page, narrower 6 px off the
-//     button of the languages (langButtonProblems, ticket #184);
+//     button of the languages (langButtonProblems, ticket #184); from 720 px it is at the left of its row,
+//     and on a page under 720 px, beside a classic scrollbar, may slide to the page's edge, BAR_SLIDE (ticket #206);
 //   - the product page's bar sticky (`.shell-stick`), the home page's fixed (`.shell-fade`);
 //   - no rule changing the opacity, a filter or the blending of an element carrying a ground of the
 //     shell — the full header (`.shell-full`), the brown ground (`.shell-ground` and `.shell-framed`,
@@ -164,9 +165,9 @@
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
 //     plate as it shows (PLATE_CLEAR, PLATE_CORNER: the round of its corner), what lies under the plate and its worn frame — but, from 720 px,
 //     0.4 px of the frame's top edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
-//     scrolls with the header, the bar's within its brown and off its plate and words (BAR_AXIS.clear, 8 px,
-//     off the words beside it), the bar 100 px high with its bands — under 720 px, its motto on two lines, the French,
-//     114 (barTall, ticket #188) —, a product page's anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
+//     scrolls with the header, the bar's within its brown and off its plate and words (BAR_CLEAR, 8 px,
+//     off the words beside it), the bar 111 px high with its bands, 92 of brown (ticket #206) — under 720 px 100,
+//     its motto on two lines, the French, 114 (barTall, ticket #188) —, a product page's anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
 //     right under the bar, at the bar's height the CSS declares, the English one, and at the height the page's
 //     script measures and writes over it; and, from 640 px, under the rusty band of the sheet shown (ticket #104),
 //     which sticks under the band where it lies when the band sticks — nothing jumps. The two stick in a
@@ -263,16 +264,25 @@ export const MONO_ADVANCE = 0.6;
 /** What the header had of the Bureau before ticket #174, which no rule may style any more: it is in no header. */
 export const HEADER_GONE = ['.shell-office', '.shell-title', '.shell-motto', '.shell-motto-line'];
 /**
- * The compact bar's height, its bands included, px (ticket #156): from FULL_FROM px, and under it with its
- * motto on one line, the English — what the CSS declares, the page being in English without JavaScript.
+ * The compact bar's height, its bands included, px: `wide` from FULL_FROM px, 92 px of brown and 19 px of
+ * bands (the human's, 2026-12-29, ticket #206), `narrow` under it with its motto on one line, the English —
+ * what the CSS declares in each, the page being in English without JavaScript.
  */
-export const BAR_TALL = 100;
+export const BAR_TALL = { wide: 111, narrow: 100 };
 /**
  * The motto of the compact bar, px and lines by language, at every width of either version (the human's,
  * 2026-12-29, ticket #188): `wide` from FULL_FROM px, `narrow` under it.
  */
 export const BAR_DEVISE = { wide: 14, narrow: 10 };
 export const BAR_LINES = { wide: { en: 2, fr: 2 }, narrow: { en: 1, fr: 2 } };
+/** The tracking of that motto, em, at every width of either version: none from FULL_FROM px, where its room is short (ticket #206). */
+export const BAR_TRACKING = { wide: 0, narrow: 0.05 };
+/**
+ * The most a browser's kerning takes off the motto of the site on one line, by language, em (0.203 and 0.378 in
+ * the font): linesOf counts none, so that a box narrower than the motto by less than this holds it on one line
+ * in a browser. test/shell.test.mjs measures it in the font.
+ */
+export const DEVISE_KERNING = { en: 0.21, fr: 0.39 };
 /**
  * Under FULL_FROM px, the lines of that motto, px from the bar's top (ticket #188), BAR_SLACK px either way:
  * the middle of the first, the same in every language (common to the three sites), and what each line more
@@ -280,20 +290,22 @@ export const BAR_LINES = { wide: { en: 2, fr: 2 }, narrow: { en: 1, fr: 2 } };
  */
 export const BAR_NARROW = { first: 64, step: 14 };
 /** The bar's height with its bands, its motto on `lines` lines, in either version, px. */
-export const barTall = (wide, lines) => BAR_TALL + (wide ? 0 : (lines - 1) * BAR_NARROW.step);
+export const barTall = (wide, lines) => (wide ? BAR_TALL.wide : BAR_TALL.narrow + (lines - 1) * BAR_NARROW.step);
 /**
- * Where the words of the bar lie across from FULL_FROM px (the human's, 2026-12-29, ticket #188), px: their
- * middle that of the page, BAR_SLACK px either way, from `centredFrom` px of page; on a narrower one, right of
- * it by no more than barAside; never less than `after` px after the plate's picture, nor `clear` px before the
- * button of the languages.
+ * What parts the box of the bar's words, whose middle is the page's from FULL_FROM px (tickets #188, #206),
+ * from the plate as it shows on its left and from the button of the languages on its right, px at least.
  */
-export const BAR_AXIS = { centredFrom: 760, after: 16, clear: 8 };
-/** The most the middle of the bar's words is right of that of a page of `page` px, px: 20.5 at 720, 29 at 703. */
-export const barAside = (page) => (page >= BAR_AXIS.centredFrom ? BAR_SLACK : (BAR_AXIS.centredFrom + 1 - page) / 2);
+export const BAR_CLEAR = 8;
+/**
+ * The plate of the bar from FULL_FROM px (the human's, 2026-12-29, ticket #206), px: at the left of its row on a
+ * page `under` px wide or more; on a narrower one, beside a classic scrollbar, slid to the page's edge by
+ * `most` at most, its drawing `edge` off it at least.
+ */
+export const BAR_SLIDE = { under: 720, most: 8.5, edge: 8 };
 /**
  * The line of the compact bar from FULL_FROM px, px from its top: the middle of its button of the languages
  * (BUTTON_TOP and half of CHOICE.height), on which the plate as it shows and the block of the words have
- * theirs, BAR_SLACK px either way (the human's, 2026-12-29, ticket #180) — under the middle of the brown, wanted.
+ * theirs, BAR_SLACK px either way (the human's, 2026-12-29, ticket #180) — the middle of the brown (ticket #206).
  */
 export const BAR_MIDDLE = 46;
 export const BAR_SLACK = 1;
@@ -1504,7 +1516,8 @@ export const WORDS_WIDTHS = [...Array.from({ length: 1600 - 320 + 1 }, (_, i) =>
  *   - the small print smaller than the motto wherever both show;
  *   - in the bar (ticket #188) the motto BAR_DEVISE px and on BAR_LINES exactly, in each language, at every width
  *     of either version; from FULL_FROM px the small print BAR_SMALL_PRINT px, and the box of the two in the middle
- *     of the page: BAR_AXIS, barAside; under it the middle of the motto's first line BAR_NARROW.first px down
+ *     of the page, BAR_SLACK px either way, BAR_CLEAR px off the plate as it shows at least; the motto's tracking
+ *     BAR_TRACKING, and its lines as many when a browser's kerning (DEVISE_KERNING) narrows it; under it the middle of the motto's first line BAR_NARROW.first px down
  *     in every language and that of the second BAR_NARROW.step px lower, BAR_SLACK px either way — the rows from
  *     the top of the brown (`align-content: flex-start`);
  *   - in the full header (ticket #177), neither on the plate as it shows (plateAt) nor in the worn frame,
@@ -1608,10 +1621,9 @@ export function headerWordsProblems(css, where, words) {
         // In the middle of the page (ticket #188), not of what the plate and the button leave.
         if (box) {
           const aside = (box.left + box.right - page) / 2;
-          const most = barAside(page);
-          if (aside < -BAR_SLACK - 0.01 || aside > most + 0.01) fail(`axis ${scrollbar}`, width, `${where}: ${at} the middle of ${name} words is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected ${page >= BAR_AXIS.centredFrom ? `on it, ${BAR_SLACK} px either way` : `${+most.toFixed(1)} px right of it at most, what leaves them ${BAR_AXIS.after} px after the plate`}: in the middle of the page, not centred between the plate and the button of the languages`);
-          const after = box.left - start - before - plate;
-          if (after < BAR_AXIS.after - 0.01) fail(`after ${scrollbar}`, width, `${where}: ${at} ${name} words begin ${+after.toFixed(1)} px after the plate's picture, expected ${BAR_AXIS.after} px at least`);
+          if (Math.abs(aside) > BAR_SLACK + 0.01) fail(`axis ${scrollbar}`, width, `${where}: ${at} the middle of ${name} words is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected on it, ${BAR_SLACK} px either way, at every width from ${FULL_FROM} px: in the middle of the page, not centred between the plate and the button of the languages`);
+          const after = box.left - (start + before + (plate * (PLATE_CLEAR.across - PLATE_CLEAR.right)) / PLATE_CLEAR.across);
+          if (after < BAR_CLEAR - 0.01) fail(`after ${scrollbar}`, width, `${where}: ${at} ${name} words begin ${+after.toFixed(1)} px after the plate as it shows, expected ${BAR_CLEAR} px at least`);
         }
         // The text's size, its tracking, its line, in a language.
         const textOfCls = (cls, lang) => {
@@ -1670,6 +1682,11 @@ export function headerWordsProblems(css, where, words) {
             if (Math.abs(big.size - BAR_DEVISE[version]) > 0.01) fail(`${version} ${key}`, width, `${where}: ${at} ${name} motto (${lang}) is ${+big.size.toFixed(2)} px, expected ${BAR_DEVISE[version]} px at every width ${held}`);
             const lines = BAR_LINES[version][lang];
             if (two <= 2 && lines !== undefined && two !== lines) fail(`lines ${version} ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}) is on ${two === 1 ? 'one line' : 'two lines'} in the ${+Math.min(room, cap).toFixed(1)} px it has, expected on ${lines === 1 ? 'one' : 'two'} at every width ${held}`);
+            // A browser counts the kerning, which narrows the motto: on one line in a box it is hardly wider than. The box of the wide version is that thin.
+            const kerning = (DEVISE_KERNING[lang] ?? Math.max(...Object.values(DEVISE_KERNING))) * big.size;
+            const kerned = !wide ? two : linesOf(devise.toUpperCase(), { ...big, room: Math.min(room, cap) + kerning, advance: (c) => DEVISE_ADVANCES[c] });
+            if (two === 2 && kerned === 1 && lines === 2) fail(`kerned ${version} ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}) is on two lines in the ${+Math.min(room, cap).toFixed(1)} px it has by its letters' advances alone: a browser's kerning takes up to ${+kerning.toFixed(1)} px off it, and would put it on one`);
+            if (Math.abs(big.tracking - BAR_TRACKING[version] * big.size) > 0.01) fail(`tracking ${version} ${key}`, width, `${where}: ${at} the tracking of ${name} motto (${lang}) is ${+big.tracking.toFixed(2)} px, expected ${+(BAR_TRACKING[version] * big.size).toFixed(2)} px (${BAR_TRACKING[version]} em) at every width ${held}`);
           }
           const most = width >= FULL_FROM ? 1 : 2;
           if (one > most) fail(`small ${key}`, width, `${where}: ${at} ${name} small print ${JSON.stringify(smallPrint)} (${lang}), ${+small.size.toFixed(2)} px, does not hold on ${most === 1 ? 'one line' : 'two lines'} in the ${+room.toFixed(1)} px it has`);
@@ -1697,9 +1714,9 @@ export function headerWordsProblems(css, where, words) {
           if (form === 'bar' && !under && Number.isFinite(height)) {
             const row = Math.max(high, plate / PLATE_RATIO, height + padTop + padBottom);
             const middle = top + (row + padTop - padBottom) / 2;
-            if (Math.abs(middle - BAR_MIDDLE) > BAR_SLACK) fail(`middle words ${key}`, width, `${where}: ${at} the middle of ${name} words (${lang}) is ${+middle.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages, not centred in the brown`);
+            if (Math.abs(middle - BAR_MIDDLE) > BAR_SLACK) fail(`middle words ${key}`, width, `${where}: ${at} the middle of ${name} words (${lang}) is ${+middle.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages`);
             const shown = top + row / 2 + (plate / PLATE_CLEAR.across) * ((PLATE_CLEAR.top - PLATE_CLEAR.bottom) / 2);
-            if (Math.abs(shown - BAR_MIDDLE) > BAR_SLACK) fail(`middle plate ${scrollbar}`, width, `${where}: ${at} the middle of ${name} plate as it shows is ${+shown.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages, not centred in the brown`);
+            if (Math.abs(shown - BAR_MIDDLE) > BAR_SLACK) fail(`middle plate ${scrollbar}`, width, `${where}: ${at} the middle of ${name} plate as it shows is ${+shown.toFixed(1)} px down, expected ${BAR_MIDDLE} px, ${BAR_SLACK} px either way: on the line of the button of the languages`);
           }
         }
         if (form === 'bar') {
@@ -1985,23 +2002,26 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
  *     its wide version: 703 to 719 px, in windows of 720 to 736, and so is the bar; and the BAR'S (BUTTON_IN.bar) lies
  *     within the bar's brown, and covers neither its plate nor its words (the motto and its small print),
- *     BAR_AXIS.clear px off the words' box (wordsBox) beside it at least;
- *   - from FULL_FROM px the bar's plate is at the left edge of its row; under it, in every window without and with
+ *     BAR_CLEAR px off the words' box (wordsBox) beside it at least;
+ *   - from FULL_FROM px the bar's plate is at the left edge of its row, on a page of BAR_SLIDE.under px or
+ *     more; on a narrower one, beside a classic scrollbar, it may slide to the page's edge, BAR_SLIDE.most px
+ *     at most, its drawing BAR_SLIDE.edge px off it at least, and moves by no more than 1 px from a width to
+ *     the next (ticket #206); under it, in every window without and with
  *     a classic scrollbar (pages of 303 to 719 px),
  *     the bar's plate as it shows (PLATE_CLEAR; ticket #184) begins BAR_PLATE_NARROW.top px down; it is
  *     centred on the page from BAR_PLATE_NARROW.centredFrom px of page, and on a narrower one lies
  *     PLATE_GAP px off the button on its right, never out of the page — each PLATE_SLACK px either way —,
  *     and moves by no more than 1 px from a width to the next. It is read where its row and its margins put
  *     it: nothing else may place it there, nor the words, at any width (BAR_PLATE_PLACED, a `justify-content` of the row);
- *   - the bar is barTall px high with its bands (ticket #188): BAR_TALL from FULL_FROM px, beside the plate, where
- *     headerWordsProblems holds the words in the brown's height; under it BAR_TALL with one line of motto and
+ *   - the bar is barTall px high with its bands (tickets #188, #206): BAR_TALL.wide from FULL_FROM px, beside the plate, where
+ *     headerWordsProblems holds the words in the brown's height; under it BAR_TALL.narrow with one line of motto and
  *     BAR_NARROW.step px more with two — each computed, whichever language has it. Its height is its
  *     content's: none written, no most (`height`, `max-height`), or its second line would come out of it;
  *   - a product page's sections land under the bar: `html:has(.shell-stick)` scroll-padding-top at
  *     least the bar's height (its brown, at least, and its 19 px of bands) — and, when the CSS has the
  *     band of a product page's filing tabs (FILE_BAND, ticket #81), the band's height too;
- *   - the bar's height the CSS declares (BAR_HEIGHT on STICK_ROOT, when it declares one: 100 px) is
- *     the bar's, computed, at every width, with one line of motto under FULL_FROM px: the page without
+ *   - the bar's height the CSS declares (BAR_HEIGHT on STICK_ROOT, when it declares one: 111 px, 100 under
+ *     FULL_FROM px) is the bar's, computed, at every width, with one line of motto under FULL_FROM px: the page without
  *     JavaScript, in English. The page's script writes the measured one over it: under FULL_FROM px, what
  *     follows — the anchors, the band of the tabs, the sheet's band — is computed at the height it
  *     measures with two lines too, the French one, whatever the CSS declares;
@@ -2221,13 +2241,13 @@ export function langButtonProblems(css, where) {
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
   if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
 
-  // Each window, the page as wide; then, with a classic scrollbar, both forms in the windows of the wide version whose page is narrower than any of theirs, and the bar in every window under FULL_FROM px, where its plate goes with the page.
+  // Each window, the page as wide; then, with a classic scrollbar, both forms in the windows of the wide version whose page is narrower than any of theirs, up to the first as wide, and the bar in every window under FULL_FROM px, where its plate goes with the page.
   const screens = [
     ...BUTTON_WIDTHS.map((w) => [w, w, ['full', 'bar']]),
-    ...Array.from({ length: SCROLLBAR }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR, ['full', 'bar']]),
+    ...Array.from({ length: SCROLLBAR + 1 }, (_, i) => [FULL_FROM + i, FULL_FROM + i - SCROLLBAR, ['full', 'bar']]),
     ...BUTTON_WIDTHS.filter((w) => w < FULL_FROM).map((w) => [w, w - SCROLLBAR, ['bar']]),
   ];
-  // The plate and the button at the window before, under FULL_FROM px; the bar's plate, there too.
+  // The plate and the button at the window before, under FULL_FROM px; the bar's plate, in either version.
   let before = null;
   let barBefore = null;
   for (const [width, page, forms] of screens) {
@@ -2364,17 +2384,28 @@ export function langButtonProblems(css, where) {
     if (shown.top < 0 || shown.bottom > brown[0]) failForm('brown', `${where}: ${at}, the compact bar there, the button of the languages (y ${shown.top}–${shown.bottom}) is not within the bar's brown (0–${+brown[0].toFixed(1)} px at least)`);
     if (overlap(shown, barPlate)) failForm('barplate', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's plate (${boxText(barPlate)})`);
     if (overlap(shown, words)) failForm('words', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) covers the bar's words (${boxText(words)}): the bar keeps no room for it`);
-    else if (!rows && shown.left - words.right < BAR_AXIS.clear - 0.01) failForm('wordsnear', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) is ${+(shown.left - words.right).toFixed(1)} px off the bar's words (${boxText(words)}), expected ${BAR_AXIS.clear} px at least`);
+    else if (!rows && shown.left - words.right < BAR_CLEAR - 0.01) failForm('wordsnear', `${where}: ${at}, the compact bar there, the button of the languages (${boxText(shown)}) is ${+(shown.left - words.right).toFixed(1)} px off the bar's words (${boxText(words)}), expected ${BAR_CLEAR} px at least`);
     // Nothing but its margin and its row places the plate, nor the words: or where they show cannot be computed.
     for (const [name, selector, own] of [['plate', '.shell-compact .shell-home', { ...v.platePlaced, 'justify-content': /^(normal|start|flex-start|left)$/.test(v.justify ?? 'normal') ? null : v.justify }], ['words', '.shell-compact .shell-words', v.wordsPlaced]]) {
       const placed = Object.entries(own).filter(([p, value]) => value !== null && !(p === 'position' ? value === 'static' || (name === 'words' && value === 'relative') : p === 'order' && name === 'words' ? Number(value) >= 0 : /^(none|auto|0(px)?|1)$/.test(value)));
       if (placed.length) failForm(`placed-${name}`, `${where}: ${at} the compact bar's ${name} ${name === 'plate' ? 'is' : 'are'} placed by ${placed.map(([p, value]) => `${p}: ${value}`).join(', ')} (\`${selector}\`${name === 'plate' ? ', or its row `.shell-compact-inner`' : ''}): expected by its margin alone, or where it shows cannot be computed`);
     }
-    if (wide && Math.abs(beside) > PLATE_SLACK) failForm('barleft', `${where}: ${at} the compact bar's plate is ${+beside.toFixed(1)} px from the left edge of its row, expected at it from ${FULL_FROM} px`);
-    // Under FULL_FROM px, the plate as it shows (ticket #184).
+    // The plate as it shows: in its place in either version, with no jump from a window to the next.
+    const [across, down] = [plateWidth / PLATE_CLEAR.across, plateHeight / PLATE_CLEAR.down];
+    const drawn = { left: barPlate.left + PLATE_CLEAR.left * across, right: barPlate.right - PLATE_CLEAR.right * across, top: barPlate.top + PLATE_CLEAR.top * down, bottom: barPlate.bottom - PLATE_CLEAR.bottom * down };
+    if (barBefore?.width === width - 1 && barBefore.wide === wide) {
+      const moved = Math.max(...['left', 'right'].map((side) => Math.abs(drawn[side] - barBefore.drawn[side])));
+      if (moved > 1.01) failForm('barjump', `${where}: ${at} the compact bar's plate is ${+moved.toFixed(1)} px from its place at ${width - 1} px (${boxText(barBefore.drawn)}, then ${boxText(drawn)}): expected no jump, 1 px at most`);
+    }
+    barBefore = { width, wide, drawn };
+    // From FULL_FROM px, at the left of its row, but on a page too narrow for it and the words (ticket #206).
+    if (wide) {
+      const most = page < BAR_SLIDE.under ? BAR_SLIDE.most : PLATE_SLACK;
+      if (beside > PLATE_SLACK + 0.01 || beside < -most - 0.01) failForm('barleft', `${where}: ${at} the compact bar's plate is ${+Math.abs(beside).toFixed(1)} px ${beside < 0 ? 'left' : 'right'} of the left edge of its row, expected at it from ${FULL_FROM} px${page < BAR_SLIDE.under ? `, ${BAR_SLIDE.most} px left of it at most on a page under ${BAR_SLIDE.under} px` : ''}`);
+      if (drawn.left < BAR_SLIDE.edge - 0.01) failForm('baredge', `${where}: ${at} the compact bar's plate as it shows is ${+drawn.left.toFixed(1)} px from the page's edge, expected ${BAR_SLIDE.edge} px at least`);
+    }
+    // Under it, centred (ticket #184).
     if (!wide) {
-      const [across, down] = [plateWidth / PLATE_CLEAR.across, plateHeight / PLATE_CLEAR.down];
-      const drawn = { left: barPlate.left + PLATE_CLEAR.left * across, right: barPlate.right - PLATE_CLEAR.right * across, top: barPlate.top + PLATE_CLEAR.top * down, bottom: barPlate.bottom - PLATE_CLEAR.bottom * down };
       if (Math.abs(drawn.top - BAR_PLATE_NARROW.top) > PLATE_SLACK) failForm('bartop', `${where}: ${at} the compact bar's plate shows from ${+drawn.top.toFixed(1)} px down, expected ${BAR_PLATE_NARROW.top} px, ${PLATE_SLACK} px either way, under ${FULL_FROM} px`);
       if (page >= BAR_PLATE_NARROW.centredFrom) {
         const aside = (drawn.left + drawn.right - page) / 2;
@@ -2384,17 +2415,13 @@ export function langButtonProblems(css, where) {
         if (Math.abs(gap - PLATE_GAP) > PLATE_SLACK) failForm('bargap', `${where}: ${at} the compact bar's plate as it shows (${boxText(drawn)}) is ${+gap.toFixed(1)} px from the button of the languages (${boxText(shown)}), expected ${PLATE_GAP} px, ${PLATE_SLACK} px either way, on a page under ${BAR_PLATE_NARROW.centredFrom} px`);
       }
       if (drawn.left < 0 || drawn.right > page) failForm('barout', `${where}: ${at} the compact bar's plate as it shows (${boxText(drawn)}) goes out of the page`);
-      if (barBefore?.width === width - 1) {
-        const moved = Math.max(...['left', 'right'].map((side) => Math.abs(drawn[side] - barBefore.drawn[side])));
-        if (moved > 1.01) failForm('barjump', `${where}: ${at} the compact bar's plate is ${+moved.toFixed(1)} px from its place at ${width - 1} px (${boxText(barBefore.drawn)}, then ${boxText(drawn)}): expected no jump, 1 px at most`);
-      }
-      barBefore = { width, drawn };
     }
     // Its height with its bands: one from FULL_FROM px; under it one by the lines of its motto, the French one's higher.
-    const bars = (wide ? [1] : [1, 2]).map((n) => brown[n - 1] + BAR_BANDS.reduce((sum, [, h]) => sum + h, 0));
+    const bands = BAR_BANDS.reduce((sum, [, h]) => sum + h, 0);
+    const bars = (wide ? [1] : [1, 2]).map((n) => brown[n - 1] + bands);
     bars.forEach((height, i) => {
       const want = barTall(wide, i + 1);
-      if (Math.abs(height - want) > 0.01) failForm(`bartall ${i}`, `${where}: ${at} the compact bar is ${+height.toFixed(1)} px high with its bands${wide ? '' : i ? ', its motto on two lines, the French' : ', its motto on one line'}, expected ${want} px${i ? ': as much more as its second line' : ' (the measures common to the three sites)'}`);
+      if (Math.abs(height - want) > 0.01) failForm(`bartall ${i}`, `${where}: ${at} the compact bar is ${+height.toFixed(1)} px high with its bands${wide ? '' : i ? ', its motto on two lines, the French' : ', its motto on one line'}, expected ${want} px${i ? ': as much more as its second line' : `: ${want - bands} px of brown, then its bands`}`);
     });
     // What lies under the bar does not go with the page's width: read on the windows alone.
     if (barred) continue;
