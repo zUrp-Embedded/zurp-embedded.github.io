@@ -862,7 +862,9 @@ de chacun sont servies.
 - **Pas de HTML** : une balise écrite dans un manuel s'affiche en texte, elle n'est pas interprétée.
   Tout ce qui se met en forme passe par le Markdown.
 - **Les liens** : un lien vers un autre fichier du manuel (`[Setup](setup.en.md)`) mène au bloc de
-  son onglet, sur la même page, et l'affiche ; un lien relatif vers un autre fichier du dépôt
+  son onglet, sur la même page, et l'affiche ; un lien vers un titre — du même fichier
+  (`[câblage](#câblage)`) ou d'un autre fichier du manuel (`[câblage](setup.fr.md#câblage)`) — mène à
+  ce titre (« Les ancres », plus bas) ; un lien relatif vers un autre fichier du dépôt
   (`[schéma](../../1_Board/…pdf)`, relatif au fichier `.md`), ou vers un fichier du manuel que la
   page ne montre pas, mène à ce fichier sur GitHub ; un lien absolu (`https://…`) est inchangé.
 
@@ -882,7 +884,25 @@ de chacun sont servies.
 
 Chaque onglet a son ancre, stable, son nom de fichier sans la langue : {{#manualTabs}}`{{{siteUrl}}}/<slug>/#{{{id}}}`{{^last}}, {{/last}}{{/manualTabs}}.
 Elle mène à son bloc sur la page du produit et l'affiche, quand le produit écrit cet onglet ; une
-ancre posée dans un bloc (`#conditions`, la phrase des conditions de mesure) affiche ce bloc. Un produit qui a
+ancre posée dans un bloc (`#conditions`, la phrase des conditions de mesure) affiche ce bloc.
+
+**Un titre du manuel se vise par l'ancre que GitHub lui donne** : son texte en minuscules, chaque
+espace remplacé par `-`, la ponctuation retirée, les accents gardés, puis `-1`, `-2`… pour un titre au
+même texte qu'un titre précédent du fichier. `## Câblage` donne `#câblage`, le deuxième `#câblage-1`.
+Le même lien marche donc sur GitHub et sur la page, où il affiche le bloc du titre :
+
+- `[câblage](#câblage)` vise un titre du **même fichier**, donc de la même langue. Un titre l'emporte
+  sur l'ancre d'un bloc du même nom ; sans titre de ce nom, le lien mène à l'ancre de la page (celle d'un
+  onglet, `#measurements`, `#conditions`…) ;
+- **une ancre qui ne correspond à rien** — ni un titre du fichier, ni une ancre de la page — n'arrête
+  rien : le texte du lien est affiché sans lien, et le rapport du build le signale ;
+- `[câblage](setup.fr.md#câblage)` vise un titre d'un **autre fichier** du manuel. Si ce fichier n'a pas
+  ce titre, ou si le lecteur voit cet onglet dans une autre langue, le lien affiche le bloc de l'onglet.
+
+Dans la barre d'adresse, l'ancre d'un titre est propre à la page (`#setup.fr.câblage`) : pour un lien
+depuis l'extérieur, vise l'onglet, dont l'ancre est stable.
+
+Un produit qui a
 quelque chose à installer (§ 6) n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en
 fait un.
 
@@ -908,6 +928,8 @@ en nommant le dépôt et le fichier :
   fiche », avant le § 1) ;
 - une image écartée : absente, hors de `9_Assets/`, d'un autre format ou illisible ;
 - un titre de niveau 1 (`# …`) ;
+- un lien `#…` vers une ancre qui n'existe pas (« Les ancres », plus haut) : le fichier et l'ancre. Le
+  contrôle en CI du dépôt ne le dit pas ;
 - un fichier illisible (pas du texte UTF-8) ;
 - un onglet sans fichier en français ou sans fichier en anglais : l'onglet et la langue absente,
   dans le seul avis de langue du produit, avec les champs de sa fiche (§ 5, « Une fiche en plusieurs

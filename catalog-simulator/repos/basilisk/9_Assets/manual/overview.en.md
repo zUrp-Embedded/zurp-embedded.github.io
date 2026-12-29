@@ -12,10 +12,16 @@ room. The glass bends to your will; the cold stays outside.
 
 - one adapter board, bare: you solder it, then check it (see [Usage](usage.en.md));
 - the [schematics](../../1_Board/Basilisk-v1.0b_1-Schematics.pdf), straight from the repository;
-- a firmware, published with its releases.
+- a [firmware](#firmware), published with its releases;
+- the [wiring](setup.fr.md#câblage), written in French only.
+
+## Firmware
+
+It drives the focus and the aperture. Its bugs are filed with the upstream project, under the tag
+`low-tech-diy`: two mentions the site no longer writes, and that a project may.
 
 ## Upstream
 
-Based on the [Pinefeat](https://www.pinefeat.co.uk/) project; the whole of Basilisk is in
+Based on the [Pinefeat ↗](https://www.pinefeat.co.uk/) project; the whole of Basilisk is in
 [its repository](../..). Raw HTML stays text here:
 <b>this is not bold</b>, and <script>document.title = 'ZURP-SCRIPT-RAN'</script> runs nowhere.

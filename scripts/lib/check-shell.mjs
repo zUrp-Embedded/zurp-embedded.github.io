@@ -52,8 +52,9 @@
 //         (data-shell="stamp-line", `.line` with the build's date and rev: one of the lines the guard
 //         is given); a link to the engine's page (an <a>, same tab) exactly when it is given one, else
 //         no link at all — and nothing else;
-//     the footer says those two sides and nothing else (no credit, no joke); and no page says « filed
-//     with » anywhere, in any case: the footer's line before ticket #35.
+//     the footer says those two sides and nothing else (no credit, no joke), « filed with » least of
+//     all, in any case: its line before ticket #35. Elsewhere on the page the words are free: a project
+//     may write them in its sheet or its manual.
 //   Each band is one element: its colour its `shell-band-<colour>` class, its height its
 //   `shell-band-h<px>` class; the cream between the bands is a band of its own, so nothing between
 //   them is transparent.
@@ -573,7 +574,6 @@ export function shellPageProblems(html, where, want) {
     if (!classed(foot, 'shell-ground') || !classed(foot, 'shell-framed')) problems.push(`${where}: the shell footer is not the framed brown ground (classes shell-ground and shell-framed)`);
     problems.push(...footerProblems(footHtml, where, want));
   }
-  if (/\bfiled\s+with\b/i.test(textOf(html.slice(body.end, bodyEnd < 0 ? html.length : bodyEnd)))) problems.push(`${where}: the page says « filed with », the footer's line before the stamp of zurp-o-matic`);
 
   if (headers[0] && footers[0] && headers[0].at > footers[0].at) problems.push(`${where}: the shell footer comes before the header`);
   return problems;
@@ -610,6 +610,7 @@ function footerProblems(footHtml, where, want) {
   const devise = of('devise');
   if (devise.length) problems.push(`${where}: the footer has the motto of the site [data-shell="devise"] (${JSON.stringify(textIn(devise[0]))}), expected none: it is the header's`);
   if (want.devise && squash(textOf(footHtml)).includes(squash(want.devise))) problems.push(`${where}: the footer says the motto of the site ${JSON.stringify(want.devise)}, expected it nowhere in the footer`);
+  if (/\bfiled\s+with\b/i.test(textOf(footHtml))) problems.push(`${where}: the footer says « filed with », its line before the stamp of zurp-o-matic`);
   if (/·\s*filed\s+under\b/i.test(textOf(footHtml))) problems.push(`${where}: the footer says « … filed under … », the filing line the human dropped on 2026-12-06`);
   const name = one('name', "site's name(s)");
   const owner = one('owner', 'owner(s)');

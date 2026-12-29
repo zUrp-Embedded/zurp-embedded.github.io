@@ -20,7 +20,9 @@
 //   - STILL UNDER THE POINTER: no `:hover` rule moves anything (transform, translate, rotate, scale).
 //     A state is not a hover: the selected tab stays raised;
 //   - ↗ FOR A NEW TAB: every link of a page opening a new tab (`target="_blank"`) shows
-//     content/site.yml `product.newTabArrow`; no other link does.
+//     content/site.yml `product.newTabArrow`; no other link the site writes does. The text of a link
+//     of a manual (`data-manual-text`) is its project's: an arrow in it promises nothing of the
+//     site's, and the link opens as the others of the manual do.
 //   - THE INSTALL COMMAND READS WHOLE (ticket #14): the block of a product page's install command
 //     (`.install pre`, its <code> inside) wraps a command longer than itself — `white-space` keeping
 //     its spaces and wrapping (pre-wrap, break-spaces), a long word (a URL) broken when it must
@@ -88,6 +90,8 @@
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> of each page, minified, the
 // scope attribute on each selector): the exceptions are found by their class, the one thing the
 // styles name them by.
+
+import { elementsWith } from './check-page.mjs';
 
 /** The classes allowed to tilt, and those allowed to move under the pointer (none). */
 export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip'];
@@ -420,7 +424,8 @@ export function inlineStyles(html) {
 }
 
 /**
- * The problems of the links of a page that open a new tab: each shows `arrow`, no other link does.
+ * The problems of the links of a page that open a new tab: each shows `arrow`, no other link does —
+ * but in a text of the manual, where the words of a link are its project's.
  * @param {string} html
  * @param {string} where the page, for the messages
  * @param {string} arrow content/site.yml `product.newTabArrow`
@@ -428,12 +433,14 @@ export function inlineStyles(html) {
  */
 export function newTabProblems(html, where, arrow) {
   const problems = [];
+  const manual = elementsWith(html, 'data-manual-text').map((el) => [el.at, html.indexOf('>', el.at) + 1 + el.inner.length]);
   for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
     const blank = /\btarget\s*=\s*["']?_blank\b/i.test(m[1]);
     const shows = m[2].replace(/<[^>]*>/g, '').includes(arrow);
     const href = (m[1].match(/\bhref\s*=\s*"([^"]*)"/i) ?? [])[1] ?? '';
     if (blank && !shows) problems.push(`${where}: the link to ${JSON.stringify(href)} opens a new tab without ${arrow}`);
-    if (!blank && shows) problems.push(`${where}: the link to ${JSON.stringify(href)} shows ${arrow}, it does not open a new tab`);
+    const written = manual.some(([from, to]) => from < m.index && m.index < to);
+    if (!blank && shows && !written) problems.push(`${where}: the link to ${JSON.stringify(href)} shows ${arrow}, it does not open a new tab`);
     if (blank && !/\brel\s*=\s*["'][^"']*\bnoopener\b/i.test(m[1])) problems.push(`${where}: the link to ${JSON.stringify(href)} opens a new tab without rel="noopener"`);
   }
   return problems;

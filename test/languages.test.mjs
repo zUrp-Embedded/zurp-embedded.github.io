@@ -334,6 +334,26 @@ test('9. the guard of a product page read in each language (scripts/lib/check-pa
   assert.match(problems(html.replaceAll(/data-lang-group="en fr"/g, 'data-lang-group="en"')), /the page holds no version in fr, a language the catalog writes a field of it in \(tagline, category, measurements, fileStatus, installCommand\)/);
 });
 
+// 9b -----------------------------------------------------------------------------------------------
+test('9b. an attribute written by language is read as its text, whatever it holds (ticket #195): « $1 », « $10 », « $& » in Basilisk\'s `posterAlt` — in a page made for the occasion, then in the built page, which passes —; an alt text that is wrong is refused still, in its language', { skip: built }, async () => {
+  const alts = { en: 'A $10 tag, $1, $&, $$, $`, $\'', fr: 'Une étiquette à $10, $1 & "$&" <3' };
+  const attr = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const img = `<img src="x" alt="${attr(alts.en)}" data-lang-attrs="${attr(JSON.stringify({ alt: alts }))}">`;
+  for (const lang of ['en', 'fr']) assert.equal(textOf(elementsWith(pageInLanguage(img, lang), 'alt')[0].attrs.alt), alts[lang], lang);
+
+  const { products } = await loadBuiltCatalog({ root: ROOT });
+  const basilisk = withInterpretation(products.find((p) => p.slug === 'basilisk'), (sha256) => readFileSync(artifactFile(ROOT, sha256)));
+  for (const lang of ['en', 'fr']) for (const written of ['$10', '$1 ', '$&']) assert.ok(basilisk.posterAlt[lang].includes(written), `${lang}: ${written}`);
+  const problems = (h) => pageTopProblems(h, basilisk, (lang) => pageOptionsIn(ROOT, lang)).join('\n');
+  const html = page('basilisk');
+  assert.equal(problems(html), '');
+  // Wrong in one language, by the very characters the check once lost.
+  const wrong = problems(html.replaceAll('griffonné $1', 'griffonné $2'));
+  assert.match(wrong, /the poster's alt text is "Affiche de Basilisk .* griffonné \$2 et \$&\.", expected ".* griffonné \$1 et \$&\." .* \(read in fr\)/);
+  assert.doesNotMatch(wrong, /\(read in en\)/);
+  assert.match(problems(html.replaceAll('a $10 price tag', 'a $1 price tag')), /a \$1 price tag.* expected .*a \$10 price tag.* \(read in en\)/);
+});
+
 // 10 -----------------------------------------------------------------------------------------------
 /** The template of an .astro file: what follows its frontmatter, its <style>, <script> and comments left out. */
 const templateOf = (source) => {

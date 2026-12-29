@@ -120,7 +120,8 @@
 //     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
 //     label, the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29) and its slip
 //     clipped onto the poster (ticket #65), or moves anything under the pointer (:hover) (the footer's signature left both lists
-//     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one. The
+//     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one
+//     (but in a text of the manual, whose words are its project's). The
 //     benches (*_bench.html) are the product repositories' pages, served as they are: not read;
 //   - (ticket #65, scripts/lib/check-style.mjs, topStyleProblems) on a product page, the CSS it is
 //     served with does not centre the head of the file (`.head`, `.cartouche`, `.licences`) at every
@@ -188,8 +189,8 @@
 //     name, the owner and the link to the GitHub organisation — no filing line, no motto —; on its
 //     right the stamp of zurp-o-matic, the build's date and rev
 //     (zurp-o-matic/build-stamp.mjs, read as the build read them), a link to /zurp-o-matic/ exactly when the
-//     catalog has that product; nothing else said; or a page (or any text file of dist/) says « filed
-//     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
+//     catalog has that product; nothing else said, « filed with » least of all (its line
+//     before ticket #35; elsewhere the words are free); or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, colour and size the bands, stick or fix the compact bar, set
 //     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
 //     720 px; or (headerWordsProblems, ticket #174) those words, in a language of the
@@ -337,7 +338,7 @@
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the rusty brown, src/lib/site-card.mjs), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
-//     dist/ serves the retired « Low-Tech & DIY » panel (brand/low-tech-diy.webp) or a page names it;
+//     dist/ serves the retired « Low-Tech & DIY » panel (brand/low-tech-diy.webp) — its name in a text is free, a project may write it;
 //   - an image the home page or a product page shows (the `src` or a `srcset` candidate of an <img>
 //     or a <source> of the site) is not a file of dist/; a product without a poster (`posterPath`
 //     null) has a file at brand/posters/<slug>.webp, or its tile on the home page does not show the
@@ -686,10 +687,6 @@ for (const f of pages) {
   // The page's paper as one sheet (ticket #116): one grid fixed to the window, the copy over its seams.
   errors.push(...paperOnce(css, `dist/${f.rel}`), ...paperPageProblems(html, `dist/${f.rel}`));
 }
-// « Filed with », the footer's line before the stamp of zurp-o-matic (ticket #35): in no file of dist/.
-for (const f of files.filter((x) => /\.(html|css|js|json|xml|txt|webmanifest|svg)$/i.test(x.rel))) {
-  if (/\bfiled\s+with\b/i.test(readFileSync(f.abs, 'utf8'))) errors.push(`dist/${f.rel} says « filed with », the footer's line before the stamp of zurp-o-matic`);
-}
 // The textures the shell's CSS names: each served, at its source's size, its transparency kept.
 const served = new Set(SHELL_TEXTURES.map(({ id }) => `/${texturePath(id)}`));
 for (const url of [...Object.values(SHELL_TEXTURE_URLS), ...Object.values(BLOCK_TEXTURES), ...Object.values(SLIP_PIECES)]) if (!served.has(url)) errors.push(`the CSS names the texture ${url}, which src/lib/shell-textures.mjs does not serve`);
@@ -998,9 +995,7 @@ for (const f of pages) {
 }
 if (!existsSync(join(distDir, SITE_CARD))) errors.push(`missing file: dist/${SITE_CARD}, the site's social card`);
 if (existsSync(join(distDir, RETIRED_PANEL))) errors.push(`dist/${RETIRED_PANEL} is served: the « Low-Tech & DIY » panel is retired`);
-const naming = files.filter((f) => /\.(html|css|js|json|xml|txt|webmanifest)$/i.test(f.rel) && readFileSync(f.abs, 'utf8').includes('low-tech-diy'));
-for (const f of naming) errors.push(`dist/${f.rel} names the retired « Low-Tech & DIY » panel (low-tech-diy)`);
-console.log(`Social cards: ${pages.length} page(s), the plate's card on the home page; the retired panel neither served nor named; ${shown} image(s) of the site shown by the pages, each a file of dist/`);
+console.log(`Social cards: ${pages.length} page(s), the plate's card on the home page; the retired panel not served; ${shown} image(s) of the site shown by the pages, each a file of dist/`);
 
 // --- Verdict ---------------------------------------------------------------------------------------
 if (errors.length) {

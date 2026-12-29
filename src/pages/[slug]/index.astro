@@ -197,7 +197,7 @@ const { product } = Astro.props;
 const optionsIn = (lang: string) => pageOptionsIn(undefined, lang);
 const texts = optionsIn(SITE_LANG).texts;
 const page = inSiteLangs((lang) => productPage(product, optionsIn(lang)));
-// The blocks of the manual: a link of the manual to the file of one of them goes to its anchor.
+// The blocks of the manual: a link of the manual to the file of one of them stays on the page.
 const manualIds = page.manual.map((b) => b.id);
 // The versions of a block by its tab's files, rendered: one for a tab written in one language.
 const manualVersions = (id) => {

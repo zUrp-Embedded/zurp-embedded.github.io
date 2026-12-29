@@ -20,8 +20,9 @@ licenses/<nom>.json      sa licence, comme l'API GitHub la donne dans la liste d
 place, sur sa tuile et dans sa carte sociale, l'affiche provisoire que son slug choisit
 (`src/lib/placeholder-posters.mjs`, `placeholderFor`) : c'est le produit sans affiche du simulateur.
 
-**Basilisk écrit son accroche, sa catégorie et les trois données du « Bureau of Measures » par
-langue** (ticket #57, moteur 7ec8e70) : `tagline:`, `category:`, `measurements:`, `fileStatus:` et
+**Basilisk écrit son accroche, sa catégorie, le texte alternatif de son affiche et les trois données
+du « Bureau of Measures » par langue** (ticket #57, moteur 7ec8e70) : `tagline:`, `category:`,
+`posterAlt:` (qui porte « $10 », « $1 » et « $& », à dessein : un remplacement naïf les déforme), `measurements:`, `fileStatus:` et
 `installCommand:`, puis `en:` et `fr:`. Le moteur les livre telles qu'écrites, l'interprétation du
 site juge chaque langue des trois données seule ; sa page et sa tuile portent les deux langues de
 l'accroche, son cartouche les deux de sa catégorie, sa commande d'installation, sa fiche de mesure,
@@ -61,15 +62,21 @@ démonstration, pas ceux des produits :
 
 - **Basilisk** (`repos/basilisk/9_Assets/manual/`) exerce toute la norme : `overview.en.md` (un
   en-tête `---`, une image de plus de 600 Ko, `images/basilisk-on-the-bench.png`, que le site sert
-  réencodée sous le plafond ; un lien vers un autre onglet, un vers un fichier du dépôt, un lien
-  absolu, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` :
-  l'onglet Overview en deux langues, toutes deux publiées, le lecteur en voit une ; pas
+  réencodée sous le plafond ; un lien vers un autre onglet, un vers un titre du même fichier, un vers
+  un titre d'un autre, un vers un fichier du dépôt, un lien absolu dont le texte porte une flèche ↗, les
+  mots « filed with » et « low-tech-diy », deux anciennes mentions du site qu'un projet peut écrire —
+  sa fiche les écrit aussi, dans `fileStatus` —, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` :
+  l'onglet Overview en deux langues, toutes deux publiées, le lecteur en voit une, chacune avec un
+  titre `## Firmware`, la même ancre, et un lien vers le sien ; pas
   d'`assembly` (onglet absent) ; `setup.fr.md` seul (montré à tout lecteur, marqué comme écrit en
-  français seulement et `lang="fr"`) ; `usage.en.md`, qui porte un titre de niveau 1, une image
-  manquante et une image hors de `9_Assets/` : trois avertissements du rapport du catalogue — les
-  deux images, des problèmes du moteur (`manual-left-out`) ; le titre, une remarque de
-  l'interprétation du site (`org-notice`, `src/lib/manual.mjs` : le moteur n'examine pas les titres),
-  affiché sous le titre de son bloc.
+  français seulement et `lang="fr"`), avec des liens vers ses titres : un accent, une ponctuation, deux
+  titres au même texte ; `usage.en.md`, qui porte un titre de niveau 1, un lien `#calibration` vers
+  un titre qui n'existe pas, un lien vers le titre `## Firmware` d'`overview.fr.md`, que seul le lecteur
+  français voit (l'anglais arrive au bloc Overview), une image manquante et une image hors de `9_Assets/` : quatre
+  avertissements du rapport du catalogue — les deux images, des problèmes du moteur
+  (`manual-left-out`) ; le titre, affiché sous le titre de son bloc, et le lien, dont le texte est
+  affiché sans lien, des remarques de l'interprétation du site (`org-notice`, `src/lib/manual.mjs` : le
+  moteur n'examine ni les titres ni les liens).
   Les fichiers hors du vocabulaire des onglets (`content/site.yml`, `product.manual.tabs`) :
   `api.en.md` (un onglet qui n'existe pas) et `notes.en.md`, livrés par le moteur et signalés par
   l'interprétation du site (`org-notice`), et `Overview.md` (un nom d'onglet, mais avec une
@@ -85,7 +92,8 @@ démonstration, pas ceux des produits :
   (son `.img.xz`) : sa page n'a pas de bloc Setup — elle ne montre pas l'installation.
 - **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les quatre onglets du vocabulaire, en
   anglais : sa page, qui a aussi des mesures et un état du dossier, montre tous les blocs dans leur
-  ordre — Overview, Measurements, Assembly, Setup, Usage, File status. Son `usage.en.md` porte les
+  ordre — Overview, Measurements, Assembly, Setup, Usage, File status. Son `setup.en.md` a un titre
+  « Setup » et un lien `#setup` vers lui ; l'ancre publique `#setup` reste celle du bloc. Son `usage.en.md` porte les
   quatre textes qui élargiraient une page de 320 px : une ligne sans espace, un long code en ligne,
   un bloc de code, un tableau large (`scripts/lib/check-reflow.mjs`).
 - Les autres produits n'ont pas de manuel (Maelstrom, par exemple, n'a que son installation).

@@ -348,12 +348,13 @@ export const siteView = (site) => ({ name: site.name, affiliation: site.affiliat
 
 /** An id of the vocabulary: a file name and an anchor — lower case letters, digits and `-`. */
 const MANUAL_TAB_ID = /^[a-z][a-z0-9-]*$/;
+/** The anchors of the page's sections of the sheet — the filing tabs point at the blocks' (a block of the manual is anchored by its id) —, and of the conditions' sentence in « Measurements », which opens that block. */
+export const ANCHORS = Object.freeze({ measurements: 'measurements', status: 'status', conditions: 'conditions' });
 /**
  * Anchors of a product page that a tab may not take: each block of the manual is anchored by its
- * id, beside the sections of the sheet (src/lib/sheet-page.mjs, ANCHORS: « Measurements », its
- * conditions, « File status »).
+ * id, beside the sections of the sheet (ANCHORS: « Measurements », its conditions, « File status »).
  */
-export const MANUAL_RESERVED_IDS = Object.freeze(['measurements', 'status', 'conditions']);
+export const MANUAL_RESERVED_IDS = Object.freeze(Object.values(ANCHORS));
 
 /**
  * The manual's texts and its VOCABULARY (ticket #119), from a parsed content/site.yml

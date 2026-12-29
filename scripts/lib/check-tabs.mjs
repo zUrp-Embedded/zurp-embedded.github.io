@@ -706,7 +706,7 @@ function mechanismProblemsIn(html, groups, stateGroups, product, lang) {
     for (const a of descendants(text).filter((el) => el.tag === 'a' && /^#/.test(el.attrs.href ?? ''))) {
       const id = a.attrs.href.slice(1);
       const target = all.find((el) => el.attrs.id === id);
-      if (!target) continue; // scripts/lib/check-manual.mjs says it
+      if (!target) continue; // Nowhere on the page, or in a version of a block this reader does not see: scripts/lib/check-manual.mjs tells them apart
       if (!blockOf(target)) problems.push(`${where}: a link of the manual goes to ${a.attrs.href}, which is no block nor in one: it opens no tab`);
     }
   }

@@ -87,7 +87,7 @@ test('4. the CSS a page carries itself: its <style> and its style="" attributes 
   assert.equal(styleProblems(inlineStyles(html), 'p').length, 2);
 });
 
-test('5. ↗ for a new tab: every link with target="_blank" shows content/site.yml `product.newTabArrow` and has rel="noopener"; no other link shows it', () => {
+test('5. ↗ for a new tab: every link with target="_blank" shows content/site.yml `product.newTabArrow` and has rel="noopener"; no other link the site writes shows it — the words of a link of a manual are its project\'s', () => {
   const { newTabArrow } = siteContent(ROOT).product;
   const downloadArrow = '⟶';
   assert.equal(newTabArrow, '↗');
@@ -99,6 +99,12 @@ test('5. ↗ for a new tab: every link with target="_blank" shows content/site.y
   assert.match(newTabProblems(html.replace(`<span>${newTabArrow}</span><span>Ouvrir`, `<span>${downloadArrow}</span><span>Ouvrir`), 'p', newTabArrow).join('\n'), /"\/r\/bench\/x\/" opens a new tab without ↗/);
   assert.match(newTabProblems(`<a href="/x">x ${newTabArrow}</a>`, 'p', newTabArrow).join('\n'), /shows ↗, it does not open a new tab/);
   assert.match(newTabProblems(`<a href="/x" target="_blank">x ${newTabArrow}</a>`, 'p', newTabArrow).join('\n'), /without rel="noopener"/);
+  // A link of a manual, its arrow its project's; the site's own links before and after it are read as ever.
+  const own = `<a href="/x">x ${newTabArrow}</a>`;
+  const manual = `<section><div class="manual-text" lang="en" data-manual-text><div><p><a href="https://example.org/">Upstream ${newTabArrow}</a></p></div><p>${own.replace('/x', '/y')}</p></div>`;
+  assert.deepEqual(newTabProblems(`${manual}</section>`, 'p', newTabArrow), []);
+  assert.deepEqual(newTabProblems(`${own}${manual}${own.replace('/x', '/z')}</section>`, 'p', newTabArrow), ['/x', '/z'].map((href) => `p: the link to "${href}" shows ↗, it does not open a new tab`));
+  assert.match(newTabProblems('<div data-manual-text><a href="/x" target="_blank" rel="noopener">x</a></div>', 'p', newTabArrow).join('\n'), /opens a new tab without ↗/);
 });
 
 test('6. the install command reads whole (ticket #14): its block wraps a long command, breaks a long URL, never scrolls; the product page\'s own style passes', () => {

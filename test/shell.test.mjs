@@ -244,7 +244,7 @@ test('4. the bands: under the full header a cream rule then orange, mustard, lig
   assert.match(problems(page({ footBands: `${FOOT_BANDS}<p>x</p>` })), /not right over the footer/);
 });
 
-test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>; on its left the name, the owner, the link to the organisation, in this order, same tab — no filing line, no motto of the site, on any page; on its right the stamp of zurp-o-matic, its date and rev, a link to the engine\'s page exactly when there is one; nothing else; « filed with » nowhere', () => {
+test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>; on its left the name, the owner, the link to the organisation, in this order, same tab — no filing line, no motto of the site, on any page; on its right the stamp of zurp-o-matic, its date and rev, a link to the engine\'s page exactly when there is one; nothing else, « filed with » least of all — free elsewhere on the page', () => {
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-foot') })), /shell footer is not the framed brown ground/);
   assert.match(problems(page({ foot: footer().replace('shell-ground shell-framed shell-foot', 'shell-ground shell-foot') })), /shell footer is not the framed brown ground/);
   assert.match(problems(page({ foot: `${footer()}<div class="z2-stamp">abc</div>` })), /not the last element of <body>/);
@@ -285,9 +285,12 @@ test('5. the footer (tickets #35, #75): the framed brown ground, last in <body>;
   // Nothing else: no credit, no joke, on either side or between them.
   assert.match(problems(page({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>Powered by coffee</p> <a class="shell-stamp"') })), /the footer says .*Powered by coffee.*, expected its two sides and nothing else/);
   assert.match(problems(page({ foot: footer().replace('GitHub · @zUrp-Embedded</a></p>', 'GitHub · @zUrp-Embedded</a></p><p>Made with Astro</p>') })), /the footer's left side says ".*Made with Astro", expected ".*" and nothing else/);
-  // « Filed with », the footer's line before the stamp, nowhere on the page.
-  assert.match(problems(page({ main: MAIN.replace('Pitch', 'Filed with zUrp Embedded') })), /the page says « filed with », the footer's line before the stamp of zurp-o-matic/);
-  assert.match(productProblems(productPage({ main: '<main class="z2-container"><h1>Basilisk</h1><p>Basilisk · FILED   WITH zUrp</p></main>' })), /the page says « filed with »/);
+  // « Filed with », the footer's line before the stamp: never in the footer, whatever its case; free
+  // elsewhere, where a project writes it in its sheet or its manual.
+  assert.match(problems(page({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>FILED   with zUrp Embedded</p> <a class="shell-stamp"') })), /the footer says « filed with », its line before the stamp of zurp-o-matic/);
+  assert.match(productProblems(productPage({ foot: footer().replace('</div> <a class="shell-stamp"', '</div> <p>Filed with zUrp Embedded</p> <a class="shell-stamp"') })), /the footer says « filed with »/);
+  assert.equal(problems(page({ main: MAIN.replace('Pitch', 'Filed with zUrp Embedded') })), '');
+  assert.equal(productProblems(productPage({ main: '<main class="z2-container"><h1>Basilisk</h1><p>Its bugs are filed with Pinefeat</p></main>' })), '');
 });
 
 // The CSS of a page, as Astro minifies it: the layout's palette and page ground, the header's global

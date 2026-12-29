@@ -111,7 +111,8 @@ function attributesInLanguage(html, lang) {
     for (const [attr, byLang] of Object.entries(values)) {
       const value = encode(attrIn(byLang, lang));
       const re = new RegExp(`(\\s${attr.replace(/[-]/g, '\\-')}\\s*=\\s*)(?:"[^"]*"|'[^']*'|[^\\s>]+)`, 'i');
-      out = re.test(out) ? out.replace(re, `$1"${value}"`) : `${out} ${attr}="${value}"`;
+      // Set by a function: a `$1`, a `$&` of the value is its text, never a group of the pattern.
+      out = re.test(out) ? out.replace(re, (_, name) => `${name}"${value}"`) : `${out} ${attr}="${value}"`;
     }
     return `<${name}${out}>`;
   });

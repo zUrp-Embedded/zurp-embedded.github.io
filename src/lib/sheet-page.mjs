@@ -91,21 +91,20 @@
 //     inSiteLangs); the versions of the parts the three data make are one per language of the site
 //     and of the datum (productVariants), each in the words of its language.
 
-import { catalogContent, fill, licenseContent, manualContentOf, siteContent, statusLabel } from './content.mjs';
+import { ANCHORS, catalogContent, fill, licenseContent, manualContentOf, siteContent, statusLabel } from './content.mjs';
 import { licenseStamps } from './license-stamp.mjs';
 import { manualTabs } from './manual.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf, withSiteLangs } from './languages.mjs';
 import { SHEET_DATA, factorDigits } from './sheet-data.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from './placeholder-posters.mjs';
 
+export { ANCHORS };
+
 /** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
 
 /** The characters of a commit the MEASURED stamp shows: git's short form. */
 export const SHORT_COMMIT = 7;
-
-/** The anchors of the page's sections of the sheet — the filing tabs point at the blocks' (a block of the manual is anchored by its id) —, and of the conditions' sentence in « Measurements », which opens that block. */
-export const ANCHORS = { measurements: 'measurements', status: 'status', conditions: 'conditions' };
 
 /** The keys of content/site.yml `product` the page reads, each a text. */
 const TEXT_KEYS = [

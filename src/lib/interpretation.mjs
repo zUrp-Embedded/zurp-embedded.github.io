@@ -19,7 +19,8 @@
 //                    (src/lib/license-stamp.mjs).
 // And what the site says of a product's manual (src/lib/manual.mjs, manualProblems): a file whose
 // name is no tab of the vocabulary, not published (a notice); an H1 of a file of a tab, against the
-// norm of § 7 of the guide (a notice). No file is left out for its language: the page shows every
+// norm of § 7 of the guide (a notice); an in-page link of such a file that leads nowhere, shown
+// without its link (a notice). No file is left out for its language: the page shows every
 // language a tab is written in (src/lib/manual.mjs).
 // And, once per product, the languages expected of its sheet and of its manual it misses, English or
 // French (src/lib/expected-languages.mjs, languageProblems): a notice, nothing left out.
@@ -105,7 +106,7 @@ export function interpret(product, { bytes }) {
   const fields = Object.keys(configOf().sheetFields).filter((k) => !(k in data) || data[k] !== null);
   return {
     fields: { install, hardwareLicense: hardwareLicenseOf(product.repoFiles?.[HARDWARE_LICENSE_FILE]), ...data },
-    problems: [...dataProblems, ...installProblems, ...manualProblems(product), ...languageProblems(product, { fields, tabs: manualTabIds() })],
+    problems: [...dataProblems, ...installProblems, ...manualProblems({ ...product, ...data }), ...languageProblems(product, { fields, tabs: manualTabIds() })],
     published,
   };
 }

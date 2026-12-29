@@ -53,11 +53,24 @@
 //     and each heading one level under the nearest one above it of a higher level, never skipping a
 //     level (`##` then `####` are an <h3> then an <h4>; a `#` then `##`, an <h3> then an <h4>), never
 //     past <h6>. The page keeps one <h1>, the product's name;
-//   - THE LINKS: to another file of the manual (`[Setup](setup.en.md)`, whatever its language),
-//     whose tab is a block of the page, the anchor of that block (`#setup`); any other relative link
-//     — a file of the repository, a file of the manual the page does not show — that file on GitHub
-//     (`<repo>/blob/HEAD/<path>`, its `#fragment` kept); one that climbs out of the repository, the
-//     repository; an absolute link and an in-page `#anchor`, as written;
+//   - THE ANCHOR OF A HEADING is GitHub's in the file (fileHeadings, below: `## Câblage` is
+//     `#câblage`, a second one `#câblage-1`), so that a link written for GitHub works on the page
+//     too. Its id on the page is `<tab>.<lang>.<anchor>` (`setup.fr.câblage`): the page holds every
+//     tab in every language, and two files may have the same heading. No other id of the page has a
+//     `.`, nor does a tab's name or a language: an id is unique, and the public anchor of a block
+//     (`#setup`) stays the block's, whatever heading a file writes;
+//   - THE LINKS. An in-page link (`[wiring](#wiring)`): to the heading of its own file that has that
+//     anchor, else to the anchor of the page of that name (pageAnchors: a block, the conditions);
+//     with neither, its text is shown without a link, and reported (`org-notice`, manualProblems).
+//     To another file of the manual (`[Setup](setup.en.md)`, whatever its language), whose tab is a
+//     block of the page: the heading its `#fragment` names in that file, else the block (`#setup`) —
+//     the block too when no reader of the text sees that file (`setup.fr.md#câblage` in an English
+//     text, with a setup.en.md: the French heading is hidden from whoever reads the link). When only
+//     some see it (a text written in one language, read by everyone), the heading: the others, from
+//     whom it is hidden, get its block, which the anchor opens all the same. Any other
+//     relative link — a file of the repository, a file of the manual the page does not show — that
+//     file on GitHub (`<repo>/blob/HEAD/<path>`, its `#fragment` kept); one that climbs out of the
+//     repository, the repository; an absolute link, as written;
 //   - THE IMAGES: each one the engine delivered, at its served path (manualImageUrlPath, below), its
 //     size as read, lazily loaded; one the engine left out (absent, outside 9_Assets/: reported by
 //     it), not shown — a paragraph left with nothing, dropped. An image the renderer meets that the
@@ -76,10 +89,11 @@
 // image does (Pages caches 10 minutes).
 
 import { posix } from 'node:path';
+import GithubSlugger from 'github-slugger';
 import MarkdownIt from 'markdown-it';
 import sharp from 'sharp';
 import { MANUAL_FILE_NAME, imageTarget, isAbsoluteRef, resolveInRepo, splitRef } from '../../zurp-o-matic/catalog/manual.mjs';
-import { manualContentOf, manualTabIds } from './content.mjs';
+import { ANCHORS, manualContentOf, manualTabIds } from './content.mjs';
 import { readIn } from './languages.mjs';
 
 /** The ceiling of scripts/check-dist.mjs (600 KB), with a margin: every image served stays under it. */
@@ -138,19 +152,87 @@ export function manualTabs(product, order) {
 }
 
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
+/** Reads the text of a heading as GitHub shows it, for its anchor alone (fileHeadings): a tag in it is no text there. Renders nothing. */
+const asOnGitHub = new MarkdownIt({ html: true, linkify: false, typographer: false });
+
+/** The text of a heading as GitHub reads it for its anchor: its code and its links' text, no tag, no image. */
+const headingText = (content, env) =>
+  asOnGitHub.parseInline(content, env)[0].children.map((t) => (t.type === 'text' || t.type === 'code_inline' ? t.content : t.type.endsWith('break') ? '\n' : '')).join('');
+
+/**
+ * The headings of a file of tab `id`, in order: the token that opens each, and its anchor on GitHub
+ * — its text in lower case, the punctuation out, each space a `-`, `-1`, `-2`… after one already
+ * taken (github-slugger). An anchor may be empty (a heading of punctuation alone): it has no id.
+ * @param {string} id
+ * @param {{ lang: string }} file
+ * @param {any[]} tokens its Markdown, parsed
+ * @param {object} env what the parse kept (its link references)
+ * @returns {Array<{ token: any, anchor: string, id: string | null }>}
+ */
+function fileHeadings(id, file, tokens, env) {
+  const slugger = new GithubSlugger();
+  return tokens.flatMap((token, i) => {
+    if (token.type !== 'heading_open') return [];
+    const anchor = slugger.slug(headingText(tokens[i + 1].content, env));
+    return [{ token, anchor, id: anchor ? `${id}.${file.lang}.${anchor}` : null }];
+  });
+}
+
+/** The id on the page of each heading of a file of tab `id`, by its anchor on GitHub. */
+function headingIds(id, file) {
+  const env = {};
+  return idsByAnchor(fileHeadings(id, file, markdown.parse(file.markdown, env), env));
+}
+const idsByAnchor = (headings) => new Map(headings.filter((h) => h.id).map((h) => [h.anchor, h.id]));
+
+/** The name a `#fragment` gives: percent-decoded, as the browser and GitHub read it. */
+function fragmentName(fragment) {
+  try {
+    return decodeURIComponent(fragment.slice(1));
+  } catch {
+    return fragment.slice(1);
+  }
+}
+
+/**
+ * The anchors of the page of `product` a manual may link by their name: each block — of the manual
+ * (`blocks`), of the sheet —, its title, and the sentence of the conditions of measurement.
+ * @param {{ measurements?: unknown, fileStatus?: unknown }} product with the site's interpretation
+ * @param {readonly string[]} blocks the ids of the tabs that are blocks of the page
+ * @returns {Set<string>}
+ */
+export function pageAnchors(product, blocks) {
+  const all = [...blocks, ...(product.measurements ? [ANCHORS.measurements] : []), ...(product.fileStatus ? [ANCHORS.status] : [])];
+  return new Set([...all.flatMap((id) => [id, `${id}-title`]), ...(product.measurements ? [ANCHORS.conditions] : [])]);
+}
+
+/** The id an in-page link (`#…`) of a file goes to (THE LINKS, above), or null: neither a heading of the file nor an anchor of the page. */
+function inPageTarget(href, headings, anchors) {
+  const name = fragmentName(href);
+  return headings.get(name) ?? (anchors.has(name) ? name : null);
+}
+
+/** Whether a reader of some language sees both files, `file` in the tab `id` and `other` in the tab `otherId`. */
+function seenTogether(manual, id, file, otherId, other) {
+  const langs = [null, ...[...manualFilesOf(manual, id), ...manualFilesOf(manual, otherId)].map((f) => f.lang)];
+  return langs.some((lang) => manualFileIn(manual, id, lang) === file && manualFileIn(manual, otherId, lang) === other);
+}
 
 /**
  * What the site reports of a product's manual (the rules above), as problems of its interpretation
  * (zurp-o-matic/catalog/interpretation.mjs), in the order of the manual: a file whose name is no tab
  * of the vocabulary (`org-notice`: never published), an H1 of a file of a tab, in any language
- * (`org-notice`, one per heading). The languages a tab misses are not said here, but in the one notice
- * of the product (src/lib/expected-languages.mjs).
- * @param {{ origin: string, manual?: Parameters<typeof manualFilesOf>[0] }} product
+ * (`org-notice`, one per heading), an in-page link of such a file that leads nowhere (`org-notice`,
+ * one per anchor of the file: its text is shown without a link). The languages a tab misses are not
+ * said here, but in the one notice of the product (src/lib/expected-languages.mjs).
+ * @param {{ origin: string, manual?: Parameters<typeof manualFilesOf>[0], measurements?: unknown, fileStatus?: unknown }} product
+ *   its measurements and its file status as the site's interpretation judged them: the anchors of their sections
  * @param {readonly string[]} [order] the ids of the vocabulary (default: content/site.yml's)
  * @returns {Array<{ kind: 'org-notice', release: null, file: string, field: null, message: string }>}
  */
 export function manualProblems(product, order) {
   const tabIds = order ?? manualTabIds();
+  const anchors = pageAnchors(product, (manualTabs(product, tabIds) ?? []).map((t) => t.id));
   const problems = [];
   for (const tab of product.manual?.tabs ?? []) {
     if (!tabIds.includes(tab.id)) {
@@ -160,11 +242,20 @@ export function manualProblems(product, order) {
       continue;
     }
     for (const f of tab.files) {
-      const tokens = markdown.parse(f.markdown, {});
+      const env = {};
+      const tokens = markdown.parse(f.markdown, env);
       tokens.forEach((t, i) => {
         if (t.type !== 'heading_open' || t.tag !== 'h1') return;
         problems.push({ kind: 'org-notice', release: null, file: f.file, field: null, message: `${product.origin}, ${f.file}: a level-1 heading (# ${tokens[i + 1].content}) — the sections of a manual start at ##` });
       });
+      const headings = idsByAnchor(fileHeadings(tab.id, f, tokens, env));
+      const nowhere = [...inlineTokens(tokens)]
+        .map(({ token }) => (token.type === 'link_open' ? (token.attrGet('href') ?? '') : ''))
+        .filter((href) => href.startsWith('#') && inPageTarget(href, headings, anchors) === null)
+        .map(fragmentName);
+      for (const name of new Set(nowhere)) {
+        problems.push({ kind: 'org-notice', release: null, file: f.file, field: null, message: `${product.origin}, ${f.file}: the link to ${JSON.stringify(`#${name}`)} leads to no heading of the file nor anchor of the page — its text is shown without a link` });
+      }
     }
   }
   return problems;
@@ -219,9 +310,9 @@ function* inlineTokens(tokens) {
  * The HTML of a file of tab `id` on the page of `product`, rendered (THE RENDERING, above): the one
  * a reader of `lang` reads (manualFileIn). Fails, naming the file and the image, on an image the engine
  * neither delivered nor reported.
- * @param {{ slug: string, repo: string, manual?: null | { tabs: Array<{ id: string, files: Array<{ lang: string, file: string, markdown: string, images: Array<{ src: string, target: string | null }> }> }>, images: Array<{ source: string, sha256: string, width: number, height: number }> } }} product
+ * @param {{ slug: string, repo: string, measurements?: unknown, fileStatus?: unknown, manual?: null | { tabs: Array<{ id: string, files: Array<{ lang: string, file: string, markdown: string, images: Array<{ src: string, target: string | null }> }> }>, images: Array<{ source: string, sha256: string, width: number, height: number }> } }} product
  * @param {string} id a tab the page shows
- * @param {readonly string[]} blocks the ids of the tabs that are blocks of the page: a link to one of their files goes to its anchor
+ * @param {readonly string[]} blocks the ids of the tabs that are blocks of the page: a link to one of their files stays on the page
  * @param {string | null} [lang] the reader's language; null: the file the page shows without JavaScript
  * @returns {string}
  */
@@ -231,6 +322,12 @@ export function manualHtml(product, id, blocks, lang = null) {
   const dir = posix.dirname(file.file);
   const env = {};
   const tokens = markdown.parse(file.markdown, env);
+
+  // The headings: their ids, from their text as written.
+  const headings = fileHeadings(id, file, tokens, env);
+  for (const h of headings) if (h.id) h.token.attrSet('id', h.id);
+  const ownIds = idsByAnchor(headings);
+  const anchors = pageAnchors(product, blocks);
 
   // The headings, under the block's title: each one level under the nearest higher one above it.
   const above = [];
@@ -255,12 +352,22 @@ export function manualHtml(product, id, blocks, lang = null) {
   for (const { token, list } of inlineTokens(tokens)) {
     if (token.type === 'link_open') {
       const href = token.attrGet('href') ?? '';
-      if (!href || href.startsWith('#') || href.startsWith('?') || isAbsoluteRef(href)) continue;
+      if (href.startsWith('#')) {
+        const to = inPageTarget(href, ownIds, anchors);
+        if (to !== null) token.attrSet('href', `#${to}`);
+        else drop.push({ token, list }, { token: list.slice(list.indexOf(token)).find((t) => t.type === 'link_close'), list });
+        continue;
+      }
+      if (!href || href.startsWith('?') || isAbsoluteRef(href)) continue;
       const { path, suffix } = splitRef(href);
       const target = resolveInRepo(path, dir);
       const name = target !== null && posix.dirname(target) === dir ? (posix.basename(target).match(MANUAL_FILE_NAME)?.[1] ?? null) : null;
-      if (name !== null && blocks.includes(name)) token.attrSet('href', `#${name}`);
-      else token.attrSet('href', target === null ? product.repo : `${onGitHub(product.repo, target)}${target && suffix.startsWith('#') ? suffix : ''}`);
+      if (name !== null && blocks.includes(name)) {
+        const other = manualFilesOf(product.manual, name).find((f) => f.file === target);
+        const fragment = suffix.includes('#') ? fragmentName(suffix.slice(suffix.indexOf('#'))) : '';
+        const heading = other && seenTogether(product.manual, id, file, name, other) ? headingIds(name, other).get(fragment) : undefined;
+        token.attrSet('href', `#${heading ?? name}`);
+      } else token.attrSet('href', target === null ? product.repo : `${onGitHub(product.repo, target)}${target && suffix.startsWith('#') ? suffix : ''}`);
     } else if (token.type === 'image') {
       const src = token.attrGet('src') ?? '';
       const target = imageTarget(src, dir);
@@ -280,7 +387,7 @@ export function manualHtml(product, id, blocks, lang = null) {
     }
   }
   for (const { token, list } of drop) list.splice(list.indexOf(token), 1);
-  // A paragraph left with nothing but blanks once its images are dropped is dropped too.
+  // A paragraph left with nothing but blanks once they are dropped is dropped too.
   const lists = new Set(drop.map((d) => d.list));
   const blank = (inline) => inline?.type === 'inline' && lists.has(inline.children) && inline.children.every((c) => c.type.endsWith('break') || (c.type === 'text' && !c.content.trim()));
   const kept = tokens.filter((t, i, all) => {

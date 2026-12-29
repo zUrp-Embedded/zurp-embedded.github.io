@@ -340,7 +340,7 @@ test('7. scripts/check-dist.mjs fails when the home page hides its title again, 
         copy.edit('index.html', (html) => html.replace(/(<meta property="og:image" content=")[^"]*"/, '$1https://zurp-embedded.github.io/brand/low-tech-diy.webp"'));
         cpSync(copy.path('brand/zurp-plate.webp'), copy.path('brand/low-tech-diy.webp'));
       },
-      said: ['dist/brand/low-tech-diy.webp is served', 'dist/index.html names the retired « Low-Tech & DIY » panel', "expected the site's card /brand/site-card.jpg"],
+      said: ['dist/brand/low-tech-diy.webp is served', "expected the site's card /brand/site-card.jpg"],
     },
   ]);
 });

@@ -38,11 +38,19 @@ description:
     catalog.
 
 poster: poster.png        # dans 9_Assets/ — l'affiche série 2 (ready-room/2.4_basilisk.png, 1254 × 1254)
-posterAlt: >-
-  Basilisk poster on a worn, chipped cream plate: a mechanical serpent with segmented steel coils
-  and green crystal spines, a glowing green eye and a forked tongue, rears with fangs bared in front
-  of the full moon, green rays and blueprint sketches of its head, above the slogan “Bend the glass
-  to your will”.
+# Écrit par langue, avec « $10 », « $1 » et « $& », à dessein : un texte qu'un remplacement naïf déforme
+# (scripts/lib/check-languages.mjs).
+posterAlt:
+  en: >-
+    Basilisk poster on a worn, chipped cream plate: a mechanical serpent with segmented steel coils
+    and green crystal spines, a glowing green eye and a forked tongue, rears with fangs bared in front
+    of the full moon, green rays and blueprint sketches of its head, above the slogan “Bend the glass
+    to your will”; a $10 price tag, with $1 and $& scribbled on it.
+  fr: >-
+    Affiche de Basilisk sur une plaque crème usée et écaillée : un serpent mécanique aux anneaux
+    d'acier et aux épines de cristal vert, l'œil vert luisant et la langue fourchue, se dresse crocs
+    dehors devant la pleine lune, entre des rayons verts et des croquis de sa tête, au-dessus du
+    slogan « Bend the glass to your will » ; une étiquette à $10, où l'on a griffonné $1 et $&.
 accent: '#05b40e'         # couleur des rayons de l'affiche
 
 # Les trois données du « Bureau des mesures », écrites par langue (ticket #57) : chaque langue est
@@ -102,12 +110,13 @@ fileStatus:
     - state: done
       text: Focus and aperture driven over USB.
     - state: not-started
-      text: Autofocus on a star.
+      # « filed with », « low-tech-diy » : deux anciennes mentions du site, qu'un projet peut écrire.
+      text: Autofocus on a star — the request is filed with Pinefeat, under low-tech-diy.
   fr:
     - state: done
       text: Mise au point et ouverture pilotées par USB.
     - state: not-started
-      text: Mise au point automatique sur une étoile.
+      text: Mise au point automatique sur une étoile — demande déposée chez Pinefeat (« filed with Pinefeat », low-tech-diy).
 
 installCommand:
   en: pio pkg install --library "zurp-embedded/basilisk"

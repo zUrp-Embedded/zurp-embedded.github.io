@@ -20,4 +20,8 @@ Neither image above is shown: the first does not exist, the second is not under 
 
 ## Focus
 
-Back to the [Overview](overview.en.md), or on to the [Setup](setup.fr.md).
+Back to the [Overview](overview.en.md), or on to the [Setup](setup.fr.md). The
+[calibration](#calibration) has no heading in this file: its link is dropped, its text stays.
+
+This file has no French version, the Overview has one: a French reader follows this link to the
+[firmware](overview.fr.md#firmware) down to its heading, an English one to its block.

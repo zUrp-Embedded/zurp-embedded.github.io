@@ -54,8 +54,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   n'écarte qu'elle-même, jamais le produit, et passe ensuite `sheetDataSchema`), l'installation
   (`src/lib/install.mjs`, branché sur l'outil du moteur `zurp-o-matic/install/`, comme
   `scripts/lib/check-install.mjs` et les routes `firmware` et `bench`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
-  `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, une
-  remarque ; aucun fichier écarté pour sa langue), les langues attendues
+  `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, un
+  lien `#…` sans cible, chacun une remarque ; aucun fichier écarté pour sa langue), les langues attendues
   (`src/lib/expected-languages.mjs`, ci-dessous), et les valeurs du guide du kit (`readmeKitValues`). Une des trois données écrite par langue est jugée langue par langue : une
   langue fautive n'écarte qu'elle-même (`measurements.fr` au rapport).
 - **Le français et l'anglais sont attendus d'un membre**, dans sa fiche et dans son manuel (décision
@@ -309,9 +309,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   dans chaque langue.
   Un bloc du manuel (`src/components/v2/ManualSection.astro`) est un onglet du vocabulaire que le
   produit écrit, ancré `#<onglet>`, titré par le vocabulaire : son fichier rendu par
-  `src/lib/manual.mjs` (`manualHtml` : sans HTML interprété, ses titres sous le `h2` du bloc, ses
-  liens vers un autre fichier du manuel menant à son bloc, ses autres liens relatifs à GitHub, ses
-  images servies par le site) ; un onglet écrit en deux langues ou plus porte un texte par langue,
+  `src/lib/manual.mjs` (`manualHtml` : sans HTML interprété, ses titres sous le `h2` du bloc, chacun
+  avec un identifiant `<onglet>.<langue>.<ancre de GitHub>` (`setup.fr.câblage`, l'ancre donnée par
+  `github-slugger`), unique dans la page et jamais l'ancre publique d'un bloc, qui n'a pas de point ;
+  ses liens `#…` menant au titre de leur propre fichier, sinon à l'ancre de la page (`pageAnchors`),
+  sinon affichés sans lien et signalés au rapport (`org-notice`) ; ses liens vers un autre fichier du
+  manuel menant au titre visé, sinon à son bloc, ses autres liens relatifs à GitHub, ses images servies
+  par le site) ; un onglet écrit en deux langues ou plus porte un texte par langue,
   dans un groupe du mécanisme des langues, le lecteur en voit un ; un onglet écrit dans une seule
   langue autre que l'anglais est marqué d'une ligne (`product.manual.fallback.<langue>`, quand le
   site a la phrase de cette langue) ; rien d'autre de caché que par les onglets : un bloc affiché se
@@ -467,7 +471,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   construit (`GITHUB_SHA`, sinon `git rev-parse HEAD`, sinon aucune rev, jamais inventée :
   `zurp-o-matic/build-stamp.mjs`, que `scripts/check-dist.mjs` relit), lien vers `/zurp-o-matic/` seulement
   quand le catalogue construit a ce produit (le simulateur ne l'a pas) ; ni crédit Astro ni ligne
-  d'humour, « filed with » nulle part dans `dist/` ; chaque texte crème à 4,5:1 sur le brun de la
+  d'humour, « filed with » nulle part dans le pied (ailleurs, un projet peut l'écrire) ; chaque texte crème à 4,5:1 sur le brun de la
   coque tel que rendu, au plus clair, au survol aussi (`footerContrastProblems` de
   `scripts/lib/check-a11y.mjs`). L'en-tête a
   les mesures communes aux trois sites de zUrp Industries (Astronomics, Embedded, SoftWorks ; décision
@@ -863,6 +867,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
 - Aucune liste de produits n'est tenue à la main (le site publie ce qu'il découvre). Un produit de
   plus = un dépôt de plus dans l'organisation (et dans `catalog-simulator/repos/` pour le build hors
   ligne).
+
+- Un contrôle de `dist/` ne doit pas refuser les mots d'un projet : un refus arrête la publication de tout
+  le site (ticket #195). Une règle sur les mots du site se lit là où le site écrit — « filed with » dans
+  le pied, « ↗ = nouvel onglet » hors du texte d'un manuel (`data-manual-text`) — ; un texte de projet
+  passé à `String.replace` l'est par une fonction (« $1 », « $& »). Basilisk et Chimera, au simulateur,
+  écrivent ces cas.
 
 ## Gotchas
 

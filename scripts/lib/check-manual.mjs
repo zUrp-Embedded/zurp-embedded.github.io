@@ -30,7 +30,10 @@
 //     reader): each block reads whole without a script once shown — the page shows one block at a
 //     time, the one its anchor chooses, by CSS alone (ticket #81, scripts/lib/check-tabs.mjs), never
 //     by an attribute of the block —; its headings under the block's <h2>, from
-//     an <h3>, never skipping a level; each in-page link of it to an id of the page;
+//     an <h3>, never skipping a level; each in-page link of it to an id of the page as its reader sees
+//     it, or to one of a block of the manual in another language: a text written in one language is
+//     read by everyone, and may link a heading of a file only some of them see (src/lib/manual.mjs,
+//     seenTogether) — the others get its block, which a hidden target opens all the same;
 //   - THE manual/ FOLDER (dist/<slug>/manual/): exactly the images the site serves of the manual
 //     (manualImages: those the files it shows show, that the engine delivered), each a WebP — the
 //     site's re-encoding, never the original the engine delivered, byte for byte; no folder without
@@ -96,11 +99,12 @@ export function manualPageProblems(html, product, options) {
   const held = pageLanguages(html);
   const missing = [...new Set(want.filter((b) => b.langs.length > 1).flatMap((b) => b.langs.filter((l) => !held.includes(l)).map((l) => `${b.id}.${l}`)))];
   const problems = missing.length ? [`${where}: the page holds no version of the files ${missing.join(', ')} of the manual: every language of a tab is in its block`] : [];
-  return [...problems, ...problemsInEachLanguage(html, (page, lang) => blockProblems(page, product, productPage(product, optionsFor(options, lang)).manual, lang))];
+  const inBlocks = new Set(elementsWith(html, 'data-manual-block').flatMap((b) => elementsWith(b.inner, 'id').map((el) => el.attrs.id)));
+  return [...problems, ...problemsInEachLanguage(html, (page, lang) => blockProblems(page, product, productPage(product, optionsFor(options, lang)).manual, lang, inBlocks))];
 }
 
-/** The problems of the blocks of the manual on `html`, the page read in `lang` (null: written once). */
-function blockProblems(html, product, want, lang) {
+/** The problems of the blocks of the manual on `html`, the page read in `lang` (null: written once); `inBlocks`, the ids in the blocks of the manual of the whole page, every language together. */
+function blockProblems(html, product, want, lang, inBlocks) {
   const where = `dist/${product.slug}/index.html`;
   const ids = want.map((b) => b.id);
   const problems = [];
@@ -148,9 +152,10 @@ function blockProblems(html, product, want, lang) {
       }
       above = level;
     }
-    // Its in-page links: each to an id of the page.
+    // Its in-page links: each to an id of the page, or of a version of a block this reader does not see.
     for (const [, href] of text[0].inner.matchAll(/<a\b[^>]*\shref="#([^"]*)"/gi)) {
-      if (!elementsWith(html, 'id', textOf(href)).length) problems.push(`${at} links #${href}, which is not on the page`);
+      const id = textOf(href);
+      if (!inBlocks.has(id) && !elementsWith(html, 'id', id).length) problems.push(`${at} links #${href}, which is not on the page`);
     }
   }
   return problems;
