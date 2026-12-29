@@ -261,7 +261,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   ni à travers le bandeau (un brun opaque sous son image, presque opaque ; son `z-index` au-dessus
   des pastilles et du tampon), ni au-dessus (son `::after`, le haut de la chemise, de la bande au
   bandeau, sous son image) ; sous 640 px il ne se fige pas : à 320 × 568, barre, bande, écart et
-  bandeau prendraient 227 à 250 px, 40 à 44 % de l'écran, au-delà des 40 % admis. Une ancre du corps
+  bandeau prendraient 227 à 250 px, 40 à 44 % de l'écran (241 à 264 px, 42 à 46 %, en français), au-delà des 40 % admis. Une ancre du corps
   de la feuille (la phrase des conditions, un titre du manuel) arrive sous le bandeau figé
   (`scroll-margin-top` : l'écart et `--sheet-band-h`, la hauteur du bandeau, 68 px sans JavaScript —
   une ligne de titre, la référence sur sa ligne, le nom compté à 14 px : 67 px au plus petit) ; une ancre de bloc ou de titre de bloc arrive sous
@@ -269,8 +269,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`src/lib/file-tabs.mjs`) ne fait que les agréments : `aria-current` sur l'onglet ouvert, l'onglet
   ramené dans la rangée, et une mesure, la hauteur du bandeau de la feuille affichée
   (`--sheet-band-h`) ; celui de la coque mesure la barre
-  (`--shell-bar-h` : 100 px à toutes les largeurs, que son accroche tienne sur une ligne ou deux ; plus
-  quand les réglages du lecteur grossissent le texte, qu'aucune media query ne distingue).
+  (`--shell-bar-h` : 100 px, mais 114 en français sous 720 px, après un changement de langue sur place
+  aussi ; plus quand les réglages du lecteur grossissent le texte, qu'aucune media query ne distingue).
   `scripts/lib/check-tabs.mjs` joue chaque ancre de chaque page contre le CSS servi, à chaque largeur et
   dans chaque langue.
   Un bloc du manuel (`src/components/v2/ManualSection.astro`) est un onglet du vocabulaire que le
@@ -369,7 +369,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   plein : le raccord de la copie s'y voit sur la portée du fondu. Un masque se pose depuis sa boîte,
   jamais depuis la fenêtre : celui de la bande est calé sur la grille de la fenêtre par la place de
   la colonne `.file` (`100vw`, qui compte une barre de défilement classique : un demi-décalage de
-  8,5 px, dans les 19 px pleins) et n'a pas de rangées — collée, la bande (100 à 172 px du haut) ne
+  8,5 px, dans les 19 px pleins) et n'a pas de rangées — collée, la bande (100 à 172 px du haut, 114 à 186 en français sous 720 px) ne
   croise aucun raccord horizontal ; dans le flux, un raccord horizontal peut la traverser, impossible
   à suivre en CSS seul, dit dans le commentaire. Sur un navigateur qui ignore `fixed` (Safari
   mobile), le fond défile et la copie non : ses colonnes restent sur celles du fond, plus ses
@@ -440,7 +440,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   les cotes d'image de #156) — : dès 720 px, 450 px de large et son haut à 50 px du haut de la page, à
   toute largeur ; dessous, 300 px au plus (dès 420 px de page), son haut alors à 30 px (choix de
   l'humain du 2026-12-29, ticket #180), et elle rétrécit avec l'écran (270 à
-  390 px, 200 à 320) autour du même milieu, à 80,5 px, 1 px près (`PLATE_NARROW`) ; dans la barre dès 640 px, 170 px (dessous, son image à 120 px, son haut à 12 px). L'image est posée
+  390 px, 200 à 320) autour du même milieu, à 80,5 px, 1 px près (`PLATE_NARROW`) ; dans la barre dès 720 px, 170 px (dessous, son image à 120 px, son haut à 12 px). L'image est posée
   plus grande d'autant (467, 311 et 177 px : le dessin y fait 2092 × 704 px sur 2172 × 724), jamais
   rognée, retouchée ni filtrée pour compenser, et `sizes` annonce la largeur de l'image.
   L'accroche et la petite phrase sont à une hauteur fixe, sous la plaque : dès 720 px, le milieu de leurs
@@ -456,8 +456,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   français, ou l'anglais dans quelques fenêtres à barre de défilement classique —, la petite phrase
   descend un peu et se rapproche de l'accroche, voulu, toujours au-dessus du bord intérieur du cadre usé,
   à 204 px (3 px entre leurs boîtes de ligne, 34 px au moins pour l'accroche, ses lignes de 18 px à toute
-  largeur) ; la barre réduite 100 px, bandes comprises, à toutes les
-  largeurs ; le bouton des langues, deux touches de 44 × 32, 6 px entre elles
+  largeur) ; la barre réduite 100 px, bandes comprises — sauf en français sous
+  720 px, 114 px, voulu (ticket #188) — ; le bouton des langues, deux touches de 44 × 32, 6 px entre elles
   (`headerMeasureProblems` et `langButtonProblems` de `scripts/lib/check-shell.mjs` les calculent
   depuis le CSS). L'en-tête plein a deux versions et rien entre elles, le passage à 720 px (décision
   de l'humain du 2026-12-28, ticket #168, qui remplace pour ce site les 350 px « tablette » de la
@@ -467,7 +467,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   français (`DEVISE_LINES` : entière, la française tiendrait sur une dans une fenêtre large, son `max-width`
   la coupe) ;
   un palier de plus fait échouer `headerMeasureProblems`. Le corps de l'accueil garde son passage à
-  1024 px et la barre réduite le sien à 640 px, à dessein. L'en-tête a deux
+  1024 px, à dessein ; la barre réduite a le sien à 720 px aussi, ci-dessous. L'en-tête a deux
   formes : sur l'accueil, l'en-tête plein (une colonne centrée à toutes les largeurs, décision de l'humain du 2026-12-05 : la plaque, son `h1` ; dessous, l'accroche
   `header.subtitle` en capitales espacées, Archivo 800, sur deux lignes au plus ; dessous, la petite
   phrase `header.smallPrint`, en mono, telle qu'écrite, plus petite, sur une ligne —
@@ -482,19 +482,25 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   hauteur — ; il est suivi d'une
   barre réduite fixe, invisible et inerte en haut de page, qui apparaît en fondu au scroll
   (`src/lib/shell-fade.mjs`) ; sur une page produit, la barre réduite seule, collée en haut. La barre
-  réduite est carrée, pleine largeur, 81 px de brun : la plaque, puis à côté l'accroche, sur deux lignes
-  au plus (plus grande en anglais, deux fois plus court), et sous elle la petite phrase, le milieu de la
-  plaque telle qu'elle se voit et celui du bloc des deux textes à 46 px, à 1 px près, sur la ligne du
-  bouton des langues (choix de l'humain du 2026-12-29, ticket #180 ; `BAR_MIDDLE`) — pas au milieu du brun,
-  voulu, il en reste 6 px environ sous la plaque — ; dès 720 px la petite phrase y fait 12 px au moins, sur
-  une ligne (`BAR_SMALL_PRINT`), entre 640 et 720 px moins, voulu, l'accroche française n'ayant pas la
-  place de grossir ; sous 640 px,
-  l'accroche seule, sur une seconde rangée, sous la plaque, la place de deux lignes gardée, la petite
-  phrase masquée (voulu), et la plaque telle qu'elle se voit au centre de la page, son haut à 12 px, à
-  1 px près (choix de l'humain du 2026-12-29, ticket #184 ; `BAR_PLATE_NARROW`), donc pas sur la ligne du
-  bouton, voulu ; sur une page de moins de 356 px elle glisse à gauche, 1 px par px, sans saut, pour
-  rester à 6 px du bouton ; de 640 à 719 px elle reste à gauche, les textes à côté, voulu —, sa droite
-  laissée au bouton des langues, puis 4 px de crème et les trois bandes collées de 5 px ; une ancre
+  réduite est carrée, pleine largeur, et a elle aussi deux versions et rien entre elles, le passage à 720 px
+  (choix de l'humain du 2026-12-29, ticket #188 ; un palier de plus fait échouer `barStepProblems`). **Dès
+  720 px**, 81 px de brun : la plaque à gauche, et au milieu de la **page** — pas de ce que laissent la plaque
+  et le bouton — l'accroche, 14 px dans les deux langues (`BAR_DEVISE`), sur deux lignes à toute largeur
+  (`BAR_LINES`), voulu même là où elle tiendrait sur une, et sous elle la petite phrase, 12 px, sur une ligne
+  (`BAR_SMALL_PRINT`). Leur boîte fait 342 px : la coupe tient à peu, la plus longue ligne française en
+  demande 341 et l'anglais entier tiendrait sur une ligne à 348. Sur une page de moins de 760 px, les deux
+  textes sont un peu à droite du milieu, voulu, pour rester à 16 px de l'image de la plaque (20 px à 720 px
+  de page, 28,5 à 703 : `BAR_AXIS`). Le milieu de la plaque telle qu'elle se voit et celui du bloc des deux
+  textes sont à 46 px, à 1 px près, sur la ligne du bouton des langues (choix de l'humain du 2026-12-29,
+  ticket #180 ; `BAR_MIDDLE`) — pas au milieu du brun, voulu, il en reste 6 px environ sous la plaque. **Sous
+  720 px**, l'accroche seule, 10 px, sur une seconde rangée, sous la plaque, la petite phrase masquée (voulu) :
+  sa première ligne à 64 px dans les deux langues (`BAR_NARROW`), une seule en anglais, 81 px de brun ; deux
+  en français à toute largeur, à 14 px l'une de l'autre, et le brun 14 px plus haut pour elles, 95 px, voulu —
+  aucune règle ne nomme une langue, la hauteur est celle du contenu — ; et la plaque telle qu'elle se voit au
+  centre de la page, son haut à 12 px, à 1 px près (choix de l'humain du 2026-12-29, ticket #184 ;
+  `BAR_PLATE_NARROW`), donc pas sur la ligne du bouton, voulu ; sur une page de moins de 356 px elle glisse à
+  gauche, 1 px par px, sans saut, pour rester à 6 px du bouton. Sous le brun, 4 px de crème et les trois
+  bandes collées de 5 px ; une ancre
   d'une page produit arrive sous elle et sous la bande des onglets (`scroll-padding-top` : la hauteur
   de la barre, `--shell-bar-h`, plus celle de la bande, `--file-band-h` ; une ancre du corps de la
   feuille, dès 640 px, sous le bandeau figé aussi, par son `scroll-margin-top`).
@@ -510,7 +516,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   forme dessine le sien, un `<nav data-langs>` après son fond brun et avant ses bandes — l'en-tête
   plein et la barre sur l'accueil, la barre sur une page produit —, que le mécanisme du moteur tient
   pareils (il marque chaque choix de la page) ; chacun est placé en `position: absolute` contre sa
-  forme, aussi large que la fenêtre. Dès 720 px dans l'en-tête plein, dès 640 px dans la barre, ses touches sont côte à côte, son bord droit celui
+  forme, aussi large que la fenêtre. Dès 720 px, ses touches sont côte à côte, son bord droit celui
   d'une colonne centrée de 1140 px (70 px de celui de la fenêtre à 1280), dans l'une comme dans
   l'autre, et à 34 px de celui de la fenêtre quand elle est plus étroite : la plus
   petite valeur au-delà des 32 px demandés qui l'écarte des côtés du cadre usé, que les deux autres
@@ -523,7 +529,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   de défilement classique (703 px de page), il est dans l'arrondi du coin de la plaque, à 5 px environ de
   son dessin ; la marge transparente de l'image et l'ombre peuvent passer sous lui, jamais le dessin, que
   le contrôle compte seul (`PLATE_CLEAR`, `PLATE_CORNER`, mesurés dans l'image). Celui de la barre n'est pas centré dans son
-  brun, à dessein, et dès 640 px la plaque et les textes sont sur sa ligne ; sous 640 px il est à 10 px du haut et 20 px du bord droit ; il est caché et inerte
+  brun, à dessein, et dès 720 px la plaque et les textes sont sur sa ligne ; sous 720 px il est à 10 px du haut et 20 px du bord droit ; il est caché et inerte
   avec elle en haut de l'accueil ; entre les deux, pendant le fondu, il peut n'y en avoir aucun en vue.
   Sans JavaScript, aucun bouton ne s'affiche (il ne ferait rien : `html:not([data-lang-shown])`,
   `src/components/v2/LangHead.astro`). Chaque choix crème sur la tuile brun rouille bordé de crème,
@@ -535,8 +541,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   celui de l'en-tête plein ne couvre ni ne touche la plaque, ni ne couvre ce qui est sous elle (l'accroche, la petite
   phrase), ni le cadre — dès 720 px, 0,4 px au plus de son bord haut tel qu'il se voit, 4 px là où il
   s'épaissit vers le coin (`FRAME_TOP`) —, et que celui de la barre reste
-  dans son brun, hors de sa plaque, de son accroche et de sa petite phrase ; et, dans chaque fenêtre de
-  320 à 639 px, sans et avec une barre de défilement classique, la place de la plaque de la barre, que sa
+  dans son brun, hors de sa plaque et à 8 px au moins de ses textes ; et, dans chaque fenêtre de
+  320 à 719 px, sans et avec une barre de défilement classique, la place de la plaque de la barre, que sa
   marge gauche seule donne (en pourcentages, jamais en `vw`, qui compte la barre de défilement).
 - Sous la coque, l'accueil a son affiche (ticket #84, choix de l'humain du 2026-12-07, dans le
   registre du Bureau des mesures : un mème homologué avec le plus grand sérieux, classé et
@@ -701,7 +707,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   les bancs du catalogue (`scripts/lib/check-not-found.mjs`), cartes d'aperçu,
   fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
-  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, la plaque comptée depuis son dessin et non son image, ses deux versions sans palier de plus, dans la barre dès 640 px la plaque et les textes sur la ligne du bouton, dessous la plaque au centre de la page, à 12 px du haut et à 6 px au moins du bouton, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
+  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, la plaque comptée depuis son dessin et non son image, ses deux versions sans palier de plus, la barre en deux versions sans palier de plus, dès 720 px la plaque et les textes sur la ligne du bouton, les textes au milieu de la page, l'accroche à 14 px sur deux lignes, dessous la plaque au centre de la page, à 12 px du haut et à 6 px au moins du bouton, l'accroche sur une ligne en anglais et deux en français, la barre alors à 114 px, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
   d'enregistrement, son encart du Bureau et ses quatre cases dans chaque langue, sur papier perforé, à angles droits et droite,

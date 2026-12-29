@@ -176,13 +176,16 @@
 //     with »; or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, colour and size the bands, stick or fix the compact bar, set
 //     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
-//     640 px (its own step); or (headerWordsProblems, ticket #174) those words, in a language of the
+//     720 px; or (headerWordsProblems, ticket #174) those words, in a language of the
 //     site, laid out from the CSS at a width from 320 to 1600 px or at 1920, with a classic scrollbar or
 //     without: the motto on more than two lines, the small print on more than one from
 //     720 px, on more than two under it, either out of its room, a line lower than its letters, the small
-//     print no smaller than the motto, or in the bar under 12 px from 720 px (ticket #180); or, from
-//     640 px, the middle of the bar's plate as it shows or of its words not 46 px down, on the line of the
-//     button of the languages, 1 px either way (ticket #180); or it does not lay
+//     print no smaller than the motto; or the compact bar is not in two versions and nothing between them
+//     (ticket #188): from 720 px its motto 14 px, on two lines in each language, its small print 12 px, the two
+//     in the middle of the page (from 760 px of page, on a narrower one as little on its right as leaves them 16 px
+//     after the plate), 8 px off the button at least, the middle of its plate as it shows and of its words 46 px down, on the
+//     line of the button of the languages, 1 px either way (ticket #180); under 720 px its motto 10 px, on one
+//     line in English and two in French, 64 and 78 px down; or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
 //     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
 //     its opacity, the worn frame at saturate(0.7) brightness(0.9), fully opaque; or it fades or
@@ -192,7 +195,7 @@
 //     against its form of the header, or shows without JavaScript (ticket #79), or (ticket #156, the
 //     measures common to the three sites of zUrp Industries) is not two choices of 44 × 32 px, 6 px
 //     apart, on the right edge of a centred 1140 px column, its top 30 px down (ticket #167), from
-//     720 px in the full header and from 640 px in the bar (34 px from the window's on a narrower
+//     720 px (34 px from the window's on a narrower
 //     one), under it beside the full header's plate and in the bar's corner, or — computed from the
 //     CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn frame
 //     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
@@ -208,11 +211,12 @@
 //     and 185, ticket #180), or are on
 //     the plate or in the worn frame, or its motto from 720 px is not 21 px
 //     at every width, on one line in English and two in French (ticket #183); or the bar is not 100 px
-//     high, its motto on two lines, or its plate does not show 170 px wide from 640 px, or under it,
+//     high with its bands, 114 under 720 px with its motto on two lines (ticket #188), or its plate does not show 170 px wide from 720 px, or under it,
 //     without or with a classic scrollbar, does not show from 12 px down, centred on the page from 356 px
 //     of page, on a narrower one 6 px off the button, 1 px either way, with no jump (ticket #184); or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
-//     the bar, or a product page's anchors would land behind the bar and the band; or (ticket #104)
+//     the bar, or a product page's anchors would land behind the bar and the band — at that height, and at the
+//     114 px the page's script measures —; or (ticket #104)
 //     from 640 px the rusty band of the sheet shown does not stick right where it lies when the band
 //     of the tabs sticks (the bar, the band, the folder's gap: nothing jumps), or an anchor in the
 //     sheet's body would land behind it — its height the CSS declares under its smallest, or the

@@ -604,8 +604,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      Choosing a tab brings its folder to the front (THE MECHANISM, below: which block is shown is the
      anchor's, in CSS alone). The band of the tabs, then the folder, nothing between them: the band's
      bottom is the folder's top. The band sticks under the bar of the page (SiteHeader.astro: its
-     height is `--shell-bar-h`, 100 px by the CSS, measured by its script when its title takes
-     two lines) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
+     height is `--shell-bar-h`, 100 px by the CSS, measured by its script: 114 px in French under
+     720 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
      containing block. Its own height is fixed for a page, `--file-band-h` (THE MECHANISM's styles,
      global: the root holds it) — the number of its blocks sets it, the staircase of the folders behind
      the room it needs, never the tab opened (ticket #111) —, which the shell counts in the scroll
@@ -675,7 +675,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
      most, centred, its padding-left) — `100vw` counts a classic scrollbar, which the window's grid
      does not: on a wide screen the columns then lie half a scrollbar off (8.5 px at 17 px), inside
      their full 19 px. Down the window it cannot follow the band as it scrolls: the mask has no rows.
-     Stuck, the band lies between 100 and 172 px under the window's top (the bar, 100 px, the
+     Stuck, the band lies between 100 and 172 px under the window's top, 114 and 186 in French under
+     720 px (the bar, 100 px or 114, the
      band, 67.5 px at most, its corners), and neither layer has a seam there — the first layer's lie
      at 0 and every tile down, the copy's half a tile further. In the flow, a row seam of the first
      layer can cross the band, and the copy's rows near it stop at the band's edge: impossible in CSS
@@ -1155,8 +1156,8 @@ const ogImage = product.poster ? (await getImage({ src: product.poster, width: 1
    *     rounded corners are the band of the tabs' (THE TOP OF THE FOLDER IN FRONT, ticket #109): its
    *     top edge across the band's bottom, its corners, its sides down to the folder's, which run on
    *     beside the cover, and the page's paper outside the corners.
-   * Under 640 px the band does not stick: at 320 × 568, the bar (100 px), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
-   * 65 px; three with a title on two lines, 88 px) would take 227 to 250 px, 40 to 44 % of the screen
+   * Under 640 px the band does not stick: at 320 × 568, the bar (100 px, 114 in French), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
+   * 65 px; three with a title on two lines, 88 px) would take 227 to 250 px, 40 to 44 % of the screen, 241 to 264 px, 42 to 46 %, in French
    * — past the 40 % the brief allows. The cover and the brown are laid at every width: they only
    * paint.
    * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under
