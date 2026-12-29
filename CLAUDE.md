@@ -433,7 +433,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-a11y.mjs`). L'en-tête a
   les mesures communes aux trois sites de zUrp Industries (Astronomics, Embedded, SoftWorks ; décision
   de l'humain du 2026-12-27, ticket #156, `design/en-tetes-communs/` de l'atelier), en pixels CSS :
-  l'en-tête plein, du haut de la page au bas de ses bandes, 375 px de haut dès 720 px, 225 px dessous,
+  l'en-tête plein, du haut de la page au bas de ses bandes, 365 px de haut dès 720 px (ticket #179), 225 px dessous,
   la même hauteur en anglais et en français (l'accroche et la petite phrase ont une place d'une hauteur
   fixe, `.shell-words`) ; sa plaque comptée **telle qu'elle se voit** — son dessin, sans la marge
   transparente de son image ni son ombre (ticket #177, décision de l'humain du 2026-12-28, qui remplace
@@ -443,9 +443,12 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   plus grande d'autant (467, 311 et 177 px : le dessin y fait 2092 × 704 px sur 2172 × 724), jamais
   rognée, retouchée ni filtrée pour compenser, et `sizes` annonce la largeur de l'image. Dès 720 px,
   l'accroche et la petite phrase sont à une hauteur fixe, juste sous la plaque : le milieu de leurs
-  lignes à 225 et 261 px en anglais, à 3 px près ; en français la première ligne de l'accroche commence à
-  la même hauteur, la petite phrase la suit au même écart, et finit au-dessus du bord intérieur du cadre
-  usé ; le vide que l'anglais laisse dessous est voulu, à ne pas combler en recentrant les textes. Sous
+  lignes à 225 et 270 px en anglais, à 3 px près (choix de l'humain du 2026-12-28, ticket #179, commun aux
+  trois sites) ; en français la première ligne de l'accroche commence à la même hauteur, la petite phrase
+  suit la seconde de plus près qu'en anglais, voulu, faute de place (6 px entre leurs boîtes de ligne, 4 au
+  moins : `WORDS_PART`), et finit au-dessus du bord intérieur du cadre usé, à 299 px ; aucune règle ne
+  nomme une langue : l'accroche a une hauteur minimale (44 px) que sa seule ligne anglaise ne remplit pas ;
+  le vide que l'anglais laisse dessous est voulu, à ne pas combler en recentrant les textes. Sous
   720 px, elles restent centrées ensemble dans la hauteur laissée entre la plaque et le cadre usé ; la barre réduite 100 px, bandes comprises, à toutes les
   largeurs ; le bouton des langues, deux touches de 44 × 32, 6 px entre elles
   (`headerMeasureProblems` et `langButtonProblems` de `scripts/lib/check-shell.mjs` les calculent

@@ -30,8 +30,9 @@
 //     site `header.subtitle`, in wide-tracked capitals, 26 px on a window of 1280 px, on one line in
 //     English and two in French, then the small print `header.smallPrint`, in the mono, as it is written,
 //     on one line. The two hang from a fixed height, whatever their lines: the first line of the motto is
-//     at the same place in both languages, and what the English leaves empty under them stays empty, on
-//     purpose (the human's, 2026-12-28, ticket #177: the header breathes). Under it, a cream
+//     at the same place in both languages (ticket #177); the small print 45 px under it in English, and
+//     in French, on two lines, closer to the motto, on purpose: the room is short (ticket #179). What the
+//     English leaves empty under them stays empty, on purpose. Under it, a cream
 //     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. It has
 //     TWO VERSIONS and nothing between them (the human's, 2026-12-28, ticket #168): this one, the same
 //     at every width from 720 px — but for the size of the motto, which goes with the window from 21 to
@@ -58,8 +59,8 @@
 //
 // THE MEASURES, common to the three sites of zUrp Industries (Astronomics, Embedded, SoftWorks), the
 // human's of 2026-12-27 (ticket #156): the full header, from the top of the page to the bottom of its
-// bands, 375 px high from 720 px, 225 under it (the step the human's, 2026-12-28, ticket #168), whatever
-// the language; the compact bar 100 px; the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
+// bands, 365 px high from 720 px (ticket #179), 225 under it (the step the human's, 2026-12-28, ticket
+// #168), whatever the language; the compact bar 100 px; the button 44 × 32 px a choice. And the plate AS IT SHOWS (the
 // human's, 2026-12-28, ticket #177): its drawing, without the clear margin of its picture nor its
 // shadow — 450 px wide, its top 50 px down, from 720 px; 300 at most under it; 170 in the bar from
 // 640 px. The picture is 2172 × 724 px, the drawing 2092 × 704 in it (41 columns clear on its left, 39
@@ -419,9 +420,9 @@ const Bar = home ? 'div' : 'header';
   /*
    * One column at every width, centred: the plate, the words (scripts/lib/check-shell.mjs). THE HEIGHTS
    * (ticket #156): every row has its height, the plate's whatever its width and the words' whatever
-   * their lines, so that the header's is the same in every language — here 319 px of brown (35 + 157 +
-   * 3 + 102 + 22), 375 with the 12 px of cream over it and the 44 px of bands. The words' room begins
-   * 207 px down and ends on the inner edge of the worn frame, its 22 px under it. These rules are the version of every width from 720 px (ticket #168): the other one,
+   * their lines, so that the header's is the same in every language — here 309 px of brown (35 + 157 +
+   * 6 + 89 + 22), 365 with the 12 px of cream over it and the 44 px of bands (ticket #179). The words'
+   * room begins 210 px down and ends on the inner edge of the worn frame, 299 px down, its 22 px under it. These rules are the version of every width from 720 px (ticket #168): the other one,
    * under 720 px, is one block, below.
    */
   .shell-full-inner {
@@ -432,7 +433,7 @@ const Bar = home ? 'div' : 'header';
     grid-template-columns: 1fr;
     align-items: center;
     justify-items: center;
-    gap: 3px;
+    gap: 6px;
   }
 
   .shell-full-inner > * {
@@ -471,27 +472,31 @@ const Bar = home ? 'div' : 'header';
   }
 
   /*
-   * The words hang from the top of their room (`align-content: start`), 207 px down: the middle of the
-   * motto's first line 224.5 px down, that of the small print 36 px under the motto's last — 260.5 in
-   * English. The French, on two lines, ends 306 px down, 3 px over the worn frame. Positioned: over the
-   * shadow of the plate, which reaches them.
+   * The words hang from the top of their room (`align-content: start`), 210 px down: the middle of the
+   * motto's first line 225 px down, that of the small print 270.5 in English, the heights common to the
+   * three sites (225 and 270, ticket #179). The French, on two lines, ends 297 px down, 2 px over the
+   * worn frame. Positioned: over the shadow of the plate, which reaches them.
    */
   .shell-full .shell-words {
     position: relative;
-    min-height: 102px;
+    min-height: 89px;
     align-content: start;
-    gap: 8px;
+    gap: 6px;
   }
 
   /*
    * 26 px from a window of 963 px; narrower, the size goes with the window, down to 21 px at 720 (the
    * one size of this version that does): the French holds on two lines, 26.3 times its size wide with
-   * its tracking. Its line does not go with it, 35 px at every width: the words keep their heights.
+   * its tracking. Its line does not go with it, 30 px at every width: the words keep their heights.
+   * Its room is 44 px at least (ticket #179): one line, the English, leaves 14 px of it empty, and the
+   * small print lies 20 px under it; two, the French, fill it past that, and the small print follows them
+   * at the 6 px of the gap. The languages differ by their lines alone, no rule names one.
    */
   .shell-full .shell-devise {
     max-width: 1000px;
     font-size: clamp(21px, 2.7vw, 26px);
-    line-height: 35px;
+    min-height: 44px;
+    line-height: 30px;
     letter-spacing: 0.12em;
     text-shadow: 2px 2px 0 var(--ink);
   }
@@ -659,6 +664,7 @@ const Bar = home ? 'div' : 'header';
       padding-bottom: max(0px, 69px - 100vw / 6);
     }
     .shell-full .shell-devise {
+      min-height: 0;
       font-size: clamp(10px, 4vw - 3.7px, 16px);
       line-height: 1.3;
       letter-spacing: clamp(0.1px, 3.5vw - 11.1px, 0.06em);

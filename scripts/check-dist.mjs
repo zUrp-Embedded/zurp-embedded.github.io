@@ -196,12 +196,12 @@
 //     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
 //     plate as it shows or what lies under it, or the bar's lies out of the bar's brown or on its
 //     plate or its words; or the full header is not in two versions and nothing between them
-//     (ticket #168): from 720 px 375 px high, its plate as it shows — its drawing, the clear margins of
+//     (ticket #168): from 720 px 365 px high, its plate as it shows — its drawing, the clear margins of
 //     its picture not counted, ticket #177 — 450 px wide, its top 50 px down, the same at every width, and
 //     under it 225 px high, its plate 300 px wide, or what the page leaves beside the button, centred on
 //     the page from 470 px, a centred group with the button up to 420; or its words are not at their
-//     fixed height from 720 px (the English motto's line 225 px down, its small print 261, the French
-//     beginning at the same height), or not centred in the height the plate leaves under it, or are on
+//     fixed height from 720 px (the English motto's line 225 px down, its small print 270, the French
+//     beginning at the same height, its small print 4 px under it at least, ticket #179), or not centred in the height the plate leaves under it, or are on
 //     the plate or in the worn frame, or its motto is not 26 px at 1280 px; or the bar is not 100 px
 //     high, its motto on two lines, or its plate does not show 170 px wide from 640 px; or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
