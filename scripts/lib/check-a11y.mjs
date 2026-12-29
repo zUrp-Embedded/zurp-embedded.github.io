@@ -243,7 +243,7 @@ function colourOf(value) {
 }
 
 /** Whether `value` names the token `name` (its variable, or its value written out). */
-const isToken = (value, name) => {
+export const isToken = (value, name) => {
   const c = colourOf(value);
   const want = parseColour(PALETTE[name]);
   return !!c && c.a === 1 && ['r', 'g', 'b'].every((k) => Math.abs(c[k] - want[k]) < 0.5);
@@ -261,7 +261,7 @@ const OUTLINE_STYLES = /^(none|hidden|dotted|dashed|solid|double|groove|ridge|in
 const OUTLINE_WIDTHS = { thin: 1, medium: 3, thick: 5 };
 
 /** The outline of a rule's declarations, in the cascade's order: { color, style, width, offset }. */
-function outlineOf(declarations, start = {}) {
+export function outlineOf(declarations, start = {}) {
   const o = { ...start };
   for (const { property, value } of declarations) {
     if (property === 'outline') {

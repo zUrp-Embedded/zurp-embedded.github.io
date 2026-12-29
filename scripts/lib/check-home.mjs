@@ -140,6 +140,24 @@
 // wider of the two the CSS lays out, the page without a scrollbar and with a classic one (SCROLLBAR): `sizes`
 // cannot tell them apart, and from CATALOG_SPLIT to 670 px the first is on two columns, the second on one.
 //
+// A TILE UNDER THE POINTER (tileHoverProblems, ticket #207), read from the CSS that reaches the page's
+// elements, on each kind of tile (a product's poster, a provisional one), in each state its reader can
+// put it in, at every width the media queries tell apart:
+//   - HOVERED, wherever the pointer is in the tile (the rules hang on the tile's own `:hover`): a frame
+//     TILE_HOVER.frame px wide in --orange around the poster, TILE_HOVER.gap px of the card's paper
+//     between them — an outline, whose corners follow the poster's rounded ones —, and the name
+//     underlined, TILE_HOVER.underline px in --orange, without a blend: under `mix-blend-mode: multiply`,
+//     WebKit multiplies the underline by the shadow of the name's ink and draws it dark brown;
+//   - NOTHING ELSE CHANGES: every other property of the tile and of all it holds, ::before and ::after
+//     too, keeps the value it has at rest. The outline and the underline take no room: nothing moves;
+//   - AT REST: the poster's edge, 1.5 px of --brown, its corners of 6 px, no frame; the name not underlined;
+//   - ON A TOUCH SCREEN (no `(hover: hover)`), a tap leaves `:hover` on: the tile is as at rest;
+//   - HOVERED AND FOCUSED: no frame — it would cover the ink edge of the focus ring, 3 to 4 px around the
+//     tile —, and the tile keeps the outline and the shadow of the focused one;
+//   - ITS ROOM: the frame's reach is less than each gap around the poster — to the name, to the section's
+//     title, to the next tile, to the next section, to the edges of the block — and nothing from the poster up to
+//     <main> clips it.
+//
 // THE CERTIFICATE WHOLE (certificateStyleProblems): no rule whose subject is the certificate
 // (`.certificate`, under any media query or state) crops it or changes its proportions — no
 // `object-fit` but `contain`, no `object-position`, `clip-path`, `clip` nor mask, no `height` but
@@ -149,7 +167,7 @@
 import { FULL_FROM, PLATE_DRAWN, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, plateShown, tags, textOf } from './check-shell.mjs';
 import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
-import { higher, selectorMatches, specificity } from './check-a11y.mjs';
+import { higher, isToken, outlineOf, selectorMatches, specificity } from './check-a11y.mjs';
 import { elementsOf, pathOf, widthsOf } from './check-reflow.mjs';
 import { perforationProblems, sheetStyleProblems, shadowSheetProblems, stripStyleProblems } from './check-slip.mjs';
 
@@ -1434,4 +1452,182 @@ export function posterSizesProblems(html, css, where) {
     return [`${where}: the posters of the catalog cannot be measured from the CSS (${e.message} is not read)`];
   }
   return [...found.values()].map(({ text, widths }) => (widths.length > 1 ? `${text} — and so at ${widths.length} widths, up to ${widths.at(-1)} px` : text));
+}
+
+/** A tile under the pointer, px: its frame, the paper between the frame and the poster, the name's underline. */
+export const TILE_HOVER = Object.freeze({ frame: 4, gap: 3, underline: 3 });
+
+/** What a hovered tile may change, by the class of the element: the frame, the underline. */
+const HOVER_PAINTS = { 'tile-poster': /^outline(-|$)/, 'tile-name': /^(text-decoration(-|$)|text-underline-offset$|mix-blend-mode$)/ };
+
+const DECORATION_STYLES = /^(solid|double|dotted|dashed|wavy)$/i;
+
+/** The text-decoration of an element's declarations, in the cascade's order: { line, style, color, thickness }. */
+function decorationOf(declarations) {
+  const initial = { line: 'none', style: 'solid', color: 'currentcolor', thickness: 'auto' };
+  const o = { ...initial };
+  for (const { property, value } of declarations) {
+    if (property === 'text-decoration') {
+      Object.assign(o, initial);
+      for (const token of tokensOf(value)) {
+        if (/^(none|underline|overline|line-through)$/i.test(token)) o.line = token.toLowerCase();
+        else if (DECORATION_STYLES.test(token)) o.style = token.toLowerCase();
+        else if (pxOf(token) !== null) o.thickness = token;
+        else o.color = token;
+      }
+    } else if (/^text-decoration-(line|style|color|thickness)$/.test(property)) o[property.slice(16)] = value.toLowerCase();
+  }
+  return o;
+}
+
+/**
+ * The problems of a tile of the catalog under the pointer (A TILE UNDER THE POINTER, above).
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function tileHoverProblems(html, css, where) {
+  // The states as attributes, set on the tile and on what holds it, as the pointer and the focus do; the
+  // device as a width every window has, or none.
+  const onDevice = (hovers) =>
+    css
+      .replace(/\(\s*hover\s*:\s*hover\s*\)/gi, `(${hovers ? 'min' : 'max'}-width:0px)`)
+      .replace(/\(\s*hover\s*:\s*none\s*\)/gi, `(${hovers ? 'max' : 'min'}-width:0px)`)
+      .replace(/:hover(?![-\w])/g, '[data-x-hover]')
+      .replace(/:focus(-visible|-within)?(?![-\w])/g, '[data-x-focus]');
+  const sheets = { pointer: onDevice(true), touch: onDevice(false) };
+  const widths = widthsOf(css);
+  const { say: sayOnce, list } = byWidth(widths);
+  // Two kinds of tiles may have the same problem: said once a width.
+  const said = new Set();
+  const say = (text, width) => {
+    if (said.has(`${width} ${text}`)) return;
+    said.add(`${width} ${text}`);
+    sayOnce(text, width);
+  };
+
+  /** The page in a state: its nodes, and the declarations that reach each at a width, `var()` read. */
+  const pageIn = (device, states) => {
+    const nodes = elementsOf(html);
+    for (const tile of nodes.filter((n) => n.classes.includes('tile'))) for (const n of pathOf(tile)) for (const s of states) if (s !== 'focus' || n === tile) n.attrs[`data-x-${s}`] = '';
+    const { at, valueOf } = cascadeOf(sheets[device]);
+    const declared = (node, width, pseudo = '') => {
+      const custom = (name) => [...pathOf(node)].reverse().map((n) => valueOf(n, [name], width)).find(Boolean)?.value;
+      const read = (value) => value.replace(/var\(\s*(--[\w-]+)\s*,\s*([^()]*)\)/g, (_, name, fallback) => custom(name) ?? fallback);
+      return at(node, width, pseudo).flatMap((r) => r.declarations.map((d) => ({ property: d.property, value: read(d.value), at: r.at.join(' ') })));
+    };
+    return { nodes, valueOf, declared };
+  };
+  const rest = pageIn('pointer', []);
+  const touchRest = pageIn('touch', []);
+  const states = {
+    hovered: pageIn('pointer', ['hover']),
+    tapped: pageIn('touch', ['hover']),
+    focused: pageIn('pointer', ['focus']),
+    both: pageIn('pointer', ['hover', 'focus']),
+  };
+
+  // One tile of each kind, by the poster it shows and the section it is in.
+  const kinds = new Map();
+  rest.nodes.forEach((tile, i) => {
+    if (!tile.classes.includes('tile')) return;
+    const held = rest.nodes.flatMap((n, k) => (n !== tile && pathOf(n).includes(tile) ? [k] : []));
+    const of = (cls) => held.filter((k) => rest.nodes[k].classes.includes(cls));
+    const [posters, names] = [of('tile-poster'), of('tile-name')];
+    if (posters.length !== 1 || names.length !== 1) {
+      say(`${where}: a tile of the catalog holds ${posters.length} poster(s) (.tile-poster) and ${names.length} name(s) (.tile-name), expected one of each`, widths[0]);
+      return;
+    }
+    const provisional = 'data-placeholder-tile' in rest.nodes[posters[0]].attrs;
+    const key = [provisional, tile.parent?.parent?.attrs.class, held.map((k) => rest.nodes[k].attrs.class)].join('|');
+    if (!kinds.has(key)) kinds.set(key, { what: `${where}: a tile of the catalog${provisional ? ' (a provisional poster)' : ''}`, tile: i, poster: posters[0], name: names[0], held: [i, ...held] });
+  });
+  if (!kinds.size) return [...list(), `${where}: no tile of the catalog to read under the pointer`];
+
+  const last = (declarations) => new Map(declarations.map((d) => [`${d.at}${d.property}`, d]));
+  /** What an element's values become from one state to another: [property, before, after]. */
+  const changes = (from, to, k, width, pseudo) => {
+    const [a, b] = [from, to].map((page) => last(page.declared(page.nodes[k], width, pseudo)));
+    return [...new Set([...a.keys(), ...b.keys()])].filter((key) => a.get(key)?.value !== b.get(key)?.value).map((key) => [(b.get(key) ?? a.get(key)).property, a.get(key)?.value, b.get(key)?.value]);
+  };
+  const named = (n) => n.classes.filter((c) => !/^astro-/.test(c)).map((c) => `.${c}`).join('') || n.tag;
+  const frameOf = (page, k, width) => {
+    const o = outlineOf(page.declared(page.nodes[k], width));
+    return { ...o, drawn: o.style !== undefined && !/^(none|hidden)$/.test(o.style) && o.width !== 0 };
+  };
+
+  for (const { what, tile, poster, name, held } of kinds.values()) {
+    for (const width of widths) {
+      const own = (page, k) => page.declared(page.nodes[k], width);
+      // At rest.
+      const edge = own(rest, poster).filter((d) => d.property === 'border').pop()?.value ?? 'none';
+      const [thick, style, colour] = tokensOf(edge);
+      const corners = own(rest, poster).filter((d) => d.property === 'border-radius').pop()?.value ?? '0';
+      if (pxOf(thick) !== 1.5 || style !== 'solid' || !isToken(colour ?? '', 'brown') || pxOf(corners) !== 6) say(`${what}: at rest its poster has the edge ${edge} and corners of ${corners}, expected 1.5px solid var(--brown) and 6px`, width);
+      if (frameOf(rest, poster, width).drawn) say(`${what}: a frame is drawn around its poster at rest`, width);
+      if (decorationOf(own(rest, name)).line !== 'none') say(`${what}: its name is underlined at rest`, width);
+
+      // Hovered: the frame, the underline.
+      const frame = frameOf(states.hovered, poster, width);
+      const reach = (frame.width ?? 0) + (frame.offset ?? 0);
+      if (!frame.drawn || frame.style !== 'solid' || frame.width !== TILE_HOVER.frame || frame.offset !== TILE_HOVER.gap || !isToken(frame.color ?? '', 'orange')) {
+        say(`${what}: under the pointer its poster has the frame ${frame.drawn ? `${frame.width}px ${frame.style} ${frame.color}, ${frame.offset ?? 0} px from it` : 'none'}, expected ${TILE_HOVER.frame}px solid var(--orange), ${TILE_HOVER.gap} px from it`, width);
+      }
+      const line = decorationOf(own(states.hovered, name));
+      if (line.line !== 'underline' || line.style !== 'solid' || pxOf(line.thickness) !== TILE_HOVER.underline || !isToken(line.color, 'orange')) {
+        say(`${what}: under the pointer its name has the text-decoration ${line.line} ${line.style} ${line.thickness} ${line.color}, expected underline solid ${TILE_HOVER.underline}px var(--orange)`, width);
+      }
+      const blend = own(states.hovered, name).filter((d) => d.property === 'mix-blend-mode').pop()?.value.toLowerCase() ?? 'normal';
+      if (blend !== 'normal') say(`${what}: under the pointer its name has mix-blend-mode: ${blend}, expected normal: WebKit draws its underline dark brown, not orange`, width);
+
+      for (const k of held) {
+        const paints = HOVER_PAINTS[rest.nodes[k].classes.find((c) => Object.hasOwn(HOVER_PAINTS, c))];
+        for (const pseudo of ['', 'before', 'after']) {
+          const part = `\`${named(rest.nodes[k])}${pseudo ? `::${pseudo}` : ''}\``;
+          for (const [property, before, after] of changes(rest, states.hovered, k, width, pseudo)) {
+            if (pseudo || !paints?.test(property)) say(`${what}: ${part} changes under the pointer (${property}: ${before ?? 'none'} → ${after ?? 'none'}), expected the frame and the underline alone`, width);
+          }
+          for (const [property, before, after] of changes(touchRest, states.tapped, k, width, pseudo)) {
+            say(`${what}: ${part} stays changed after a tap on a touch screen (${property}: ${before ?? 'none'} → ${after ?? 'none'}), expected the tile as at rest without (hover: hover)`, width);
+          }
+        }
+      }
+
+      // Hovered and focused: the ring alone, as focused.
+      if (frameOf(states.both, poster, width).drawn) say(`${what}: focused under the pointer, its poster keeps its frame, over the ink edge of the focus ring: expected none`, width);
+      for (const [property, before, after] of changes(states.focused, states.both, tile, width, '')) {
+        if (/^(outline|box-shadow)/.test(property)) say(`${what}: its focus ring changes under the pointer (${property}: ${before ?? 'none'} → ${after ?? 'none'})`, width);
+      }
+
+      // Its room.
+      const node = rest.nodes[poster];
+      const path = pathOf(node);
+      const [tiles, shelf, shelves] = [rest.nodes[tile].parent, rest.nodes[tile].parent?.parent, rest.nodes[tile].parent?.parent?.parent];
+      const body = path.filter((n) => n.attrs['data-block'] === 'body').pop();
+      const gaps = (n) => {
+        const [row, column = row] = tokensOf(rest.valueOf(n, ['gap'], width)?.value ?? '0');
+        return { row: pxOf(row), column: pxOf(column) };
+      };
+      const padding = body ? sidesOf(rest.valueOf(body, ['padding'], width)?.value ?? '0') : {};
+      const rooms = [
+        ['the name', gaps(rest.nodes[tile]).row],
+        ["the section's title", gaps(shelf).row],
+        ['the tile under it', gaps(tiles).row],
+        ['the tile beside it', gaps(tiles).column],
+        ['the section under it', gaps(shelves).row],
+        ['the section beside it', gaps(shelves).column],
+        ["the block's left edge", pxOf(padding.left ?? '0')],
+        ["the block's right edge", pxOf(padding.right ?? '0')],
+      ];
+      for (const [to, room] of rooms) if (!(room > reach)) say(`${what}: its frame reaches ${reach} px from the poster, ${room === null ? 'an unreadable distance' : `${room} px`} from ${to}: it touches it`, width);
+      for (const n of path.slice(path.findIndex((x) => x.tag === 'main'), -1)) {
+        for (const [property, free] of [['overflow', /^visible$/], ['overflow-x', /^visible$/], ['overflow-y', /^visible$/], ['clip-path', /^none$/], ['mask', /^none$/], ['mask-image', /^none$/], ['contain', /^(none|size|inline-size|style|layout)$/]]) {
+          const d = rest.valueOf(n, [property], width);
+          if (d && !free.test(lower(d))) say(`${what}: \`${named(n)}\` has ${property}: ${d.value}, which clips its frame`, width);
+        }
+      }
+    }
+  }
+  return list();
 }

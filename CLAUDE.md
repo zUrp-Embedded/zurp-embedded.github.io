@@ -674,7 +674,14 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   provisoire que son slug choisit —, le nom, la phrase ; le `sizes` de l'affiche d'un produit suit la
   tuile que pose le CSS, à revoir avec lui : jamais plus petit, 15 % de trop au plus, une colonne annoncée
   jusqu'à 670 px et non 653, voulu, car une barre de défilement classique y garde la page sur une
-  colonne — `posterSizesProblems` de `scripts/lib/check-home.mjs`, ticket #197). L'encre diffuse dans le
+  colonne — `posterSizesProblems` de `scripts/lib/check-home.mjs`, ticket #197). Au
+  survol d'une tuile, où que soit le pointeur (ticket #207, choix de l'humain du 2026-12-29), un cadre
+  orange de 4 px entoure son affiche, 3 px de
+  papier entre les deux, et son nom est souligné de 3 px en orange, sans fusion (`mix-blend-mode:
+  normal`, voulu : sous `multiply`, WebKit noircit le trait) ; rien d'autre ne change, rien ne bouge ;
+  rien sur un écran tactile, où un toucher le laisserait affiché ; une tuile aussi au focus n'a pas de
+  cadre, voulu : il couvrirait le liseré d'encre de l'anneau (`tileHoverProblems` de
+  `scripts/lib/check-home.mjs`). L'encre diffuse dans le
   papier au dosage de l'humain (`0 0 <r> currentColor`) : titre du bandeau 0,5 px, nom de tuile
   0,45 px, titres d'étagère, référence et étiquettes de la fiche d'enregistrement 0,25 px, aucune sur le
   texte courant, sur les valeurs de la fiche ni sur les textes crème du brun de la coque (l'accroche, la
@@ -782,7 +789,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   d'enregistrement, son encart du Bureau et ses quatre cases dans chaque langue, sur papier perforé, à angles droits et droite,
   le pitch à 22 px au plus —, son catalogue à deux colonnes de 370 à 380 px, centré, à 1024, 1280 et
   1920 px, une section d'un produit dans une case, une de plusieurs sur toute la largeur, dans l'ordre de
-  la page, une seule colonne sous 654 px (`scripts/lib/check-home.mjs`), cartes de partage, palette et
+  la page, une seule colonne sous 654 px, le survol de ses tuiles (`scripts/lib/check-home.mjs`), cartes de partage, palette et
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs`, les polices que
   chaque page charge elle-même comprises —, aucune feuille, police ni connexion d'un autre hôte et
   chaque fichier de police servi (`scripts/lib/check-fonts.mjs`), et ce qui se lit

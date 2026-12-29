@@ -25,6 +25,8 @@
 // Tests 26 to 29 (ticket #151): the site's social card (src/lib/site-card.mjs) — its ground, the tile,
 // the veil and the grain of the header, and its bands, each guard failing on the card it refuses; the
 // motto, its place under the plate, its text from content/, its size; its font, the vendored file.
+// Tests 30 and 31 (ticket #207): a tile of the catalog under the pointer (tileHoverProblems), on the
+// sources and on dist/.
 //
 // The page below is written as Astro builds it (compressed HTML, the variants' names
 // `<source>.<hash>_<hash>.webp`); the site's name is written here so that a test fails when the
@@ -40,7 +42,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, POSTER_SIZES, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems } from '../scripts/lib/check-home.mjs';
+import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, POSTER_SIZES, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems, TILE_HOVER } from '../scripts/lib/check-home.mjs';
 import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
@@ -1027,6 +1029,11 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: [/dist\/index\.html: at 720 px with a 17 px scrollbar, at the top of the home page, the button of the languages \(x 575–669, y 30–62\) touches or covers the full header's plate/],
       },
       {
+        what: 'the tiles under the pointer as before ticket #207: the edge of the poster alone',
+        alter: inCss(/@media\s*\(hover:\s*hover\)\s*\{\.tile\[[\s\S]*?\}\s*\}/, '.tile:hover .tile-poster{border-color:var(--orange)}'),
+        said: [/dist\/index\.html: a tile of the catalog: under the pointer its poster has the frame none, expected 4px solid var\(--orange\), 3 px from it/, /dist\/index\.html: a tile of the catalog \(a provisional poster\): under the pointer its name has the text-decoration none/],
+      },
+      {
         // As before ticket #126: the certificate's alt text is no longer in its name, in either language.
         what: 'the button named by its aria-label alone',
         alter: onPage(/(<button\b[^>]*) aria-labelledby="[^"]*"([^>]*data-home-certificate-open)/, '$1$2'),
@@ -1603,4 +1610,72 @@ test('29. the motto of the site\'s social card is set in the vendored font, not 
       assert.ok(width <= want + 1 && width >= want - 6, `${text}, ${name}: ${width} px wide, ${want.toFixed(1)} px by the font's own advances`);
     }
   }
+});
+
+// 30 and 31 ----------------------------------------------------------------------------------------
+// A tile of the catalog under the pointer (ticket #207).
+const HOVER_TILE = (data = '') => `<a class="tile" href="/x/"><img src="/x.webp" alt="X" class="tile-poster" data-catalog-tile${data}><strong class="tile-name">Name</strong><span class="tile-tagline"><span data-lang-group>Tagline</span></span></a>`;
+const hoverPage = paperPage({ tiles: [2, 1] }).replaceAll('<a class="tile" href="/x/">x</a>', HOVER_TILE()).replace(HOVER_TILE(), HOVER_TILE(' data-placeholder-tile'));
+const FRAME_NONE = /its poster has the frame none, expected 4px solid var\(--orange\), 3 px from it — at every width read/;
+
+test('30. a tile under the pointer: an orange frame of 4 px, 3 px off its poster, its name underlined of 3 px, on a product\'s poster and on a provisional one: the sources pass; the thin edge of before, another width, gap or colour, a frame on the poster\'s own hover only, anything else that changes, a frame left after a tap, over the focus ring, touching or clipped: each fails', () => {
+  assert.deepEqual(TILE_HOVER, { frame: 4, gap: 3, underline: 3 });
+  const hover = (css = PAPER_CSS, html = hoverPage) => tileHoverProblems(html, css, 'p').join('\n');
+  const swap = (from, to) => {
+    assert.equal(PAPER_CSS.split(from).length, 2, `${from}, once in the sources`);
+    return hover(PAPER_CSS.replace(from, to));
+  };
+  const more = (rule) => hover(`${PAPER_CSS}\n${rule}`);
+  assert.equal(hover(), '');
+  assert.equal(swap('@media (hover: hover)', '@media (hover:hover)'), '', 'as the build minifies it');
+
+  // The version of before: the 1.5 px edge alone turned orange.
+  const media = PAPER_CSS.match(/@media \(hover: hover\) \{\s*\.tile:hover[\s\S]*?\n  \}/)[0];
+  const before = swap(media, '.tile:hover .tile-poster { border-color: var(--orange); }');
+  assert.match(before, FRAME_NONE);
+  assert.match(before, /\(a provisional poster\): under the pointer its poster has the frame none/);
+  assert.match(before, /its name has the text-decoration none solid auto currentcolor, expected underline solid 3px var\(--orange\)/);
+  assert.match(before, /`\.tile-poster` changes under the pointer \(border-color: none → var\(--orange\)\)/);
+
+  // The frame and the underline, to the pixel.
+  assert.match(swap('var(--tile-frame, 4px)', 'var(--tile-frame, 2px)'), /has the frame 2px solid var\(--orange\), 3 px from it/);
+  assert.match(swap('outline-offset: 3px', 'outline-offset: 0'), /has the frame 4px solid var\(--orange\), 0 px from it/);
+  assert.match(swap('4px) solid var(--orange)', '4px) solid var(--mustard)'), /has the frame 4px solid var\(--mustard\)/);
+  assert.match(swap('text-decoration-thickness: 3px', 'text-decoration-thickness: 1px'), /text-decoration underline solid 1px var\(--orange\)/);
+  assert.match(swap('text-decoration-color: var(--orange);', ''), /text-decoration underline solid 3px currentcolor/);
+  assert.match(swap('mix-blend-mode: normal;', ''), /its name has mix-blend-mode: multiply, expected normal: WebKit/);
+  assert.match(swap('.tile:hover .tile-poster', '.tile .tile-poster:hover'), FRAME_NONE, 'the pointer on the name');
+
+  // Nothing else changes, nothing moves.
+  assert.match(more('.tile:hover .tile-tagline { color: var(--ink); }'), /`\.tile-tagline` changes under the pointer \(color: var\(--ink-softer\) → var\(--ink\)\)/);
+  assert.match(more('.tile:hover .tile-poster { transform: scale(1.02); }'), /`\.tile-poster` changes under the pointer \(transform: none → scale\(1\.02\)\)/);
+  assert.match(more('.tile:hover .tile-poster { filter: brightness(1.1); }'), /changes under the pointer \(filter:/);
+  assert.match(more('.tile:hover { gap: 12px; }'), /`\.tile` changes under the pointer \(gap: 8px → 12px\)/);
+  assert.match(more('.tile:hover .tile-name::after { content: ""; }'), /`\.tile-name::after` changes under the pointer/);
+
+  // At rest, after a tap, with the focus.
+  assert.match(more('.tile .tile-poster { outline: 1px solid var(--orange); }'), /a frame is drawn around its poster at rest/);
+  assert.match(more('.tile .tile-name { text-decoration: underline; }'), /its name is underlined at rest/);
+  assert.match(swap('border-radius: 6px;\n  }\n\n  /* The name', 'border-radius: 0;\n  }\n\n  /* The name'), /at rest its poster has the edge 1\.5px solid var\(--brown\) and corners of 0/);
+  assert.match(swap('@media (hover: hover)', '@media all'), /`\.tile-poster` stays changed after a tap on a touch screen \(outline: none → /);
+  assert.match(swap('--tile-frame: 0px;', ''), /focused under the pointer, its poster keeps its frame, over the ink edge of the focus ring/);
+  assert.match(more('.tile:hover { box-shadow: none; }'), /its focus ring changes under the pointer \(box-shadow: 0 0 0 4px var\(--ink\) → none\)/);
+
+  // Its room, at every width.
+  assert.match(hover(inRule(PAPER_CSS, '.tile', 'gap: 8px;', 'gap: 7px;')), /its frame reaches 7 px from the poster, 7 px from the name: it touches it/);
+  assert.match(hover(inRule(PAPER_CSS, '.shelf', 'gap: 14px;', 'gap: 6px;')), /6 px from the section's title/);
+  assert.match(more('@media (max-width: 480px) { .tiles { gap: 18px 5px; } .block-body { padding: 16px 4px; } }'), /5 px from the tile beside it[\s\S]*4 px from the block's left edge: it touches it — at [^\n]*480 px/);
+  assert.match(more('.shelf { overflow: hidden; }'), /has overflow: hidden, which clips its frame/);
+  assert.match(hover(undefined, paperPage()), /holds 0 poster\(s\)/);
+});
+
+test('31. the built home page: its tiles under the pointer, the simulator\'s Berserker, on a provisional poster, among them', { skip: !built && 'no dist/: run the build first' }, () => {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const css = [...readdirSync(join(DIST, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(DIST, '_astro', f), 'utf8')), ...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])].join('\n');
+  assert.match(html, /<img\b[^>]*\sdata-placeholder-tile/);
+  assert.equal(tileHoverProblems(html, css, 'p').join('\n'), '');
+  // Focused too, without the rule that takes the frame away.
+  const kept = css.replace(/--tile-frame:\s*0(px)?/, '--x:0');
+  assert.notEqual(kept, css);
+  assert.match(tileHoverProblems(html, kept, 'p').join('\n'), /\(a provisional poster\): focused under the pointer, its poster keeps its frame/);
 });

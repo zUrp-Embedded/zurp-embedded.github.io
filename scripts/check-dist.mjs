@@ -336,7 +336,10 @@
 //     a section of several less than the whole width; or a section may leave its place in the order of
 //     the page, or an empty case holds anything; or (ticket #197, posterSizesProblems) at a window of 320
 //     to 1920 px the `sizes` of a product's own poster announces less than its tile, by more than 2 px,
-//     or more than 15 % over it, the page with or without a classic scrollbar;
+//     or more than 15 % over it, the page with or without a classic scrollbar; or
+//     (tileHoverProblems, ticket #207) a tile under the pointer has not its orange frame of 4 px, 3 px off its poster, and its name underlined, changes
+//     anything else, keeps them after a tap on a touch screen or its frame over the focus ring, or the
+//     frame has not its room;
 //   - the social cards: the og:image of a page is not a file of dist/; the home page's is not the
 //     site's card (brand/site-card.jpg, the plate on the rusty brown, src/lib/site-card.mjs), or a product
 //     page's is (a product page keeps its poster's card — its own social card without a poster);
@@ -407,7 +410,7 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, installCopyProblems, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, headerWordsProblems, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems } from './lib/check-home.mjs';
+import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
@@ -885,6 +888,8 @@ if (found.has(HOME_PAGE)) {
   errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
   errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
   errors.push(...posterSizesProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
+  // --- 9d. A tile of the catalog under the pointer: its frame, its name underlined (ticket #207) --
+  errors.push(...tileHoverProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
 }
 console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip headed by the Bureau, one line of title at every width, with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across; its posters announced at their tile\'s width at every window — checked');
 

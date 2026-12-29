@@ -11,8 +11,12 @@
 // whole poster, never cropped, edged with 1.5 px of brown and rounded 6 px; under it the product's
 // name, Archivo black at 125 %, 24 px, its ink spread 0.45 px into the paper; then its tagline, plain
 // text in the softer ink. The tile is a link to the product's page; its focus is the light grounds'
-// ring (orange edged with ink, src/layouts/V2Layout.astro), and it does not move under the pointer
-// (ticket #117): only its poster's edge turns orange.
+// ring (orange edged with ink, src/layouts/V2Layout.astro). Under the pointer, anywhere in the tile, an
+// orange frame of 4 px surrounds the poster, 3 px of the card's paper between them, and the name is
+// underlined, 3 px of orange; nothing moves nor changes its size (ticket #117), the poster itself and
+// the tagline stay as they are. Never on a touch screen, where a tap would leave them on; and on a tile
+// focused too, the frame gives way to the ring, which lies where it does. scripts/lib/check-home.mjs
+// (tileHoverProblems) holds all of it.
 // `data-catalog-tile` on the <Image> is what scripts/check-dist.mjs keys its 600 px tile rule on.
 // A product the engine publishes without a poster (`poster` null, zurp-o-matic/catalog/read.mjs)
 // shows in its place the provisional poster its slug picks (`placeholder`: src/lib/placeholder-posters.mjs,
@@ -102,11 +106,6 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
     object-fit: contain;
     border: 1.5px solid var(--brown);
     border-radius: 6px;
-    transition: border-color 0.2s ease;
-  }
-
-  .tile:hover .tile-poster {
-    border-color: var(--orange);
   }
 
   /* The name, the ink spread 0.45 px into the paper. */
@@ -128,5 +127,30 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
     font-size: 15px;
     line-height: 1.5;
     color: var(--ink-softer);
+  }
+
+  /* Under the pointer. Outline and underline: painted only, they take no room. The frame reaches 7 px
+     from the poster, the name starts at 8 px. A tap leaves `:hover` on: only where a pointer hovers.
+     The name's blend is off meanwhile: WebKit multiplies the underline by its ink shadow, and draws it
+     dark brown instead of orange. */
+  @media (hover: hover) {
+    .tile:hover .tile-poster {
+      outline: var(--tile-frame, 4px) solid var(--orange);
+      outline-offset: 3px;
+    }
+
+    .tile:hover .tile-name {
+      text-decoration-line: underline;
+      text-decoration-color: var(--orange);
+      text-decoration-thickness: 3px;
+      text-underline-offset: 2px;
+      mix-blend-mode: normal;
+    }
+  }
+
+  /* The focus ring covers 0 to 4 px around the tile, the frame 3 to 7 px around its poster: focused,
+     the tile has no frame, so that the ring keeps its ink edge whole. */
+  .tile:focus-visible {
+    --tile-frame: 0px;
   }
 </style>
