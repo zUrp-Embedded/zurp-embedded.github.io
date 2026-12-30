@@ -30,7 +30,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
   (`deploy.yml`, à copier en `.github/workflows/deploy.yml` d'un site) : de la documentation du
   moteur, que le site ne lit ni ne lance — son déploiement est son propre
-  `.github/workflows/deploy.yml`. Trois outils du moteur v1.0.0 ne servent pas encore au site :
+  `.github/workflows/deploy.yml`. Trois outils du moteur v1.0.1 ne servent pas encore au site :
   `catalog/manual-links.mjs` (les liens et les ancres d'un manuel), `text-line.mjs` (une ligne de
   texte dans une image) et `seedfault.mjs` (un projet fictif, pour éprouver une installation neuve).
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
