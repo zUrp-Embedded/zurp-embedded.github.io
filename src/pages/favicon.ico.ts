@@ -3,11 +3,11 @@
 // DATE: 2026-10-03
 // STATUS: active
 //
-// Rendered at build time from src/assets/brand/Low_tech_DIY.png. Conventions and the crop: src/lib/site-icons.ts.
+// Rendered at build time from src/assets/brand/zurp-embedded-logo.png. Conventions: src/lib/site-icons.ts.
 import type { APIRoute } from 'astro';
-import { icoFromPngs, croppedIcon } from '../lib/site-icons';
+import { icoFromPngs, logoIcon } from '../lib/site-icons';
 
 export const GET: APIRoute = async () => {
-  const images = await Promise.all([16, 32].map(async (size) => ({ size, png: await croppedIcon(size) })));
+  const images = await Promise.all([16, 32].map(async (size) => ({ size, png: await logoIcon(size) })));
   return new Response(icoFromPngs(images), { headers: { 'Content-Type': 'image/x-icon' } });
 };

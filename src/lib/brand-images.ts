@@ -24,7 +24,7 @@
 //                                                                     1280 × 640 px JPEG (GitHub's
 //                                                                     recommended size, < 1 MB)
 //
-// One more stable URL lives with the site icons, from the same drawing (src/lib/site-icons.ts):
+// One more stable URL lives with the site icons, drawn from the same logo (src/lib/site-icons.ts):
 //   https://zurp-embedded.github.io/brand/avatar.png               the GitHub organisation avatar
 //                                                                     480 × 480 px PNG
 // And one, not an image, with the status badge of the product READMEs (src/lib/status-badge.mjs):

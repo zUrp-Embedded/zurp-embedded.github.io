@@ -95,7 +95,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#4A2E1B" />
     {/* Icons (src/lib/site-icons.ts): the large one first, the tab sizes last — Firefox has long
-         taken the last declared icon whatever its `sizes`, so the 32 px crop must close the list.
+         taken the last declared icon whatever its `sizes`, so the 32 px one must close the list.
          /favicon.ico (16 + 32) is not declared: it is there for clients that request it on their own. */}
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />

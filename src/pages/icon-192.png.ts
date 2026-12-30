@@ -3,8 +3,8 @@
 // DATE: 2026-10-03
 // STATUS: active
 //
-// Rendered at build time from src/assets/brand/Low_tech_DIY.png. Conventions: src/lib/site-icons.ts.
+// Rendered at build time from src/assets/brand/zurp-embedded-logo.png. Conventions: src/lib/site-icons.ts.
 import type { APIRoute } from 'astro';
-import { fullIcon, pngResponse } from '../lib/site-icons';
+import { logoIcon, pngResponse } from '../lib/site-icons';
 
-export const GET: APIRoute = async () => pngResponse(await fullIcon(192));
+export const GET: APIRoute = async () => pngResponse(await logoIcon(192));

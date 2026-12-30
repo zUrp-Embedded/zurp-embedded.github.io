@@ -4,10 +4,10 @@
 // STATUS: active
 //
 // Published at https://zurp-embedded.github.io/brand/avatar.png, rendered at build time
-// from src/assets/brand/Low_tech_DIY.png (src/lib/site-icons.ts). The human downloads it and uploads it in the
+// from src/assets/brand/zurp-embedded-logo.png (src/lib/site-icons.ts). The human downloads it and uploads it in the
 // organisation's Settings → Profile picture (readme-kit/README.md says so): never move or rename it.
 // Conventions: src/lib/site-icons.ts; the other stable /brand/ URLs: src/lib/brand-images.ts.
 import type { APIRoute } from 'astro';
-import { AVATAR_SIZE, fullIcon, pngResponse } from '../../lib/site-icons';
+import { AVATAR_SIZE, logoIcon, pngResponse } from '../../lib/site-icons';
 
-export const GET: APIRoute = async () => pngResponse(await fullIcon(AVATAR_SIZE));
+export const GET: APIRoute = async () => pngResponse(await logoIcon(AVATAR_SIZE));
