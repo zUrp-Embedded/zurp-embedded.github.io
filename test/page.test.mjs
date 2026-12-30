@@ -1185,3 +1185,42 @@ test('30. the built install lines (dist/, ticket #197): each copies its sheet\'s
   assert.ok(installing.length >= 3 && installing.some((p) => typeof p.installCommand === 'object'), 'one of them by language');
   for (const p of installing) assert.deepEqual(installCopyProblems(raw(p.slug), p, OPTIONS), [], p.slug);
 });
+
+// 31 ------------------------------------------------------------------------------------------------
+test('31. the site shows the poster, never the image a sheet names for its README (dist/): Gremlin\'s page, its tile on the home page, its preview image, its stable poster URL and its social card show gremlin.png of its repository; no file of dist/ names or shows gremlin-dashboard.png', { skip: !built && 'no dist/gremlin/index.html: run the build first' }, async () => {
+  const { default: sharp } = await import('sharp');
+  const pixels = async (image) => new Uint8Array(await sharp(image).resize(PICTURE_SIDE, PICTURE_SIDE, { fit: 'fill' }).removeAlpha().toColourspace('srgb').raw().toBuffer());
+  assert.equal(GREMLIN.readmeImagePath, '9_Assets/gremlin-dashboard.png', 'its sheet names an image for its README');
+  const repo = join(ROOT, 'catalog-simulator', 'repos', 'gremlin');
+  const poster = await pixels(join(repo, GREMLIN.posterPath));
+  const preview = await pixels(join(repo, GREMLIN.readmeImagePath));
+  // Against the PNG of the repository, not an encoding of the site: its orange rays lose more in WebP
+  // (0.029) than SAME_PICTURE allows; the other image is 0.51 away.
+  const NEAR = 0.05;
+  assert.ok(pictureDistance(poster, preview) > 5 * NEAR, 'the two pictures are told apart');
+
+  const page = raw('gremlin');
+  const home = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const tile = home.match(/<a class="tile"[^>]*href="\/gremlin\/"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(tile, 'Gremlin has its tile');
+  const img = tile.match(/<img\b[^>]*>/)[0];
+  const tileUrls = [img.match(/ src="([^"]*)"/)[1], ...(img.match(/ srcset="([^"]*)"/)?.[1] ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)];
+  const ogImage = new URL(page.match(/<meta property="og:image" content="([^"]*)"/)[1]).pathname;
+  const shown = [...posterUrlsOf(page), ...tileUrls, ogImage, '/brand/posters/gremlin.webp'];
+  assert.ok(posterUrlsOf(page).length >= 2 && tileUrls.length >= 2, 'the images of the page and of the tile found');
+  for (const url of shown) {
+    const d = pictureDistance(await pixels(join(DIST, decodeURIComponent(url))), poster);
+    assert.ok(d <= NEAR, `${url}: Gremlin's poster (${d.toFixed(3)} from it)`);
+  }
+  // Its social card: the poster's place, 576 px at 32 px from the corner (src/lib/social-card.ts).
+  const place = await sharp(join(DIST, 'brand', 'social', 'gremlin.jpg')).extract({ left: 32, top: 32, width: 576, height: 576 }).png().toBuffer();
+  const onCard = pictureDistance(await pixels(place), poster);
+  assert.ok(onCard <= NEAR, `brand/social/gremlin.jpg: Gremlin's poster (${onCard.toFixed(3)} from it)`);
+  // Nowhere in dist/, neither its name nor its bytes under another one.
+  const bytes = readFileSync(join(repo, GREMLIN.readmeImagePath));
+  for (const file of readdirSync(DIST, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())) {
+    const path = join(file.parentPath, file.name);
+    const content = readFileSync(path);
+    assert.ok(!file.name.includes('gremlin-dashboard') && !content.includes('gremlin-dashboard') && !content.equals(bytes), `${path}: nothing of the image of the README`);
+  }
+});

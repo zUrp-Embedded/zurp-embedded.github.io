@@ -1,15 +1,15 @@
 ---
 Date: 2026-10-06
-Dernière révision: 2026-12-29
+Dernière révision: 2026-12-30
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les plans d'ingénieur, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les plans d'ingénieur, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion et espChipFamilies viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les plans d'ingénieur, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les plans d'ingénieur, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; posterFormats (les formats d'une image que nomme la fiche, `poster` ou `readmeImage`, par leur extension : ext, last) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion et espChipFamilies viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
 
 **Date** : 2026-10-03
-**Dernière révision** : 2026-12-28
+**Dernière révision** : 2026-12-30
 **Statut** : généré par `zurp-o-matic/readme-kit.mjs` (dépôt du site) à chaque déploiement — ne pas éditer à la main
 **Référencé par** : `.github/workflows/deploy.yml` du site (job « README de l'org »), `readme-kit/README.md` du site
 
@@ -50,9 +50,9 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
    et le projet publié sans lui. Un champ facultatif y est en commentaire, à décommenter quand il
    s'écrit. Un champ facultatif absent ne retire que lui-même : la page du projet, sa tuile, sa carte d'aperçu et sa
    ligne du README de l'organisation montrent ce que la fiche écrit, et rien à la place du reste.
-   Le site ne lit jamais le fichier `.example`. Pose ensuite l'affiche que la fiche nomme, si elle en nomme une
-   (§ 2, « L'affiche, facultative »), et déclare les natures du projet (§ 5, « Les natures du
-   projet »).
+   Le site ne lit jamais le fichier `.example`. Pose ensuite dans `{{{members.assets}}}/` les images que la fiche nomme, si
+   elle en nomme (§ 2, « L'affiche, facultative » et « L'image du README, facultative »), et déclare
+   les natures du projet (§ 5, « Les natures du projet »).
 2. **Son README.** [`{{{readmeSkeleton}}}`]({{{readmeSkeleton}}}) (ce dossier) est le **squelette de
    README** : un README presque vide, en anglais, dont les commentaires disent où coller le bloc
    d'en-tête du produit et le bloc de pied de page (§ 2). Copie-le en `README.md` à la racine du
@@ -88,6 +88,10 @@ publié, et dit :
   section que le projet veut se demande aux mainteneurs du site, un statut au responsable de
   l'organisation (« Demander une section, un onglet ou un champ de fiche », ci-dessous). Une section
   ou un statut absent, ou qui n'est pas un texte, laisse toujours le projet hors du catalogue.
+
+**La casse ne compte pas dans `section:` et `status:`** : une valeur de ces listes écrite avec d'autres
+majuscules ou minuscules est reconnue, rien n'est signalé, et le produit la porte telle que la liste
+l'écrit. Un accent ou une espace, lui, compte : il fait une autre valeur, hors du vocabulaire.
 
 Chaque cas est nommé, avec son champ, par le rapport du build du site (résumé du job `build` de son
 déploiement, onglet **Actions**) et par le contrôle en CI du dépôt (§ 5, « Le contrôle en CI ») : en
@@ -137,19 +141,32 @@ est la plus récente vient en tête ; les produits sans release suivent, par ord
 ## 2. En-tête et pied de page de README de chaque produit
 
 Pour chaque produit, copie le bloc de `repos/<produit>.md` (ce dossier) **en tête** du `README.md`
-de son dépôt, **une seule fois**. Le bloc va du commentaire `<!-- {{{begin}}} … -->` au commentaire
-`<!-- {{{end}}} -->`, tous deux inclus. Il ne contient que des adresses, dont le contenu est servi
-ailleurs : **il se met à jour seul** quand le site se reconstruit (release publiée dans un dépôt,
-`9_Assets/` modifié). Ne le recolle pas, ne le modifie pas. Le texte du README (titre, présentation,
-documentation) s'écrit à la main sous le bloc, comme dans tout dépôt.
+de son dépôt. Le bloc va du commentaire `<!-- {{{begin}}} … -->` au commentaire
+`<!-- {{{end}}} -->`, tous deux inclus. Il ne contient que des adresses, dont le contenu est tenu à
+jour ailleurs : **il se met à jour seul** quand le site se reconstruit (release publiée dans un dépôt,
+`9_Assets/` modifié). Ne le modifie pas. Le texte du README (titre, présentation, documentation)
+s'écrit à la main sous le bloc, comme dans tout dépôt.
+
+**Quand le recoller.** Le bloc se colle une fois, et se recolle dans un seul cas : la fiche nomme une
+autre image pour lui. Il porte le chemin de l'image qu'il montre, et ce chemin change :
+
+- quand `readmeImage:` est **ajouté, changé ou retiré** ;
+- pour un produit sans `readmeImage:`, quand son affiche est ajoutée, retirée ou nommée autrement
+  (`poster:`).
+
+Le bloc de `repos/<produit>.md` suit au déploiement suivant du site : recolle-le alors, à la place de
+l'ancien (le build signale l'écart, § 5, « Ce que le build compare au kit »). C'est la seule exception
+au « never again » de son commentaire d'ouverture. **Une image remplacée sous le même nom ne demande
+rien** : le bloc la montre déjà.
 
 Dans l'ordre :
 
-- **L'affiche** du produit, `9_Assets/<produit>.webp` du dépôt lui-même (le fichier que nomme
-  `poster:`), en chemin relatif : elle s'affiche aussi dans un clone hors ligne. Elle mène à la page
-  du produit sur le site. **Un produit publié sans affiche n'en a pas dans son bloc**, qui commence
-  au badge de statut ; s'il en pose une plus tard, son bloc change : recolle-le alors une fois (le
-  build signale l'écart, § 5, « Ce que le build compare au kit »).
+- **L'image**, en chemin relatif dans le dépôt lui-même : elle s'affiche aussi dans un clone hors
+  ligne. Elle mène à la page du produit sur le site. C'est celle que nomme `readmeImage:`, large de
+  800 px, quand la fiche en nomme une (« L'image du README, facultative », plus bas) ; sinon
+  **l'affiche** du produit, le fichier que nomme `poster:` (`9_Assets/<produit>.webp`), large de
+  420 px. **Un produit publié sans l'une ni l'autre n'a pas d'image dans son bloc**, qui commence au
+  badge de statut.
 - **Le badge de statut**, dessiné par shields.io depuis `{{{siteUrl}}}/brand/status/<produit>.json`, que le site réécrit à
   chaque build : le statut du produit et, s'il en a une, le tag de sa dernière release.
 - **Le badge de licence logicielle**, `{{{siteUrl}}}/brand/badges/<produit>/software.svg`, dessiné par le site à chaque build :
@@ -172,7 +189,7 @@ pendant quelques minutes.
 est absent, hors de `9_Assets/`, d'un format refusé ou illisible — **est publié quand même** : le site
 lui donne l'un de ses plans d'ingénieur (ci-dessous), choisi d'après son nom (`<produit>`),
 toujours le même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ;
-l'en-tête de son README n'en montre aucune (plus haut). Le rapport du build du site et le contrôle en CI le signalent, en
+l'en-tête de son README n'en montre aucune (plus haut ; il montre sa `readmeImage` s'il en a une). Le rapport du build du site et le contrôle en CI le signalent, en
 avertissement.
 
 **Le plan d'ingénieur est l'affiche.** Chez zUrp Embedded, un outil ou une bibliothèque se montre
@@ -197,16 +214,37 @@ nommé par un identifiant qu'aucun plan ne porte fait échouer le build : une ad
 plan. Un plan déjà posé dans un dépôt reste celui qu'il a téléchargé : retélécharge-le pour
 avoir la version retouchée.
 
-Pour poser le tien dans ton dépôt, et que l'en-tête de son README le montre :
+Pour poser le tien dans ton dépôt, et que l'en-tête de son README le montre (si la fiche ne nomme pas
+de `readmeImage`, plus bas) :
 
 1. choisis-en un et télécharge-le depuis son adresse (plusieurs produits peuvent prendre le même) ;
-2. pose-le dans le dépôt en `9_Assets/<produit>.webp`, le chemin que l'en-tête du README attend
-   (ci-dessus) ;
+2. pose-le dans le dépôt en `9_Assets/<produit>.webp` ;
 3. nomme-le dans la fiche : `poster: <produit>.webp` (le chemin est relatif à `9_Assets/`).
 
 Pour en changer, remplace ce fichier, au même chemin, sans toucher à la fiche ni au README. Le site
 ne copie rien dans les dépôts : chaque dépôt pose le sien. Ces adresses sont stables, elles ne
 changent pas de nom.
+
+**L'image du README, facultative.** La fiche peut nommer une autre image pour l'en-tête du README du
+produit, une capture de son interface par exemple : l'en-tête la montre **à la place de l'affiche**, et
+plus large.
+
+```yaml
+readmeImage: <image>.png            # dans 9_Assets/, à côté de la fiche
+```
+
+- **Elle ne sert qu'à cet en-tête.** La page du produit, sa tuile de l'accueil, sa carte d'aperçu et le
+  README de l'organisation montrent toujours l'affiche.
+- **Ses règles sont celles de `poster:`** : un fichier de `9_Assets/`, par son chemin dans ce dossier
+  (sans `/` en tête ni `..`), d'un de ces formats :
+  {{#posterFormats}}`.{{{ext}}}`{{^last}}, {{/last}}{{/posterFormats}}, et dont le contenu est bien une image.
+- **Une fiche qui n'en nomme pas** garde l'affiche dans son en-tête, et rien n'est signalé.
+- **Quand l'image manque** — le fichier est absent du dépôt, hors de `9_Assets/`, d'un autre format ou
+  illisible —, le produit est publié quand même, et son bloc est celui d'une fiche sans `readmeImage:` :
+  il montre l'affiche, ou aucune image si le produit n'a pas d'affiche. Le rapport du build du site et
+  le contrôle en CI le signalent, en avertissement. Pose donc l'image avant de recoller le bloc.
+- **Recolle le bloc** quand tu ajoutes, changes ou retires `readmeImage:` ; pas quand tu remplaces
+  l'image sous le même nom (« Quand le recoller », plus haut).
 
 **Un bloc collé avant cette version** (affiche et badge de statut seulement, ou avec l'ancien badge
 de licence de GitHub, `![licence](https://img.shields.io/github/license/…)`) : **recolle-le une
@@ -219,8 +257,8 @@ dernière fois, par ce bloc.
 **à la fin** du `README.md` de chaque dépôt, après les deux parties de langue, **une seule fois**. Le
 bloc va du commentaire `<!-- {{{footerBegin}}} … -->` au commentaire `<!-- {{{footerEnd}}} -->`, tous
 deux inclus. Il **remplace la signature écrite à la main** : un README n'a pas d'autre signature.
-Comme l'en-tête, il ne contient que des adresses, et il **se met à jour seul** : ne le recolle pas,
-ne le modifie pas. Dans l'ordre :
+Comme l'en-tête, il ne contient que des adresses, et il **se met à jour seul**. Lui ne se recolle
+jamais ; ne le modifie pas. Dans l'ordre :
 
 - **La plaque** zUrp Embedded, {{{siteUrl}}}/brand/zurp-plate.webp, celle qui ouvre chaque page du site (sur un fond transparent : elle se lit sur le fond clair comme sur le fond sombre de GitHub). Elle mène au site.
 - **La signature**, {{{siteUrl}}}/brand/signature.png, une image que le site dessine à chaque build depuis ses
@@ -377,7 +415,7 @@ fichier de plus de 100 Mo.
 | `6_Driver/` | drivers (INDI, ASCOM…) | Les drivers. |
 | `7_Docs/` | documentation du projet : protocole, notes de conception | La documentation du projet ; le README racine reste la porte d'entrée. |
 | `8_References/` | documents de référence externes (normes, projets amont) | Ce que le projet consulte, pas ce qu'il produit. |
-| `9_Assets/` | images des README et de la doc ; vitrine du site (`zurp.yml` et, s'il en a une, l'affiche, le plan d'ingénieur choisi dans la liste du site : § 2) ; manuel du produit, publié par le site (`manual/`, § 7) | Les ressources pour l'extérieur, et la vitrine lue par le site. |
+| `9_Assets/` | images des README et de la doc ; vitrine du site (`zurp.yml` et, s'il en a une, l'affiche, le plan d'ingénieur choisi dans la liste du site : § 2) ; l'image de l'en-tête de son README, si sa fiche en nomme une (§ 2) ; manuel du produit, publié par le site (`manual/`, § 7) | Les ressources pour l'extérieur, et la vitrine lue par le site. |
 
 Hors de cette arborescence, chaque dépôt produit porte ce que donne ce kit pour ses workflows, posé
 une fois et jamais retouché : {{#signal}}le workflow de signal, `{{{workflow}}}` (plus bas, « Le
@@ -577,8 +615,8 @@ nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
 Chaque champ de la fiche propre à l'organisation — `tagline`, `slogan`, `category`, `description`,
 `basedOn`, `posterAlt`, et les trois données ci-dessus — s'écrit une fois, ou **une fois par
 langue** : sous le champ, une ligne par langue, son étiquette de langue (`en`, `fr`, `pt-BR`…) puis
-sa valeur. Les champs du moteur (`name`, `section`, `status`, `poster`) s'écrivent une fois. Le site
-n'affiche `description` nulle part : il est inutile de l'écrire (une fiche qui l'écrit déjà peut le
+sa valeur. Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`) s'écrivent une
+fois. Le site n'affiche `description` nulle part : il est inutile de l'écrire (une fiche qui l'écrit déjà peut le
 garder).
 
 ```yaml
@@ -651,7 +689,7 @@ attend le déploiement suivant du site.
 ### Le contrôle en CI
 
 Le contrôle d'un membre dit, dans la CI du dépôt produit, ce que le build du site fera de lui : sa
-fiche, son affiche, son manuel, les natures qu'il déclare et leurs exigences (plus haut, « Les
+fiche, les images qu'elle nomme, son manuel, les natures qu'il déclare et leurs exigences (plus haut, « Les
 natures du projet »), et ses écarts au kit (plus bas, « Ce que le build compare au kit »). Il n'est pas copié dans le dépôt : chaque déploiement du site le publie dans
 [`check/`](check/) (ce dossier), avec la configuration de l'organisation qu'il lit, et la CI les
 récupère à chaque exécution.
@@ -675,8 +713,8 @@ GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
   refusée ;
 - **elle passe** sinon, les avertissements dans son journal : ce que le build publierait sans, ou
   tel qu'écrit (un champ obligatoire absent, un champ mal formé, un champ inconnu, une section ou un
-  statut hors du vocabulaire : « Démarrer un projet »), une affiche absente, illisible ou dont l'extension
-  n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
+  statut hors du vocabulaire : « Démarrer un projet »), une affiche ou une image du README absente, illisible
+  ou dont l'extension n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
   non remplie, à tout statut, aucune nature déclarée, un fichier ou une image du manuel, et les écarts
   au kit (plus bas), avec les mots du rapport du build. Quand il ne peut pas lire un fichier du kit
   qu'il compare, il le dit (`kit comparison not run`, en le nommant) et contrôle le reste. Un dépôt
@@ -696,7 +734,8 @@ le dépôt et le fichier, dans le journal de l'étape « README kit » et le ré
 déploiement du site (onglet **Actions**). **Un écart n'empêche jamais la publication du produit**,
 et ne fait jamais échouer le build : le produit est publié quand même. Les écarts :
 
-- `README.md` absent, ou sans le bloc d'en-tête de son produit (§ 2), ou avec ce bloc retouché ;
+- `README.md` absent, ou sans le bloc d'en-tête de son produit (§ 2), ou avec ce bloc retouché, ou
+  resté celui d'une autre image (§ 2, « Quand le recoller ») ;
 - de même pour le bloc de pied de page (§ 2) ;
 {{#signal}}
 - `{{{workflow}}}` absent, ou différent de [`{{{file}}}`]({{{file}}}) (plus haut, « Le workflow de

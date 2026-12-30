@@ -30,11 +30,14 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
   (`deploy.yml`, à copier en `.github/workflows/deploy.yml` d'un site) : de la documentation du
   moteur, que le site ne lit ni ne lance — son déploiement est son propre
-  `.github/workflows/deploy.yml`.
+  `.github/workflows/deploy.yml`. Trois outils du moteur v1.0.0 ne servent pas encore au site :
+  `catalog/manual-links.mjs` (les liens et les ancres d'un manuel), `text-line.mjs` (une ligne de
+  texte dans une image) et `seedfault.mjs` (un projet fictif, pour éprouver une installation neuve).
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
   `astro.config.mjs`), le dépôt du README d'org, les dossiers d'un dépôt membre, le vocabulaire du
   catalogue (sections, statuts, onglets du manuel : leurs textes sont dans `content/`, les deux se
-  changent ensemble ; une section ou un statut qu'une fiche écrit hors du vocabulaire est publié tel
+  changent ensemble ; la casse n'y compte pas, le produit porte la valeur telle que la configuration
+  l'écrit ; une section ou un statut qu'une fiche écrit hors du vocabulaire est publié tel
   qu'écrit, avec l'avis `sheet-off-vocabulary` au rapport : le site l'affiche sous sa valeur, une
   section sur son étagère après les sections connues (`src/lib/shelves.mjs`), un statut dans la case
   STATUS et son badge gris (`statusBadge.otherColor` de `content/catalog.yml`), le titre ou le
@@ -374,8 +377,17 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   les valeurs de `readmeKitValues` (`src/lib/interpretation.mjs`) viennent du site, et aucune ne
   porte un nom que la vue du moteur a déjà (le moteur refuse le doublon). Le kit est
   poussé dans `zUrp-Embedded/.github` avec le snapshot du catalogue et son rapport ;
-  `readme-kit/README.md` dit où il est publié. Ses URL du site s'écrivent dans les gabarits
-  (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de
+  `readme-kit/README.md` dit où il est publié. Le bloc d'en-tête d'un README produit
+  (`content/readme-kit/product-header.md`) montre l'image que nomme la fiche, `readmeImage` (un champ du
+  moteur, facultatif, aux règles de `poster` ; 800 px de large, son texte alternatif
+  `header.readmeImageAlt` de `kit.yml`), sinon l'affiche (420 px ; aussi quand cette image est absente ou
+  illisible, avis `readme-image-left-out`), sinon aucune image ; le site, ses cartes et le README de
+  l'org montrent toujours l'affiche, jamais elle. Il se recolle seulement quand `readmeImage` est ajouté,
+  changé ou retiré (ou, sans lui, quand `poster` l'est), pas quand l'image est remplacée sous le même nom.
+  Le bloc d'un produit sans `readmeImage` ne change pas d'un octet, notice d'ouverture comprise : les
+  README déjà collés lui sont comparés ; c'est pourquoi la notice dit encore « never again », voulu, et le
+  guide (§ 2) porte l'exception. Gremlin, au simulateur, est le produit qui nomme cette image. Les URL du
+  kit vers le site s'écrivent dans les gabarits (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de
   `dist/`.
 - Le style des pages est celui du template « Bureau of Measures » : crème seulement
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
@@ -731,7 +743,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   sans affiche en montre une à sa place, choisie par son slug (`placeholderFor`, toujours la même),
   sur sa tuile de l'accueil, en haut de sa page et dans sa carte de partage `brand/social/<slug>.jpg`,
   l'`og:image` de sa page ; `brand/posters/<slug>.webp` n'est pas servie pour lui, et l'en-tête de son README n'a pas
-  d'affiche (`scripts/check-dist.mjs`). Leurs textes sont
+  d'affiche (il montre sa `readmeImage`, s'il en a une ; `scripts/check-dist.mjs`). Leurs textes sont
   posés par sharp depuis les polices vendues de `src/assets/fonts/` (Black Ops One, DejaVu Sans Mono).
 - L'affiche propre d'un produit est l'image que son projet choisit, de proportions quelconques, jamais
   exigée carrée ; elle n'arrête jamais la publication par son poids (ticket #198). Chaque image que le
@@ -969,5 +981,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

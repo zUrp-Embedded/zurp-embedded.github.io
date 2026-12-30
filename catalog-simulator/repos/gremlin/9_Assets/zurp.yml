@@ -6,6 +6,9 @@
 # Elle exerce : une mesure où le produit gagne (plus bas est mieux, puis plus haut est mieux), une où
 # la référence gagne, une sans comparaison, et une sans protocole, que le build écarte et que le
 # rapport du catalogue nomme ; les quatre états du dossier ; une commande d'installation.
+#
+# Elle est aussi la seule à nommer une image pour l'en-tête de son README (`readmeImage`) : le bloc
+# readme-kit/repos/gremlin.md la montre à la place de l'affiche, le site garde l'affiche.
 
 name: Gremlin
 tagline: A streaming JSON parser for microcontrollers, in a few kilobytes of RAM.
@@ -27,6 +30,7 @@ posterAlt: >-
   Gremlin poster on a cream plate: orange rays around a full moon ruled like graph paper, above a
   bar chart of six black bars.
 accent: '#d96c1a'         # couleur des rayons de l'affiche
+readmeImage: gremlin-dashboard.png   # à côté de cette fiche — un tableau de bord factice, pour le README seul
 
 measurements:
   conditions:

@@ -304,6 +304,34 @@ const KRAKEN_HEADER = `<!-- zurp-readme-header:begin — paste this block once, 
 
 <!-- zurp-readme-header:end -->`;
 
+// The product header of Gremlin, whose sheet names an image for its README (`readmeImage:`): that
+// image in place of the poster, wider, its alt text its own; everything else of the block as Kraken's.
+const GREMLIN_HEADER = `<!-- zurp-readme-header:begin — paste this block once, never again: the poster and the badges update themselves at each build of the site — do not edit it -->
+<div align="center">
+
+<a href="https://zurp-embedded.github.io/gremlin/"><img src="9_Assets/gremlin-dashboard.png" alt="zUrp Embedded product preview" width="800"></a>
+
+![status](https://img.shields.io/endpoint?url=https%3A%2F%2Fzurp-embedded.github.io%2Fbrand%2Fstatus%2Fgremlin.json)
+![software licence](https://zurp-embedded.github.io/brand/badges/gremlin/software.svg)
+![hardware licence](https://zurp-embedded.github.io/brand/badges/gremlin/hardware.svg)
+
+</div>
+
+<!-- zurp-readme-header:end -->`;
+
+// The header of a product without any image, Berserker: neither a poster nor an image for its README.
+const BERSERKER_HEADER = `<!-- zurp-readme-header:begin — paste this block once, never again: the poster and the badges update themselves at each build of the site — do not edit it -->
+<div align="center">
+
+
+![status](https://img.shields.io/endpoint?url=https%3A%2F%2Fzurp-embedded.github.io%2Fbrand%2Fstatus%2Fberserker.json)
+![software licence](https://zurp-embedded.github.io/brand/badges/berserker/software.svg)
+![hardware licence](https://zurp-embedded.github.io/brand/badges/berserker/hardware.svg)
+
+</div>
+
+<!-- zurp-readme-header:end -->`;
+
 // The footer block of every product README (ticket #115), byte for byte: the plate (a link to the
 // site), the signature, the two links in text — and nothing else, no product name.
 const FOOTER = `<!-- zurp-readme-footer:begin — paste this block once, at the end of the README, never again: the plate and the signature update themselves at each build of the site — do not edit it -->
@@ -382,6 +410,12 @@ test('7. the README kit is generated from the built catalog: one header per prod
     // named); the badges stay absolute.
     assert.ok(header.includes(`/brand/badges/${p.slug}/hardware.svg`), p.slug);
     assert.ok(!header.includes('/brand/posters/'), `${p.slug}: no poster URL in the product header`);
+    if (p.readmeImagePath !== null) {
+      // An image named for the README: Gremlin's alone, its block as written above (test 22 has the other cases).
+      assert.equal(p.slug, 'gremlin', 'one sheet of the simulator names an image for its README');
+      assert.equal(header.trim(), GREMLIN_HEADER);
+      continue;
+    }
     if (p.posterPath === null) {
       // Without a poster (the engine publishes it so): the block without its poster line, no image of a file that is not there.
       assert.ok(!header.includes('<img'), `${p.slug}: no poster in its header\n${header}`);
@@ -585,7 +619,24 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // a provisional poster in its place, the header of its README none.
   assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
   assert.ok(flat.includes("**est publié quand même** : le site lui donne l'un de ses plans d'ingénieur (ci-dessous), choisi d'après son nom (`<produit>`), toujours le même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, an engineering drawing on the site — its tile, the top of its page (ticket #65), its social card —, none in the README');
-  assert.ok(flat.includes('**Un produit publié sans affiche n\'en a pas dans son bloc**'), 'the header block without a poster');
+  assert.ok(flat.includes("**Un produit publié sans l'une ni l'autre n'a pas d'image dans son bloc**"), 'the header block without a poster nor an image for the README');
+  // The image of the README (ticket #219): what it shows and where, optional, the rules of `poster`,
+  // what an image missing does, when the block is pasted again and when it is not.
+  const section2 = flat.slice(flat.indexOf('## 2. En-tête et pied de page'), flat.indexOf('## 3. Carte d\'aperçu'));
+  for (const said of [
+    "**L'image du README, facultative.** La fiche peut nommer une autre image pour l'en-tête du README du produit, une capture de son interface par exemple : l'en-tête la montre **à la place de l'affiche**, et plus large.",
+    "La page du produit, sa tuile de l'accueil, sa carte d'aperçu et le README de l'organisation montrent toujours l'affiche.",
+    "**Ses règles sont celles de `poster:`** : un fichier de `9_Assets/`, par son chemin dans ce dossier (sans `/` en tête ni `..`), d'un de ces formats : `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, et dont le contenu est bien une image.",
+    "**Une fiche qui n'en nomme pas** garde l'affiche dans son en-tête, et rien n'est signalé.",
+    "le produit est publié quand même, et son bloc est celui d'une fiche sans `readmeImage:` : il montre l'affiche, ou aucune image si le produit n'a pas d'affiche.",
+    'quand `readmeImage:` est **ajouté, changé ou retiré**',
+    '**Une image remplacée sous le même nom ne demande rien**',
+    "C'est la seule exception au « never again » de son commentaire d'ouverture.",
+  ]) assert.ok(section2.includes(said), `the image of the README: ${said}`);
+  assert.ok(flat.includes('Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`)'), 'the fields of the engine, `readmeImage` among them');
+  assert.ok(flat.includes("une affiche ou une image du README absente, illisible ou dont l'extension n'est pas le format de ses octets"), 'what the check of a member says of the images');
+  assert.ok(flat.includes('**La casse ne compte pas dans `section:` et `status:`**'), 'the case of a section and of a status');
+  for (const former of ['Ne le recolle pas', 'ne le recolle pas', "n'en a pas dans son bloc", 'sa fiche, son affiche, son manuel']) assert.ok(!flat.includes(former), `no longer said: ${former}`);
   // The human's decision of 2026-12-28: the engineering drawing of a tool or of a library is its
   // poster, chosen by the member; nothing awaits a definitive one any more.
   for (const said of [
@@ -854,7 +905,7 @@ const NEW_KEYS = ['measurements', 'fileStatus', 'installCommand'];
  * and the organisation's fields, zurp-o-matic/catalog/schema.mjs) and what the site's interpretation
  * adds (`hardwareLicense`, `install`); `basedOn` only when its sheet has one.
  */
-const KEYS_BEFORE = ['slug', 'origin', 'name', 'section', 'status', 'tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'hardwareLicense', 'install'];
+const KEYS_BEFORE = ['slug', 'origin', 'name', 'section', 'status', 'tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'readmeImagePath', 'hardwareLicense', 'install'];
 /** A sheet carrying `results` (YAML items) under valid conditions. */
 const withResults = (results) => `${VALID_SHEET}measurements:
   conditions: { machine: m, runs: 1, statistic: median, date: 2026-11-20, commit: 'abcdef1' }
@@ -1307,4 +1358,70 @@ test('21. `section: homologation` is of the vocabulary (ticket #145): published 
     ['bravo', 'sheet-off-vocabulary', 'section'],
     ['bravo', 'org-notice', null],
   ], 'nothing said of the section of alpha; of each, its sheet in one language (src/lib/expected-languages.mjs)');
+});
+
+// 22 ------------------------------------------------------------------------------------------------
+test('22. the image a sheet names for its README (`readmeImage`): its block shows it in place of the poster, with or without a poster; absent from the repository, unreadable or out of 9_Assets/, the block is the one of a sheet without the field — the poster, else no image —, the product published and the report saying it; the organisation README shows the posters only', async () => {
+  const PREVIEW = readFileSync(join(SIM, 'repos', 'gremlin', '9_Assets', 'gremlin-dashboard.png'));
+  const root = tempRoot((sim) => {
+    const assets = (repo) => join(sim, 'repos', repo, '9_Assets');
+    const name = (repo, image) => writeFileSync(join(assets(repo), 'zurp.yml'), `${readFileSync(join(assets(repo), 'zurp.yml'), 'utf8').trimEnd()}\nreadmeImage: ${image}\n`);
+    name('kraken', 'no-such-image.png'); // absent, its poster there
+    name('kaiju', 'broken.png'); // there, not an image, its poster there
+    writeFileSync(join(assets('kaiju'), 'broken.png'), 'not an image');
+    name('unicorn', '../outside.png'); // out of the assets folder, though there
+    writeFileSync(join(sim, 'repos', 'unicorn', 'outside.png'), PREVIEW);
+    name('berserker', 'no-such-image.png'); // absent, and no poster either
+    // A repository without a poster whose sheet names a good image, in a folder of its own.
+    mkdirSync(join(sim, 'repos', 'gizmo', '9_Assets', 'shots'), { recursive: true });
+    writeFileSync(join(assets('gizmo'), 'zurp.yml'), `${VALID_SHEET.replace('poster: poster.png\n', '')}readmeImage: shots/a&b.png\n`);
+    writeFileSync(join(assets('gizmo'), 'shots', 'a&b.png'), PREVIEW);
+  });
+  const { snapshotFile, products, problems, skipped } = await built(root);
+  assert.deepEqual(skipped, [], 'every product published');
+  const by = Object.fromEntries(products.map((p) => [p.slug, p]));
+  assert.deepEqual(
+    ['gremlin', 'gizmo', 'kraken', 'kaiju', 'unicorn', 'berserker'].map((slug) => [slug, by[slug].readmeImagePath, by[slug].posterPath]),
+    [
+      ['gremlin', '9_Assets/gremlin-dashboard.png', '9_Assets/gremlin.png'],
+      ['gizmo', '9_Assets/shots/a&b.png', null],
+      ['kraken', null, '9_Assets/kraken.webp'],
+      ['kaiju', null, '9_Assets/kaiju.webp'],
+      ['unicorn', null, '9_Assets/unicorn.png'],
+      ['berserker', null, null],
+    ],
+  );
+  // Each image left out, said by a notice that names the field.
+  assert.deepEqual(problems.filter((p) => p.field === 'readmeImage').map((p) => [p.repo, p.kind]).sort(), [
+    ['berserker', 'readme-image-left-out'],
+    ['kaiju', 'readme-image-left-out'],
+    ['kraken', 'readme-image-left-out'],
+    ['unicorn', 'sheet-field-left-out'],
+  ]);
+
+  const out = join(root, 'kit');
+  execFileSync(process.execPath, [join(ROOT, 'zurp-o-matic', 'readme-kit.mjs'), '--catalog', snapshotFile, '--out', out], { stdio: 'pipe' });
+  const header = (slug) => readFileSync(join(out, 'readme-kit', 'repos', `${slug}.md`), 'utf8').trim();
+  // The image, in place of the poster: Gremlin has one, Gizmo has none; a name is escaped in the HTML.
+  assert.equal(header('gremlin'), GREMLIN_HEADER);
+  assert.equal(header('gizmo'), GREMLIN_HEADER.replaceAll('9_Assets/gremlin-dashboard.png', '9_Assets/shots/a&amp;b.png').replaceAll('gremlin', 'gizmo'));
+  // Left out: byte for byte the block of a sheet without the field.
+  assert.equal(header('kraken'), KRAKEN_HEADER, 'absent: the poster');
+  assert.equal(header('kaiju'), KRAKEN_HEADER.replaceAll('kraken', 'kaiju'), 'unreadable: the poster');
+  assert.equal(header('unicorn'), KRAKEN_HEADER.replaceAll('kraken', 'unicorn').replace('unicorn.webp', 'unicorn.png'), 'out of 9_Assets/: the poster');
+  assert.equal(header('berserker'), BERSERKER_HEADER, 'absent, without a poster: no image');
+
+  // The organisation README: the poster of every product that has one, at the site's address, and no other picture of a product.
+  const orgReadme = readFileSync(join(out, 'profile', 'README.md'), 'utf8');
+  const pictures = [...orgReadme.matchAll(/<img src="([^"]*)"/g)].map((m) => m[1]).filter((src) => !/^https:\/\/img\.shields\.io\/|\/brand\/zurp-plate\.webp$/.test(src));
+  assert.deepEqual(pictures.sort(), products.filter((p) => p.posterPath !== null).map((p) => `https://zurp-embedded.github.io/brand/posters/${p.slug}.webp`).sort());
+  assert.doesNotMatch(orgReadme, /gremlin-dashboard|shots\/|9_Assets/, 'nothing of an image named for a README');
+});
+
+// 23 ------------------------------------------------------------------------------------------------
+test('23. the case does not count in `section:` and `status:` (zurp-o-matic v1.0.0): written `Libraries` and `WIP`, the product carries the values of the vocabulary, nothing said of them; an accent does count', async () => {
+  const sheet = (section, status) => VALID_SHEET.replace('section: libraries', `section: ${section}`).replace('status: wip', `status: ${status}`);
+  const { products, problems } = await readSim(makeSim({ alpha: gizmo(sheet('Libraries', 'WIP')), bravo: gizmo(sheet('Librariés', 'Future')) }));
+  assert.deepEqual(products.map((p) => [p.slug, p.section, p.status]).sort(), [['alpha', 'libraries', 'wip'], ['bravo', 'Librariés', 'future']]);
+  assert.deepEqual(problems.filter((p) => p.kind === 'sheet-off-vocabulary').map((p) => [p.repo, p.field]), [['bravo', 'section']]);
 });

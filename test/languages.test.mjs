@@ -288,10 +288,10 @@ test('7. the guard of the mechanism (langPageProblems): every built page passes;
   fails(kraken.replaceAll(/data-lang-group="en fr"/g, 'data-lang-group="en"').replaceAll(/<span class="lang-version" lang="fr" data-lang-off>[^<]*<\/span>/g, ''), /no version in fr/);
 });
 
-test('8. the snapshot the build wrote is of contract 13 (zurp-o-matic 7ec8e70), Basilisk\'s tagline in it as the sheet writes it; the README kit of the site, from it: the organisation README writes Basilisk\'s tagline in both languages, in the sheet\'s order, never [object Object]; a tagline written once as before', { skip: built }, () => {
+test('8. the snapshot the build wrote is of contract 14 (zurp-o-matic v1.0.0), Basilisk\'s tagline in it as the sheet writes it; the README kit of the site, from it: the organisation README writes Basilisk\'s tagline in both languages, in the sheet\'s order, never [object Object]; a tagline written once as before', { skip: built }, () => {
   const snapshot = JSON.parse(readFileSync(join(ROOT, '.zurp-catalog', 'remote.json'), 'utf8'));
-  assert.equal(SNAPSHOT_CONTRACT, 13);
-  assert.equal(snapshot.contract, 13, 'the snapshot of the build: contract 13');
+  assert.equal(SNAPSHOT_CONTRACT, 14);
+  assert.equal(snapshot.contract, 14, 'the snapshot of the build: contract 14');
   assert.deepEqual(snapshot.products.find((p) => p.slug === 'basilisk').tagline, sheet('basilisk').tagline, 'a table of languages, kept as written');
   const out = mkdtempSync(join(tmpdir(), 'zurp-kit-'));
   try {

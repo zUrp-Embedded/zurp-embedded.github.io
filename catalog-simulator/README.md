@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-29
+**Dernière révision** : 2026-12-30
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -9,7 +9,7 @@ Des dépôts produit imités, pour construire le site sans réseau ni jeton GitH
 même code que les dépôts de l'organisation (le moteur, `zurp-o-matic/catalog/source.mjs`) : seul le « backend » change.
 
 ```
-repos/<nom>/…            l'arbre du dépôt <nom> : 9_Assets/zurp.yml et son affiche, 9_Assets/manual/, LICENSE-HARDWARE
+repos/<nom>/…            l'arbre du dépôt <nom> : 9_Assets/zurp.yml et ses images, 9_Assets/manual/, LICENSE-HARDWARE
 releases/<nom>.json      ses releases, comme l'API GitHub les liste, SANS `assets` ; absent = aucune release
 releases/<nom>/<tag>/…   les fichiers attachés à sa release <tag> ; absent = aucun
 licenses/<nom>.json      sa licence, comme l'API GitHub la donne dans la liste des dépôts ; absent = aucune
@@ -110,6 +110,12 @@ rapport du catalogue), les quatre états du dossier et une commande d'installati
 ni manuel, ni licence ; son statut est `wip` (aucun produit du simulateur n'est `released` : le
 README de l'organisation en dépend). Gremlin ne déclare pas `illustrative` : sa page porte le
 tampon MEASURED.
+
+**Gremlin nomme aussi une image pour l'en-tête de son README** (`readmeImage: gremlin-dashboard.png`,
+un tableau de bord factice), la seule fiche du simulateur à le faire : son bloc
+`readme-kit/repos/gremlin.md` montre cette image à la place de l'affiche ; sa page, sa tuile, sa carte
+d'aperçu et le README de l'organisation gardent l'affiche (`gremlin.png`), et rien de `dist/` ne porte
+l'autre image. Les cas d'une image absente ou illisible sont montés par `test/catalog.test.mjs`.
 
 **Mirage** (`repos/mirage/`) est le cas contraire : une lib dont la fiche porte des données de
 test et le déclare (`measurements.illustrative: true`), comme libcoadd avant son banc. Ses mesures
