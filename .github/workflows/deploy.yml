@@ -1,10 +1,16 @@
-# SOURCE: zurp-astronomics-site — build the site from the organisation's product repositories, deploy it to GitHub Pages, then publish the README kit to zUrp-Astronomics/.github
-# AUTHOR: engineer
-# DATE: 2026-10-06
-# STATUS: active
-# REVISED: 2026-10-06 (ticket #72) — full discovery: invalid repositories skipped, the catalog report in the job summary
-# REVISED: 2026-10-12 (ticket #96) — the firmware of the products: served from Pages for ESP Launchpad
-# REVISED: 2026-10-12 (ticket #101) — ESP Launchpad gone: ESP Web Tools manifest, .hex and .img.xz
+# Builds the site from the organisation's product repositories, deploys it to GitHub Pages, then
+# publishes the README kit to zUrp-Embedded/.github.
+#
+# ONLY IN THE ORGANISATION'S REPOSITORY: every job carries the condition
+# `github.repository_owner == 'zUrp-Embedded'`, so that a copy of this repository under another owner
+# builds nothing, deploys nothing and pushes no kit, whatever the trigger. A job added here takes it
+# too. The name is a literal because GitHub evaluates the `if:` of a job before any checkout:
+# zurp-o-matic.yml (`org`) cannot be read there. test/deploy.test.mjs holds the two together, and the
+# condition on every job.
+#
+# THE VERSION OF NODE is the one of the file .node-version, which the CI reads too
+# (.gitea/workflows/ci.yml): what is published is built with the Node the CI tested. No version is
+# written here (test/deploy.test.mjs).
 #
 # THE CATALOG IS READ ON GITHUB, HERE (ZURP_CATALOG=github, zurp-o-matic/catalog/): the sheets
 # 9_Assets/zurp.yml and the releases of the public repositories of zUrp-Embedded, with this job's
@@ -67,6 +73,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository_owner == 'zUrp-Embedded'
     runs-on: ubuntu-latest
     outputs:
       # The repository of the organisation README (zurp-o-matic.yml, `orgReadmeRepo`), for `org-readme`.
@@ -78,9 +85,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          # The same Node as the CI (.gitea/workflows/ci.yml) and package.json `engines`: the CI's
-          # green must predict this build.
-          node-version: 24
+          # The same Node as the CI (.gitea/workflows/ci.yml), from the file it reads: the CI's green
+          # must predict this build.
+          node-version-file: .node-version
           cache: npm
 
       # The engine's folder is the version installed, untouched (zurp-o-matic/integrity.mjs, against
@@ -151,6 +158,7 @@ jobs:
           retention-days: 7
 
   deploy:
+    if: github.repository_owner == 'zUrp-Embedded'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -162,6 +170,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   org-readme:
+    if: github.repository_owner == 'zUrp-Embedded'
     needs: [build, deploy]
     runs-on: ubuntu-latest
     permissions:
