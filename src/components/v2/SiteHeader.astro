@@ -36,10 +36,10 @@
 //     rule then the orange, mustard and light brown bands, 10 px each, parted by 2 px cream rules. It has
 //     TWO VERSIONS and nothing between them (the human's, 2026-12-28, ticket #168): this one, the same
 //     at every width from 720 px, the size of the motto too (ticket #183), and
-//     under 720 px a smaller one: the plate 300 px wide as it shows, centred on the page, the button of
-//     the languages on its right — the two a centred group on a phone, which has no room for more —, the
-//     words smaller, hung from a fixed height too, the small print on two lines at most, the
-//     same bands and rules in 14 px. It scrolls away with the page;
+//     under 720 px a smaller one: the plate 300 px wide as it shows, the button of the languages on its
+//     right, the two centred on the page together (the human's, 2026-12-30, ticket #217) — so the plate
+//     is 25 px left of the middle of the page and of the words, wanted —, the words smaller, hung
+//     from a fixed height too, the small print on two lines at most, the same bands and rules in 14 px. It scrolls away with the page;
 //   - THE COMPACT BAR: on the brown, square, full width, the plate a link to `/` and the same words, then
 //     a 4 px cream band and the three bands, 5 px each, touching. It has TWO VERSIONS and nothing between
 //     them, as the full header and at the same width (the human's, 2026-12-29, ticket #188):
@@ -679,13 +679,12 @@ const Bar = home ? 'div' : 'header';
    * then 6 px on its right the button, its two choices one over the other, 44 px wide and 70 px high,
    * 45 px down: the middle of the plate's row (28 px down, 104 px high), on which
    * the plate is centred at every width — some 101 px high as it shows when it is 300 px wide, its top is
-   * 30 px down, right at the worn frame's inner edge; narrower, it keeps the same middle. Across, on a page of
-   *   - 470 px and more, the plate is centred on the page: its row, itself centred, has the button's
-   *     50 px on its right and as much on its left;
-   *   - 420 to 470 px, the button keeps 35 px from the page's edge (1 px clear of the worn frame) and the
-   *     plate its 6 px from it: the 50 px on the left go one by one, 1 px of the page moving it 1 px;
-   *   - 420 px and less, none is left: the plate and the button are a centred group, the plate narrowing
-   *     with the screen, 35 px from the page's edge as it shows.
+   * 30 px down, right at the worn frame's inner edge; narrower, it keeps the same middle. Across, the plate
+   * and the button are centred on the page together at every width (the human's, 2026-12-30, ticket #217):
+   * the plate's row, itself centred, is the two of them, 350 px, the button's 50 px (6 and 44) its padding
+   * on the right, and the button's right edge is the row's. So the plate is 25 px left of the middle of the
+   * page, and of the words under it: wanted. On a page under 420 px the plate narrows with it, the two
+   * 35 px from its edges (1 px clear of the worn frame).
    * The words hang from a fixed height, as in the wide version: their room goes from the plate's row, 132 px
    * down, to the inner edge of the worn frame, 204 px down, and the middle of the motto's first line is
    * 150 px down in both languages, whatever the size of its letters, its line 18 px high at every width.
@@ -703,9 +702,9 @@ const Bar = home ? 'div' : 'header';
       gap: 0;
     }
     .shell-full-title {
-      width: min(100%, 400px);
+      width: min(100%, 350px);
       height: 104px;
-      padding: 0 50px 0 clamp(0px, 100% - 350px, 50px);
+      padding: 0 50px 0 0;
     }
     .shell-full .shell-words {
       min-height: 72px;
@@ -732,7 +731,7 @@ const Bar = home ? 'div' : 'header';
     }
     .shell-full .lang-choices {
       top: 45px;
-      right: max(35px, calc(50% - 200px));
+      right: max(35px, calc(50% - 175px));
       width: 44px;
       flex-direction: column;
     }

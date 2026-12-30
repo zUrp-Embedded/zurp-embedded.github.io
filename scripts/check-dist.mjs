@@ -222,8 +222,8 @@
 //     (ticket #168): from 720 px 365 px high, its plate as it shows — its drawing, the clear margins of
 //     its picture not counted, ticket #177 — 450 px wide, its top 50 px down, the same at every width, and
 //     under it 240 px high (ticket #180), its plate 300 px wide, its top 30 px down, or what the page
-//     leaves beside the button, around the same middle, centred on
-//     the page from 470 px, a centred group with the button up to 420; or its words are not at their
+//     leaves beside the button, around the same middle, the
+//     plate and the button centred on the page together at every width (ticket #217); or its words are not at their
 //     fixed height (the English motto's line 233 px down, ticket #183, its small print 270, the French
 //     beginning at the same height, its small print 4 px under it at least, ticket #179; under 720 px 150
 //     and 185, ticket #180), or are on

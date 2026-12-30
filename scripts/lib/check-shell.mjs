@@ -163,7 +163,8 @@
 //     centred 1140 px column, 34 px from the window's when it is narrower (right inside the sides of
 //     the full header's worn frame), and its top 30 px down (ticket #167);
 //     under 720 px, in the full header, one over the other on the right of the plate, centred on it, the
-//     plate centred on the page from 470 px, the two a centred group up to 420, no jump between; and
+//     two centred on the page together at every width, without and with a classic scrollbar, with no jump
+//     (ticket #217: the plate itself is centred from 720 px alone); and
 //     in the bar side by side, 12 px down (ticket #213) and 20 px from the right, the bar's plate as it shows
 //     12 px down too, centred on the page from 356 px of page, under it 6 px off the button, no jump between,
 //     without and with a classic scrollbar (ticket #184); and,
@@ -1770,10 +1771,6 @@ export function headerWordsProblems(css, where, words) {
 
 /** From this width up, either form of the header is in its wide version, under it in its narrow one, and nothing between (720 px itself is wide; the human's: the full header 2026-12-28, ticket #168, the compact bar 2026-12-29, ticket #188). */
 export const FULL_FROM = 720;
-/** From this width up to FULL_FROM, the full header's plate is centred on the page, px (tickets #168, #177). */
-export const PLATE_CENTRED_FROM = 470;
-/** Up to this width, the plate and the button on its right are a centred group, px: between the two, the plate slides from one place to the other. */
-export const PLATE_GROUPED_TO = 420;
 /** What parts the plate as it shows from the button on its right under FULL_FROM px, px. */
 export const PLATE_GAP = 6;
 /** What parts the button from the page's right edge there, and the plate from its left one when the page is narrow, px: 1 px clear of the worn frame. */
@@ -2008,13 +2005,15 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     plate as it shows (its box less PLATE_CLEAR, its corner round, PLATE_CORNER: touching is covering),
  *     nor what lies under the plate, nor the frame's band —
  *     but, from FULL_FROM px, on its top edge, counted as it shows, FRAME_TOP.bite at most — the same at
- *     any scroll: it scrolls with the header; the plate is centred on the page from FULL_FROM px, and under it from PLATE_CENTRED_FROM;
+ *     any scroll: it scrolls with the header; the plate is centred on the page from FULL_FROM px;
  *     under FULL_FROM px the button is centred on the plate, whose height headerMeasureProblems holds
  *     (PLATE_NARROW), inside the frame, PLATE_GAP px on its right; the plate shows plateShown's wide, PLATE_SLACK px either way, at
- *     every one of these widths; up to PLATE_GROUPED_TO px the two are a centred group, and from
- *     there to the plate centred neither moves by more than 1 px from a width to the next. The full
- *     header is computed too on the pages only a window with a classic scrollbar (SCROLLBAR px) shows in
- *     its wide version: 703 to 719 px, in windows of 720 to 736, the bar in every window; and the BAR'S (BUTTON_IN.bar) lies
+ *     every one of these widths; under FULL_FROM px the two are centred on the page together (ticket
+ *     #217), the plate as far from its left edge as the button from its right one, 1 px either way, and
+ *     neither moves by more than 1 px from a width to the next. With a classic scrollbar (SCROLLBAR px),
+ *     the full header is computed in every window under FULL_FROM px (pages of 303 to 702 px), and in its
+ *     wide version on the pages no other window shows — 703 to 719 px, in windows of 720 to 736 —, the
+ *     bar in every window; and the BAR'S (BUTTON_IN.bar) lies
  *     within the bar's brown, and covers neither its plate nor its words (the motto and its small print),
  *     BAR_CLEAR px off the words' box (wordsBox) beside it at least;
  *   - from FULL_FROM px (ticket #213), in every window without and with a classic scrollbar, the bar's plate as
@@ -2255,10 +2254,10 @@ export function langButtonProblems(css, where) {
   const frameBorder = valueAt('.shell-framed::after', ['border', 'border-width'], 1280);
   if (lengthAt(splitTop(frameBorder ?? '', ' ')[0], 1280) !== FRAME.band) say(`${where}: the worn frame (\`.shell-framed::after\` border) is ${JSON.stringify(frameBorder)}, expected ${FRAME.band}px wide`);
 
-  // Each window, the page as wide; then, with a classic scrollbar, the bar in every window, its plate and its words going with the page, and the full header in the windows of the wide version whose page is narrower than any of theirs, up to the first as wide.
+  // Each window, the page as wide; then, with a classic scrollbar, the bar in every window, its plate and its words going with the page, and the full header in every window of its narrow version and in those of the wide one whose page is narrower than any of theirs, up to the first as wide.
   const screens = [
     ...BUTTON_WIDTHS.map((w) => [w, w, ['full', 'bar']]),
-    ...BUTTON_WIDTHS.map((w) => [w, w - SCROLLBAR, w >= FULL_FROM && w <= FULL_FROM + SCROLLBAR ? ['full', 'bar'] : ['bar']]),
+    ...BUTTON_WIDTHS.map((w) => [w, w - SCROLLBAR, w <= FULL_FROM + SCROLLBAR ? ['full', 'bar'] : ['bar']]),
   ];
   // The plate and the button at the window before, under FULL_FROM px; the bar's plate, in either version.
   let before = null;
@@ -2330,18 +2329,18 @@ export function langButtonProblems(css, where) {
       // Under the plate, in its one column: the words.
       const under = plate.rowBottom + fullGap;
       if (rest.bottom > under) failForm('under', `${where}: ${at}, at the top of the home page, the button of the languages (${boxText(rest)}) reaches under the full header's plate, where its words lie (from y ${+under.toFixed(1)})`);
-      // The plate, centred on the page: from FULL_FROM px, and under it from PLATE_CENTRED_FROM px.
+      // The plate alone, centred on the page: from FULL_FROM px.
       const aside = (plate.left + plate.right - page) / 2;
-      if (width >= PLATE_CENTRED_FROM && Math.abs(aside) > 1.01) failForm('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${PLATE_CENTRED_FROM} px`);
-      // Under FULL_FROM px: centred on the plate, on its right; the two a
-      // centred group on a phone, and no jump from there to the plate centred.
+      if (wide && Math.abs(aside) > 1.01) failForm('centred', `${where}: ${at} the full header's plate (${boxText(plate)}) is ${+Math.abs(aside).toFixed(1)} px ${aside < 0 ? 'left' : 'right'} of the middle of the page, expected centred on it from ${FULL_FROM} px`);
+      // Under FULL_FROM px: the button centred on the plate, on its right; the two centred on the page
+      // together, at every width, and no jump.
       if (!wide) {
         const off = (rest.top + rest.bottom - plate.top - plate.bottom) / 2;
         if (Math.abs(off) > 1.01) failForm('beside', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+Math.abs(off).toFixed(1)} px ${off < 0 ? 'over' : 'under'} the middle of the plate (${boxText(plate)}): expected centred on it`);
         const gap = rest.left - plate.right;
         if (Math.abs(gap - PLATE_GAP) > 1.01) failForm('gap', `${where}: ${at} the full header's button of the languages (${boxText(rest)}) is ${+gap.toFixed(1)} px from the plate (${boxText(plate)}), expected ${PLATE_GAP} px on its right`);
-        const group = (plate.left + rest.right - page) / 2;
-        if (width <= PLATE_GROUPED_TO && (gap < 0 || Math.abs(group) > 1.01)) failForm('group', `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not a centred group, the button on the right of the plate (${+Math.abs(group).toFixed(1)} px off)`);
+        const sides = [plate.left, page - rest.right];
+        if (Math.abs(sides[0] - sides[1]) > 1.01) failForm('group', `${where}: ${at} the full header's plate (${boxText(plate)}) and its button of the languages (${boxText(rest)}) are not centred on the page together: ${+sides[0].toFixed(1)} px on the left of the plate, ${+sides[1].toFixed(1)} px on the right of the button, expected as much, 1 px either way`);
         if (before && before.width === width - 1) {
           const moved = Math.max(...['left', 'right'].flatMap((side) => [Math.abs(plate[side] - before.plate[side]), Math.abs(rest[side] - before.rest[side])]));
           if (moved > 1.01) failForm('jump', `${where}: ${at} the full header's plate or its button of the languages is ${+moved.toFixed(1)} px from its place at ${width - 1} px (the plate ${boxText(before.plate)}, then ${boxText(plate)}): expected no jump, 1 px at most`);

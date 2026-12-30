@@ -521,10 +521,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `header.subtitle` en capitales espacées, Archivo 800, sur deux lignes au plus ; dessous, la petite
   phrase `header.smallPrint`, en mono, telle qu'écrite, plus petite, sur une ligne —
   jamais les trois colonnes d'avant, `scripts/lib/check-shell.mjs` le vérifie à 375 et à 1280 px ;
-  sous 720 px, la plaque est centrée sur la page dès 470 px de page, le bouton à 6 px à droite de son
-  dessin, dont le haut arrive au bord intérieur du cadre usé ;
-  jusqu'à 420 px les deux forment un groupe centré, et entre les deux la plaque glisse, 1 px par px,
-  sans saut (`PLATE_CENTRED_FROM`, `PLATE_GROUPED_TO`) ; la petite phrase y tient sur deux lignes au
+  sous 720 px, la plaque, dont le haut du dessin arrive au bord intérieur du cadre usé, et le bouton, à
+  6 px à sa droite, sont centrés ensemble sur la page, à toute largeur (choix de l'humain du 2026-12-30,
+  ticket #217) : la plaque est donc à 25 px à gauche du milieu de la page et de l'accroche, voulu, alors
+  que dans la barre elle est au milieu ; la petite phrase y tient sur deux lignes au
   plus), puis un filet crème et les
   bandes orange, moutarde, brun clair de 10 px séparées par des filets crème de 2 px — sous 720 px, les
   mêmes en 14 px en tout, 3 px et 1 px, dans l'en-tête plein seul : celles du pied gardent leur
@@ -597,7 +597,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `sticky`) et qu'il est caché sans JavaScript, et calcule, à chaque largeur de 320 à 1600 px et à 1920, que
   celui de l'en-tête plein ne couvre ni ne touche la plaque, ni ne couvre ce qui est sous elle (l'accroche, la petite
   phrase), ni le cadre — dès 720 px, 0,4 px au plus de son bord haut tel qu'il se voit, 4 px là où il
-  s'épaissit vers le coin (`FRAME_TOP`) —, et que celui de la barre reste
+  s'épaissit vers le coin (`FRAME_TOP`) —, que, dans chaque fenêtre de 320 à 719 px, sans et avec une barre
+  de défilement classique, la plaque de l'en-tête plein est aussi loin du bord gauche de la page que son
+  bouton du bord droit, à 1 px près, sans saut, et que celui de la barre reste
   dans son brun, hors de sa plaque et à 8 px au moins de ses textes ; dès 720 px, sans et avec une barre de défilement
   classique, la plaque de la barre aussi loin de son bord que lui du sien, les textes au milieu des deux, sans
   saut ; et, dans chaque fenêtre de 320 à 719 px, sans et avec une barre de défilement classique, la place de la plaque de la barre, que sa
@@ -788,7 +790,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`scripts/lib/check-document.mjs`), cartes d'aperçu,
   fichiers d'installation et images de manuel servis, chaque page produit
   contre le catalogue construit — les blocs de son manuel compris, lue une fois par langue —, le
-  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, la plaque comptée depuis son dessin et non son image, ses deux versions sans palier de plus, la barre en deux versions sans palier de plus, dès 720 px son brun jusqu'à 92 px, la plaque et les textes sur la ligne du bouton, la plaque aussi loin du bord gauche que le bouton du droit, les textes au milieu de ce que les deux laissent, à 8 px au moins de l'une et de l'autre, l'accroche à 14 px sur deux lignes, sans espace entre les lettres, crénage compté, dessous la plaque au centre de la page, à 12 px du haut comme le bouton et à 6 px au moins de lui, l'accroche sur une ligne en anglais et deux en français, la barre alors à 114 px, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
+  mécanisme des langues et les deux langues du site sur chaque page, aucun français sans JavaScript (`scripts/lib/check-languages.mjs`), coque des pages, mesures de l'en-tête communes aux trois sites, la plaque comptée depuis son dessin et non son image, ses deux versions sans palier de plus, sous 720 px la plaque et le bouton des langues centrés ensemble sur la page, la barre en deux versions sans palier de plus, dès 720 px son brun jusqu'à 92 px, la plaque et les textes sur la ligne du bouton, la plaque aussi loin du bord gauche que le bouton du droit, les textes au milieu de ce que les deux laissent, à 8 px au moins de l'une et de l'autre, l'accroche à 14 px sur deux lignes, sans espace entre les lettres, crénage compté, dessous la plaque au centre de la page, à 12 px du haut comme le bouton et à 6 px au moins de lui, l'accroche sur une ligne en anglais et deux en français, la barre alors à 114 px, taille et place du bouton des langues (`scripts/lib/check-shell.mjs`), le papier de la page d'une seule feuille — la taille de la tuile déclarée celle de sa source, le fond, la bande et ses coins sur la grille fixée à la fenêtre, la copie décalée d'une demi-tuile et son masque calculé depuis le CSS, plein sur les raccords de la première couche et nul sur les siens hors des croisements, sur la grille de la fenêtre pour la bande à chaque largeur de 320 à 2560 px, sous tout contenu et sans pointeur (`paperProblems`, `paperPageProblems` de `scripts/lib/check-shell.mjs`) —, textures
   servies et grain des tuiles, blocs et accroche de l'accueil, plaque de l'accueil, son affiche — le
   certificat entier, à nu sous sa pince, en WebP, la plus grande colonne, sa vue agrandie, la fiche
   d'enregistrement, son encart du Bureau et ses quatre cases dans chaque langue, sur papier perforé, à angles droits et droite,
