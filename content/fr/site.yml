@@ -108,6 +108,9 @@ product:
     stampLine: '{{date}} · {{commit}}'
     specimen: SPÉCIMEN
     illustrative: DONNÉES ILLUSTRATIVES — PAS UNE MESURE
+  frames:
+    table: '{{title}}, tableau{{#n}} {{n}}{{/n}}'
+    code: '{{title}}, code{{#n}} {{n}}{{/n}}'
   fileStatus:
     title: État du dossier
     state: État

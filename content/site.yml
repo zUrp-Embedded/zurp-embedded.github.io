@@ -231,6 +231,13 @@ product:
     # notice the measurement slip shows, the line that says it in words (the charter rév. C, § 8).
     specimen: SPECIMEN
     illustrative: ILLUSTRATIVE DATA — NOT A MEASUREMENT
+  # The frames that scroll across, around a table or a block of code wider than the page: the name a
+  # screen reader says when the keyboard reaches one, never shown. {{title}} is the title of its block
+  # (`measurements.title`, `fileStatus.title`, `manual.tabs[].title`); {{n}} its rank, when a block of
+  # the manual has several of its kind — the part between `{{#n}}` and `{{/n}}` is said only then.
+  frames:
+    table: '{{title}}, table{{#n}} {{n}}{{/n}}'
+    code: '{{title}}, code{{#n}} {{n}}{{/n}}'
   # The section of the file status: its title, the heads of the two columns of its table (read by
   # a screen reader, not shown: the pills and the texts say it to the eye), and the label of each of
   # the four states.

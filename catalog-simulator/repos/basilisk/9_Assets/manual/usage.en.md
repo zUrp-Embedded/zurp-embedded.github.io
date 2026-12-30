@@ -12,11 +12,13 @@ written.
 
 Look at the board from above:
 
-![Top view of the board](images/missing-top-view.png)
+[![Top view of the board](images/missing-top-view.png)](https://example.org/basilisk/view)
 
 ![The 3D view, outside 9_Assets/](../../1_Board/Basilisk-v1.0b_2-view_3D.png)
 
-Neither image above is shown: the first does not exist, the second is not under `9_Assets/`.
+Neither image above is shown: the first does not exist, the second is not under `9_Assets/`. The
+link around the first goes with it, and a link its author left empty [](https://example.org/basilisk/empty)
+is not shown either.
 
 ## Focus
 

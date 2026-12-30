@@ -71,7 +71,7 @@
 //     its file rendered in its language — the line of a tab written in one language other than
 //     English when the model has one —, every language of a tab written in two in its block, read in
 //     each, nothing else of it hidden, its headings under the block's, its in-page links to ids of
-//     the page;
+//     the page, no link of it empty (neither a text nor an image);
 //   - for a product whose built catalog holds images of a manual (ticket #111,
 //     scripts/lib/check-manual.mjs): dist/<slug>/manual/ is not exactly the images the site serves of
 //     it (src/lib/manual.mjs, manualImages), each a WebP, none its original as is (no folder without
@@ -176,6 +176,12 @@
 //     item in a column, whose minimum width is its content's (`min-width: auto`, no `minmax(0, …)`);
 //     on a product page with measurements, the stamp names the commit otherwise than by its first 7
 //     characters, or the slip's COMMIT field loses the whole commit (scripts/lib/check-page.mjs);
+//     or (ticket #223) in a cell of a table of its manual a word can be cut, or an inline code wrap;
+//   - (ticket #223, scripts/lib/check-frames.mjs) on a product page, read in each language, a table or a
+//     block of code of a manual has no frame that scrolls across; its frame is not a stop of the Tab key
+//     as served, without JavaScript; has not the role `group` (no landmark) or a name in the reader's
+//     language; its focus ring would be cut, by an element around it or by what sticks on top; or the
+//     page has frames and no script that takes the stop off those whose content holds;
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
 //     shell of the « Bureau chaleureux » mock-up, laid out as the human validated it on 2026-12-06
 //     and on 2026-12-28 (ticket #174): its header — on the brown ground, the zUrp Embedded plate linking to `/` (alt
@@ -414,6 +420,7 @@ import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
+import { frameScriptProblems, framesCheck } from './lib/check-frames.mjs';
 import { WIDTHS as TAB_WIDTHS, tabArrowsProblems, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { STUCK_SHARE, STUCK_WIDTHS, stuckCheck } from './lib/check-stuck.mjs';
 import { langPageProblems, noScriptProblems, pageInLanguage, pageLanguages, problemsInEachLanguage } from './lib/check-languages.mjs';
@@ -855,6 +862,25 @@ for (const f of pages) {
   }
 }
 console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s), ${homeReflowTexts} of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
+
+// --- 8d2. The frames that scroll across: reached with a keyboard, named, their ring whole (ticket #223) --
+let framed = 0;
+for (const f of pages) {
+  if (!productOf.has(f.rel)) continue;
+  const html = readFileSync(f.abs, 'utf8');
+  const css = cssOf(html);
+  errors.push(...problemsInEachLanguage(html, (page, lang) => {
+    const { problems, frames } = framesCheck(page, css, `dist/${f.rel}`);
+    if (lang === null || lang === SITE_LANG) framed += frames;
+    return problems;
+  }));
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(([, tag, text]) => {
+    const file = files.find((x) => `/${x.rel}` === tag.match(/\ssrc="([^"]*)"/i)?.[1]);
+    return file ? readFileSync(file.abs, 'utf8') : text;
+  });
+  errors.push(...frameScriptProblems(html, scripts, `dist/${f.rel}`));
+}
+console.log(`Scroll frames: ${framed} around the tables and the blocks of code of ${productOf.size} product page(s), each a stop of the Tab key without JavaScript, named in each language, its focus ring whole`);
 
 // --- 8e. One block shown at a time, chosen by the anchor, without JavaScript (ticket #81) -----------
 let tabbed = 0;

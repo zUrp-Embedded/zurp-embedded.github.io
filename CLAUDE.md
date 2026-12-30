@@ -322,7 +322,22 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   dans un groupe du mécanisme des langues, le lecteur en voit un ; un onglet écrit dans une seule
   langue autre que l'anglais est marqué d'une ligne (`product.manual.fallback.<langue>`, quand le
   site a la phrase de cette langue) ; rien d'autre de caché que par les onglets : un bloc affiché se
-  lit en entier sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`). Un produit qui a quelque chose à
+  lit en entier sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`).
+  Dans un manuel, un mot trop long du texte se coupe, jamais dans un tableau (ticket #223, demande de
+  l'humain du 2026-12-30) : une cellule garde ses mots entiers et un code en ligne sur une seule ligne —
+  une commande coupée se recopie mal —, et le tableau défile dans son cadre, plus souvent qu'avant au
+  téléphone, voulu, même démesuré par une adresse sans fin. Un lien sans texte ni image n'est pas rendu,
+  que son image manque ou que son auteur l'ait laissé vide ; un lien qui porte aussi un texte le garde.
+  **Un cadre qui défile en travers** (`data-scroll-frame` : un tableau ou un bloc de code d'un manuel, le
+  tableau des mesures, celui de l'état du dossier ; ticket #223) est servi avec `tabindex="0"`, le rôle
+  `group` (jamais `region`, un repère de page par tableau noierait les vrais) et un nom dans la langue du
+  lecteur, pas dans celle du texte (`product.frames` de `content/`, `src/lib/frame-names.mjs` : le titre du
+  bloc, puis « tableau » ou « code », numéroté s'il y en a plusieurs) : sans JavaScript, le clavier les
+  atteint tous, Safari compris. Le script (`src/lib/scroll-frames.mjs`) n'ôte que l'arrêt de ceux dont le
+  contenu tient, et suit la largeur, le bloc et la langue affichés. Leur anneau de focus est celui des
+  liens, autour du cadre, qui ne le rogne pas ; leur marge de défilement (`scroll-margin`) compte ce qui
+  colle, comme celle des ancres du corps, et 6 px de plus pour lui. Un cadre de plus prend les attributs
+  de `framesOf`. Un produit qui a quelque chose à
   installer n'a pas de bloc Setup sans `setup.*.md`. La fiche de mesure (`MeasurementSlip.astro`)
   est recomposée des pièces découpées par l'humain dans son panneau perforé : la bande perforée sur manila
   (`PerforatedStrip.astro`, le même composant pour la fiche d'enregistrement de l'accueil ; la pièce du
@@ -812,7 +827,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   polices de la charte rév. C — COL-01, TYPO-01 : `scripts/lib/check-charte.mjs`, les polices que
   chaque page charge elle-même comprises —, aucune feuille, police ni connexion d'un autre hôte et
   chaque fichier de police servi (`scripts/lib/check-fonts.mjs`), et ce qui se lit
-  sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre, celui du lien vers
+  sans navigateur d'A11Y-01 et A11Y-02 : anneau de focus orange bordé d'encre (liens, boutons, cadres qui défilent), celui du lien vers
   le dépôt sur le bandeau d'un bloc crème sur son liseré d'encre à 3:1 au moins (sans liseré, lu sur
   le corps brun du bandeau à son pixel le plus clair, et refusé), onglets jamais
   découpés — l'anneau de chaque onglet, l'ouvert compris, dans la rangée qui défile —, leur bande
@@ -860,9 +875,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-stuck.mjs` ; aucun texte d'une fiche ni d'un manuel n'élargit
   une page produit au-delà de 320 px, ni aucun texte de la fiche d'enregistrement de l'accueil : chaque texte se coupe (`overflow-wrap: anywhere`) ou défile
   dans le cadre d'un tableau, chaque bloc de code et chaque tableau d'un manuel défile dans son
-  propre cadre, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
+  propre cadre, où rien ne se coupe — ni un mot d'une cellule de manuel, ni son code en ligne, même à ses
+  espaces —, et aucune piste de flex ou de grille qui le porte n'a la largeur de son contenu pour
   minimum, à chaque largeur que distinguent les media queries — `scripts/lib/check-reflow.mjs`, éprouvé
-  par Chimera, la fiche aux mots longs du simulateur, et son manuel).
+  par Chimera, la fiche aux mots longs du simulateur, et son manuel ; chaque cadre qui défile d'une page
+  produit atteint au clavier sans JavaScript, son rôle, son nom dans chaque langue, son anneau entier — ni
+  rogné autour de lui, ni sous ce qui colle —, et la page qui en a porte leur script —
+  `scripts/lib/check-frames.mjs` ; aucun lien vide dans un manuel — `scripts/lib/check-manual.mjs`).
 - `npm run readme-kit` (`node zurp-o-matic/readme-kit.mjs`) — après un build : écrit le kit README
   dans `.zurp-catalog/readme-kit/` depuis le catalogue construit et les gabarits de
   `content/readme-kit/` ; échoue sans rien écrire si un gabarit nomme une valeur absente de sa vue.
@@ -981,5 +1000,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

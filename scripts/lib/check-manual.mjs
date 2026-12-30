@@ -33,7 +33,10 @@
 //     an <h3>, never skipping a level; each in-page link of it to an id of the page as its reader sees
 //     it, or to one of a block of the manual in another language: a text written in one language is
 //     read by everyone, and may link a heading of a file only some of them see (src/lib/manual.mjs,
-//     seenTogether) — the others get its block, which a hidden target opens all the same;
+//     seenTogether) — the others get its block, which a hidden target opens all the same; no link of it
+//     empty — neither a text nor an image: a stop of the Tab key that says nothing. The rendering takes
+//     every such link out, its author's too (manualHtml), so that this refuses the site's work alone,
+//     never a project's words;
 //   - THE manual/ FOLDER (dist/<slug>/manual/): exactly the images the site serves of the manual
 //     (manualImages: those the files it shows show, that the engine delivered), each a WebP — the
 //     site's re-encoding, never the original the engine delivered, byte for byte; no folder without
@@ -51,7 +54,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { MANUAL_HEADING_TOP, manualHtml, manualImagePath, manualImages } from '../../src/lib/manual.mjs';
+import { MANUAL_HEADING_TOP, manualHtml, manualImagePath, manualImages, showsText } from '../../src/lib/manual.mjs';
 import { productPage } from '../../src/lib/sheet-page.mjs';
 import { readIn } from '../../src/lib/languages.mjs';
 import { pageLanguages, problemsInEachLanguage } from './check-languages.mjs';
@@ -151,6 +154,10 @@ function blockProblems(html, product, want, lang, inBlocks) {
         break;
       }
       above = level;
+    }
+    // Its links: none empty.
+    for (const [, tag, inner] of text[0].inner.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+      if (!/<img\b/i.test(inner) && !showsText(textOf(inner))) problems.push(`${at} holds an empty link, to ${show(attributesOf(tag).href ?? null)}: neither a text nor an image, a stop of the Tab key that says nothing`);
     }
     // Its in-page links: each to an id of the page, or of a version of a block this reader does not see.
     for (const [, href] of text[0].inner.matchAll(/<a\b[^>]*\shref="#([^"]*)"/gi)) {

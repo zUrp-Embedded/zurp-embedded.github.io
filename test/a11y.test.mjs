@@ -30,7 +30,7 @@ const SITE_CSS = SOURCES.map(styles).join('\n') + LANG_LOOK;
 const token = (name) => parseColour(PALETTE[name]);
 
 // The focus rules as the build writes them.
-const RING = 'a:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-offset:1px;box-shadow:0 0 0 4px var(--ink)}';
+const RING = 'a:focus-visible,button:focus-visible,[data-scroll-frame]:focus-visible{outline:2px solid var(--orange);outline-offset:1px;box-shadow:0 0 0 4px var(--ink)}';
 const BROWN = '.shell-home:focus-visible{outline:2px solid var(--cream);outline-offset:4px;box-shadow:none}.shell-foot[data-astro-cid-sz7xmlte] a[data-astro-cid-sz7xmlte]:focus-visible{outline-color:var(--cream);outline-offset:3px;box-shadow:none}';
 const focus = (css) => focusRingProblems(css, 'p').join('\n');
 
@@ -63,6 +63,9 @@ test('2. the ring that loses its ink edge fails: no shadow, a shadow in another 
   assert.match(focus(RING.replace('2px solid', '1px solid') + BROWN), /expected a solid orange ring/);
   assert.match(focus(RING.replace('solid', 'dashed') + BROWN), /expected a solid orange ring/);
   assert.match(focus(BROWN), /no rule draws the focus ring of `a:focus-visible`/);
+  // The frames that scroll across (ticket #223): the links and the buttons ringed, not them.
+  assert.equal(focus(RING.replace(',[data-scroll-frame]:focus-visible', '') + BROWN), "p: no rule draws the focus ring of `[data-scroll-frame]:focus-visible` (the light grounds': orange, edged with ink)");
+  assert.match(focus(RING + '[data-scroll-frame]:focus-visible{outline-offset:-3px}' + BROWN), /`\[data-scroll-frame\]:focus-visible` draws its ring inside the element/);
   // In a @media only, it is not the site's ring.
   assert.match(focus(`@media (min-width:1px){${RING}}` + BROWN), /no rule draws the focus ring/);
 });

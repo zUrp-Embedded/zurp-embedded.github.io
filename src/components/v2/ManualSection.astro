@@ -21,7 +21,11 @@
 // NOTHING OF IT WIDENS THE PAGE (ticket #40, scripts/lib/check-reflow.mjs, which reads every text of
 // a manual): `.manual-text` is a grid of one column of minimum 0, a word longer than its line breaks
 // (`overflow-wrap: anywhere`, which an inline code inherits), a block of code and a table each
-// scroll across in their own frame (the <pre>, the table's `.manual-frame`). A rule of a table of
+// scroll across in their own frame (the <pre>, the table's `.manual-frame`), which the keyboard reaches
+// (src/lib/scroll-frames.mjs). IN A TABLE NOTHING IS CUT: a cell keeps its words whole and an inline
+// code on one line — a command cut in two is copied wrong —, so its columns are never narrower than
+// them and the frame scrolls, more often on a phone, on purpose; an address of 200 characters makes a
+// very wide table, on purpose too. A rule of a table of
 // the manual names its classes, never its tags alone: a `th` rule would reach the « File status »
 // table too (scripts/lib/check-style.mjs, fileTableProblems).
 import Block from './Block.astro';
@@ -148,7 +152,7 @@ const titleId = `${section.id}-title`;
     border: 1.5px solid var(--brown);
   }
 
-  /* Inline code: mono on the even row's tint; a long one breaks, as the text around it. */
+  /* Inline code: mono on the even row's tint; a long one breaks, as the text around it — but in a table, below. */
   .manual-text :global(code) {
     padding: 0 0.25em;
     background-color: var(--row);
@@ -186,6 +190,12 @@ const titleId = `${section.id}-title`;
     border: 1px solid var(--brown-light);
     text-align: left;
     vertical-align: top;
+    overflow-wrap: normal;
+  }
+
+  /* A command in a cell: on one line, never wrapped at its spaces nor its hyphens. */
+  .manual-text :global(.manual-cell code) {
+    white-space: nowrap;
   }
 
   .manual-text :global(th.manual-cell) {

@@ -393,8 +393,17 @@ const addAt = (css, subject, declaration) =>
 const OVERFLOWS = [
   ['the text without overflow-wrap: anywhere', (css) => dropAt(css, /^\.manual-text(?![-\w])/, 'overflow-wrap'), [/« A line without a space: Lorem[^»]*» \(<p>\), a text of the manual, does not break inside a word/, /« chimera_loremipsum[^»]*» \(<code>\), a text of the manual, does not break inside a word/]],
   ['an inline code that never wraps', (css) => addAt(css, /^code$/, 'white-space:nowrap'), [/« chimera_loremipsum[^»]*» \(<code>\), a text of the manual, never wraps/]],
-  ['a block of code that does not scroll', (css) => dropAt(css, /^pre$/, 'overflow-x'), [/<pre>, a block of code of the manual, scrolls in no frame of its own/, /\(<code\.language-sh>\), a text of the manual, never wraps \(white-space: pre/]],
+  ['a block of code that does not scroll', (css) => dropAt(css, /^pre$/, 'overflow-x'), [/<pre[^\n]*>, a block of code of the manual, scrolls in no frame of its own/, /\(<code\.language-sh>\), a text of the manual, never wraps \(white-space: pre/]],
   ['a table whose frame does not scroll', (css) => dropAt(css, /^\.manual-frame(?![-\w])/, 'overflow-x'), [/<table\.manual-table>, a table of the manual, scrolls in no frame of its own/]],
+];
+
+/** The ways a table of the manual cuts a word or a command again (ticket #223), each a change of the CSS and what the guard says of it. */
+const CUTS = [
+  ['a cell that breaks its words, as the text around it', (css) => dropAt(css, /^\.manual-cell(?![-\w])/, 'overflow-wrap'), [/« [^»]+ » \(<td\.manual-cell>\), in a cell of a table of the manual, may be cut inside a word \(overflow-wrap: anywhere, from `\.manual-text/, /\(<th\.manual-cell>\), in a cell of a table of the manual, may be cut inside a word/]],
+  ['a code of a cell that wraps', (css) => dropAt(css, /^code$/, 'white-space'), [/« pio run --target upload[^»]*» \(<code>\), in a cell of a table of the manual, may wrap \(expected white-space: nowrap\)/]],
+  ['a cell broken by word-break', (css) => addAt(css, /^\.manual-cell(?![-\w])/, 'word-break:break-word'), [/may be cut inside a word \(word-break: break-word/]],
+  ['a cell hyphenated by the browser', (css) => addAt(css, /^\.manual-text(?![-\w])/, 'hyphens:auto'), [/may be cut inside a word \(hyphens: auto/]],
+  ['on a narrow screen only', (css) => `${css}@media (max-width:400px){main.file .block .manual-text .manual-cell code{white-space:normal;overflow-wrap:anywhere}}`, [/« pio run[^»]*» \(<code>\)[^\n]* may wrap .* — at 320, (\d+, )*390, 399, 400 px$/m]],
 ];
 
 test('8. a block of the manual (ticket #49): its four texts that would widen the page — a line without a space, a long code in a line, a block of code, a wide table — pass on the sources as written, each read; each of them fails when it widens the page again', () => {
@@ -405,6 +414,15 @@ test('8. a block of the manual (ticket #49): its four texts that would widen the
     const css = change(SOURCE_CSS);
     assert.notEqual(css, SOURCE_CSS, `${what}: the rule is in the sources`);
     const problems = check(MANUAL_PAGE(), css).problems.join('\n');
+    for (const re of said) assert.match(problems, re, what);
+  }
+  // In a table nothing is cut (ticket #223); out of it a long word breaks as before, a text of a cell too short to widen anything read as well.
+  const cells = MANUAL_PAGE(`${FOUR}<div class="manual-frame"><table class="manual-table"><thead><tr><th class="manual-cell">Command</th></tr></thead><tbody><tr><td class="manual-cell"><code>pio run --target upload</code></td></tr><tr><td class="manual-cell"><strong>one</strong></td></tr></tbody></table></div>`);
+  assert.deepEqual(check(cells, SOURCE_CSS).problems, []);
+  for (const [what, change, said] of CUTS) {
+    const css = change(SOURCE_CSS);
+    assert.notEqual(css, SOURCE_CSS, `${what}: the rule is in the sources`);
+    const problems = check(cells, css).problems.join('\n');
     for (const re of said) assert.match(problems, re, what);
   }
   // A text of the manual is read whatever its words: a short one too, never in the sheet.
@@ -420,7 +438,8 @@ test('9. the built page of Chimera (dist/): its Usage block holds the four texts
   const chimera = withInterpretation(products.find((p) => p.slug === 'chimera'), (sha256) => readFileSync(artifactFile(ROOT, sha256)));
   const html = readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8');
   const usage = html.slice(html.indexOf('data-manual-block="usage"'));
-  for (const part of [LINE, `<code>${CODE}</code>`, '<pre><code class="language-sh">', '<div class="manual-frame">']) assert.ok(usage.includes(part), `Chimera's Usage block holds ${part}`);
+  for (const part of [LINE, `<code>${CODE}</code>`, '<code class="language-sh">', '<div class="manual-frame" ', '<td class="manual-cell"><code>pio run --target upload']) assert.ok(usage.includes(part), `Chimera's Usage block holds ${part}`);
+  assert.match(usage, /<pre [^>]*><code class="language-sh">/);
   const css = `${sheetsOf(DIST)}\n${inline(html)}`;
   assert.deepEqual(reflowCheck(html, css, chimera, 'chimera').problems, []);
   // Usage is not the first block: without its anchor the page hides it (ticket #81, the rules of the
@@ -431,6 +450,10 @@ test('9. the built page of Chimera (dist/): its Usage block holds the four texts
     const changed = change(css);
     assert.notEqual(changed, css, `${what}: the rule is in the built CSS`);
     const problems = reflowCheck(html, changed, chimera, 'chimera').problems.join('\n');
+    for (const re of said) assert.match(problems, re, what);
+  }
+  for (const [what, change, said] of CUTS) {
+    const problems = reflowCheck(html, change(css), chimera, 'chimera').problems.join('\n');
     for (const re of said) assert.match(problems, re, what);
   }
 });

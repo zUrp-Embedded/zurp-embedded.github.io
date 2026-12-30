@@ -7,7 +7,9 @@
 //
 // THE RULES:
 //   - THE FOCUS RING (A11Y-01, components): on the light grounds (cream, paper, even row, manila),
-//     the global rule of `a:focus-visible` and `button:focus-visible` (src/layouts/V2Layout.astro)
+//     the global rule of `a:focus-visible`, `button:focus-visible` and
+//     `[data-scroll-frame]:focus-visible` (src/layouts/V2Layout.astro: the links, the buttons, the frames of a
+//     product page that scroll across, whose ring lies outside them: scripts/lib/check-frames.mjs)
 //     draws a solid orange outline (`--orange`, 2 px) and, as a spread box-shadow without blur nor
 //     offset, an ink edge (`--ink`) reaching at least 1 px beyond the orange: the orange alone is
 //     2.70:1 on the cream, under the 3:1 of WCAG 1.4.11; the ink is 13.4:1. Every other rule of a
@@ -185,7 +187,7 @@ import { FILE_BAND_HEIGHT, SHELL_MATTER, filePileOf, lengthAt } from './check-sh
 import { preludeMeets } from './check-tabs.mjs';
 
 /** The light grounds' focus rule, by its selectors. */
-export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible'];
+export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible', '[data-scroll-frame]:focus-visible'];
 
 /**
  * The brown grounds' focus rules: their selector, the token of their ring. Their ring is drawn alone,
@@ -310,7 +312,7 @@ const focusState = (selector) => /:focus(-visible|-within)?(?![-\w])/.test(selec
 export function focusRingProblems(css, where) {
   const problems = [];
   const rules = cssRules(css);
-  // The light grounds' rule: the last value of each property, on each of its two selectors.
+  // The light grounds' rule: the last value of each property, on each of its selectors.
   for (const selector of FOCUS_SELECTORS) {
     const on = rules.filter((r) => r.at.length === 0 && r.selectors.map(unscoped).includes(selector));
     if (!on.length) {

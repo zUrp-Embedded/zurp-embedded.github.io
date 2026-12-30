@@ -738,7 +738,7 @@ test('15. the rendering of a file of the manual (manualHtml, ticket #49): no fro
   assert.ok(html.includes(`<p><img src="/lima/manual/${name}" alt="front" width="40" height="30" loading="lazy" decoding="async"></p>`), html);
   assert.ok(!html.includes('gone') && !html.includes('<p></p>'), html);
   // A table in its frame, its cells of their class.
-  assert.match(html, /<div class="manual-frame">\n<table class="manual-table">\n<thead>\n<tr>\n<th class="manual-cell">a<\/th>/);
+  assert.match(html, /<div class="manual-frame" [^>]*>\n<table class="manual-table">\n<thead>\n<tr>\n<th class="manual-cell">a<\/th>/);
   assert.match(html, /<td class="manual-cell">2<\/td>\n<\/tr>\n<\/tbody>\n<\/table>\n<\/div>/);
   // The French file of a block: rendered as written.
   assert.equal(manualHtml(p, 'usage', blocks), '<h3 id="usage.fr.utilisation">Utilisation</h3>\n');
@@ -746,6 +746,37 @@ test('15. the rendering of a file of the manual (manualHtml, ticket #49): no fro
   const unknownImage = { ...p, manual: { ...p.manual, tabs: p.manual.tabs.map((t) => (t.id === 'setup' ? { ...t, files: t.files.map((f) => ({ ...f, markdown: '![x](x.png)' })) } : t)) } };
   assert.throws(() => manualHtml(unknownImage, 'setup', blocks), /manual: lima, 9_Assets\/manual\/setup\.en\.md: the image "x\.png" is neither delivered nor reported by the engine/);
   assert.throws(() => manualHtml(p, 'assembly', blocks), /lima shows no file of the tab "assembly"/);
+});
+
+test('15b. no empty link (ticket #223): a link left with neither a text nor an image goes — its image left out, a formatting around nothing, its author\'s own —, its paragraph too when nothing is left in it; a link that says something, or shows an image, keeps its target; the image is still reported', async () => {
+  const lines = [
+    '[![view](gone.png)](https://example.org/1)',
+    'Before [![view](gone.png)](https://example.org/2) after.',
+    '[See ![view](gone.png)](https://example.org/3)',
+    '[**![view](gone.png)**](https://example.org/4)',
+    '[](https://example.org/5)',
+    'a [ ](https://example.org/6)b [&#8203;](https://example.org/7)c',
+    '[![](front.jpg)](https://example.org/8)',
+    '[`x`](https://example.org/9)',
+    '[&amp;#8203;](https://example.org/10)',
+    '- [![view](gone.png)](setup.en.md) in a list',
+    '| a |\n|---|\n| [![view](gone.png)](https://example.org/11) |',
+  ];
+  const sim = makeSim({ november: repo({ '9_Assets/manual/overview.en.md': md(lines.join('\n\n')), '9_Assets/manual/setup.en.md': md('## Setup'), '9_Assets/manual/front.jpg': SMALL }) });
+  const { products: [p], problems } = await read(sim);
+  const html = manualHtml(p, 'overview', ['overview', 'setup']);
+  assert.deepEqual([...html.matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2].replace(/<img [^>]*>/, 'IMAGE')]), [
+    ['https://example.org/3', 'See '],
+    ['https://example.org/8', 'IMAGE'],
+    ['https://example.org/9', '<code>x</code>'],
+    ['https://example.org/10', '&amp;#8203;'],
+  ]);
+  assert.ok(html.startsWith('<p>Before  after.</p>\n<p><a href="https://example.org/3">See </a></p>\n<p>a  b \u200bc</p>\n<p><a'), html);
+  assert.doesNotMatch(html, /<p>\s*<\/p>|<strong>/);
+  assert.match(html, /<li> in a list<\/li>/);
+  assert.match(html, /<td class="manual-cell"><\/td>/);
+  // Reported as before, by the engine.
+  assert.ok(problems.some((x) => x.kind === 'manual-left-out' && x.message.includes('gone.png')), JSON.stringify(problems));
 });
 
 // 16 ------------------------------------------------------------------------------------------------
@@ -976,6 +1007,12 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   // A heading skipping a level; an in-page link to nowhere.
   fails(html.replace(/<h4( id="[^"]*")>Focus<\/h4>/, '<h6$1>Focus</h6>'), /the block "usage" of the manual: its headings are \["h3","h4","h6"\]/);
   fails(html.replace('href="#setup">Setup</a>', 'href="#nowhere">Setup</a>'), /the block "usage" of the manual links #nowhere, which is not on the page/);
+  // An empty link (ticket #223): the simulator's, on the page again, each way — not one whose image has no alt text, nor one with a text.
+  const linked = (link) => html.replace('Neither image above is shown', `${link} Neither image above is shown`);
+  fails(linked('<a href="https://example.org/basilisk/view"></a>'), /the block "usage" of the manual holds an empty link, to "https:\/\/example\.org\/basilisk\/view": neither a text nor an image/);
+  fails(linked('<a href="#setup"><strong> &#8203;</strong></a>'), /holds an empty link, to "#setup"/);
+  for (const link of ['<a href="https://example.org/"><img src="/x.webp" alt=""></a>', '<a href="https://example.org/">x</a>']) assert.doesNotMatch(manualPageProblems(linked(link), b, OPTIONS_IN).join('\n'), /empty link/, link);
+  assert.doesNotMatch(usageText.inner, /basilisk\/(view|empty)/, 'the link of the missing image, the one its author left empty');
   // A link of a text everyone reads to a heading only the French reader sees (ticket #195): it passes
   // in each language; to a heading no version of the page has, it is refused in each.
   assert.ok(usageText.inner.includes('href="#overview.fr.firmware"'), 'Usage, in English only, links the French Overview');

@@ -73,7 +73,8 @@ démonstration, pas ceux des produits :
   français seulement et `lang="fr"`), avec des liens vers ses titres : un accent, une ponctuation, deux
   titres au même texte ; `usage.en.md`, qui porte un titre de niveau 1, un lien `#calibration` vers
   un titre qui n'existe pas, un lien vers le titre `## Firmware` d'`overview.fr.md`, que seul le lecteur
-  français voit (l'anglais arrive au bloc Overview), une image manquante et une image hors de `9_Assets/` : quatre
+  français voit (l'anglais arrive au bloc Overview), une image manquante, seule dans un
+  lien qui disparaît avec elle, et une image hors de `9_Assets/`, un lien que son auteur a laissé vide, retiré aussi : quatre
   avertissements du rapport du catalogue — les deux images, des problèmes du moteur
   (`manual-left-out`) ; le titre, affiché sous le titre de son bloc, et le lien, dont le texte est
   affiché sans lien, des remarques de l'interprétation du site (`org-notice`, `src/lib/manual.mjs` : le
@@ -97,7 +98,9 @@ démonstration, pas ceux des produits :
   page puisse en avoir. Son `setup.en.md` a un titre
   « Setup » et un lien `#setup` vers lui ; l'ancre publique `#setup` reste celle du bloc. Son `usage.en.md` porte les
   quatre textes qui élargiraient une page de 320 px : une ligne sans espace, un long code en ligne,
-  un bloc de code, un tableau large (`scripts/lib/check-reflow.mjs`).
+  un bloc de code, un tableau large (`scripts/lib/check-reflow.mjs`), puis un tableau de commandes, dont
+  aucune ne se coupe : les deux tableaux défilent dans leur cadre, que le clavier atteint
+  (`scripts/lib/check-frames.mjs`).
 - Les autres produits n'ont pas de manuel (Maelstrom, par exemple, n'a que son installation).
 - La page d'un produit montre son manuel, un bloc par onglet écrit ; elle ne montre ni
   l'installation, ni le banc (le template « Bureau of Measures ») : le site les lit et sert leurs

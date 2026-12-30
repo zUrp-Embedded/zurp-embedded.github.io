@@ -14,7 +14,7 @@
 // table without header cells, or this one unnamed.
 //
 // ITS FRAME (`.table-wrap`) scrolls across, by itself, when the table is wider than it (a 320 px
-// screen); it never scrolls down. The entries are 10 px apart by the padding of the cells of every
+// screen), the keyboard reaching it (src/lib/scroll-frames.mjs); it never scrolls down. The entries are 10 px apart by the padding of the cells of every
 // entry but the first — not by a vertical border-spacing under a negative margin, which the row of the
 // header cells (no height of its own) took once more: the table then stood 10 px over the frame's
 // foot (a scroll bar of 15 px where scroll bars take room) and was clipped 10 px at its top (the
@@ -28,6 +28,7 @@
 // `versions` (a caller that gives none), no wrapper.
 import Block from './Block.astro';
 import LangBox from './LangBox.astro';
+import { framesOf } from '../../lib/frame-names.mjs';
 
 interface Props {
   section: {
@@ -49,6 +50,8 @@ interface Props {
 const { section, group = null, versions = null } = Astro.props;
 const all = versions ?? [{ attrs: null, section }];
 const titleId = `${section.id}-title`;
+/** The table's frame: a stop of the Tab key, its role and its name in the reader's language. */
+const frame = framesOf((texts) => texts.fileStatus.title)('table');
 ---
 
 <Block
@@ -63,7 +66,7 @@ const titleId = `${section.id}-title`;
   refAttrs={{ 'data-section-ref': '' }}
   data-file-status=""
 >
-  <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap">
+  <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
     <table aria-labelledby={titleId}>
       <thead class="heads">
         <tr>{section.heads.map((head) => <th scope="col"><span class="unseen">{head}</span></th>)}</tr>

@@ -165,6 +165,7 @@ export const SHOWN_TEXTS = Object.freeze({
     'product.slip.*',
     'product.section.*',
     'product.measurements.*',
+    'product.frames.*',
     'product.fileStatus.title',
     'product.fileStatus.state',
     'product.fileStatus.item',

@@ -153,6 +153,8 @@ const TEXT_KEYS = [
   'measurements.stampLine',
   'measurements.specimen',
   'measurements.illustrative',
+  'frames.table',
+  'frames.code',
   'fileStatus.title',
   'fileStatus.state',
   'fileStatus.item',

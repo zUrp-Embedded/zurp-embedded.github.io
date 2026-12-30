@@ -7,7 +7,8 @@
 //     protocol; the reference, its name and value (« — » without a comparison); the product's value;
 //     the gap and who wins (« — » without a comparison) —, in a frame of --brown-light that scrolls
 //     across by itself on a narrow screen, the rows on the paper, the numbers in tabular figures
-//     aligned right; named by the section's title;
+//     aligned right; named by the section's title. The keyboard reaches the frame
+//     (src/lib/scroll-frames.mjs);
 //   - the sentence of the measurement conditions under it, anchored `conditions` (an anchor to it
 //     opens this block: « Conditions » is no tab, ticket #81);
 //   - the stamp beside it: « MEASURED », with the date and the commit measured in its short form (its
@@ -37,6 +38,7 @@
 import Block from './Block.astro';
 import Lang from './Lang.astro';
 import LangBox from './LangBox.astro';
+import { framesOf } from '../../lib/frame-names.mjs';
 
 interface Props {
   section: {
@@ -67,6 +69,8 @@ const all = versions ?? [{ lang: null, attrs: null, section }];
 /** The words of the conditions, in every language (the sentence and its anchor are one), or as written once. */
 const conditions = versions ? Object.fromEntries(versions.map((v) => [v.lang, v.section.conditions])) : section.conditions;
 const titleId = `${section.id}-title`;
+/** The table's frame: a stop of the Tab key, its role and its name in the reader's language. */
+const frame = framesOf((texts) => texts.measurements.title)('table');
 /** The columns of numbers: the product's value and the gap. */
 const NUMERIC = [2, 3];
 ---
@@ -85,7 +89,7 @@ const NUMERIC = [2, 3];
 >
   <div class="measures">
     <div class="table-place">
-      <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap">
+      <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
         <table aria-labelledby={titleId}>
           <thead>
             <tr>{section.heads.map((head, i) => <th scope="col" class:list={[{ num: NUMERIC.includes(i) }]} data-head>{head}</th>)}</tr>

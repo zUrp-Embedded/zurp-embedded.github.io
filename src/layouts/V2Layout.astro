@@ -259,12 +259,20 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
      manila), the orange the identity. The shadow is the ink, the outline over it the orange: the
      shadow's 4 px from the element's edge, the outline at 1 to 3 px, leaving the ink at 0–1 and 3–4.
      The brown grounds (the header's plate, the footer) keep their own ring and drop the shadow
-     (SiteHeader.astro, Footer.astro). scripts/lib/check-a11y.mjs fails the build without the ink. */
+     (SiteHeader.astro, Footer.astro). scripts/lib/check-a11y.mjs fails the build without the ink.
+     A frame that scrolls (a product page's tables and blocks of code, src/lib/scroll-frames.mjs) has
+     the same ring, around it: a frame clips what it holds, never its own outline nor shadow. */
   a:focus-visible,
-  button:focus-visible {
+  button:focus-visible,
+  [data-scroll-frame]:focus-visible {
     outline: 2px solid var(--orange);
     outline-offset: 1px;
     box-shadow: 0 0 0 4px var(--ink);
+  }
+
+  /* Its ring over what follows it: two blocks of code of a list lie edge to edge. */
+  [data-scroll-frame]:focus-visible {
+    isolation: isolate;
   }
 
   img {

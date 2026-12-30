@@ -44,8 +44,12 @@
 //      — scripts/check-dist.mjs reads such a page once per language, each version shown in turn;
 //   3. A BLOCK OF CODE OR A TABLE OF THE MANUAL SCROLLS IN A FRAME: each <pre> and each <table> inside
 //      a text of the manual, or an element between it and that text, scrolls across by itself — a
-//      line of code never wraps, and a table of many columns is as wide as their words, however they
-//      break.
+//      line of code never wraps, and a table of many columns is as wide as their words;
+//   4. NOTHING IS CUT IN A TABLE OF THE MANUAL: in its cells a word is never broken inside
+//      (`overflow-wrap` and `word-break` normal, no `hyphens: auto`, no `line-break: anywhere`) and an
+//      inline code never wraps (`white-space: nowrap`), at its spaces neither — a command cut in two is
+//      copied wrong. The columns are then as wide as their words ask, and (3) scrolls. A text that wraps
+//      at a space or after a hyphen is not cut.
 // The cascade is the CSS's as written (scripts/lib/check-a11y.mjs: selectorMatches, specificity —
 // Astro's scope attribute on each compound, the inherited properties taken from the nearest
 // ancestor that sets them, `pre` wrapping as browsers have it); the rules of a state (:hover,
@@ -79,6 +83,9 @@ const PROPERTIES = new Set([
   ...INHERITED_WRAP,
   ...INHERITED_BREAK,
   ...INHERITED_WORD,
+  'line-break',
+  'hyphens',
+  '-webkit-hyphens',
   'display',
   'flex-direction',
   'flex-flow',
@@ -89,6 +96,13 @@ const PROPERTIES = new Set([
   'overflow',
   'overflow-x',
 ]);
+/** What keeps a word whole, by property (THE RULE, 4): the values that never break inside one. */
+const WHOLE_WORDS = [
+  [INHERITED_BREAK, /^normal$/i],
+  [INHERITED_WORD, /^(normal|keep-all)$/i],
+  [['line-break'], /^(auto|loose|normal|strict)$/i],
+  [['hyphens', '-webkit-hyphens'], /^(none|manual)$/i],
+];
 const USER_STATES = /:(hover|active|focus-visible|focus-within|focus|visited|target)(?![-\w])/;
 const WIDE = /^(inherit|unset|revert|revert-layer)$/i;
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -277,50 +291,16 @@ export function textsReflowCheck(html, css, texts, where, kind = 'a text of the 
   const framed = nodes.filter((n) => FRAMED.has(n.tag) && manualText(n) >= 0);
   const widths = widthsOf(css);
 
-  // The rules that set a property the rule reads, at rest.
-  const rules = cssRules(css).flatMap((r, order) =>
-    r.selectors
-      .filter((selector) => !USER_STATES.test(selector))
-      .map((selector) => ({ selector, at: r.at, order, spec: specificity(selector), declarations: r.declarations.filter((d) => PROPERTIES.has(d.property)) }))
-      .filter((x) => x.declarations.length),
-  );
-  const matching = new Map();
-  const rulesOf = (node) => {
-    if (!matching.has(node)) {
-      const path = pathOf(node);
-      matching.set(node, rules.filter((r) => selectorMatches(r.selector, path, path.length - 1)));
-    }
-    return matching.get(node);
-  };
-  // The declaration the cascade gives one of `properties` on `node` at `width`, or null.
-  const winner = (node, properties, width) => {
-    let best = null;
-    for (const r of rulesOf(node)) {
-      if (!applies(r.at, width)) continue;
-      r.declarations.forEach((d, k) => {
-        if (!properties.includes(d.property)) return;
-        const c = best ? higher(r.spec, best.spec) : 1;
-        if (!best || c > 0 || (c === 0 && (r.order > best.order || (r.order === best.order && k > best.k)))) best = { ...d, spec: r.spec, order: r.order, k, selector: r.selector };
-      });
-    }
-    return best;
-  };
-  // An inherited property: from the node up, the first that sets it; `initial` its initial value.
-  const inherited = (node, properties, width) => {
-    for (const n of [...pathOf(node)].reverse()) {
-      const w = winner(n, properties, width);
-      if (w && !WIDE.test(w.value)) return /^initial$/i.test(w.value) ? null : w;
-    }
-    return null;
-  };
-  const overflowX = (node, width) => {
-    const w = winner(node, ['overflow', 'overflow-x'], width);
-    if (!w || WIDE.test(w.value)) return 'visible';
-    const [x] = w.property === 'overflow' ? w.value.split(/\s+/) : [w.value];
-    return x.toLowerCase();
-  };
-  const scrolls = (node, width) => /^(auto|scroll)$/.test(overflowX(node, width));
+  const { winner, inherited, overflowX, scrolls } = cascadeOf(css, PROPERTIES);
   const scrollContainer = (node, width) => /^(auto|scroll|hidden)$/.test(overflowX(node, width));
+
+  // How a text wraps: the declaration that says it, and whether it never does.
+  const wrapOf = (node, width) => {
+    const wrap = inherited(node, INHERITED_WRAP, width);
+    const value = wrap?.value.toLowerCase() ?? (pathOf(node).some((n) => n.tag === 'pre') ? 'pre' : 'normal');
+    return { wrap, nowrap: /^(nowrap|pre)$/.test(value) || Boolean(wrap && /^text-wrap/.test(wrap.property) && /\bnowrap\b/.test(value)) };
+  };
+  const inCell = (node) => manualText(node) >= 0 && pathOf(node).findLastIndex((n) => n.tag === 'td' || n.tag === 'th') > manualText(node);
 
   const found = new Map();
   const say = (text, width) => {
@@ -337,11 +317,9 @@ export function textsReflowCheck(html, css, texts, where, kind = 'a text of the 
       let frame = -1;
       for (let i = path.length - 1; i > main && frame < 0; i--) if (scrolls(path[i], width)) frame = i;
       if (frame < 0) {
-        const wrap = inherited(node, INHERITED_WRAP, width);
-        const wrapValue = wrap?.value.toLowerCase() ?? (path.some((n) => n.tag === 'pre') ? 'pre' : 'normal');
         const breaks = inherited(node, INHERITED_BREAK, width)?.value.toLowerCase() ?? 'normal';
         const word = inherited(node, INHERITED_WORD, width)?.value.toLowerCase() ?? 'normal';
-        const nowrap = /^(nowrap|pre)$/.test(wrapValue) || (wrap && /^text-wrap/.test(wrap.property) && /\bnowrap\b/.test(wrapValue));
+        const { wrap, nowrap } = wrapOf(node, width);
         if (nowrap) say(`${where}: ${what} never wraps (${wrap ? `${wrap.property}: ${wrap.value}, from \`${wrap.selector}\`` : 'white-space: pre, the <pre> of the browser'}) and no frame that scrolls holds it: a long word of it widens the page`, width);
         else if (breaks !== 'anywhere' && !/^(break-all|break-word)$/.test(word)) {
           say(`${where}: ${what} does not break inside a word (overflow-wrap: ${breaks}, word-break: ${word}; expected overflow-wrap: anywhere) and no frame that scrolls holds it: a word longer than its column widens the page`, width);
@@ -382,6 +360,15 @@ export function textsReflowCheck(html, css, texts, where, kind = 'a text of the 
         }
       }
     }
+    // 4. Nothing is cut in a table of the manual.
+    for (const node of carriers.filter(inCell)) {
+      const what = `${where}: « ${short(node.text)} » (${nameOf(node)}), in a cell of a table of the manual,`;
+      for (const [properties, whole] of WHOLE_WORDS) {
+        const d = inherited(node, properties, width);
+        if (d && !whole.test(d.value.trim())) say(`${what} may be cut inside a word (${d.property}: ${d.value}, from \`${d.selector}\`): a cell keeps its words whole, its table scrolls in its frame`, width);
+      }
+      if (pathOf(node).some((n) => n.tag === 'code') && !wrapOf(node, width).nowrap) say(`${what} may wrap (expected white-space: nowrap): a command cut in two is copied wrong, its table scrolls in its frame`, width);
+    }
     // 3. A block of code or a table of the manual scrolls in a frame.
     for (const node of framed) {
       const path = pathOf(node);
@@ -393,6 +380,57 @@ export function textsReflowCheck(html, css, texts, where, kind = 'a text of the 
   }
   const problems = [...found].map(([text, at]) => `${text} — at ${at.length === widths.length ? 'every width read' : `${[...new Set(at)].join(', ')} px`}`);
   return { problems, texts: carriers.length, widths };
+}
+
+/**
+ * How the CSS reads on an element of a page (elementsOf), at rest, at a width: the rules that set one
+ * of `properties`, the cascade as the browser plays it (THE RULE, above, its last paragraph).
+ * @param {string} css
+ * @param {Set<string>} properties
+ */
+export function cascadeOf(css, properties) {
+  const rules = cssRules(css).flatMap((r, order) =>
+    r.selectors
+      .filter((selector) => !USER_STATES.test(selector))
+      .map((selector) => ({ selector, at: r.at, order, spec: specificity(selector), declarations: r.declarations.filter((d) => properties.has(d.property)) }))
+      .filter((x) => x.declarations.length),
+  );
+  const matching = new Map();
+  const rulesOf = (node) => {
+    if (!matching.has(node)) {
+      const path = pathOf(node);
+      matching.set(node, rules.filter((r) => selectorMatches(r.selector, path, path.length - 1)));
+    }
+    return matching.get(node);
+  };
+  // The declaration the cascade gives one of `properties` on `node` at `width`, or null.
+  const winner = (node, properties, width) => {
+    let best = null;
+    for (const r of rulesOf(node)) {
+      if (!applies(r.at, width)) continue;
+      r.declarations.forEach((d, k) => {
+        if (!properties.includes(d.property)) return;
+        const c = best ? higher(r.spec, best.spec) : 1;
+        if (!best || c > 0 || (c === 0 && (r.order > best.order || (r.order === best.order && k > best.k)))) best = { ...d, spec: r.spec, order: r.order, k, selector: r.selector };
+      });
+    }
+    return best;
+  };
+  // An inherited property: from the node up, the first that sets it; `initial` its initial value.
+  const inherited = (node, properties, width) => {
+    for (const n of [...pathOf(node)].reverse()) {
+      const w = winner(n, properties, width);
+      if (w && !WIDE.test(w.value)) return /^initial$/i.test(w.value) ? null : w;
+    }
+    return null;
+  };
+  const overflowX = (node, width) => {
+    const w = winner(node, ['overflow', 'overflow-x'], width);
+    if (!w || WIDE.test(w.value)) return 'visible';
+    const [x] = w.property === 'overflow' ? w.value.split(/\s+/) : [w.value];
+    return x.toLowerCase();
+  };
+  return { winner, inherited, overflowX, scrolls: (node, width) => /^(auto|scroll)$/.test(overflowX(node, width)) };
 }
 
 /** The problems of reflowCheck alone. */

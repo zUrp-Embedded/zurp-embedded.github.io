@@ -73,13 +73,19 @@
 //     repository, the repository; an absolute link, as written;
 //   - THE IMAGES: each one the engine delivered, at its served path (manualImageUrlPath, below), its
 //     size as read, lazily loaded; one the engine left out (absent, outside 9_Assets/: reported by
-//     it), not shown — a paragraph left with nothing, dropped. An image the renderer meets that the
+//     it), not shown — a paragraph left with nothing, dropped, and the link around it if nothing else
+//     is in it (below). An image the renderer meets that the
 //     engine neither delivered nor reported fails the build, named: shown nowhere and reported
 //     nowhere would be a silent loss (the engine's contract, zurp-o-matic/catalog/manual.mjs);
+//   - NO EMPTY LINK: a link with neither a text nor an image to show is no link on the page, whatever
+//     emptied it — its image left out (`[![view](gone.png)](https://…)`), or its author (`[](https://…)`,
+//     a formatting around nothing) —: a stop of the Tab key that says nothing. A link that holds a text
+//     too keeps its text and its target; one that shows an image keeps it, whatever its alt text;
 //   - A TABLE in a frame of its own (`<div class="manual-frame">`), the table of class `manual-table`,
 //     its cells `manual-cell`: the frame scrolls across a table wider than the page, and no rule of
 //     the manual reaches another table of the page by its tag (scripts/lib/check-style.mjs,
-//     fileTableProblems).
+//     fileTableProblems). A BLOCK OF CODE is its own frame, its <pre>. Each frame is a stop of the Tab
+//     key with a role and a name in the reader's language (src/lib/frame-names.mjs).
 //
 // THE IMAGES SERVED (manualImages): each image a file of a tab of the vocabulary shows, that
 // the engine delivered, decoded and re-encoded as WebP under the 600 KB ceiling of
@@ -94,6 +100,7 @@ import MarkdownIt from 'markdown-it';
 import sharp from 'sharp';
 import { MANUAL_FILE_NAME, imageTarget, isAbsoluteRef, resolveInRepo, splitRef } from '../../zurp-o-matic/catalog/manual.mjs';
 import { ANCHORS, manualContentOf, manualTabIds } from './content.mjs';
+import { framesOf } from './frame-names.mjs';
 import { readIn } from './languages.mjs';
 
 /** The ceiling of scripts/check-dist.mjs (600 KB), with a margin: every image served stays under it. */
@@ -293,8 +300,39 @@ export const MANUAL_FRAME_CLASS = 'manual-frame';
 export const MANUAL_TABLE_CLASS = 'manual-table';
 export const MANUAL_CELL_CLASS = 'manual-cell';
 
-markdown.renderer.rules.table_open = (tokens, idx, options, env, self) => `<div class="${MANUAL_FRAME_CLASS}">\n${self.renderToken(tokens, idx, options)}`;
+/** The attributes of a frame (manualHtml gives them to its token, `meta.frame`), written in its tag. */
+const frameTag = (token) => Object.entries(token.meta?.frame ?? {}).map(([name, value]) => ` ${name}="${markdown.utils.escapeHtml(value)}"`).join('');
+markdown.renderer.rules.table_open = (tokens, idx, options, env, self) => `<div class="${MANUAL_FRAME_CLASS}"${frameTag(tokens[idx])}>\n${self.renderToken(tokens, idx, options)}`;
 markdown.renderer.rules.table_close = (tokens, idx, options, env, self) => `${self.renderToken(tokens, idx, options)}</div>\n`;
+
+for (const type of ['fence', 'code_block']) {
+  const rule = markdown.renderer.rules[type];
+  markdown.renderer.rules[type] = (tokens, idx, options, env, self) => rule(tokens, idx, options, env, self).replace(/^<pre/, () => `<pre${frameTag(tokens[idx])}`);
+}
+
+/** Whether a text shows something: a character that is no blank, no control and no format character (a zero-width space). */
+export const showsText = (text) => /[^\s\p{Z}\p{Cc}\p{Cf}]/u.test(text);
+/** Whether an inline token shows something of its own: an image, a text, a code. */
+const shows = (token) => token.type === 'image' || ((token.type === 'text' || token.type === 'code_inline') && showsText(token.content));
+
+/**
+ * Takes the links that show nothing out of an inline token list (NO EMPTY LINK, above), with the
+ * formatting inside them; their blanks stay.
+ * @param {any[]} list changed in place
+ * @returns {boolean} whether one was
+ */
+function dropEmptyLinks(list) {
+  let dropped = false;
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i].type !== 'link_open') continue;
+    const end = list.findIndex((t, k) => k > i && t.type === 'link_close');
+    const inside = list.slice(i + 1, end);
+    if (inside.some(shows)) continue;
+    list.splice(i, end - i + 1, ...inside.filter((t) => t.nesting === 0));
+    dropped = true;
+  }
+  return dropped;
+}
 
 /** A path of a repository on GitHub, or the repository itself for its root. */
 const onGitHub = (repo, path) => (path ? `${repo.replace(/\/+$/, '')}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}` : repo);
@@ -347,6 +385,13 @@ export function manualHtml(product, id, blocks, lang = null) {
     else if (t.type === 'th_open' || t.type === 'td_open') t.attrJoin('class', MANUAL_CELL_CLASS);
   }
 
+  // Their frames, and the blocks of code's: a stop, a role and a name each, numbered when several.
+  const attributesOfFrame = framesOf((texts) => texts.manual.tabs.find((t) => t.id === id)?.title ?? id);
+  for (const [kind, types] of [['table', ['table_open']], ['code', ['fence', 'code_block']]]) {
+    const framed = tokens.filter((t) => types.includes(t.type));
+    framed.forEach((t, i) => (t.meta = { ...t.meta, frame: attributesOfFrame(kind, framed.length > 1 ? i + 1 : null) }));
+  }
+
   // The links and the images.
   const drop = [];
   for (const { token, list } of inlineTokens(tokens)) {
@@ -387,9 +432,10 @@ export function manualHtml(product, id, blocks, lang = null) {
     }
   }
   for (const { token, list } of drop) list.splice(list.indexOf(token), 1);
-  // A paragraph left with nothing but blanks once they are dropped is dropped too.
   const lists = new Set(drop.map((d) => d.list));
-  const blank = (inline) => inline?.type === 'inline' && lists.has(inline.children) && inline.children.every((c) => c.type.endsWith('break') || (c.type === 'text' && !c.content.trim()));
+  for (const t of tokens) if (t.children && dropEmptyLinks(t.children)) lists.add(t.children);
+  // A paragraph left with nothing to show once they are dropped is dropped too.
+  const blank = (inline) => inline?.type === 'inline' && lists.has(inline.children) && !inline.children.some(shows);
   const kept = tokens.filter((t, i, all) => {
     if (t.type === 'paragraph_open') return !blank(all[i + 1]);
     if (t.type === 'inline') return !(all[i - 1]?.type === 'paragraph_open' && blank(t));

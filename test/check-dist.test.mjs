@@ -33,6 +33,7 @@ const LINES = [
   'Blocks: checked on 15 page(s); ',
   'Measurement slip: ',
   'Reflow: ',
+  'Scroll frames: ',
   'Tabs: on ',
   'Stuck on top: on 5 product page(s) with blocks, from 320 to 1920 px wide and at every height, in each language, once more than the bar sticks the whole takes 40 % of the window at most (the most: ',
   'Home page: ',
@@ -58,6 +59,8 @@ test('1. scripts/check-dist.mjs, without an argument, passes on dist/ as the bui
   assert.match(stdout, /clipped onto the poster on 4 page\(s\), outside the drawing's protected zone/);
   assert.match(stdout, /its clip drawn as the certificate's on the home page, slit and shadow, on 4 page\(s\)/);
   assert.match(stdout, /the « SPECIMEN » stamp on 1/);
+  // The frames that scroll across, counted (test/scroll-frames.test.mjs).
+  assert.match(stdout, /Scroll frames: 11 around the tables and the blocks of code of 14 product page\(s\)/);
   // The texts read, and the widths they are read at (test/reflow.test.mjs).
   assert.match(stdout, /Reflow: \d+ text\(s\) of the sheets read on 14 product page\(s\), [1-9]\d* of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at 320, (\d+, )*390, /);
 });

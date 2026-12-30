@@ -143,7 +143,7 @@
 // NO TEXT OF THE SHEET WIDENS THE PAGE (ticket #40, the linbench audit of 9b0d9f0: a commit of 40
 // characters, one unbreakable line in the stamp, put /zurp-o-matic/ 87 px past a 320 px screen):
 // every text the page takes from the sheet breaks inside a word longer than its column, or scrolls
-// in a table's frame, and every flex or grid track that holds it has a minimum of 0, never its
+// in a frame (a table's, a block of code's), and every flex or grid track that holds it has a minimum of 0, never its
 // content's width. scripts/check-dist.mjs checks it on every product page (scripts/lib/check-reflow.mjs).
 //
 // THE LANGUAGES (zurp-o-matic 7ec8e70, src/lib/languages.mjs): a field the sheet writes by language
@@ -354,7 +354,11 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
     // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
     // its title on two lines, its reference on a line of its own, the name in it a little larger;
     // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
+    // Then the frames that scroll across, on any page with a table or a block of code: each a stop of
+    // the Tab key as served, the script takes the stop off those whose content holds
+    // (src/lib/scroll-frames.mjs).
     import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../../lib/file-tabs.mjs';
+    import { FRAME, followFrames } from '../../lib/scroll-frames.mjs';
 
     const band = document.querySelector<HTMLElement>('[data-file-tabs]');
     const row = band?.querySelector<HTMLElement>('[data-file-tabs-row]');
@@ -416,6 +420,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
       window.addEventListener('hashchange', mark);
       mark();
     }
+
+    followFrames(document.querySelectorAll<HTMLElement>(`[${FRAME}]`), { ResizeObserver: window.ResizeObserver, fonts: document.fonts, focused: () => document.activeElement });
   </script>
 </V2Layout>
 
@@ -1373,7 +1379,9 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
    * ticket #109: 67 px, under its 68). An anchor of a block, or of its
    * title, lands under the band of the tabs (the shell's scroll padding, which counts that band in every
    * window: where it does not stick, a block lands right under it, the tabs in view): the sheet's band is
-   * then shown whole, in its place in the flow or stuck. scripts/lib/check-a11y.mjs (fileFolderProblems)
+   * then shown whole, in its place in the flow or stuck. A frame that scrolls (src/lib/scroll-frames.mjs),
+   * reached backwards by the keyboard, lands under what sticks too, with 6 px more for its focus ring,
+   * 4 px around it; and those 6 px at the foot of the window. scripts/lib/check-a11y.mjs (fileFolderProblems)
    * reads the cover; scripts/lib/check-shell.mjs the places and the anchors, at every width.
    */
   .file-sheets > .block > .block-band {
@@ -1393,6 +1401,11 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
     background-blend-mode: multiply;
   }
 
+  .file-sheets > .block > .block-body [data-scroll-frame] {
+    scroll-margin-top: 6px;
+    scroll-margin-bottom: 6px;
+  }
+
   @media (min-width: 640px) and (min-height: 720px) {
     .file-sheets > .block > .block-band {
       position: sticky;
@@ -1402,6 +1415,10 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
 
     .file-sheets > .block > .block-body [id] {
       scroll-margin-top: calc(var(--sheet-gap) + var(--sheet-band-h));
+    }
+
+    .file-sheets > .block > .block-body [data-scroll-frame] {
+      scroll-margin-top: calc(var(--sheet-gap) + var(--sheet-band-h) + 6px);
     }
   }
 </style>
