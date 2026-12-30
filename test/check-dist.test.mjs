@@ -34,6 +34,7 @@ const LINES = [
   'Measurement slip: ',
   'Reflow: ',
   'Scroll frames: ',
+  'Addresses of headings: ',
   'Tabs: on ',
   'Stuck on top: on 5 product page(s) with blocks, from 320 to 1920 px wide and at every height, in each language, once more than the bar sticks the whole takes 40 % of the window at most (the most: ',
   'Home page: ',

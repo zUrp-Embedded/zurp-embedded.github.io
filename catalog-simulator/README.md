@@ -68,12 +68,14 @@ démonstration, pas ceux des produits :
   sa fiche les écrit aussi, dans `fileStatus` —, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` :
   l'onglet Overview en deux langues, toutes deux publiées, le lecteur en voit une, chacune avec un
   titre `## Firmware`, la même ancre, et un lien vers le sien ;
-  `example.en.md` et `example.fr.md`, un cas suivi du début à la fin, inventé, dans les deux langues ; pas
+  `example.en.md` et `example.fr.md`, un cas suivi du début à la fin, inventé, dans les deux
+  langues, aux mêmes titres : l'adresse d'un titre de l'un mène le lecteur de l'autre à son pendant
+  (`src/lib/heading-arrival.mjs`), quand celle d'un titre d'Overview le mène au bloc ; pas
   d'`assembly` (onglet absent) ; `setup.fr.md` seul (montré à tout lecteur, marqué comme écrit en
   français seulement et `lang="fr"`), avec des liens vers ses titres : un accent, une ponctuation, deux
   titres au même texte ; `usage.en.md`, qui porte un titre de niveau 1, un lien `#calibration` vers
   un titre qui n'existe pas, un lien vers le titre `## Firmware` d'`overview.fr.md`, que seul le lecteur
-  français voit (l'anglais arrive au bloc Overview), une image manquante, seule dans un
+  français voit (l'anglais arrive au bloc Overview : les deux versions n'ont pas les mêmes titres), une image manquante, seule dans un
   lien qui disparaît avec elle, et une image hors de `9_Assets/`, un lien que son auteur a laissé vide, retiré aussi : quatre
   avertissements du rapport du catalogue — les deux images, des problèmes du moteur
   (`manual-left-out`) ; le titre, affiché sous le titre de son bloc, et le lien, dont le texte est

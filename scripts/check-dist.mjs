@@ -182,6 +182,9 @@
 //     as served, without JavaScript; has not the role `group` (no landmark) or a name in the reader's
 //     language; its focus ring would be cut, by an element around it or by what sticks on top; or the
 //     page has frames and no script that takes the stop off those whose content holds;
+//   - (ticket #225, scripts/lib/check-arrival.mjs) on a product page with a tab of its manual written in
+//     two languages, the address of a heading leads the reader of the other to nothing, or no script of
+//     the page takes them on from it;
 //   - (scripts/lib/check-shell.mjs) a page of the site (index.html, <slug>/index.html) has not the
 //     shell of the « Bureau chaleureux » mock-up, laid out as the human validated it on 2026-12-06
 //     and on 2026-12-28 (ticket #174): its header — on the brown ground, the zUrp Embedded plate linking to `/` (alt
@@ -420,6 +423,7 @@ import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
+import { arrivalCheck } from './lib/check-arrival.mjs';
 import { frameScriptProblems, framesCheck } from './lib/check-frames.mjs';
 import { WIDTHS as TAB_WIDTHS, tabArrowsProblems, tabsMechanismProblems } from './lib/check-tabs.mjs';
 import { STUCK_SHARE, STUCK_WIDTHS, stuckCheck } from './lib/check-stuck.mjs';
@@ -864,7 +868,9 @@ for (const f of pages) {
 console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s), ${homeReflowTexts} of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
 
 // --- 8d2. The frames that scroll across: reached with a keyboard, named, their ring whole (ticket #223) --
+// --- and the address of a heading of a manual, for the reader of its other language (ticket #225) ----
 let framed = 0;
+let arrivals = 0;
 for (const f of pages) {
   if (!productOf.has(f.rel)) continue;
   const html = readFileSync(f.abs, 'utf8');
@@ -879,8 +885,12 @@ for (const f of pages) {
     return file ? readFileSync(file.abs, 'utf8') : text;
   });
   errors.push(...frameScriptProblems(html, scripts, `dist/${f.rel}`));
+  const arrival = arrivalCheck(html, scripts, `dist/${f.rel}`);
+  errors.push(...arrival.problems);
+  arrivals += arrival.headings;
 }
 console.log(`Scroll frames: ${framed} around the tables and the blocks of code of ${productOf.size} product page(s), each a stop of the Tab key without JavaScript, named in each language, its focus ring whole`);
+console.log(`Addresses of headings: ${arrivals} of a manual written in two languages, each leading the reader of the other to a place they see`);
 
 // --- 8e. One block shown at a time, chosen by the anchor, without JavaScript (ticket #81) -----------
 let tabbed = 0;

@@ -56,7 +56,9 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
 2. **Son README.** [`{{{readmeSkeleton}}}`]({{{readmeSkeleton}}}) (ce dossier) est le **squelette de
    README** : un README presque vide, en anglais, dont les commentaires disent où coller le bloc
    d'en-tête du produit et le bloc de pied de page (§ 2). Copie-le en `README.md` à la racine du
-   dépôt ; le reste s'écrit à la main, selon la norme du README produit (§ 2).
+   dépôt ; le reste s'écrit à la main. La norme du README produit (§ 2) dit le peu qui est
+   obligatoire ; tout le reste est libre. Le squelette ne montre qu'une langue : écris aussi le
+   français, dans ce fichier ou dans un second (§ 2, « Un seul fichier, ou deux »).
 3. **Ses workflows.** {{#signal}}Le workflow de signal et l'étape{{/signal}}{{^signal}}L'étape{{/signal}}
    de CI du contrôle d'un membre, posés tels quels (§ 5, {{#signal}}« Le workflow de signal » et {{/signal}}« Le contrôle
    en CI »).
@@ -141,23 +143,29 @@ est la plus récente vient en tête ; les produits sans release suivent, par ord
 ## 2. En-tête et pied de page de README de chaque produit
 
 Pour chaque produit, copie le bloc de `repos/<produit>.md` (ce dossier) **en tête** du `README.md`
-de son dépôt. Le bloc va du commentaire `<!-- {{{begin}}} … -->` au commentaire
-`<!-- {{{end}}} -->`, tous deux inclus. Il ne contient que des adresses, dont le contenu est tenu à
-jour ailleurs : **il se met à jour seul** quand le site se reconstruit (release publiée dans un dépôt,
-`9_Assets/` modifié). Ne le modifie pas. Le texte du README (titre, présentation, documentation)
-s'écrit à la main sous le bloc, comme dans tout dépôt.
+de son dépôt (et de son `README.fr.md`, s'il en a un : « Un seul fichier, ou deux », plus bas). Le
+bloc va du commentaire `<!-- {{{begin}}} … -->` au commentaire `<!-- {{{end}}} -->`, tous deux inclus.
+Il ne contient que des adresses, dont le contenu est tenu à jour ailleurs : **il se met à jour seul**
+quand le site se reconstruit (release publiée dans un dépôt, `9_Assets/` modifié). Ne le modifie pas.
+Le texte du README (titre, présentation, documentation) s'écrit à la main sous le bloc, comme dans tout
+dépôt.
 
-**Quand le recoller.** Le bloc se colle une fois, et se recolle dans un seul cas : la fiche nomme une
-autre image pour lui. Il porte le chemin de l'image qu'il montre, et ce chemin change :
+**Quand le recoller.** Le bloc se colle une fois. Il se recolle, à la place de l'ancien et marqueurs
+compris, quand celui de `repos/<produit>.md` n'est plus celui que porte le README :
 
-- quand `readmeImage:` est **ajouté, changé ou retiré** ;
-- pour un produit sans `readmeImage:`, quand son affiche est ajoutée, retirée ou nommée autrement
-  (`poster:`).
+- **le chemin de l'image qu'il montre a changé** : quand `readmeImage:` est
+  **ajouté, changé ou retiré** ; pour un produit sans `readmeImage:`, quand son affiche est ajoutée,
+  retirée ou nommée autrement (`poster:`) ; quand le fichier nommé manquait et arrive, ou l'inverse ;
+- **le dépôt a changé de nom** : les adresses du bloc en viennent ;
+- **le bloc collé est d'une version ancienne** : l'affiche et le badge de statut seulement, l'ancien
+  badge de licence de GitHub (`![licence](https://img.shields.io/github/license/…)`), ou un ancien
+  en-tête (nom, slogan, badges de licence, phrase de licence) ;
+- **le bloc collé a été retouché**.
 
-Le bloc de `repos/<produit>.md` suit au déploiement suivant du site : recolle-le alors, à la place de
-l'ancien (le build signale l'écart, § 5, « Ce que le build compare au kit »). C'est la seule exception
-au « never again » de son commentaire d'ouverture. **Une image remplacée sous le même nom ne demande
-rien** : le bloc la montre déjà.
+Quand l'image ou le nom change, le bloc de `repos/<produit>.md` suit au déploiement suivant du site :
+recolle-le alors. Le build signale tout écart (§ 5, « Ce que le build compare au kit »). Hors de ces
+cas, le « never again » de son commentaire d'ouverture vaut toujours. **Une image remplacée sous le
+même nom ne demande rien** : le bloc la montre déjà.
 
 Dans l'ordre :
 
@@ -243,22 +251,15 @@ readmeImage: <image>.png            # dans 9_Assets/, à côté de la fiche
   illisible —, le produit est publié quand même, et son bloc est celui d'une fiche sans `readmeImage:` :
   il montre l'affiche, ou aucune image si le produit n'a pas d'affiche. Le rapport du build du site et
   le contrôle en CI le signalent, en avertissement. Pose donc l'image avant de recoller le bloc.
-- **Recolle le bloc** quand tu ajoutes, changes ou retires `readmeImage:` ; pas quand tu remplaces
-  l'image sous le même nom (« Quand le recoller », plus haut).
-
-**Un bloc collé avant cette version** (affiche et badge de statut seulement, ou avec l'ancien badge
-de licence de GitHub, `![licence](https://img.shields.io/github/license/…)`) : **recolle-le une
-fois**, marqueurs compris, pour recevoir les deux badges de licence. Un dépôt qui porte encore un
-ancien en-tête (nom, slogan, badges de licence, phrase de licence) : remplace-le de même, une
-dernière fois, par ce bloc.
+- **Quand recoller le bloc** : « Quand le recoller », plus haut.
 
 **Le pied de page**, le même pour tous les produits. Copie le bloc de `footer.md` (ce dossier :
 [`zUrp-Embedded/.github` → `readme-kit/footer.md`]({{{orgUrl}}}/.github/blob/main/readme-kit/footer.md))
-**à la fin** du `README.md` de chaque dépôt, après les deux parties de langue, **une seule fois**. Le
-bloc va du commentaire `<!-- {{{footerBegin}}} … -->` au commentaire `<!-- {{{footerEnd}}} -->`, tous
-deux inclus. Il **remplace la signature écrite à la main** : un README n'a pas d'autre signature.
-Comme l'en-tête, il ne contient que des adresses, et il **se met à jour seul**. Lui ne se recolle
-jamais ; ne le modifie pas. Dans l'ordre :
+**à la fin** du `README.md` de chaque dépôt, après tout le texte, **une seule fois** (et de même à la
+fin de son `README.fr.md`, s'il en a un). Le bloc va du commentaire `<!-- {{{footerBegin}}} … -->` au
+commentaire `<!-- {{{footerEnd}}} -->`, tous deux inclus. Il **remplace la signature écrite à la main**.
+Comme l'en-tête, il ne contient que des adresses, et il **se met à jour seul**. Rien de la fiche ne le
+change : il ne se recolle que s'il a été retouché. Ne le modifie pas. Dans l'ordre :
 
 - **La plaque** zUrp Embedded, {{{siteUrl}}}/brand/zurp-plate.webp, celle qui ouvre chaque page du site (sur un fond transparent : elle se lit sur le fond clair comme sur le fond sombre de GitHub). Elle mène au site.
 - **La signature**, {{{siteUrl}}}/brand/signature.png, une image que le site dessine à chaque build depuis ses
@@ -271,39 +272,96 @@ jamais ; ne le modifie pas. Dans l'ordre :
 href="{{{siteUrl}}}/">zUrp Embedded</a> — a subsidiary of zUrp Industries. …</sub></p>`, ou toute
 autre) : remplace-la par ce bloc, une dernière fois.
 
-**La norme du README produit** (décisions de l'humain, 2026-10-10 et 2026-10-20). Elle vaut pour
-tous les produits.
+### La norme du README produit
+
+Elle vaut pour le README à la racine du dépôt de chaque produit, en un fichier ou en deux. Les
+`README.md` d'une phrase des dossiers (§ 5) n'en relèvent pas.
+
+**Obligatoire pour tous**, et rien de plus :
+
+1. **Les deux blocs, tels quels** : le bloc d'en-tête en haut, le bloc de pied de page à la fin
+   (ci-dessus).
+2. **Le nom du projet en titre**, sous le bloc d'en-tête, **puis une ligne qui dit ce que c'est**.
+3. **Le français et l'anglais, avec le même contenu.**
+4. **Rien qui se périme dans le texte** : ni date relative (« cette semaine »), ni numéro de version
+   écrit dans la prose. Écris un état plutôt qu'une date.
+5. **Les images en chemin relatif vers `9_Assets/`.** Les deux blocs, eux, gardent leurs adresses.
+6. **Chaque licence dans son fichier** : la licence logicielle dans `LICENSE` ; la licence matérielle,
+   quand le projet a du matériel, dans `LICENSE-HARDWARE` (« Les deux fichiers de licence », plus bas).
+
+**Libre pour chaque projet** :
+
+- les sections, leur ordre et leurs titres ;
+- le ton ;
+- la mise en page du titre : centré ou non, avec ou sans slogan, liens ou bannière ;
+- un seul fichier, ou deux.
+
+**Un README déjà écrit n'est pas à refaire.** Celui qui suit la norme précédente (sections fixées,
+français puis anglais dans un seul fichier) reste conforme ; son slogan, sous le titre, tient lieu de
+ligne de présentation.
 
 **Qui écrit quoi.** Le **projet écrit le fond** de son README, dans les deux langues, et de
-`9_Assets/` : sa fiche, son manuel (§ 7), ses images. **Les mainteneurs du site tiennent la
-forme** : cette norme, les blocs communs, et une relecture de forme avant la première publication du
-README et avant chaque release. Le projet leur envoie ses fichiers ; les mainteneurs du site
-renvoient des corrections de forme, jamais une réécriture du fond. En cas de désaccord, l'humain
-tranche. Le bloc d'en-tête et le bloc de pied de page ne sont ni écrits ni modifiés par le projet
-(ci-dessus).
+`9_Assets/` : sa fiche, son manuel (§ 7), ses images. **Les mainteneurs du site relisent la forme**,
+avant la première publication du README et avant chaque release : la liste obligatoire ci-dessus, et
+elle seule. Ils ne corrigent ni les sections, ni le ton, et ne réécrivent jamais le fond. Le projet
+leur envoie ses fichiers ; ils renvoient leurs corrections. En cas de désaccord, le responsable de
+l'organisation tranche. Le bloc d'en-tête et le bloc de pied de page ne sont ni écrits ni modifiés par
+le projet (ci-dessus).
 
-**Deux langues : le français, puis l'anglais.** Les deux parties portent les mêmes sections, dans le
-même ordre. De haut en bas :
+### Les deux fichiers de licence
 
-1. **La tête commune**, une seule fois : le bloc d'en-tête ; le nom en titre centré, le slogan
-   dessous ; une barre de liens (site, documentation si `7_Docs/` existe, releases, organisation) ;
-   la bannière de statut quand il y en a une (`wip` : « Work in progress — do not build yet » ;
-   `future` : « Design phase »).
-2. **La ligne de langue**, sous la tête : elle mène à la partie anglaise par une ancre.
-3. **La partie française**, de `## Pourquoi <Nom> ?` à `## Licence`.
-4. **La partie anglaise**, de `## Why <Nom>?` à `## License`. Elle commence par ce titre, et c'est
-   son ancre que vise la ligne de langue.
-5. **Le bloc de pied de page**, une seule fois, qui ferme le fichier : il porte la signature (ci-dessus),
-   à la place de toute signature écrite à la main.
+`LICENSE` porte la licence **logicielle** (MIT, GPL…) : c'est celle que GitHub reconnaît et affiche
+dans l'encadré « About » du dépôt. `LICENSE-HARDWARE` porte la licence **matérielle** (OCL v1.1,
+CERN-OHL…), son titre officiel en première ligne. Le site ne déplace ni ne corrige aucune licence : il
+affiche ce que le dépôt déclare, à l'endroit où il le déclare — une licence matérielle posée dans
+`LICENSE` s'affiche comme la licence logicielle du produit.
 
-Le squelette, sur l'exemple de Basilisk (`…` : ce que le projet écrit) :
+### Un seul fichier, ou deux
+
+**Un seul fichier**, `README.md` : une partie par langue, le français puis l'anglais, ou l'inverse. Les
+deux blocs et le titre n'y sont qu'une fois. Sous le titre, une **ligne de langue** mène le lecteur à la
+seconde partie, par l'ancre du titre qui ouvre cette partie, quel que soit ce titre :
+
+```markdown
+**Français** · [English below](#why-basilisk)
+```
+
+**L'ancre** est celle que GitHub donne au titre : son texte en minuscules, chaque espace remplacé par
+`-`, la ponctuation retirée (`?`, `.`, `&`… ; les `-` et `_` restent), les accents gardés.
+
+| titre qui ouvre la seconde partie | ancre |
+|---|---|
+| `## Why Basilisk?` | `#why-basilisk` |
+| `## Why Iron Maiden?` | `#why-iron-maiden` |
+| `## Pourquoi Basilisk ?` | `#pourquoi-basilisk-` (l'espace avant le `?` laisse un `-`) |
+| `## Installation`, quand la première partie a déjà ce titre | `#installation-1` |
+
+**Deux fichiers**, à la racine du dépôt : `README.md` en anglais, celui que GitHub affiche, et
+`README.fr.md` en français.
+
+- **Chacun porte les deux blocs**, l'en-tête en haut et le pied de page à la fin, les mêmes dans les
+  deux, et son titre suivi de sa ligne de présentation.
+- **Chacun a un lien vers l'autre**, sous le titre par exemple : `**English** · [Français](README.fr.md)`
+  dans `README.md`, `[English](README.md) · **Français**` dans `README.fr.md`.
+- **Le build ne compare que les blocs de `README.md`** (§ 5, « Ce que le build compare au kit »), et le
+  contrôle en CI de même : un bloc absent ou ancien dans `README.fr.md` n'est pas signalé. Quand tu
+  recolles un bloc, recolle-le dans les deux.
+
+### Un exemple pour un appareil
+
+**Tout ce qui suit est un conseil, rien n'est obligatoire** : un plan qui convient à un appareil, avec
+sa carte, son boîtier et son firmware. Un projet le suit, en prend une partie, ou écrit le sien.
+
+Le squelette, sur l'exemple de Basilisk, en un seul fichier (`…` : ce que le projet écrit) :
 
 ```markdown
 <!-- {{{begin}}} … -->
-… le bloc d'en-tête de repos/<produit>.md, collé une fois …
+… le bloc d'en-tête de repos/<produit>.md, tel quel …
 <!-- {{{end}}} -->
 
 <h1 align="center">Basilisk</h1>
+
+<p align="center">Adaptateur Sony E pour caméras astro · Sony E adapter for astro cameras</p>
 
 <p align="center"><strong><em>Bend the glass to your will</em></strong></p>
 
@@ -328,16 +386,17 @@ Le squelette, sur l'exemple de Basilisk (`…` : ce que le projet écrit) :
 ---
 
 <!-- {{{footerBegin}}} … -->
-… le bloc de pied de page de footer.md, collé une fois …
+… le bloc de pied de page de footer.md, tel quel …
 <!-- {{{footerEnd}}} -->
 ```
 
-**L'ancre de la ligne de langue** est celle que GitHub donne au titre `## Why <Nom>?` : le texte du
-titre en minuscules, chaque espace remplacé par `-`, la ponctuation retirée (`?`, `.`, `&`… ; les
-`-` et `_` restent). `## Why Basilisk?` donne `#why-basilisk` ; un nom en deux mots, `## Why Iron
-Maiden?`, donne `#why-iron-maiden`.
+- **La tête** sert aux deux langues : le nom, la ligne qui dit ce que c'est, dans les deux langues, puis
+  le slogan. La barre de liens mène au site, à la documentation (`7_Docs/`), aux releases, à
+  l'organisation. Une bannière de statut peut suivre (`wip` : « Work in progress — do not build yet » ;
+  `future` : « Design phase »).
+- **Les deux parties** portent les mêmes sections, dans le même ordre.
 
-**Les sections**, dans chaque langue, dans cet ordre :
+**Les sections**, dans chaque langue :
 
 | partie anglaise | partie française |
 |---|---|
@@ -353,30 +412,15 @@ Maiden?`, donne `#why-iron-maiden`.
 | `## Repository layout` | `## Contenu du dépôt` |
 | `## License` | `## Licence` |
 
-`Why <Nom>?` est le paragraphe qui promet de ridiculiser l'équivalent du commerce, bâti uniquement sur
-des faits du dépôt ; `At a glance`, les caractéristiques. **La liste n'est pas fermée** : un projet
-ajoute la section dont il a besoin, à sa place (Basilisk a une section `Flash`, entre `Software` et
-`Build`). **Une section n'existe que si le dépôt a de quoi la remplir** : un produit qui n'a rien à
-assembler n'a pas de section Assembly.
-
-**Assembly** résume l'assemblage : les pièces, les grandes étapes. Elle vient après Hardware et
-renvoie au détail : l'information brute reste dans les dossiers du dépôt (`1_Board/`, `2_Hardware/`,
-`3_3D-Models/`), le pas-à-pas complet dans l'onglet Assembly du manuel de la page produit (§ 7).
-
-**Le ton**, que relisent les mainteneurs du site : une seule voix, « we » / « nous », comme le
-manifeste du site ; aucun texte qui vieillit (date relative, « cette semaine », numéro de version
-écrit dans la prose) — un état plutôt qu'une date. `Why <Nom>?` reste bâti uniquement sur des faits du dépôt.
-
-**Les images et la documentation.** Toute image est un chemin relatif vers `9_Assets/`, en WebP à la
-taille d'affichage ; l'original reste là où il est produit. Le détail technique vit dans `7_Docs/`,
-au projet.
-
-**Les deux fichiers de licence.** `LICENSE` porte la licence **logicielle** (MIT, GPL…) : c'est
-celle que GitHub reconnaît et affiche dans l'encadré « About » du dépôt. `LICENSE-HARDWARE` porte la
-licence **matérielle** (OCL v1.1, CERN-OHL…), son titre officiel en première ligne. Le site ne
-déplace ni ne corrige aucune licence : il affiche ce que le dépôt déclare, à l'endroit où il le
-déclare — une licence matérielle posée dans `LICENSE` s'affiche comme la licence logicielle du
-produit.
+- **N'écris que celles que le dépôt a de quoi remplir** : un produit qui n'a rien à assembler se passe
+  d'Assembly. Ajoute celles qui manquent : Basilisk a une section `Flash`, entre `Software` et `Build`.
+- **`Why <Nom>?`** dit pourquoi l'appareil existe face à son équivalent du commerce, à partir des faits
+  du dépôt ; s'en moquer est permis. **`At a glance`** donne les caractéristiques.
+- **`Assembly`** résume l'assemblage : les pièces, les grandes étapes. L'information brute reste dans les
+  dossiers du dépôt (`1_Board/`, `2_Hardware/`, `3_3D-Models/`), le pas-à-pas complet dans l'onglet
+  Assembly du manuel de la page produit (§ 7).
+- **Les images** gagnent à être en WebP, à leur taille d'affichage ; l'original reste là où il est
+  produit. **Le détail technique** a sa place dans `7_Docs/`.
 
 ## 3. Carte d'aperçu (Social preview) de chaque dépôt
 
@@ -735,7 +779,8 @@ déploiement du site (onglet **Actions**). **Un écart n'empêche jamais la publ
 et ne fait jamais échouer le build : le produit est publié quand même. Les écarts :
 
 - `README.md` absent, ou sans le bloc d'en-tête de son produit (§ 2), ou avec ce bloc retouché, ou
-  resté celui d'une autre image (§ 2, « Quand le recoller ») ;
+  resté celui d'une autre image (§ 2, « Quand le recoller ») ; `README.fr.md`, quand le projet en a un,
+  n'est pas lu ;
 - de même pour le bloc de pied de page (§ 2) ;
 {{#signal}}
 - `{{{workflow}}}` absent, ou différent de [`{{{file}}}`]({{{file}}}) (plus haut, « Le workflow de
@@ -936,10 +981,25 @@ Le même lien marche donc sur GitHub et sur la page, où il affiche le bloc du t
 - **une ancre qui ne correspond à rien** — ni un titre du fichier, ni une ancre de la page — n'arrête
   rien : le texte du lien est affiché sans lien, et le rapport du build le signale ;
 - `[câblage](setup.fr.md#câblage)` vise un titre d'un **autre fichier** du manuel. Si ce fichier n'a pas
-  ce titre, ou si le lecteur voit cet onglet dans une autre langue, le lien affiche le bloc de l'onglet.
+  ce titre, ou si aucun lecteur ne voit les deux textes ensemble (un lien d'un texte anglais vers le
+  fichier français d'un onglet écrit dans les deux langues), le lien affiche le bloc de l'onglet. Depuis un
+  onglet écrit dans une seule langue, le lecteur de l'autre langue arrive comme par une adresse partagée,
+  ci-dessous.
 
-Dans la barre d'adresse, l'ancre d'un titre est propre à la page (`#setup.fr.câblage`) : pour un lien
-depuis l'extérieur, vise l'onglet, dont l'ancre est stable.
+**L'adresse d'un titre se partage**, dans les deux langues. Dans la barre d'adresse, son ancre porte
+l'onglet et la langue : `#setup.fr.câblage`. Le lecteur garde sa langue, quelle que soit celle de
+l'adresse :
+
+- s'il lit l'onglet dans la langue de l'adresse, il arrive au titre ;
+- s'il le lit dans une autre, il arrive au titre de même place dans sa version, **à condition que les deux
+  fichiers aient autant de titres, dans le même ordre, chacun du même niveau** (`##` face à `##`, `###`
+  face à `###`) ; leur texte, lui, est traduit. Sinon, il arrive au début de l'onglet. Rien ne vérifie que
+  deux titres de même place disent la même chose : garde les sections dans le même ordre ;
+- sans JavaScript, la page est en anglais : l'adresse d'un titre français affiche l'onglet, sans arriver à
+  la section, si l'onglet est aussi écrit en anglais.
+
+**L'adresse d'un titre change quand le titre change** : un ancien lien mène alors en haut de la page. Pour
+un lien qui doit durer, vise l'onglet, dont l'adresse reste stable.
 
 Un produit qui a
 quelque chose à installer (§ 6) n'a pas de bloc Setup pour autant : seul un fichier `setup.*.md` en

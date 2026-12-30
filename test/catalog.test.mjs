@@ -631,8 +631,48 @@ test('7. the README kit is generated from the built catalog: one header per prod
     "le produit est publié quand même, et son bloc est celui d'une fiche sans `readmeImage:` : il montre l'affiche, ou aucune image si le produit n'a pas d'affiche.",
     'quand `readmeImage:` est **ajouté, changé ou retiré**',
     '**Une image remplacée sous le même nom ne demande rien**',
-    "C'est la seule exception au « never again » de son commentaire d'ouverture.",
+    // Every case in one place (ticket #226): the image, the repository renamed, an old block, one edited.
+    '**le dépôt a changé de nom**',
+    "**le bloc collé est d'une version ancienne**",
+    '**le bloc collé a été retouché**',
+    "Hors de ces cas, le « never again » de son commentaire d'ouverture vaut toujours.",
   ]) assert.ok(section2.includes(said), `the image of the README: ${said}`);
+  for (const former of ['la seule exception', 'dans un seul cas', 'Un bloc collé avant cette version', 'Lui ne se recolle jamais']) assert.ok(!section2.includes(former), `no longer said: ${former}`);
+  // The norm of a product's README (ticket #226, the human's decision of 2026-12-30): a short list
+  // everyone owes, all the rest free; one file or two; the sections, an example for a device.
+  const part = (from, to) => {
+    const start = section2.indexOf(from);
+    const end = section2.indexOf(to, start);
+    assert.ok(start !== -1 && end > start, `§ 2 holds « ${from} », then « ${to} »`);
+    return section2.slice(start, end);
+  };
+  const owed = part('**Obligatoire pour tous**', '**Libre pour chaque projet**');
+  assert.equal(owed.match(/ \d\. \*\*/g)?.length, 6, 'what every README owes: six items, no more');
+  for (const said of [
+    '**Les deux blocs, tels quels**',
+    "**puis une ligne qui dit ce que c'est**",
+    "**Le français et l'anglais, avec le même contenu.**",
+    '**Rien qui se périme dans le texte** : ni date relative (« cette semaine »), ni numéro de version écrit dans la prose.',
+    '**Les images en chemin relatif vers `9_Assets/`.**',
+    'la licence logicielle dans `LICENSE` ; la licence matérielle, quand le projet a du matériel, dans `LICENSE-HARDWARE`',
+  ]) assert.ok(owed.includes(said), `owed by every README: ${said}`);
+  const free = part('**Libre pour chaque projet**', '**Qui écrit quoi.**');
+  for (const said of ['les sections, leur ordre et leurs titres', 'le ton', 'la mise en page du titre', 'un seul fichier, ou deux', "**Un README déjà écrit n'est pas à refaire.**"]) assert.ok(free.includes(said), `free: ${said}`);
+  const layout = part('### Un seul fichier, ou deux', '### Un exemple pour un appareil');
+  for (const said of [
+    "par l'ancre du titre qui ouvre cette partie, quel que soit ce titre",
+    '`README.md` en anglais, celui que GitHub affiche, et `README.fr.md` en français',
+    '**Chacun porte les deux blocs**',
+    "**Chacun a un lien vers l'autre**",
+    '**Le build ne compare que les blocs de `README.md`**',
+  ]) assert.ok(layout.includes(said), `one file or two: ${said}`);
+  const example = section2.slice(section2.indexOf('### Un exemple pour un appareil'));
+  assert.ok(example.includes("**Tout ce qui suit est un conseil, rien n'est obligatoire**"), 'the example: an advice');
+  // The skeleton and the sections are in the example, nowhere before it.
+  for (const said of ['<h1 align="center">Basilisk</h1>', '| `## Hardware` | `## Matériel` |', '| `## License` | `## Licence` |']) {
+    assert.ok(example.includes(said) && section2.split(said).length === 2, `in the example only: ${said}`);
+  }
+  assert.doesNotMatch(section2, /une seule voix|promet de ridiculiser|Deux langues : le français, puis l'anglais/, 'no tone, no paragraph, no order imposed any more');
   assert.ok(flat.includes('Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`)'), 'the fields of the engine, `readmeImage` among them');
   assert.ok(flat.includes("une affiche ou une image du README absente, illisible ou dont l'extension n'est pas le format de ses octets"), 'what the check of a member says of the images');
   assert.ok(flat.includes('**La casse ne compte pas dans `section:` et `status:`**'), 'the case of a section and of a status');

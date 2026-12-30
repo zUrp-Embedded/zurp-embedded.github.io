@@ -33,7 +33,8 @@
 //     an <h3>, never skipping a level; each in-page link of it to an id of the page as its reader sees
 //     it, or to one of a block of the manual in another language: a text written in one language is
 //     read by everyone, and may link a heading of a file only some of them see (src/lib/manual.mjs,
-//     seenTogether) — the others get its block, which a hidden target opens all the same; no link of it
+//     seenTogether) — the others are taken on to its counterpart in theirs, else to its block
+//     (src/lib/heading-arrival.mjs, checked by scripts/lib/check-arrival.mjs); no link of it
 //     empty — neither a text nor an image: a stop of the Tab key that says nothing. The rendering takes
 //     every such link out, its author's too (manualHtml), so that this refuses the site's work alone,
 //     never a project's words;

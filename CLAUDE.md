@@ -323,6 +323,14 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   langue autre que l'anglais est marqué d'une ligne (`product.manual.fallback.<langue>`, quand le
   site a la phrase de cette langue) ; rien d'autre de caché que par les onglets : un bloc affiché se
   lit en entier sans JavaScript, en anglais sinon dans la première langue écrite (`manualPageProblems` de `scripts/lib/check-manual.mjs`).
+  **L'adresse d'un titre de manuel** porte sa langue ; le lecteur garde la sienne (ticket #225, demande de
+  l'humain du 2026-12-30) : quand elle vise un titre de la version cachée, le script de la page
+  (`src/lib/heading-arrival.mjs`) le mène, à l'ouverture et à chaque changement d'adresse, au titre de même
+  place dans la version montrée, si les deux ont la même suite de niveaux de titres (tels qu'affichés, `h3`
+  à `h6`), sinon au début de l'onglet. La place, jamais le texte, voulu : rien ne dit quel titre traduit
+  quel autre. Il remplace l'adresse par celle de l'arrivée (`location.replace`, aucune étape d'historique) et
+  le navigateur fait le reste ; un titre sans ancre (de ponctuation seule) garde l'adresse du lien et la page
+  y défile. Sans JavaScript, l'onglet s'ouvre, sans plus (`scripts/lib/check-arrival.mjs`).
   Dans un manuel, un mot trop long du texte se coupe, jamais dans un tableau (ticket #223, demande de
   l'humain du 2026-12-30) : une cellule garde ses mots entiers et un code en ligne sur une seule ligne —
   une commande coupée se recopie mal —, et le tableau défile dans son cadre, plus souvent qu'avant au
@@ -397,12 +405,13 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   moteur, facultatif, aux règles de `poster` ; 800 px de large, son texte alternatif
   `header.readmeImageAlt` de `kit.yml`), sinon l'affiche (420 px ; aussi quand cette image est absente ou
   illisible, avis `readme-image-left-out`), sinon aucune image ; le site, ses cartes et le README de
-  l'org montrent toujours l'affiche, jamais elle. Il se recolle seulement quand `readmeImage` est ajouté,
-  changé ou retiré (ou, sans lui, quand `poster` l'est), pas quand l'image est remplacée sous le même nom.
+  l'org montrent toujours l'affiche, jamais elle. Il se recolle quand il n'est plus celui
+  du kit : `readmeImage` ajouté, changé ou retiré (ou, sans lui, `poster`), dépôt renommé, bloc
+  d'une version ancienne ou retouché ; pas quand l'image est remplacée sous le même nom.
   Le bloc d'un produit sans `readmeImage` ne change pas d'un octet, notice d'ouverture comprise : les
   README déjà collés lui sont comparés ; c'est pourquoi la notice dit encore « never again », voulu, et le
-  guide (§ 2) porte l'exception. Gremlin, au simulateur, est le produit qui nomme cette image. Les URL du
-  kit vers le site s'écrivent dans les gabarits (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de
+  guide (§ 2, « Quand le recoller ») dit les cas. Gremlin, au simulateur, est le produit qui nomme cette
+  image. Les URL du kit vers le site s'écrivent dans les gabarits (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de
   `dist/`.
 - Le style des pages est celui du template « Bureau of Measures » : crème seulement
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
@@ -881,7 +890,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   par Chimera, la fiche aux mots longs du simulateur, et son manuel ; chaque cadre qui défile d'une page
   produit atteint au clavier sans JavaScript, son rôle, son nom dans chaque langue, son anneau entier — ni
   rogné autour de lui, ni sous ce qui colle —, et la page qui en a porte leur script —
-  `scripts/lib/check-frames.mjs` ; aucun lien vide dans un manuel — `scripts/lib/check-manual.mjs`).
+  `scripts/lib/check-frames.mjs` ; sur une page dont un onglet du manuel est en deux langues, le script qui
+  mène de l'adresse d'un titre caché à un endroit que le lecteur voit, joué pour chaque titre dans chaque
+  langue — `scripts/lib/check-arrival.mjs` ; aucun lien vide dans un manuel — `scripts/lib/check-manual.mjs`).
 - `npm run readme-kit` (`node zurp-o-matic/readme-kit.mjs`) — après un build : écrit le kit README
   dans `.zurp-catalog/readme-kit/` depuis le catalogue construit et les gabarits de
   `content/readme-kit/` ; échoue sans rien écrire si un gabarit nomme une valeur absente de sa vue.
@@ -929,7 +940,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `REVISED: …` héritées du moteur disent une provenance vraie, elles restent telles quelles ; n'en
   ajoute pas et ne les tiens pas à jour (git tient l'histoire).
 - Le site publie le kit README de l'organisation et la norme des dépôts produit (arborescence,
-  nommage des fichiers de carte : § 5 de `content/readme-kit/guide.md`) ; il ne commite pas le kit.
+  nommage des fichiers de carte : § 5 de `content/readme-kit/guide.md`) ; il ne commite pas le kit. La
+  norme du README d'un produit (§ 2) est réduite à un cadre commun, voulu (décision de l'humain du
+  2026-12-30, ticket #226) : une courte liste obligatoire ; les sections, le ton, un fichier ou deux sont
+  libres, et la liste de sections n'est qu'un exemple pour un appareil.
 - Aucune liste de produits n'est tenue à la main (le site publie ce qu'il découvre). Un produit de
   plus = un dépôt de plus dans l'organisation (et dans `catalog-simulator/repos/` pour le build hors
   ligne).
@@ -1000,5 +1014,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-arrival.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/heading-arrival.test.mjs test/home.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

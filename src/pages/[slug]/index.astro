@@ -354,10 +354,14 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
     // the root, which the anchors in its body count to land under it once stuck (THE SHEET'S BAND) —
     // its title on two lines, its reference on a line of its own, the name in it a little larger;
     // without JavaScript the CSS's value stands. It shows nothing and moves nothing.
+    // Then the arrival by the address of a heading of the manual written in another language than the
+    // reader's (ticket #225): taken on to its counterpart in the version shown, else to its tab
+    // (src/lib/heading-arrival.mjs) — after the marks, whose measure its landing counts.
     // Then the frames that scroll across, on any page with a table or a block of code: each a stop of
     // the Tab key as served, the script takes the stop off those whose content holds
     // (src/lib/scroll-frames.mjs).
     import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../../lib/file-tabs.mjs';
+    import { followAddress } from '../../lib/heading-arrival.mjs';
     import { FRAME, followFrames } from '../../lib/scroll-frames.mjs';
 
     const band = document.querySelector<HTMLElement>('[data-file-tabs]');
@@ -419,6 +423,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
       [band, ...tabs].forEach((el) => moved.observe(el));
       window.addEventListener('hashchange', mark);
       mark();
+      followAddress(window);
     }
 
     followFrames(document.querySelectorAll<HTMLElement>(`[${FRAME}]`), { ResizeObserver: window.ResizeObserver, fonts: document.fonts, focused: () => document.activeElement });
@@ -1372,7 +1377,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
    * to 480 px (`.file-band`), and scrolls with its sheet, where it lies if it sticks: nothing jumps;
    * scripts/lib/check-stuck.mjs computes the whole on every page, at every width and height. The cover and the brown are laid at every width: they only
    * paint.
-   * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual) lands under
+   * An anchor in the body of the sheet (the conditions' sentence, a heading of the manual — one without
+   * an anchor too: the script may lead to it, src/lib/heading-arrival.mjs) lands under
    * the sheet's band where it sticks: its scroll margin, the gap and `--sheet-band-h`, the height of the sheet's
    * band — measured by the page's script on the sheet shown, its CSS value without JavaScript the band
    * with one line of title and its reference on a line of its own, the name in it 14 px (Block.astro,
@@ -1413,7 +1419,11 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
       z-index: 2;
     }
 
-    .file-sheets > .block > .block-body [id] {
+    .file-sheets > .block > .block-body [id],
+    .file-sheets > .block > .block-body h3,
+    .file-sheets > .block > .block-body h4,
+    .file-sheets > .block > .block-body h5,
+    .file-sheets > .block > .block-body h6 {
       scroll-margin-top: calc(var(--sheet-gap) + var(--sheet-band-h));
     }
 

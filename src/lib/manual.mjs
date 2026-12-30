@@ -67,7 +67,8 @@
 //     the block too when no reader of the text sees that file (`setup.fr.md#câblage` in an English
 //     text, with a setup.en.md: the French heading is hidden from whoever reads the link). When only
 //     some see it (a text written in one language, read by everyone), the heading: the others, from
-//     whom it is hidden, get its block, which the anchor opens all the same. Any other
+//     whom it is hidden, arrive as by an address shared in the other language, at the heading of the same
+//     place in theirs, else at its block (src/lib/heading-arrival.mjs). Any other
 //     relative link — a file of the repository, a file of the manual the page does not show — that
 //     file on GitHub (`<repo>/blob/HEAD/<path>`, its `#fragment` kept); one that climbs out of the
 //     repository, the repository; an absolute link, as written;
