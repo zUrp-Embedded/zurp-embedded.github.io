@@ -30,9 +30,10 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   vide à un site en ligne (`README.md`, en anglais), et son workflow de déploiement de référence
   (`deploy.yml`, à copier en `.github/workflows/deploy.yml` d'un site) : de la documentation du
   moteur, que le site ne lit ni ne lance — son déploiement est son propre
-  `.github/workflows/deploy.yml`. Trois outils du moteur v1.0.1 ne servent pas encore au site :
+  `.github/workflows/deploy.yml`. Trois outils du moteur v1.1.0 ne servent pas encore au site :
   `catalog/manual-links.mjs` (les liens et les ancres d'un manuel), `text-line.mjs` (une ligne de
   texte dans une image) et `seedfault.mjs` (un projet fictif, pour éprouver une installation neuve).
+  Ce que change chaque version et ce qu'un site fait pour la prendre : `zurp-o-matic/CHANGELOG.fr.md`.
 - **Sa configuration, `zurp-o-matic.yml`**, à la racine : l'org, l'URL du site (lue aussi par
   `astro.config.mjs`), le dépôt du README d'org, les dossiers d'un dépôt membre, le vocabulaire du
   catalogue (sections, statuts, onglets du manuel : leurs textes sont dans `content/`, les deux se
@@ -117,8 +118,9 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   publier écarte un produit (`name`, `section` ou `status` absent ou mal formé, un slug impossible) :
   un champ inconnu est ignoré, un autre champ mal formé retiré, un champ attendu de l'org
   (`tagline`, `category`) absent laisse le produit publié sans lui (`sheet-field-missing`), une
-  affiche absente ou illisible laisse le produit publié sans elle, chacun signalé au rapport
-  (doctrine du moteur b794a6e). Des fichiers attachés aux
+  affiche déclarée mais absente ou illisible laisse le produit publié sans elle (`poster-left-out`,
+  une faute), une affiche non déclarée aussi (`poster-undeclared`, un simple avis : elle est
+  facultative), chacun signalé au rapport (doctrine du moteur b794a6e). Des fichiers attachés aux
   releases, seule compte UNE release, la plus récente qui porte un fichier installable : son
   `manifest.json` d'ESP Web Tools et les fichiers qu'il nomme sont téléchargés et servis par Pages
   (`<slug>/firmware/<id>/`, ESP Web Tools épinglé à 10.4.0 dans `package.json`) ;
@@ -389,13 +391,17 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `simulator` (`catalog-simulator/`, hors ligne — voir son `README.md`).
 - Le kit README de l'organisation est généré au déploiement depuis ce même catalogue, par le moteur
   (`zurp-o-matic/readme-kit.mjs`) et les gabarits de `content/readme-kit/`, qui remplacent ceux du
-  moteur de même nom ; quatre gabarits du moteur restent les siens, le site n'en ayant pas :
-  `signal-workflow.md` (le workflow de signal), `member-check.md` (l'étape de CI du contrôle des
-  membres), `member-sheet.md` (l'exemple de fiche, `readme-kit/9_Assets/zurp.yml.example`) et
+  moteur de même nom ; cinq gabarits du moteur restent les siens, le site n'en ayant pas :
+  `signal-workflow.md` (le workflow de signal), `check-workflow.md` (le workflow du contrôle d'un membre,
+  `readme-kit/zurp-check.yml`, à copier tel quel en `.github/workflows/zurp-check.yml`),
+  `member-check.md` (l'étape de ce contrôle, `readme-kit/member-check.yml`, pour un membre qui a déjà
+  une CI), `member-sheet.md` (l'exemple de fiche, `readme-kit/9_Assets/zurp.yml.example`) et
   `member-readme.md` (le squelette de README, `readme-kit/member-readme.md`), en anglais. Outre le
-  README de l'org, les en-têtes, le pied de page et le mode d'emploi, le kit publie ces quatre
-  fichiers et `readme-kit/check/` (le contrôle d'un membre et la configuration que son étape
-  récupère). Le mode d'emploi (`content/readme-kit/guide.md`) dit les natures et leurs exigences
+  README de l'org, les en-têtes, le pied de page et le mode d'emploi, le kit publie ces cinq
+  fichiers et `readme-kit/check/` (le contrôle d'un membre et la configuration que sa ligne
+  récupère). Le build cherche la ligne du contrôle dans les `.yml` et `.yaml` placés directement dans
+  `.github/workflows/` et `.gitea/workflows/` d'un membre, et ne le signale que si aucun ne la porte ;
+  elle seule est comparée, alors que les blocs du README et le workflow de signal le sont tels quels. Le mode d'emploi (`content/readme-kit/guide.md`) dit les natures et leurs exigences
   depuis la vue du moteur (`natures`, `releasedStatus`), jamais d'une liste écrite à la main ; seules
   les valeurs de `readmeKitValues` (`src/lib/interpretation.mjs`) viennent du site, et aucune ne
   porte un nom que la vue du moteur a déjà (le moteur refuse le doublon). Le kit est
@@ -919,7 +925,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   rejoue `## Test` sur l'arbre de base avec le harnais de la tête ; y comparer le dossier livré
   rendrait rouge la base de toute PR qui touche un test du moteur.
 - Mettre à jour le moteur : remplacer le dossier `zurp-o-matic/` entier par celui de zurp-o-matic
-  (son manifeste compris), jamais l'éditer ici ; puis `node zurp-o-matic/integrity.mjs` et `## Test`.
+  (son manifeste et son fichier caché `.gitattributes` compris), jamais l'éditer ici ; faire les
+  « Actions » de son `CHANGELOG.fr.md` ; puis `node zurp-o-matic/integrity.mjs` et `## Test`.
 
 ## Conventions
 
@@ -971,7 +978,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   seul le rapport du catalogue en fin de build le dit (`strict: false` de `zurp-o-matic.yml`). Une
   fiche sans affiche, à un champ inconnu, sans `tagline` ou sans `category`, ou dont la section ou
   le statut est hors du vocabulaire n'est pas invalide : son produit est publié, sans le champ
-  absent, sa section ou son statut tel qu'écrit, et le rapport le dit (`sheet-field-missing`,
+  absent, sa section ou son statut tel qu'écrit, et le rapport le dit (`poster-undeclared`, `sheet-field-missing`,
   `sheet-off-vocabulary`) ; Wyvern, au simulateur, n'écrit ni l'un ni l'autre, à dessein. Une donnée fautive du « Bureau of Measures » n'écarte qu'elle-même, et le rapport la nomme.
 - Le moteur (`zurp-o-matic/`) ne se modifie pas ici : il est identique à celui de zurp-o-matic, et
   se remplace en entier. Ce qu'il ne sait pas fournir se demande à zurp-o-matic.
@@ -1018,5 +1025,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-arrival.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/heading-arrival.test.mjs test/home.test.mjs test/icons.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-arrival.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/heading-arrival.test.mjs test/home.test.mjs test/icons.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/packages.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

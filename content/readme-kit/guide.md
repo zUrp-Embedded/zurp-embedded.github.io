@@ -3,7 +3,7 @@ Date: 2026-10-06
 Dernière révision: 2026-12-30
 Statut: actif — gabarit du mode d'emploi du kit (zUrp-Embedded/.github → readme-kit/README.md), en français
 Référencé par: zurp-o-matic/readme-kit.mjs
-Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les plans d'ingénieur, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les plans d'ingénieur, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : file — le nom de l'étape dans ce dossier —, ci — le fichier de CI d'un membre que lit le build —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; posterFormats (les formats d'une image que nomme la fiche, `poster` ou `readmeImage`, par leur extension : ext, last) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion et espChipFamilies viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
+Marqueurs: siteUrl (le site, sans `/` final : les adresses du site — l'avatar, les plans d'ingénieur, la plaque et la signature du pied de page, le JSON de statut et les badges de licence, `<produit>` à la place du slug, les cartes d'aperçu — s'écrivent ici), orgUrl, orgSettingsUrl, orgReadmeRepo (le dépôt du README de l'org, `owner/nom`), sheetExample et readmeSkeleton (l'exemple de fiche et le squelette de README qu'un nouveau membre copie, par leur chemin dans ce dossier : « Démarrer un projet »), placeholders (id, title : les plans d'ingénieur, `content/placeholders.yml`), placeholderSize (leur côté, en px), begin / end (kit.yml, header), footerBegin / footerEnd (kit.yml, footer) ; products (name, slug, repo, repoPath) ; espManifest, espWebToolsVersion, espChipFamilies (le nom exact du manifeste ESP, la version d'ESP Web Tools que charge le site, ses familles de puces : données au guide, qu'il n'emploie pas — le § 6 ne décrit aucun fichier de release à installer, la page n'en montrant aucun), siteRepo (le dépôt du site, `owner/nom`, à qui envoyer le signal) ; signal (le workflow de signal du kit, null quand le kit n'en écrit pas : workflow — son chemin dans un dépôt produit —, file — son nom dans ce dossier —, siteRepo, event, secret, watched — path, last : les chemins dont un push sur `main` envoie le signal, les `paths` du workflow, dans son ordre) ; check (le contrôle d'un membre en CI : workflow — le workflow complet qu'un membre copie : workflow, son chemin dans un dépôt produit, file, son nom dans ce dossier, nodeVersion, la version de Node qu'il installe —, file — le nom de l'étape dans ce dossier, pour un membre qui a déjà une CI —, folders — path, last : les dossiers d'un dépôt produit, sans `/` final, dont le build lit les workflows pour y chercher la ligne —, ci — l'un de ces workflows, une donnée au guide qu'il n'emploie pas —, source — l'adresse d'où sa ligne récupère le contrôle —, script et config — les noms du contrôle et de la configuration là-bas —, step — l'étape telle que le kit l'écrit) ; members (assets, sheet, manual : des chemins dans un dépôt produit) ; posterFormats (les formats d'une image que nomme la fiche, `poster` ou `readmeImage`, par leur extension : ext, last) ; repoFiles (paths : path, last — les fichiers de la racine d'un dépôt que lit le moteur, ou null) ; manualTabs (le vocabulaire des onglets du manuel, `site.yml` `product.manual.tabs`, dans l'ordre de la page : id, title, holds, last pour le dernier) ; natures (les natures qu'une fiche peut déclarer dans `kinds`, résolues de la configuration, dans leur ordre : id ; custom — field, le champ qui porte le libellé, pour la nature `custom`, null pour toute autre — ; requires — ses exigences, dans l'ordre, chacune avec chaque forme en clé, null sauf la sienne : manual — le nom d'une page du manuel —, field — un champ de la fiche —, repoFile — un fichier de la racine du dépôt —, anyOf — requires, les exigences dont une suffit, de la même forme — ; manualFile — le chemin de la page qu'une `manual` nomme, `<lang>` dedans, sinon null — ; said — l'exigence en une phrase, en anglais : le guide ne s'en sert pas — ; last — ; last), releasedStatus (le statut publié, `readmeKit.releasedStatus` de `zurp-o-matic.yml` : une exigence de nature non remplie à ce statut est rangée à part au rapport du build, un avertissement du contrôle comme à tout autre statut — aucune ne le fait échouer ; null quand l'org n'en a pas), sections (id, title, titled, last) et statuses (id, last) : le vocabulaire de la fiche (une section ou un statut écrit hors de lui est publié tel qu'écrit) — placeholders, placeholderSize, espManifest, espWebToolsVersion et espChipFamilies viennent du site (`readmeKitValues` de `src/lib/interpretation.mjs`) ; toutes les autres, natures, releasedStatus, signal.watched, sheetExample et readmeSkeleton compris, viennent de la vue du moteur. Les chemins qui déclenchent le signal sont dits depuis `signal.watched`, jamais écrits à la main (§ 5). Les natures et leurs exigences sont dites depuis `natures`, jamais écrites à la main (§ 5) ; une exigence `anyOf` dans un `anyOf` est dite jusqu'à ce niveau, pas au-delà. Le § 6 change de délimiteurs (`<% %>`) le temps d'un extrait de workflow, dont les `${{ … }}` ne sont pas des marqueurs ; l'étape du contrôle (`check.step`, § 5) est posée en colonne 0, Mustache ne réindentant pas une valeur de plusieurs lignes
 ---
 
 # Kit README — mode d'emploi
@@ -24,16 +24,17 @@ change la fiche du produit (`9_Assets/zurp.yml` de son dépôt).
 
 Ce dossier porte aussi ce qu'un dépôt produit pose **une fois** hors de son README (§ 5) :
 {{#signal}}[`{{{file}}}`]({{{file}}}), le workflow qui signale le site quand le dépôt change ;
-{{/signal}}[`{{{check.file}}}`]({{{check.file}}}), l'étape de CI qui lance le contrôle d'un membre ;
-et [`check/`](check/), le contrôle et la configuration de l'organisation que cette étape récupère à
-chaque exécution. Elle les récupère sans jeton : le dépôt `{{{orgReadmeRepo}}}` est public, et doit
+{{/signal}}[`{{{check.workflow.file}}}`]({{{check.workflow.file}}}), le workflow qui lance le contrôle d'un membre,
+ou, pour un projet qui a déjà une CI, [`{{{check.file}}}`]({{{check.file}}}), l'étape qui lance le même
+contrôle ; et [`check/`](check/), le contrôle et la configuration de l'organisation, que ce workflow ou
+cette étape récupère à chaque exécution, sans jeton : le dépôt `{{{orgReadmeRepo}}}` est public, et doit
 le rester.
 
 Le travail est fait par le workflow GitHub Actions `.github/workflows/deploy.yml` du dépôt du
 site : construction, déploiement, puis copie du kit ici (job « README de l'org »). Il tourne à chaque
 push sur `main` du site, à chaque signal{{#signal}} `{{{event}}}`{{/signal}} envoyé par un dépôt
-produit (son workflow de signal : release publiée, dépubliée ou supprimée, ce que le site lit du
-dépôt modifié sur `main` — § 5, « Le workflow de signal »), une fois par jour (ce rebuild quotidien
+produit (son workflow de signal : release publiée, dépubliée ou supprimée, push sur `main` qui modifie
+l'un des fichiers qu'il surveille — § 5, « Le workflow de signal »), une fois par jour (ce rebuild quotidien
 rattrape un signal perdu), ou à la main (onglet **Actions** du site → « Deploy to GitHub Pages » →
 **Run workflow**).
 
@@ -59,9 +60,10 @@ Un nouveau projet de l'organisation commence par ce dossier. Chaque fichier ci-d
    dépôt ; le reste s'écrit à la main. La norme du README produit (§ 2) dit le peu qui est
    obligatoire ; tout le reste est libre. Le squelette ne montre qu'une langue : écris aussi le
    français, dans ce fichier ou dans un second (§ 2, « Un seul fichier, ou deux »).
-3. **Ses workflows.** {{#signal}}Le workflow de signal et l'étape{{/signal}}{{^signal}}L'étape{{/signal}}
-   de CI du contrôle d'un membre, posés tels quels (§ 5, {{#signal}}« Le workflow de signal » et {{/signal}}« Le contrôle
-   en CI »).
+3. **Ses workflows**, copiés tels quels : {{#signal}}[`{{{file}}}`]({{{file}}}), le workflow de signal, en
+   `{{{workflow}}}` (§ 5, « Le workflow de signal »), et {{/signal}}[`{{{check.workflow.file}}}`]({{{check.workflow.file}}}), le
+   workflow du contrôle, en `{{{check.workflow.workflow}}}`. Un projet qui a déjà une CI peut y coller
+   l'étape de [`{{{check.file}}}`]({{{check.file}}}) à la place de ce dernier (§ 5, « Le contrôle en CI »).
 
 **Ce que le site fait d'une fiche qui se trompe.** Seul ce qu'il ne peut pas publier laisse le
 projet hors du catalogue : une fiche qui n'est pas du YAML lisible, un `name`, une `section` ou un
@@ -197,7 +199,14 @@ pendant quelques minutes.
 est absent, hors de `9_Assets/`, d'un format refusé ou illisible — **est publié quand même** : le site
 lui donne l'un de ses plans d'ingénieur (ci-dessous), choisi d'après son nom (`<produit>`),
 toujours le même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ;
-l'en-tête de son README n'en montre aucune (plus haut ; il montre sa `readmeImage` s'il en a une). Le rapport du build du site et le contrôle en CI le signalent, en
+l'en-tête de son README n'en montre aucune (plus haut ; il montre sa `readmeImage` s'il en a une). Le
+rapport du build du site et le contrôle en CI le signalent, et distinguent deux cas :
+
+- **la fiche n'a pas de `poster:`** : un simple avis. Ce n'est pas une faute, il n'y a rien à corriger ;
+- **la fiche déclare une affiche dont le fichier est absent ou illisible**, hors de `9_Assets/` ou d'un
+  format refusé : c'est une faute. Pose le fichier, ou retire `poster:` de la fiche.
+
+Aucun des deux n'empêche la publication, ni ne fait échouer le contrôle, qui écrit l'un et l'autre en
 avertissement.
 
 **Le plan d'ingénieur est l'affiche.** Chez zUrp Embedded, un outil ou une bibliothèque se montre
@@ -464,8 +473,8 @@ fichier de plus de 100 Mo.
 
 Hors de cette arborescence, chaque dépôt produit porte ce que donne ce kit pour ses workflows, posé
 une fois et jamais retouché : {{#signal}}le workflow de signal, `{{{workflow}}}` (plus bas, « Le
-workflow de signal »), et {{/signal}}la CI qui lance le contrôle d'un membre, `{{{check.ci}}}`
-(plus bas, « Le contrôle en CI »).
+workflow de signal »), et {{/signal}}le workflow du contrôle d'un membre, `{{{check.workflow.workflow}}}`,
+ou son étape dans la CI que le projet a déjà (plus bas, « Le contrôle en CI »).
 
 ### Fichiers de carte (`1_Board/`)
 
@@ -712,8 +721,8 @@ category:
 Le site relit ses dépôts produit à chaque déploiement ; un dépôt lui dit qu'il a changé en lui
 envoyant un signal. Copie [`{{{file}}}`]({{{file}}}) (ce dossier) **tel quel** en `{{{workflow}}}`
 du dépôt produit, **une seule fois**, et ne l'édite pas : le kit le tient à jour ici. À chaque
-release publiée, dépubliée ou supprimée, et à chaque push sur `main` qui touche ce que le site lit
-du dépôt, il envoie l'événement `{{{event}}}` au dépôt du site,
+release publiée, dépubliée ou supprimée, et à chaque push sur `main` qui touche l'un des chemins
+listés plus bas, il envoie l'événement `{{{event}}}` au dépôt du site,
 [{{{siteRepo}}}](https://github.com/{{{siteRepo}}}), avec le secret de l'organisation `{{{secret}}}`
 (un jeton autorisé à envoyer un événement à ce dépôt), que le dépôt produit doit pouvoir lire. Le
 workflow de release du § 6 envoie le même signal, avec le même secret.
@@ -725,6 +734,9 @@ des caractères listés) :
 {{#watched}}
 - `{{{path}}}`
 {{/watched}}
+
+Un push qui ne change qu'un autre workflow, `{{{check.workflow.workflow}}}` compris, n'envoie rien : le
+site le lit à son déploiement suivant.
 {{/signal}}
 {{^signal}}
 Le kit n'écrit aucun workflow de signal : il ne connaît pas le dépôt du site. Un dépôt produit
@@ -739,17 +751,24 @@ natures du projet »), et ses écarts au kit (plus bas, « Ce que le build compa
 [`check/`](check/) (ce dossier), avec la configuration de l'organisation qu'il lit, et la CI les
 récupère à chaque exécution.
 
-Colle l'étape de [`{{{check.file}}}`]({{{check.file}}}) **une seule fois** dans `{{{check.ci}}}` du
-dépôt produit, sous les `steps:` d'un job qui a récupéré le dépôt (checkout) ; il lui faut `node`.
-Ne modifie pas sa ligne : le build la cherche, telle quelle, dans `{{{check.ci}}}` (plus bas, « Ce
-que le build compare au kit »).
+**Un projet sur GitHub** copie [`{{{check.workflow.file}}}`]({{{check.workflow.file}}}) (ce dossier) **une
+seule fois**, **tel quel**, en `{{{check.workflow.workflow}}}`. Ce workflow est complet : à chaque push et à
+chaque pull request, il récupère le dépôt, installe Node {{{check.workflow.nodeVersion}}} et lance le contrôle. Il ne demande
+aucun secret, et n'a que le droit de lire le dépôt. Ses textes sont en anglais.
+
+**Un projet qui a déjà une CI** peut y coller l'étape de [`{{{check.file}}}`]({{{check.file}}}) à la place,
+**une seule fois**, sous les `steps:` d'un job qui a récupéré le dépôt (checkout) ; il lui faut `node`,
+version {{{check.workflow.nodeVersion}}} ou plus récente. Un projet dont la CI porte déjà cette étape n'a rien à faire.
 
 ```yaml
 {{{check.step}}}
 ```
 
-Sa ligne est la même pour tous les dépôts produit, et ne change pas. À chaque exécution, elle
-récupère `{{{check.script}}}` et `{{{check.config}}}` à <{{{check.source}}}> (les fichiers bruts de
+**Ne modifie pas la ligne du contrôle**, la même dans le workflow et dans l'étape, et pour tous les
+dépôts produit. Le build la cherche, telle quelle, dans les fichiers `.yml` et `.yaml` de
+{{#check.folders}}`{{{path}}}/`{{^last}} et de {{/last}}{{/check.folders}}, placés directement dans ces dossiers, jamais dans un
+sous-dossier. Il ne signale un projet que si aucun de ces fichiers ne la porte (plus bas, « Ce que le
+build compare au kit »). À chaque exécution, elle récupère `{{{check.script}}}` et `{{{check.config}}}` à <{{{check.source}}}> (les fichiers bruts de
 GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
 
 - **elle échoue** quand le contrôle trouve une erreur, son journal nommant le fichier et le champ :
@@ -758,7 +777,8 @@ GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
   refusée ;
 - **elle passe** sinon, les avertissements dans son journal : ce que le build publierait sans, ou
   tel qu'écrit (un champ obligatoire absent, un champ mal formé, un champ inconnu, une section ou un
-  statut hors du vocabulaire : « Démarrer un projet »), une affiche ou une image du README absente, illisible
+  statut hors du vocabulaire : « Démarrer un projet »), une fiche sans `poster:` (un simple avis : § 2,
+  « L'affiche, facultative »), une affiche ou une image du README absente, illisible
   ou dont l'extension n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
   non remplie, à tout statut, aucune nature déclarée, un fichier ou une image du manuel, et les écarts
   au kit (plus bas), avec les mots du rapport du build. Quand il ne peut pas lire un fichier du kit
@@ -787,11 +807,13 @@ et ne fait jamais échouer le build : le produit est publié quand même. Les é
 - `{{{workflow}}}` absent, ou différent de [`{{{file}}}`]({{{file}}}) (plus haut, « Le workflow de
   signal ») ;
 {{/signal}}
-- `{{{check.ci}}}` absent, ou sans la ligne de [`{{{check.file}}}`]({{{check.file}}}) (plus haut,
-  « Le contrôle en CI »).
+- la ligne du contrôle absente de tous les fichiers `.yml` et `.yaml` placés directement dans
+  {{#check.folders}}`{{{path}}}/`{{^last}} et {{/last}}{{/check.folders}} (plus haut, « Le contrôle en CI »).
 
-Tout est comparé tel quel : une différence est un écart, même dans un commentaire, même une fin de
-ligne. Recolle le bloc, ou recopie le workflow. Le contrôle en CI du dépôt dit les mêmes écarts, avec
+**Les blocs du README{{#signal}} et le workflow de signal{{/signal}} sont comparés tels quels** : une différence est un écart,
+même dans un commentaire, même une fin de ligne. **Du workflow du contrôle, seule la ligne est
+comparée** : le reste du fichier peut différer du kit. Pour refermer un écart, recolle le bloc ou
+l'étape, ou recopie le workflow. Le contrôle en CI du dépôt dit les mêmes écarts, avec
 les mêmes mots, en avertissement (plus haut, « Le contrôle en CI ») : inutile d'attendre le rapport
 du site pour les voir.
 
@@ -960,8 +982,13 @@ de chacun sont servies.
 - **PNG, JPEG, WebP ou AVIF.** Le site les décode et les sert lui-même, réencodées en WebP : aucune
   image de plus de 600 Ko dans le site construit. Une source plus lourde passe, mais elle alourdit le
   dépôt : vise moins de 1 Mo, 1600 px de large au plus (le site ne sert pas plus large).
-- **Une image absente, hors de `9_Assets/` ou illisible n'est pas affichée**, et elle est signalée.
-  Le reste du manuel est publié.
+- **Une image est écartée** dans l'un de ces cas ; elle n'est pas affichée, elle est signalée, et la page
+  et le reste du manuel sont publiés :
+  - elle est absente du dépôt : un chemin faux, un fichier pas encore poussé ;
+  - elle est hors de `9_Assets/` : `../../1_Board/vue.png` ;
+  - elle est donnée par une adresse du web, `https://…` : un badge, par exemple ;
+  - elle est d'un autre format que ceux ci-dessus : `.svg`, `.gif` ;
+  - elle est illisible : un fichier abîmé, ou qui n'est pas une image.
 - **Seules les images d'un fichier d'un onglet sont servies**, dans toutes ses langues : une image
   du dossier qu'aucun fichier d'un onglet n'affiche n'est pas publiée.
 
@@ -1026,7 +1053,8 @@ en nommant le dépôt et le fichier :
 - un fichier hors vocabulaire : un `.md` de `9_Assets/manual/` dont le nom n'est pas celui d'un
   onglet ; un onglet que le projet veut se demande (« Demander une section, un onglet ou un champ de
   fiche », avant le § 1) ;
-- une image écartée : absente, hors de `9_Assets/`, d'un autre format ou illisible ;
+- une image écartée : absente, hors de `9_Assets/`, donnée par une adresse du web, d'un autre format ou
+  illisible (« Les images », plus haut) ;
 - un titre de niveau 1 (`# …`) ;
 - un lien `#…` vers une ancre qui n'existe pas (« Les ancres », plus haut) : le fichier et l'ancre. Le
   contrôle en CI du dépôt ne le dit pas ;

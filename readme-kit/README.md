@@ -23,12 +23,13 @@ l'org »), et copié dans le dépôt [zUrp-Embedded/.github](https://github.com/
 | Mode d'emploi complet (en-têtes, pied de page, cartes d'aperçu, avatar, liens) | [`readme-kit/README.md`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/README.md) |
 | **Exemple de fiche**, que copie un nouveau projet en `9_Assets/zurp.yml` de son dépôt (chaque champ sous un commentaire qui dit ce qu'il doit être ; gabarit du moteur, en anglais) | [`readme-kit/9_Assets/zurp.yml.example`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/9_Assets/zurp.yml.example) |
 | **Squelette de README**, que copie un nouveau projet en `README.md` (il dit où coller l'en-tête et le pied de page ; gabarit du moteur, en anglais) | [`readme-kit/member-readme.md`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/member-readme.md) |
-| **Étape de CI du contrôle**, la même pour tous, à poser **une fois** dans `.gitea/workflows/ci.yml` de chaque dépôt produit : sa ligne récupère le contrôle et la configuration ci-dessous à chaque run, et contrôle le dépôt ; un changement de règles y arrive en 5 minutes au plus (le cache de `raw.githubusercontent.com`) | [`readme-kit/member-check.yml`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/member-check.yml) |
+| **Workflow du contrôle**, le même pour tous, qu'un dépôt produit copie **une fois**, tel quel, en `.github/workflows/zurp-check.yml` : sa ligne récupère le contrôle et la configuration ci-dessous à chaque run, et contrôle le dépôt ; un changement de règles y arrive en 5 minutes au plus (le cache de `raw.githubusercontent.com`) ; gabarit du moteur, en anglais | [`readme-kit/zurp-check.yml`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/zurp-check.yml) |
+| **Étape de CI du contrôle**, la même ligne pour un dépôt produit qui a déjà une CI, à coller **une fois** dans un workflow de `.github/workflows/` ou de `.gitea/workflows/`, à la place du workflow ci-dessus | [`readme-kit/member-check.yml`](https://github.com/zUrp-Embedded/.github/blob/main/readme-kit/member-check.yml) |
 | **Le contrôle d'un membre** (un seul fichier, `node` le lance seul) et **la configuration de l'org** qu'il lit (`zurp-o-matic.yml`, tel quel) | [`readme-kit/check/`](https://github.com/zUrp-Embedded/.github/tree/main/readme-kit/check) |
 
 **Pour changer un texte ou la mise en page du kit**, édite ses gabarits, `content/readme-kit/`
-(README de l'org, en-tête produit, pied de page produit, mode d'emploi ; le workflow de signal,
-l'étape de CI, l'exemple de fiche et le squelette de README sont les gabarits du moteur), et les textes qu'il partage avec le site dans
+(README de l'org, en-tête produit, pied de page produit, mode d'emploi ; le workflow de signal, le
+workflow et l'étape du contrôle, l'exemple de fiche et le squelette de README sont les gabarits du moteur), et les textes qu'il partage avec le site dans
 `content/` (accroche, pitch, signature, titres des sections, statuts) :
 `content/README.md` dit ce qui est où. Aucun code à toucher.
 

@@ -47,7 +47,7 @@ import { artifactFile, readAndSnapshot } from '../zurp-o-matic/catalog/loader.mj
 import { loadBuiltCatalog } from '../zurp-o-matic/catalog/built.mjs';
 import { catalogReport } from '../zurp-o-matic/catalog/report.mjs';
 import { publishableSnapshot } from '../zurp-o-matic/publish-gate.mjs';
-import { CHECK_STEP, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, watchedPaths } from '../zurp-o-matic/catalog/member-kit.mjs';
+import { CHECK_STEP, CHECK_WORKFLOW, KIT_CHECK, MEMBER_CI, SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, watchedPaths } from '../zurp-o-matic/catalog/member-kit.mjs';
 import { CUSTOM_FIELD, CUSTOM_NATURE } from '../zurp-o-matic/catalog/natures.mjs';
 import { manualPath } from '../zurp-o-matic/catalog/manual.mjs';
 import { licenseContent, manualContent, siteContent } from '../src/lib/content.mjs';
@@ -397,7 +397,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   for (const f of files) {
     // A GitHub Actions expression `${{ … }}` of a workflow extract is text, not a marker (guide, § 6).
     const text = readFileSync(join(out, f), 'utf8').replace(step, '').replace(/\$\{\{ [^{}]+ \}\}/g, '');
-    assert.doesNotMatch(text, /\{\{|\}\}|<%|%>/, `${f}: a marker left as is`);
+    assert.doesNotMatch(text, /\{\{|\}\}|<%|%>|\[object Object\]/, `${f}: a marker left as is`);
     assert.doesNotMatch(text, /="\s*"|\]\(\s*\)|!\[\s*\]|<a href="[^"]+">\s*<\/a>|<!--\s*—/, `${f}: a marker filled with nothing`);
   }
   assert.ok(products.some((p) => p.slug === 'kraken'), 'Kraken is in the built catalog (its header is checked as written)');
@@ -619,6 +619,15 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // a provisional poster in its place, the header of its README none.
   assert.ok(flat.includes("**L'affiche, facultative.** La fiche d'un produit peut nommer son affiche"), 'the poster, optional');
   assert.ok(flat.includes("**est publié quand même** : le site lui donne l'un de ses plans d'ingénieur (ci-dessous), choisi d'après son nom (`<produit>`), toujours le même, sur sa tuile de l'accueil, en haut de sa page et dans sa carte d'aperçu ; l'en-tête de son README n'en montre aucune"), 'without a poster: published, an engineering drawing on the site — its tile, the top of its page (ticket #65), its social card —, none in the README');
+  // None declared is a notice, no fault; one declared that cannot be shown is a fault; neither stops anything (ticket #233).
+  for (const said of [
+    "**la fiche n'a pas de `poster:`** : un simple avis. Ce n'est pas une faute",
+    "**la fiche déclare une affiche dont le fichier est absent ou illisible**, hors de `9_Assets/` ou d'un format refusé : c'est une faute.",
+    "Aucun des deux n'empêche la publication, ni ne fait échouer le contrôle",
+  ]) assert.ok(flat.includes(said), `the poster: ${said}`);
+  // The images of a manual left out, each case (ticket #233; zurp-o-matic/catalog/manual.mjs, readManual).
+  const manualImages = flat.slice(flat.indexOf('### Les images'), flat.indexOf('### Les ancres'));
+  for (const said of ['**Une image est écartée**', 'elle est absente du dépôt', 'elle est hors de `9_Assets/`', 'elle est donnée par une adresse du web, `https://…` : un badge', "elle est d'un autre format", 'elle est illisible']) assert.ok(manualImages.includes(said), `an image of a manual: ${said}`);
   assert.ok(flat.includes("**Un produit publié sans l'une ni l'autre n'a pas d'image dans son bloc**"), 'the header block without a poster nor an image for the README');
   // The image of the README (ticket #219): what it shows and where, optional, the rules of `poster`,
   // what an image missing does, when the block is pasted again and when it is not.
@@ -743,7 +752,23 @@ test('7. the README kit is generated from the built catalog: one header per prod
   assert.ok(flat.includes("le secret de l'org qu'utilise déjà le workflow de signal du dépôt (§ 5, « Le workflow de signal »)"), '§ 6 sends to the signal workflow');
   // (c) The check in CI: the step of the kit, byte for byte, rendered from the view; where, when it fails or passes, no check ran, 5 minutes.
   assert.ok(guide.includes('```yaml\n' + step + '\n```\n'), '(c) the guide holds the step of readme-kit/member-check.yml, byte for byte');
-  assert.ok(flat.includes(`Colle l'étape de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)}) **une seule fois** dans \`${MEMBER_CI}\` du dépôt produit, sous les \`steps:\` d'un job qui a récupéré le dépôt`), '(c) where to paste the step');
+  // The whole workflow of the check (ticket #233, zurp-o-matic v1.1.0): the kit writes it, with the
+  // line of the step; a project copies it once, as is, or pastes the step in the CI it has. The names
+  // and the folders are written out here: the guide as published names them, whatever the engine calls them.
+  const line = step.split('\n').at(-1).trim();
+  assert.match(line, /^node --input-type=module -e '/, 'the line of the check, the last of the step');
+  assert.ok(readFileSync(join(out, KIT_CHECK), 'utf8').includes(line), '(c) the kit writes the whole workflow, the line of the check in it');
+  const starting = start.slice(start.indexOf('3. **Ses workflows**'), start.indexOf('**Ce que le site fait'));
+  assert.ok(starting.includes('[`zurp-check.yml`](zurp-check.yml), le workflow du contrôle, en `.github/workflows/zurp-check.yml`') && starting.includes("Un projet qui a déjà une CI peut y coller l'étape de [`member-check.yml`](member-check.yml)"), '(c) the workflow of the check, or the step, where a project starts');
+  const checkPart = flat.slice(flat.indexOf('### Le contrôle en CI'), flat.indexOf('### Ce que le build compare au kit'));
+  for (const said of [
+    '**Un projet sur GitHub** copie [`zurp-check.yml`](zurp-check.yml) (ce dossier) **une seule fois**, **tel quel**, en `.github/workflows/zurp-check.yml`',
+    "**Un projet qui a déjà une CI** peut y coller l'étape de [`member-check.yml`](member-check.yml) à la place, **une seule fois**, sous les `steps:` d'un job qui a récupéré le dépôt",
+    'Le build la cherche, telle quelle, dans les fichiers `.yml` et `.yaml` de `.github/workflows/` et de `.gitea/workflows/`, placés directement dans ces dossiers',
+    'Il ne signale un projet que si aucun de ces fichiers ne la porte',
+    'une fiche sans `poster:` (un simple avis',
+  ]) assert.ok(checkPart.includes(said), `(c) ${said}`);
+  assert.equal(flat.split(MEMBER_CI).length, 2, `(c) ${MEMBER_CI}: named once, among the paths of the signal, never as the place of the line`);
   assert.ok(flat.includes('**elle échoue** quand le contrôle trouve une erreur') && flat.includes('**elle passe** sinon'), '(c) when the step fails, when it passes');
   assert.ok(flat.includes("ce pour quoi le build écarterait le produit — sa fiche (illisible, ou son `name`, sa `section` ou son `status` absent ou qui n'est pas un texte), son slug —, et rien d'autre"), '(c) it fails on what the build leaves out, and nothing else');
   assert.ok(flat.includes('ce que le build publierait sans, ou tel qu\'écrit (un champ obligatoire absent, un champ mal formé, un champ inconnu, une section ou un statut hors du vocabulaire'), '(c) it passes, warning, on what the build publishes without or as written');
@@ -755,16 +780,17 @@ test('7. the README kit is generated from the built catalog: one header per prod
     '`README.md` absent, ou sans le bloc d\'en-tête de son produit (§ 2), ou avec ce bloc retouché',
     'de même pour le bloc de pied de page',
     `\`${SIGNAL_WORKFLOW}\` absent, ou différent de [\`${file}\`](${file})`,
-    `\`${MEMBER_CI}\` absent, ou sans la ligne de [\`${basename(CHECK_STEP)}\`](${basename(CHECK_STEP)})`,
-    'même dans un commentaire',
+    'la ligne du contrôle absente de tous les fichiers `.yml` et `.yaml` placés directement dans `.github/workflows/` et `.gitea/workflows/`',
+    '**Les blocs du README et le workflow de signal sont comparés tels quels** : une différence est un écart, même dans un commentaire',
+    '**Du workflow du contrôle, seule la ligne est comparée**',
   ]) assert.ok(flat.includes(gap), `(d) ${gap}`);
   assert.ok(guide.includes('**signalé\n  au build**'), 'a name outside the vocabulary is reported');
   const template = readFileSync(join(ROOT, 'content', 'readme-kit', 'guide.md'), 'utf8');
   for (const t of tabs) assert.ok(!template.includes(`\`${t.id}.en.md\``) && !template.includes(`#${t.id}\``), `${t.id}: not written by hand in the template`);
   // Ticket #45: the template writes none of the values of the signal (its event, its secret, its
-  // workflow), nor the host of GitHub's raw files — each comes from the view —, and its section on
+  // workflow) nor of the check (its workflow, its step, a folder it is looked for in), nor the host of GitHub's raw files — each comes from the view —, and its section on
   // the natures (its table, its rules, its example) names no nature by hand, its Mustache tags aside.
-  for (const value of [SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, basename(SIGNAL_WORKFLOW), MEMBER_CI, 'raw.githubusercontent.com', 'LICENSE.md', 'COPYING']) {
+  for (const value of [SIGNAL_EVENT, SIGNAL_SECRET, SIGNAL_WORKFLOW, basename(SIGNAL_WORKFLOW), MEMBER_CI, dirname(MEMBER_CI), CHECK_WORKFLOW, basename(CHECK_WORKFLOW), basename(CHECK_STEP), 'raw.githubusercontent.com', 'LICENSE.md', 'COPYING']) {
     assert.ok(!template.includes(value), `${value}: not written by hand in the template`);
   }
   const naturesSection = template.slice(template.indexOf('### Les natures du projet'), template.indexOf('### Les données facultatives'));
