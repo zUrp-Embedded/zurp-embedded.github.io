@@ -30,8 +30,8 @@ ses mesures et l'état de son dossier une version par langue — les sections, l
 onglets de classement une seule fois —, et le lecteur en voit une (l'anglais sans JavaScript) ; le
 README de l'organisation écrit les deux langues de l'accroche. Ses mesures tiennent en une seule passe
 (« 1 pass », « 1 passe »), et la seconde est une égalité : 10,2 contre 10, un écart affiché ×1.0, sans
-gagnant (ticket #196). Son onglet Overview est lui aussi en
-deux langues (plus bas). C'est le seul produit du simulateur à tenir deux langues : les pages de
+gagnant (ticket #196). Ses onglets Overview et Example sont
+eux aussi en deux langues (plus bas). C'est le seul produit du simulateur à tenir deux langues : les pages de
 tous les autres restent celles qu'elles étaient avant les langues.
 
 **Le français et l'anglais sont attendus d'un membre** : chaque produit du simulateur à qui l'un
@@ -67,7 +67,8 @@ démonstration, pas ceux des produits :
   mots « filed with » et « low-tech-diy », deux anciennes mentions du site qu'un projet peut écrire —
   sa fiche les écrit aussi, dans `fileStatus` —, du HTML brut — une balise et un `<script>` — affiché en texte) et `overview.fr.md` :
   l'onglet Overview en deux langues, toutes deux publiées, le lecteur en voit une, chacune avec un
-  titre `## Firmware`, la même ancre, et un lien vers le sien ; pas
+  titre `## Firmware`, la même ancre, et un lien vers le sien ;
+  `example.en.md` et `example.fr.md`, un cas suivi du début à la fin, inventé, dans les deux langues ; pas
   d'`assembly` (onglet absent) ; `setup.fr.md` seul (montré à tout lecteur, marqué comme écrit en
   français seulement et `lang="fr"`), avec des liens vers ses titres : un accent, une ponctuation, deux
   titres au même texte ; `usage.en.md`, qui porte un titre de niveau 1, un lien `#calibration` vers
@@ -90,9 +91,10 @@ démonstration, pas ceux des produits :
   qui ne compte jamais.
 - **Cyclops** (`repos/cyclops/9_Assets/manual/`) a un manuel sans `setup.*.md` et une installation
   (son `.img.xz`) : sa page n'a pas de bloc Setup — elle ne montre pas l'installation.
-- **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les quatre onglets du vocabulaire, en
+- **Chimera** (`repos/chimera/9_Assets/manual/`) écrit les cinq onglets du vocabulaire, en
   anglais : sa page, qui a aussi des mesures et un état du dossier, montre tous les blocs dans leur
-  ordre — Overview, Measurements, Assembly, Setup, Usage, File status. Son `setup.en.md` a un titre
+  ordre — Overview, Measurements, Example, Assembly, Setup, Usage, File status : sept, le plus qu'une
+  page puisse en avoir. Son `setup.en.md` a un titre
   « Setup » et un lien `#setup` vers lui ; l'ancre publique `#setup` reste celle du bloc. Son `usage.en.md` porte les
   quatre textes qui élargiraient une page de 320 px : une ligne sans espace, un long code en ligne,
   un bloc de code, un tableau large (`scripts/lib/check-reflow.mjs`).

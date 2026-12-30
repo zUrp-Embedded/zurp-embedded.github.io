@@ -214,7 +214,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   k ouvert, l'onglet i à la profondeur i si i < k, i − 1 si i > k ; sans ancre, le premier ouvert —,
   par le CSS seul (« THE FOLDERS BEHIND » du MÉCANISME : la marge sous chaque onglet, par sa place
   et, avant l'onglet ouvert, par `:nth-child(i) ~ :target`), écrit jusqu'à huit onglets, le plus
-  que compte le mécanisme (six blocs au plus aujourd'hui) ; collée sous la barre (`top:
+  que compte le mécanisme (sept blocs au plus aujourd'hui) ; collée sous la barre (`top:
   var(--shell-bar-h)`, sa hauteur fixe pour une page, `--file-band-h` : 54 px, plus quand l'onglet
   le plus profond le demande — 55,5, 59,5, 63,5, 67,5 px pour quatre, cinq, six, sept dossiers de
   derrière, posée sur
@@ -265,8 +265,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   cet ordre, sinon le build échoue) découpé autour de `{{product}}` et `{{repo}}` par
   `referenceParts` de `src/lib/sheet-page.mjs`, les parties bout à bout la référence ;
   `referenceStyleProblems` de `scripts/lib/check-block.mjs`, `repoLinkProblems` de
-  `scripts/lib/check-page.mjs`), dans l'ordre Overview, Measurements, Assembly, Setup, Usage,
-  File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
+  `scripts/lib/check-page.mjs`), dans l'ordre Overview, Measurements, Example, Assembly, Setup,
+  Usage, File status — chaque partie seulement quand sa donnée existe (`src/lib/sheet-page.mjs`, ses textes
   sous `product` de `content/site.yml`). **Un bloc à la fois** : celui que nomme l'ancre de
   l'adresse, ou qui contient sa cible, sinon le premier — par le CSS seul (`:target`, `:has()`,
   « THE MECHANISM » de `src/pages/[slug]/index.astro`), sans JavaScript ; les autres restent dans le

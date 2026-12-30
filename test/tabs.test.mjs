@@ -139,26 +139,26 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:nth-child(2){border-top-color:var(--orange)}`), /arriving with no anchor, 1 tab\(s\) other than the open one \(#overview\) have the orange line/);
   assert.match(problems(page(), `${PAGE_CSS}.file-tab:last-child{height:40px}`), /arriving with no anchor, the tabs other than the open one \(#overview\) are not all alike/);
   // The folders behind (ticket #111): with the tab k open, the tab i on the slice of depth i before
-  // it, i − 1 after it — every anchor of a page of six blocks, the most a page has, played.
-  const SIX = ['overview', 'measurements', 'assembly', 'setup', 'usage', 'status'];
-  assert.equal(problems(page({ ids: SIX })), '', 'six blocks, five folders behind: every depth');
-  assert.equal(problems(page({ ids: [...SIX, 'more', 'most'] })), '', 'eight, the most THE MECHANISM counts');
+  // it, i − 1 after it — every anchor of a page of seven blocks, the most a page has, played.
+  const SEVEN = ['overview', 'measurements', 'example', 'assembly', 'setup', 'usage', 'status'];
+  assert.equal(problems(page({ ids: SEVEN })), '', 'seven blocks, six folders behind: every depth');
+  assert.equal(problems(page({ ids: [...SEVEN, 'more'] })), '', 'eight, the most THE MECHANISM counts');
   // The order of the depths false: the tabs before the open one left at the depth of their place
   // (one nearer), or all on the nearest folder — a tab on another folder than its own.
   const noBefore = PAGE_CSS.replace(/\.file:has\(\.file-sheets > :nth-child\((\d)\) ~ :target, \.file-sheets > :nth-child\(\d\) ~ \* :target\) \.file-tab:nth-child\(\d\) \{\s*margin-bottom: [\d.]+px;\s*\}/g, '');
   assert.notEqual(noBefore, PAGE_CSS);
-  const before = problems(page({ ids: SIX }), noBefore);
+  const before = problems(page({ ids: SEVEN }), noBefore);
   assert.match(before, /arriving with #setup, the tab #measurements stands 5\.5 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 9\.5 px over it\): with #setup open, the tabs before it at their own depth, those after it one depth nearer — each on its own folder \(ticket #111\)/);
   assert.doesNotMatch(before, /arriving with no anchor, the tab/, 'without an anchor no tab is before the open one');
   const flat = PAGE_CSS.replace(/(\.file(?::has\([^{]*\))? \.file-tab:nth-child\(\d\) \{\s*)margin-bottom: [\d.]+px;/g, '$1margin-bottom: 1.5px;');
   assert.notEqual(flat, PAGE_CSS);
-  assert.match(problems(page({ ids: SIX }), flat), /arriving with no anchor, the tab #assembly stands 5\.5 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 9\.5 px over it\)/, 'all on the nearest folder: the pile of before');
+  assert.match(problems(page({ ids: SEVEN }), flat), /arriving with no anchor, the tab #example stands 5\.5 px over the band's bottom, on the slice of depth 1, expected on the slice of depth 2 \(its top edge 9\.5 px over it\)/, 'all on the nearest folder: the pile of before');
   const shiftedDepth = PAGE_CSS.replace('.file .file-tab:nth-child(4) {\n      margin-bottom: 9.5px;', '.file .file-tab:nth-child(4) {\n      margin-bottom: 11px;');
   assert.notEqual(shiftedDepth, PAGE_CSS);
-  assert.match(problems(page({ ids: SIX }), shiftedDepth), /arriving with no anchor, the tab #setup stands 15 px over the band's bottom, on no slice, expected on the slice of depth 3/, 'floating over its folder');
+  assert.match(problems(page({ ids: SEVEN }), shiftedDepth), /arriving with no anchor, the tab #assembly stands 15 px over the band's bottom, on no slice, expected on the slice of depth 3/, 'floating over its folder');
   // The slices of a page: one folder missing, two at one level.
-  assert.match(problems(page({ ids: SIX }).replace('<span class="file-slice" aria-hidden="true" data-file-slice="5"></span>', '')), /arriving with no anchor, the tab #status is at the depth 5, and the band has no slice of that depth \[data-file-slice="5"\] \(4 folder\(s\) behind\): its folder is missing/);
-  assert.match(problems(page({ ids: SIX }), `${PAGE_CSS}.file-slice[data-file-slice='3']{height:9.5px}`), /the slice of depth 3 \[data-file-slice="3"\] is 9\.5 px high, the slice of depth 2 9\.5 px: each folder farther behind stands higher — never two at one level \(ticket #111\)/);
+  assert.match(problems(page({ ids: SEVEN }).replace('<span class="file-slice" aria-hidden="true" data-file-slice="6"></span>', '')), /arriving with no anchor, the tab #status is at the depth 6, and the band has no slice of that depth \[data-file-slice="6"\] \(5 folder\(s\) behind\): its folder is missing/);
+  assert.match(problems(page({ ids: SEVEN }), `${PAGE_CSS}.file-slice[data-file-slice='3']{height:9.5px}`), /the slice of depth 3 \[data-file-slice="3"\] is 9\.5 px high, the slice of depth 2 9\.5 px: each folder farther behind stands higher — never two at one level \(ticket #111\)/);
   // The tab of the block shown, not another: rules that mark by the wrong place.
   const shifted = PAGE_CSS.replace(/\.file-tab:nth-child\((\d)\)/g, (m, n) => `.file-tab:nth-child(${Number(n) + 1})`);
   assert.match(problems(page(), shifted), /arriving with #setup, the open tab \(#setup\) has no orange line[\s\S]*1 tab\(s\) other than the open one \(#setup\) have the orange line/);
@@ -218,13 +218,13 @@ test('5. the built pages (dist/): every product page passes, read with the CSS o
     assert.equal(/\sdata-file-tabs[\s>=]/.test(html), /\sdata-block="block"/.test(html), `${p.slug}: a band exactly with a block`);
   }
   assert.ok(banded >= 5 && banded < products.length, `${banded} page(s) with a band, of ${products.length}`);
-  // Chimera: its six blocks; the built CSS without the rules that hide them, or that open a tab.
+  // Chimera: its seven blocks; the built CSS without the rules that hide them, or that open a tab.
   const chimera = products.find((p) => p.slug === 'chimera');
   const html = readFileSync(join(DIST, 'chimera', 'index.html'), 'utf8');
   const all = `${css}\n${inline(html)}`;
   const hiding = all.replace(/[^{}]*:target[^{}]*\{display:none\}/g, '');
   assert.notEqual(hiding, all, 'the rules that hide the blocks are in the built CSS');
-  assert.match(tabsMechanismProblems(html, hiding, chimera).join('\n'), /arriving with no anchor, the blocks shown are \["overview","measurements","assembly","setup","usage","status"\], expected \["overview"\] alone/);
+  assert.match(tabsMechanismProblems(html, hiding, chimera).join('\n'), /arriving with no anchor, the blocks shown are \["overview","measurements","example","assembly","setup","usage","status"\], expected \["overview"\] alone/);
   const opening = all.replace(/border-top:3px solid var\(--orange\)/g, 'border-top:1.5px solid var(--brown)');
   assert.notEqual(opening, all, 'the open tab\'s line is in the built CSS');
   assert.match(tabsMechanismProblems(html, opening, chimera).join('\n'), /arriving with #conditions, the open tab \(#measurements\) has no orange line on its top/);
@@ -270,7 +270,7 @@ test('6. the arrows of the row (ticket #189, src/lib/file-tabs.mjs): whether the
   // From either end, at every width a tab holds in: each click shows the tab it was asked for whole,
   // its ring with it, and the clicks reach the other end.
   const whole = (tab, scrollLeft, width) => tab.left - 4 >= scrollLeft && tab.right + 4 <= scrollLeft + width;
-  const FR = laid(198, 118, 130, 96, 138, 82); // six tabs, near the French ones
+  const FR = laid(198, 118, 112, 130, 96, 138, 82); // seven tabs, near the French ones
   for (let width = 210; width < 800; width++) {
     for (const side of ['end', 'start']) {
       const max = Math.max(0, FR.at(-1).right + TAB_ROOM - width);

@@ -275,6 +275,9 @@ product:
         title: Overview
         replacesAbout: true
         holds: "la vitrine du produit : ce qu'il est, ce qu'il fait"
+      - id: example
+        title: Example
+        holds: 'un cas réel, suivi du début à la fin'
       - id: assembly
         title: Assembly
         holds: "l'assemblage : souder, imprimer, monter"

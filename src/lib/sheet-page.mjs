@@ -23,8 +23,8 @@
 //   - THE MANUAL (ticket #49, the human's decision of 2026-12-02: the page is the users' documentation):
 //     each tab of the vocabulary the product writes is a numbered block, in this order on the page —
 //     the blocks of the manual up to the tab that took the place of « About » (`replacesAbout`,
-//     content/site.yml: Overview), « Measurements », the other blocks of the manual (Assembly,
-//     Setup, Usage), « File status »: what the product is, then the proof, then the how, then the
+//     content/site.yml: Overview), « Measurements », the other blocks of the manual (Example,
+//     Assembly, Setup, Usage), « File status »: what the product is, then the proof, then the how, then the
 //     state of the file. No tab is named here: the vocabulary says them and their order. A block
 //     holds every file of its tab, one per language (src/lib/manual.mjs); a tab written in one
 //     language other than English carries the line that says so (`manual.fallback.<lang>`, when

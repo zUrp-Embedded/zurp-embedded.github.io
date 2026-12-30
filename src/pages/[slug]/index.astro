@@ -99,7 +99,7 @@
 //     (src/components/v2/MeasurementsSection.astro: the table on its manila heads, the conditions, the
 //     stamp — MEASURED on measurements, SPECIMEN on test data) and « File status »
 //     (src/components/v2/FileStatusSection.astro: the pills of the four states), in the order
-//     src/lib/sheet-page.mjs gives: Overview, Measurements, Assembly, Setup, Usage, File status.
+//     src/lib/sheet-page.mjs gives: Overview, Measurements, Example, Assembly, Setup, Usage, File status.
 // scripts/lib/check-page.mjs (pageTopProblems) holds the top to that order — the board (the poster,
 // the slip exactly with measurements), the rule, the head (its parts in their order, nothing else
 // said) —, the poster to the catalog, its alt text to the sheet or the site's words in each language;
@@ -1182,8 +1182,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
    * tab behind the one open (i > k) by its place, the default; a tab before it (i < k) when a later
    * block is the anchor or holds it (`:nth-child(i) ~ :target`, `~ * :target`), one depth
    * deeper. Without :has(), every closed tab stands on the nearest slice.
-   * The tabs counted here are the most blocks a page can have — six today: the four tabs of the
-   * vocabulary (zurp-o-matic.yml `manualTabs`), « Measurements », « File status » — and two more;
+   * The tabs counted here are the most blocks a page can have — seven today: the five tabs of the
+   * vocabulary (zurp-o-matic.yml `manualTabs`), « Measurements », « File status » — and one more;
    * scripts/lib/check-tabs.mjs plays every anchor of every page against these rules, and every tab's
    * depth, so a page with more blocks fails the build.
    * Global: the blocks are other components', which a scoped rule would not reach. A browser without

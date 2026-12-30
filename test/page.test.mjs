@@ -361,15 +361,15 @@ test('5. the guard of a page (scripts/lib/check-page.mjs): the page as the site 
   fails(g.replace(slice, `${slice}${slice}`), GREMLIN, /holds the slices \["1","1"\]/);
   fails(g.replace('data-file-pile="1"', 'data-file-pile="2"'), GREMLIN, /the band says "2" \[data-file-pile\]: expected \["1"\] and "1"/);
   const chimera = productPage(CHIMERA, OPTIONS);
-  assert.equal(chimera.blocks.length, 6);
-  assert.equal(chimera.tabs.slices, 5, 'Chimera: six blocks, five folders behind — no cap');
+  assert.equal(chimera.blocks.length, 7);
+  assert.equal(chimera.tabs.slices, 6, 'Chimera: seven blocks, six folders behind — no cap');
   const c = pageHtml(CHIMERA);
-  const five = '<span class="file-slice" aria-hidden="true" data-file-slice="5"></span>';
-  assert.ok(c.includes(`data-file-pile="5">${five}`), 'Chimera: its five slices, the farthest first');
+  const six = '<span class="file-slice" aria-hidden="true" data-file-slice="6"></span>';
+  assert.ok(c.includes(`data-file-pile="6">${six}`), 'Chimera: its six slices, the farthest first');
   assert.equal(problems(c, CHIMERA), '');
-  fails(c.replace(five, ''), CHIMERA, /holds the slices \["4","3","2","1"\] \[data-file-slice\], the band says "5" \[data-file-pile\]: expected \["5","4","3","2","1"\] and "5" — one folder behind the one shown per other block \(6 block\(s\)\)/, 'a folder too few');
-  fails(c.replace(five, `<span class="file-slice" aria-hidden="true" data-file-slice="6"></span>${five}`).replace('data-file-pile="5"', 'data-file-pile="6"'), CHIMERA, /holds the slices \["6","5","4","3","2","1"\] \[data-file-slice\], the band says "6" \[data-file-pile\]: expected \["5","4","3","2","1"\] and "5"/, 'a folder too many');
-  fails(c.replace(/data-file-slice="(\d)"/g, (m, d) => `data-file-slice="${Math.min(Number(d), 3)}"`).replace('data-file-pile="5"', 'data-file-pile="3"'), CHIMERA, /holds the slices \["3","3","3","2","1"\].*expected \["5","4","3","2","1"\] and "5"/, 'the pile of before, three at most');
+  fails(c.replace(six, ''), CHIMERA, /holds the slices \["5","4","3","2","1"\] \[data-file-slice\], the band says "6" \[data-file-pile\]: expected \["6","5","4","3","2","1"\] and "6" — one folder behind the one shown per other block \(7 block\(s\)\)/, 'a folder too few');
+  fails(c.replace(six, `<span class="file-slice" aria-hidden="true" data-file-slice="7"></span>${six}`).replace('data-file-pile="6"', 'data-file-pile="7"'), CHIMERA, /holds the slices \["7","6","5","4","3","2","1"\] \[data-file-slice\], the band says "7" \[data-file-pile\]: expected \["6","5","4","3","2","1"\] and "6"/, 'a folder too many');
+  fails(c.replace(/data-file-slice="(\d)"/g, (m, d) => `data-file-slice="${Math.min(Number(d), 3)}"`).replace('data-file-pile="6"', 'data-file-pile="3"'), CHIMERA, /holds the slices \["3","3","3","3","2","1"\].*expected \["6","5","4","3","2","1"\] and "6"/, 'the pile of before, three at most');
   assert.equal(productPage(MIRAGE, OPTIONS).blocks.length, 1);
   assert.equal(productPage(MIRAGE, OPTIONS).tabs.slices, 0, 'Mirage: a block alone, no slice');
 });
@@ -734,18 +734,18 @@ test('14. the built page of Chimera (dist/): its stamp says the date and the com
 });
 
 // 15 -----------------------------------------------------------------------------------------------
-test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as the site writes it — Overview, Measurements, Assembly, Setup, Usage, File status — passes both guards; Overview moved after Measurements, or a block of the manual dropped, fails', () => {
+test('15. the blocks of the manual on the page (ticket #49): Chimera\'s page as the site writes it — Overview, Measurements, Example, Assembly, Setup, Usage, File status — passes both guards; Overview moved after Measurements, or a block of the manual dropped, fails', () => {
   const html = pageHtml(CHIMERA);
   assert.equal(problems(html, CHIMERA), '');
   assert.deepEqual(manualPageProblems(html, CHIMERA, OPTIONS_IN), []);
-  assert.deepEqual(elementsWith(html, 'data-block', 'block').map((b) => b.attrs.id), ['overview', 'measurements', 'assembly', 'setup', 'usage', 'status']);
+  assert.deepEqual(elementsWith(html, 'data-block', 'block').map((b) => b.attrs.id), ['overview', 'measurements', 'example', 'assembly', 'setup', 'usage', 'status']);
   const overview = html.match(/<section class="block" id="overview"[\s\S]*?<\/section>/)[0];
-  const moved = html.replace(overview, '').replace('<section class="block" id="assembly"', `${overview}<section class="block" id="assembly"`);
+  const moved = html.replace(overview, '').replace('<section class="block" id="example"', `${overview}<section class="block" id="example"`);
   assert.notEqual(moved, html);
-  assert.match(problems(moved, CHIMERA), /section titles \["Measurements","Overview","Assembly","Setup","Usage","File status"\]/);
+  assert.match(problems(moved, CHIMERA), /section titles \["Measurements","Overview","Example","Assembly","Setup","Usage","File status"\]/);
   const dropped = html.replace(overview, '');
-  assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is no block of the page: a tab opens a block[\s\S]*6 filing tab\(s\) for 5 block\(s\)/);
-  assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS_IN).join('\n'), /blocks of the manual \["assembly","setup","usage"\] \[data-manual-block\], expected \["overview","assembly","setup","usage"\]/);
+  assert.match(problems(dropped, CHIMERA), /the filing tab "Overview" points at #overview, which is no block of the page: a tab opens a block[\s\S]*7 filing tab\(s\) for 6 block\(s\)/);
+  assert.match(manualPageProblems(dropped, CHIMERA, OPTIONS_IN).join('\n'), /blocks of the manual \["example","assembly","setup","usage"\] \[data-manual-block\], expected \["overview","example","assembly","setup","usage"\]/);
 });
 
 // 16 ------------------------------------------------------------------------------------------------

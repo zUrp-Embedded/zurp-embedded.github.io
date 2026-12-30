@@ -143,7 +143,7 @@ const unknown = (r, file) =>
   '(a language in lower case, then optionally -Script and -REGION); not published';
 /** The site's notice for a file the engine delivered under a name that is no tab of its vocabulary (`file`: its name). */
 const notATab = (r, file) =>
-  `repository ${r}, 9_Assets/manual/${file}: ${JSON.stringify(file.split('.')[0])} is no tab of the manual (overview, assembly, setup, usage) — not published`;
+  `repository ${r}, 9_Assets/manual/${file}: ${JSON.stringify(file.split('.')[0])} is no tab of the manual (overview, example, assembly, setup, usage) — not published`;
 /** The site's notice for an in-page link of a file (`file`: its name) that leads nowhere. */
 const nowhere = (r, file, anchor) =>
   `repository ${r}, 9_Assets/manual/${file}: the link to ${JSON.stringify(anchor)} leads to no heading of the file nor anchor of the page — its text is shown without a link`;
@@ -182,6 +182,7 @@ test('2. every file of a tab is the site\'s, in every language (zurp-o-matic 7ec
   ]);
   assert.deepEqual(TABS.map((id) => [id, manualFilesOf(p.manual, id).map((f) => [f.lang, f.file])]), [
     ['overview', [['en', '9_Assets/manual/overview.en.md'], ['fr', '9_Assets/manual/overview.fr.md']]],
+    ['example', []],
     ['assembly', [['de', '9_Assets/manual/assembly.de.md']]],
     ['setup', [['fr', '9_Assets/manual/setup.fr.md']]],
     ['usage', [['fr', '9_Assets/manual/usage.fr.md']]],
@@ -271,7 +272,7 @@ test('4. the images: those a file of a tab shows — in every language — that 
 });
 
 // 5 -------------------------------------------------------------------------------------------------
-test('5. the blocks of a manual: every file of a tab, in every language, in the order Overview, Assembly, Setup, Usage; none without a file — something to install makes no Setup block (the page shows no Install block, ticket #49)', async () => {
+test('5. the blocks of a manual: every file of a tab, in every language, in the order Overview, Example, Assembly, Setup, Usage; none without a file — something to install makes no Setup block (the page shows no Install block, ticket #49)', async () => {
   const install = { tag: 'v1', publishedAt: '2026-10-01T00:00:00Z', esp: null, downloads: [], bench: null };
   const f = (id, lang = 'en') => ({ lang, file: `9_Assets/manual/${id}.${lang}.md`, markdown: `## ${id}`, images: [] });
   const manual = (...tabs) => ({ tabs: tabs.map(([id, ...langs]) => ({ id, files: (langs.length ? langs : ['en']).map((l) => f(id, l)) })), images: [] });
@@ -291,7 +292,7 @@ test('5. the blocks of a manual: every file of a tab, in every language, in the 
     ['setup', ['fr']],
   ]);
   const texts = manualTexts(siteContent(ROOT));
-  assert.deepEqual(texts.tabs, { overview: 'Overview', assembly: 'Assembly', setup: 'Setup', usage: 'Usage' }, 'the titles are the site’s (content/site.yml)');
+  assert.deepEqual(texts.tabs, { overview: 'Overview', example: 'Example', assembly: 'Assembly', setup: 'Setup', usage: 'Usage' }, 'the titles are the site’s (content/site.yml)');
   assert.deepEqual(Object.keys(texts.tabs), TABS, 'in the order of the vocabulary');
   assert.throws(() => manualTexts({ product: { manual: { label: 'x', tabs: { overview: 'O' } } } }), /`product\.manual\.tabs` must be a non-empty list/, 'the map of ticket #111 is not a vocabulary');
   assert.throws(() => manualTexts({ product: { manual: { label: 'x', tabs: [{ id: 'setup', holds: 'h' }] } } }), /`product\.manual\.tabs\[0\]\.title` missing/);
@@ -344,7 +345,7 @@ test('6. the report, through the real chain (readAndSnapshot, loadBuiltCatalog, 
 });
 
 // 7 -------------------------------------------------------------------------------------------------
-test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two languages, a tab in .fr only, an image over 600 KB, a missing image, an H1, three files outside the vocabulary, a link to no heading, the languages it misses — the eight problems of its README), Cyclops’s without setup but with an install — no Setup block —, Chimera’s four tabs; Kaiju and Maelstrom without a manual', async () => {
+test('7. the simulator: Basilisk’s demo manual (an absent tab, two tabs in two languages, a tab in .fr only, an image over 600 KB, a missing image, an H1, three files outside the vocabulary, a link to no heading, the languages it misses — the eight problems of its README), Cyclops’s without setup but with an install — no Setup block —, Chimera’s five tabs; Kaiju and Maelstrom without a manual', async () => {
   const { root, config } = simRoot();
   await readAndSnapshot({ root, env: { ZURP_CATALOG: 'simulator' }, config });
   const catalog = await loadBuiltCatalog({ snapshotFile: join(root, '.zurp-catalog', 'remote.json'), root, config });
@@ -354,9 +355,10 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   const withInstall = (slug) => ({ ...by[slug], install: installs(slug) });
   assert.deepEqual(manualTabs(withInstall('basilisk')).map((t) => [t.id, t.files.map((f) => f.lang)]), [
     ['overview', ['en', 'fr']],
+    ['example', ['en', 'fr']],
     ['setup', ['fr']],
     ['usage', ['en']],
-  ], 'no Assembly; Overview in two languages; Setup in .fr only');
+  ], 'no Assembly; Overview and Example in two languages; Setup in .fr only');
   const served = manualImages(by.basilisk);
   assert.equal(served.length, 1);
   const source = statSync(join(SIM, 'repos', 'basilisk', served[0].source)).size;
@@ -390,7 +392,7 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   const DATA_ONCE = `${SHEET_ONCE}, field \`measurements\``;
   assert.deepEqual(Object.fromEntries(elsewhere.map((p) => [p.repo, p.message])), {
     ...Object.fromEntries(['berserker', 'golem', 'kaiju', 'kraken', 'maelstrom', 'sphinx', 'unicorn', 'wraith'].map((r) => [r, languages(r, SHEET_ONCE)])),
-    chimera: languages('chimera', `no French: tab \`overview\`, tab \`assembly\`, tab \`setup\`, tab \`usage\`; ${DATA_ONCE}, field \`fileStatus\``),
+    chimera: languages('chimera', `no French: tab \`overview\`, tab \`example\`, tab \`assembly\`, tab \`setup\`, tab \`usage\`; ${DATA_ONCE}, field \`fileStatus\``),
     cyclops: languages('cyclops', `no French: tab \`overview\`, tab \`usage\`; ${SHEET_ONCE}`),
     gremlin: languages('gremlin', `${DATA_ONCE}, field \`fileStatus\``),
     mirage: languages('mirage', DATA_ONCE),
@@ -423,10 +425,11 @@ test('7. the simulator: Basilisk’s demo manual (an absent tab, a tab in two la
   ], 'no setup.*.md: no Setup block, whatever it installs');
   assert.deepEqual(manualTabs(by.chimera).map((t) => [t.id, t.files.map((f) => f.lang)]), [
     ['overview', ['en']],
+    ['example', ['en']],
     ['assembly', ['en']],
     ['setup', ['en']],
     ['usage', ['en']],
-  ], 'Chimera writes the four tabs');
+  ], 'Chimera writes the five tabs');
   for (const slug of ['kaiju', 'maelstrom']) assert.equal(by[slug].manual, null, `${slug}: no manual, its page unchanged`);
   assert.ok(installs('maelstrom'), 'Maelstrom: no manual, something to install');
   rmSync(root, { recursive: true, force: true });
@@ -506,9 +509,9 @@ function rootWithSite(edit, editConfig = () => {}) {
   return root;
 }
 
-test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README kit, its titles in content/site.yml for the site: the four tabs of ticket #111 unchanged; a tab added or the order changed there is taken, ordered and titled with no code change', async () => {
+test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README kit, its titles in content/site.yml for the site: the four tabs of ticket #111 and Example after Overview (ticket #220); a tab added or the order changed there is taken, ordered and titled with no code change', async () => {
   const { tabs } = manualContent(ROOT);
-  assert.deepEqual(tabs.map((t) => [t.id, t.title]), [['overview', 'Overview'], ['assembly', 'Assembly'], ['setup', 'Setup'], ['usage', 'Usage']], 'ids as before, the titles of the English site, the order as before');
+  assert.deepEqual(tabs.map((t) => [t.id, t.title]), [['overview', 'Overview'], ['example', 'Example'], ['assembly', 'Assembly'], ['setup', 'Setup'], ['usage', 'Usage']], 'the ids, the titles of the English site, in their order');
   assert.deepEqual(CONFIG.vocabulary.manualTabs, tabs.map((t) => t.id), 'the same ids on both sides');
   for (const t of tabs) assert.ok(t.holds.length > 0, `${t.id}: what it holds, for the guide`);
   assert.equal(manualContent(ROOT).aboutTab, 'overview', 'Overview replaces « About », as since ticket #111 — said by the vocabulary');
@@ -539,7 +542,7 @@ test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README 
     (engine) => reorder(engine.vocabulary.manualTabs, 'api'),
   );
   const ids = manualTabIds(root);
-  assert.deepEqual(ids, ['usage', 'overview', 'assembly', 'setup', 'api']);
+  assert.deepEqual(ids, ['usage', 'overview', 'example', 'assembly', 'setup', 'api']);
   assert.deepEqual(readConfig(root).vocabulary.manualTabs, ids, 'the same vocabulary on both sides');
   const { snapshot } = await readAndSnapshot({ root, env: { ZURP_CATALOG: 'simulator' }, backend: simulatorBackend(sim, { org }) });
   const [p] = snapshot.products;
@@ -600,7 +603,7 @@ test('11. a malformed vocabulary is the site’s fault: it fails, naming the key
   const sim = makeSim({ alpha: repo() });
   for (const [editConfig, error] of [
     [(c) => (c.vocabulary.installTab = 'setup'), /zurp-o-matic\.yml: `vocabulary\.installTab`: unknown key \(expected one of: sections, statuses, manualTabs\)/],
-    [(c) => c.vocabulary.manualTabs.push('usage'), /zurp-o-matic\.yml: `vocabulary\.manualTabs\[4\]`: "usage" is listed twice/],
+    [(c) => c.vocabulary.manualTabs.push('usage'), /zurp-o-matic\.yml: `vocabulary\.manualTabs\[5\]`: "usage" is listed twice/],
   ]) {
     const root = rootWithSite(() => {}, editConfig);
     await assert.rejects(readAndSnapshot({ root, env: { ZURP_CATALOG: 'simulator' }, backend: simulatorBackend(sim, { org }) }), error);
@@ -771,30 +774,34 @@ const manualTextOf = (html, id) => elementsWith(elementsWith(html, 'data-manual-
 const hrefsOf = (inner) => [...inner.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
 const headingsOf = (html) => [...html.matchAll(/<(h[1-6])\b/g)].map((m) => m[1]);
 
-test('16. the built page of Basilisk (dist/): its manual in three blocks, Overview in English and in French — one text per language in a group of the mechanism, English shown without JavaScript —, Setup in French only — marked —, Usage, among the sections of its three data; no front matter, the tag and the <script> of the manual as text, its image served by the site, its links to a block, to GitHub or as written; its headings under the blocks\', one <h1>', { skip: !builtPages && 'no dist/basilisk/index.html: run the build first' }, () => {
+test('16. the built page of Basilisk (dist/): its manual in four blocks, Overview and Example in English and in French — one text per language in a group of the mechanism, English shown without JavaScript —, Setup in French only — marked —, Usage, among the sections of its three data; no front matter, the tag and the <script> of the manual as text, its image served by the site, its links to a block, to GitHub or as written; its headings under the blocks\', one <h1>', { skip: !builtPages && 'no dist/basilisk/index.html: run the build first' }, () => {
   const html = page('basilisk');
   assert.deepEqual(blocksOf(pageIn('basilisk', 'en')), [
     ['overview', '1', 'Overview'],
     ['measurements', '2', 'Measurements'],
-    ['setup', '3', 'Setup'],
-    ['usage', '4', 'Usage'],
-    ['status', '5', 'File status'],
+    ['example', '3', 'Example'],
+    ['setup', '4', 'Setup'],
+    ['usage', '5', 'Usage'],
+    ['status', '6', 'File status'],
   ]);
   // The French reader: the titles of the vocabulary in French (content/fr/site.yml).
   assert.deepEqual(blocksOf(pageIn('basilisk', 'fr')), [
     ['overview', '1', 'Vue d’ensemble'],
     ['measurements', '2', 'Mesures'],
-    ['setup', '3', 'Mise en route'],
-    ['usage', '4', 'Utilisation'],
-    ['status', '5', 'État du dossier'],
+    ['example', '3', 'Exemple'],
+    ['setup', '4', 'Mise en route'],
+    ['usage', '5', 'Utilisation'],
+    ['status', '6', 'État du dossier'],
   ]);
   assert.deepEqual(tabsOf(pageIn('basilisk', 'en')), [
     ['#overview', 'Overview'],
     ['#measurements', 'Measurements'],
+    ['#example', 'Example'],
     ['#setup', 'Setup'],
     ['#usage', 'Usage'],
     ['#status', 'Status'],
   ]);
+  assert.deepEqual(tabsOf(pageIn('basilisk', 'fr'))[2], ['#example', 'Exemple'], 'its tab in French');
   const [overview, setup, usage] = ['overview', 'setup', 'usage'].map((id) => manualTextOf(html, id));
   assert.deepEqual([overview, setup, usage].map((t) => t.attrs.lang), ['en', 'fr', 'en'], 'each text in its language');
   // Overview in two languages: a group of the engine's mechanism, a version per file, English shown without JavaScript.
@@ -808,7 +815,16 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
   const texts = elementsWith(overviewBlock, 'data-manual-text');
   assert.deepEqual(texts.map((t) => t.attrs.lang), ['en', 'fr'], 'both files, each in its language');
   assert.match(textOf(texts[1].inner), /Basilisk monte un objectif Sony E/, 'the French file, as written');
-  assert.equal(elementsWith(html, 'data-manual-text').length, 4, 'Overview twice, Setup, Usage');
+  // Example too (ticket #220): each reader reads theirs, under the anchor #example.
+  const exampleBlock = elementsWith(html, 'data-manual-block', 'example')[0];
+  assert.equal(exampleBlock.attrs.id, 'example');
+  assert.deepEqual(elementsWith(exampleBlock.inner, 'data-manual-text').map((t) => t.attrs.lang), ['en', 'fr']);
+  for (const [lang, theirs, other] of [['en', /One night with Basilisk/, /Une nuit avec Basilisk/], ['fr', /Une nuit avec Basilisk/, /One night with Basilisk/]]) {
+    const read = textOf(elementsWith(pageIn('basilisk', lang), 'data-manual-block', 'example')[0].inner);
+    assert.match(read, theirs, lang);
+    assert.doesNotMatch(read, other, lang);
+  }
+  assert.equal(elementsWith(html, 'data-manual-text').length, 6, 'Overview and Example twice, Setup, Usage');
   // The French fall-back, marked — its line in the reader's language —; the English ones not.
   for (const [lang, line] of [['en', 'In French — this page of the manual is not written in English yet.'], ['fr', 'Écrite en français seulement — cette page du manuel n’a pas encore sa version anglaise.']]) {
     const fallbacks = elementsWith(pageIn('basilisk', lang), 'data-manual-fallback');
@@ -843,25 +859,38 @@ test('16. the built page of Basilisk (dist/): its manual in three blocks, Overvi
 });
 
 // 17 ------------------------------------------------------------------------------------------------
-test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measurements and a file status — Overview, Measurements, Assembly, Setup, Usage, File status, numbered 1 to 6, a filing tab each and no other; a page without a manual unchanged: Gremlin\'s Measurements and File status, Kraken\'s none; every heading of every product page one level at most under the one before it, one <h1>', { skip: !builtPages && 'no dist/chimera/index.html: run the build first' }, async () => {
+test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measurements and a file status — Overview, Measurements, Example, Assembly, Setup, Usage, File status, numbered 1 to 7, a filing tab each and no other; a page without example.<lang>.md has no Example (Cyclops), a page without a manual unchanged: Gremlin\'s Measurements and File status, Kraken\'s none; every heading of every product page one level at most under the one before it, one <h1>', { skip: !builtPages && 'no dist/chimera/index.html: run the build first' }, async () => {
   const chimera = pageIn('chimera', 'en');
   assert.deepEqual(blocksOf(chimera), [
     ['overview', '1', 'Overview'],
     ['measurements', '2', 'Measurements'],
-    ['assembly', '3', 'Assembly'],
-    ['setup', '4', 'Setup'],
-    ['usage', '5', 'Usage'],
-    ['status', '6', 'File status'],
+    ['example', '3', 'Example'],
+    ['assembly', '4', 'Assembly'],
+    ['setup', '5', 'Setup'],
+    ['usage', '6', 'Usage'],
+    ['status', '7', 'File status'],
   ]);
   assert.deepEqual(tabsOf(chimera), [
     ['#overview', 'Overview'],
     ['#measurements', 'Measurements'],
+    ['#example', 'Example'],
     ['#assembly', 'Assembly'],
     ['#setup', 'Setup'],
     ['#usage', 'Usage'],
     ['#status', 'Status'],
   ]);
   assert.deepEqual(hrefsOf(manualTextOf(chimera, 'overview').inner), ['#setup', '#usage.en.loremipsum', 'https://github.com/zUrp-Embedded/chimera/blob/HEAD/9_Assets/zurp.yml']);
+  // Without example.<lang>.md, neither its block nor its tab (ticket #220).
+  const cyclops = pageIn('cyclops', 'en');
+  assert.deepEqual(blocksOf(cyclops), [
+    ['overview', '1', 'Overview'],
+    ['usage', '2', 'Usage'],
+  ]);
+  assert.deepEqual(tabsOf(cyclops), [
+    ['#overview', 'Overview'],
+    ['#usage', 'Usage'],
+  ]);
+  assert.doesNotMatch(page('cyclops'), /#example|"example"/);
   // Without a manual, the page is as it was: Gremlin's two sections and their two tabs, Kraken's none.
   const gremlin = pageIn('gremlin', 'en');
   assert.deepEqual(blocksOf(gremlin), [
@@ -889,15 +918,16 @@ test('17. the order of the blocks (dist/): Chimera\'s page — a manual, measure
   assert.deepEqual(productPage(catalog.chimera, OPTIONS).blocks.map((b) => [b.kind, b.id, b.n]), [
     ['manual', 'overview', 1],
     ['measurements', 'measurements', 2],
-    ['manual', 'assembly', 3],
-    ['manual', 'setup', 4],
-    ['manual', 'usage', 5],
-    ['fileStatus', 'status', 6],
+    ['manual', 'example', 3],
+    ['manual', 'assembly', 4],
+    ['manual', 'setup', 5],
+    ['manual', 'usage', 6],
+    ['fileStatus', 'status', 7],
   ]);
   // Without a tab that took the place of « About », every block of the manual after « Measurements ».
   const texts = structuredClone(OPTIONS.texts);
   for (const t of texts.manual.tabs) delete t.replacesAbout;
-  assert.deepEqual(productPage(catalog.chimera, { ...OPTIONS, texts }).blocks.map((b) => b.id), ['measurements', 'overview', 'assembly', 'setup', 'usage', 'status']);
+  assert.deepEqual(productPage(catalog.chimera, { ...OPTIONS, texts }).blocks.map((b) => b.id), ['measurements', 'overview', 'example', 'assembly', 'setup', 'usage', 'status']);
 });
 
 // 18 ------------------------------------------------------------------------------------------------
@@ -915,19 +945,19 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   /** `html` with the opening tag of `el` edited by `edit`. */
   const retag = (el, edit) => `${html.slice(0, el.at)}${edit(openTag(el))}${html.slice(el.at + openTag(el).length)}`;
   const setupBlock = elementsWith(html, 'data-manual-block', 'setup')[0];
-  // The texts of the three blocks, found on the page (their offsets the page's).
-  const [overviewText, overviewFr, setupText, usageText] = elementsWith(html, 'data-manual-text');
+  // The texts of the four blocks, found on the page (their offsets the page's).
+  const [overviewText, overviewFr, exampleText, exampleFr, setupText, usageText] = elementsWith(html, 'data-manual-text');
   const setupHtml = html.slice(setupBlock.at, setupBlock.at + openTag(setupBlock).length + setupBlock.inner.length + '</section>'.length);
   assert.ok(setupHtml.startsWith('<section') && setupHtml.endsWith('</section>') && setupHtml.includes('data-manual-text'), setupHtml.slice(0, 200));
   // A block expected, missing; a block on a page without a manual.
-  fails(html.replace(setupHtml, ''), /dist\/basilisk\/index\.html: blocks of the manual \["overview","usage"\] \[data-manual-block\], expected \["overview","setup","usage"\] \(the catalog gives/);
+  fails(html.replace(setupHtml, ''), /dist\/basilisk\/index\.html: blocks of the manual \["overview","example","usage"\] \[data-manual-block\], expected \["overview","example","setup","usage"\] \(the catalog gives/);
   const kraken = page('kraken');
   fails(kraken.replace('</main>', `${setupHtml}</main>`), /blocks of the manual \["setup"\] \[data-manual-block\], expected \[\] \(the catalog shows no file of a manual for it\)/, catalog.kraken);
   // Hidden: the block, or its text.
   fails(retag(setupBlock, (t) => t.replace('<section', '<section hidden')), /the block "setup" of the manual hides 1 element/);
   fails(retag(overviewText, (t) => t.replace('<div', '<div aria-hidden="true"')), /the block "overview" of the manual hides 1 element/);
   fails(retag(usageText, (t) => t.replace('<div', '<div style="display: none"')), /the block "usage" of the manual hides 1 element/);
-  assert.deepEqual([overviewText, overviewFr, setupText, usageText].map((t) => t.attrs.lang), ['en', 'fr', 'fr', 'en']);
+  assert.deepEqual([overviewText, overviewFr, exampleText, exampleFr, setupText, usageText].map((t) => t.attrs.lang), ['en', 'fr', 'en', 'fr', 'fr', 'en']);
   // Its language, its fall-back line, its text.
   fails(retag(setupText, (t) => t.replace('lang="fr"', 'lang="en"')), /the block "setup" of the manual is marked lang="en", its file read in "en" is in "fr"/);
   fails(html.replace(/<p\b[^>]*data-manual-fallback[^>]*>[\s\S]*?<\/p>/, ''), /the block "setup" of the manual is written in "fr" only, and does not say so once/);
@@ -942,7 +972,7 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   const said = manualPageProblems(frenchGone, b, OPTIONS_IN).join('\n');
   assert.match(said, /the block "overview" of the manual does not say what its file in "fr" says, rendered .* \(read in fr\)/);
   assert.doesNotMatch(said, /\(read in en\)/, 'the English reader reads the English file, intact');
-  fails(html.replaceAll(/data-lang-group="[^"]*"/g, 'data-lang-group="en"'), /the page holds no version of the files overview\.fr of the manual/);
+  fails(html.replaceAll(/data-lang-group="[^"]*"/g, 'data-lang-group="en"'), /the page holds no version of the files overview\.fr, example\.fr of the manual/);
   // A heading skipping a level; an in-page link to nowhere.
   fails(html.replace(/<h4( id="[^"]*")>Focus<\/h4>/, '<h6$1>Focus</h6>'), /the block "usage" of the manual: its headings are \["h3","h4","h6"\]/);
   fails(html.replace('href="#setup">Setup</a>', 'href="#nowhere">Setup</a>'), /the block "usage" of the manual links #nowhere, which is not on the page/);
@@ -955,7 +985,7 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   // The page's guard: a filing tab of a block, or its title, missing.
   const page5 = (h) => productPageProblems(h, b, OPTIONS_IN).join('\n');
   assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[\s\S]*?<\/a>/, '')), /filing tabs .*, expected .*one per block present/);
-  assert.match(page5(html.replace(setupHtml, '')), /section titles \["Overview","Measurements","Usage","File status"\]/);
+  assert.match(page5(html.replace(setupHtml, '')), /section titles \["Overview","Measurements","Example","Usage","File status"\]/);
   // The text of a manual is running text: no spread of the ink.
   const css = [...readFileSync(join(ROOT, 'src', 'components', 'v2', 'ManualSection.astro'), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   assert.ok(PRODUCT_NO_INK.includes('.manual-text') && PRODUCT_NO_INK.includes('.manual-fallback'));

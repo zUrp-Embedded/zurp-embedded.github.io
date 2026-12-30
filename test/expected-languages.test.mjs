@@ -123,7 +123,7 @@ test('6. a tab of the manual in one language counts, the language it misses name
   assert.deepEqual(await messages({}, ['setup.fr.md']), notice('no English: tab `setup`'));
   assert.deepEqual(await messages({}, ['setup.de.md']), notice('no English nor French: tab `setup`'));
   assert.deepEqual(await messages({}, ['setup.de.md', 'setup.en.md']), notice('no French: tab `setup`'));
-  assert.deepEqual((await messages({}, ['api.en.md'])).map(([, m]) => m), ['repository gizmo, 9_Assets/manual/api.en.md: "api" is no tab of the manual (overview, assembly, setup, usage) — not published']);
+  assert.deepEqual((await messages({}, ['api.en.md'])).map(([, m]) => m), ['repository gizmo, 9_Assets/manual/api.en.md: "api" is no tab of the manual (overview, example, assembly, setup, usage) — not published']);
 });
 
 test('7. a regional tag is its language, as for the reader: `fr-CA` is French, `en-GB` English', async () => {

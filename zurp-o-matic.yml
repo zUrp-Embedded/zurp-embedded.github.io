@@ -43,7 +43,7 @@ vocabulary:
   statuses: [wip, future, released]
   # The tabs a manual may have, in their order (content/site.yml `product.manual.tabs`): for the
   # README kit's guide (the engine delivers every file of a manual, whatever its name).
-  manualTabs: [overview, assembly, setup, usage]
+  manualTabs: [overview, example, assembly, setup, usage]
 
 # How the README kit groups the organisation README: the released products in a list of their own,
 # the products of the « future » section on their own.

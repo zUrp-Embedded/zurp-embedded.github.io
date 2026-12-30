@@ -123,6 +123,8 @@ product:
     tabs:
       - id: overview
         title: Vue d’ensemble
+      - id: example
+        title: Exemple
       - id: assembly
         title: Assemblage
       - id: setup

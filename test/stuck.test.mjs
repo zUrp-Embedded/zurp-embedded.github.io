@@ -140,12 +140,12 @@ test('5. scripts/check-dist.mjs runs the guard (ticket #194): on an altered copy
     {
       what: "the sheet's band stuck whatever the height",
       alter: (copy) => copy.editCss(/@media \(width>=640px\) and \(height>=720px\)/, (text) => text.replace('@media (width>=640px) and (height>=720px)', '@media (width>=640px)')),
-      said: [/dist\/chimera\/index\.html: at 640 px the sheet's band still sticks in a window \d+ px high, the whole stuck on top then 256\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 642 px of height/],
+      said: [/dist\/chimera\/index\.html: at 640 px the sheet's band still sticks in a window \d+ px high, the whole stuck on top then 260\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 652 px of height/],
     },
     {
       what: 'the band of the tabs stuck down to 300 px',
       alter: (copy) => copy.editCss(/@media \(height>=480px\)/, (text) => text.replace('@media (height>=480px)', '@media (height>=300px)')),
-      said: [/dist\/chimera\/index\.html: at 320 px the band of the filing tabs still sticks in a window 300 px high, the whole stuck on top then 173\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 434 px of height/],
+      said: [/dist\/chimera\/index\.html: at 320 px the band of the filing tabs still sticks in a window 300 px high, the whole stuck on top then 177\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 444 px of height/],
     },
   ]);
 });

@@ -1,11 +1,11 @@
 ---
 Date: 2026-12-03
-Status: demo manual of the catalog simulator (ticket #49) — the four tabs of the vocabulary, around the sections of the sheet
+Status: demo manual of the catalog simulator (ticket #49) — every tab of the vocabulary, around the sections of the sheet
 ---
 
 Chimera is a lorem library: its manual writes every tab of the vocabulary, so that its page shows
 them all, in their order around its measurements and its file status — Overview, Measurements,
-Assembly, Setup, Usage, File status.
+Example, Assembly, Setup, Usage, File status.
 
 ## Lorem ipsum
 
