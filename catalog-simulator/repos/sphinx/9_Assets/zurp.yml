@@ -12,6 +12,9 @@
 # à dessein : une copie à l'octet près serait la même image pour Astro, qui la nommerait d'après un
 # seul de ses produits, et l'image d'aperçu des pages de Chimera, Mirage et Wyvern changerait de nom.
 
+# Elle nomme aussi une icône pour le README de l'organisation (`icon`), le fichier de son affiche : un
+# usage normal, que rien ne signale.
+
 name: Sphinx
 tagline: A product whose sheet names a section the organisation does not have.
 slogan: Out of the list
@@ -29,3 +32,4 @@ posterAlt: >-
   Sphinx poster: a cream sheet of graph paper ruled in brown, crossed by a band of ink and mustard
   hazard stripes.
 accent: '#d29a2c'
+icon: sphinx.png            # le fichier de l'affiche — pour le tableau des projets du README de l'organisation seul

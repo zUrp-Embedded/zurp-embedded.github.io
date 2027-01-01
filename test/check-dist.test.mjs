@@ -23,6 +23,7 @@ const LINES = [
   'Documents: 15 page(s) of the site read, nothing after </html> and no HTML comment',
   'Stable README URLs: ',
   'Without a poster, the provisional poster its slug picks on its tile: berserker (shielded-antenna)',
+  'Icons of the organisation README: 2 compared with the image the sheet names (golem, sphinx); not usable, a poster in their place: none',
   'Install: ESP Web Tools manifest: ',
   'Manual files not published: no file of dist/ hold ',
   'Manual images: ',

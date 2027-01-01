@@ -1,7 +1,7 @@
 # Simulateur du catalogue
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-30
+**Dernière révision** : 2027-01-01
 **Statut** : actif — source `ZURP_CATALOG=simulator` du build (tests, CI Gitea)
 **Référencé par** : `zurp-o-matic/catalog/source.mjs`, `zurp-o-matic/catalog/loader.mjs`, `zurp-o-matic.yml` (`files.simulator`), `CLAUDE.md` (`## Test`)
 
@@ -166,6 +166,12 @@ publie chacun tel qu'écrit, avec un avis `sheet-off-vocabulary` au rapport du c
 - **Sphinx**, un outil, écrit une section hors du vocabulaire, `observatories` : l'accueil lui donne
   une étagère après les sections connues, titrée par sa valeur telle qu'écrite, et le pied de sa page
   dit « Sphinx · filed under observatories ».
+
+**Golem et Sphinx nomment aussi une icône** (`icon`), que le tableau des projets du README de
+l'organisation montre à la place de la miniature de leur affiche, et le site nulle part : Golem un
+dessin à lui, `golem-icon.png`, au fond transparent ; Sphinx le fichier de son affiche, `sphinx.png`, un
+usage normal que rien ne signale. Les autres fiches n'en nomment pas. Les icônes absentes, illisibles,
+mal nommées ou écrites par langue sont montées par `test/product-icons.test.mjs`.
 
 Leur fiche porte tous les champs de l'organisation ; leur affiche est l'image de démonstration de
 Mirage, chacune à ses propres octets (un commentaire PNG de plus) : une copie à l'octet près serait

@@ -1,7 +1,7 @@
 # content/ — les textes et les ressources du site
 
 **Date** : 2026-10-06
-**Dernière révision** : 2026-12-30
+**Dernière révision** : 2027-01-01
 **Statut** : actif — tout texte destiné au lecteur vit ici ; le code (`src/`, `scripts/`) ne fait que le placer
 **Référencé par** : `src/lib/content.mjs`, `src/lib/status-badge.mjs`, `src/lib/license-stamp.mjs`, `src/lib/license-badge.mjs`, `src/lib/signature-image.mjs`, `src/lib/placeholder-posters.mjs`, `zurp-o-matic/readme-kit.mjs`, `CLAUDE.md`
 
@@ -37,7 +37,7 @@ avant « : », dans le ton du site, jamais au mot à mot.
 | `home/pitch.md` | le pitch, sur une ligne | accueil (la case OBJECT de la fiche d'enregistrement, à côté du certificat), README de l'org (« Hi here ») |
 | `fr/site.yml`, `fr/catalog.yml`, `fr/licences.yml`, `fr/home/pitch.md` | le français des textes que les pages montrent (« Les deux langues du site », ci-dessus) | toutes les pages, pour un lecteur en français |
 | `readme-kit/org-readme.md` | le gabarit du README de l'organisation | `zUrp-Embedded/.github` → `profile/README.md` |
-| `readme-kit/projects-table.md` | le tableau d'une liste de projets de ce README | idem |
+| `readme-kit/projects-table.md` | le tableau d'une liste de projets de ce README : chaque produit y montre l'icône que nomme sa fiche (`icon`, servie à `/brand/icons/<slug>.webp`), sinon la miniature de son affiche | idem |
 | `readme-kit/product-header.md` | le gabarit de l'en-tête de README d'un produit, collé une fois, recollé quand il n'est plus celui du kit (une autre image nommée par la fiche, surtout ; tous les cas : `readme-kit/guide.md`, § 2) : que des adresses (l'image que nomme `readmeImage:`, sinon l'affiche, badge de statut, badges de licence logicielle et matérielle), aucun texte de la fiche | `…/.github` → `readme-kit/repos/<slug>.md` |
 | `readme-kit/product-footer.md` | le gabarit du pied de page des README produit, le même pour tous, collé une fois à la fin à la place de la signature écrite à la main : la plaque (le logo) et la signature (images servies par le site), les liens vers le site et l'org | `…/.github` → `readme-kit/footer.md` |
 | `readme-kit/guide.md` | le gabarit du mode d'emploi du kit (en français), dont les normes des dépôts produit : README (§ 2), arborescence (§ 5), publication d'un logiciel (§ 6), manuel d'un produit (§ 7) | `…/.github` → `readme-kit/README.md` |
@@ -107,7 +107,7 @@ ne se voie à leur raccord — `scripts/check-dist.mjs` le mesure à chaque buil
 ## Les produits : dans leur dépôt, pas ici
 
 Aucun produit n'est décrit dans ce dossier. Chaque produit a son dépôt dans l'organisation, qui porte
-sa fiche `9_Assets/zurp.yml` et son affiche : le site les lit au build, avec ses releases et ses
+sa fiche `9_Assets/zurp.yml`, son affiche et l'icône que la fiche nomme, s'il en a une : le site les lit au build, avec ses releases et ses
 licences (le moteur, `zurp-o-matic/catalog/`), et publie ce qu'il y découvre — aucune liste de produits n'est tenue à
 la main. Le lien « File on GitHub » du bandeau de chaque bloc de la page d'un produit mène à son dépôt. Pour changer le texte d'un produit, on change
 sa fiche, dans son dépôt.

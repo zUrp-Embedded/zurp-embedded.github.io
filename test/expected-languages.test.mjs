@@ -111,6 +111,13 @@ test('4b. `description`, which the site shows nowhere, never counts: absent, wri
   assert.deepEqual(await messages({ tagline: { en: 'x' }, description: { en: ['x'] } }), notice('no French: field `tagline`'));
 });
 
+test('4c. `icon`, a file, never counts: written once, nothing is said; by language, in one or in both, it is refused, and no language is asked for', async () => {
+  assert.deepEqual(await messages({ icon: 'poster.png' }), []);
+  for (const icon of [{ en: 'poster.png' }, { fr: 'poster.png' }, both('poster.png')]) {
+    assert.deepEqual(await messages({ icon }), [['org-left-out', 'repository gizmo (9_Assets/zurp.yml): field `icon`: written by language, when it names one file, without a language — left out, the organisation README shows the poster in its place']]);
+  }
+});
+
 test('5. a field absent does not count, nor a manual absent', async () => {
   for (const field of ['slogan', 'description', 'basedOn', 'posterAlt', 'measurements', 'fileStatus', 'installCommand']) assert.deepEqual(await messages({ [field]: undefined }), [], field);
   // The two fields the organisation expects: said missing by the engine, never of a language.

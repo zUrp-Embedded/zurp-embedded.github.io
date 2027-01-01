@@ -5,7 +5,7 @@
 // product is published as written, its reader sees the language there is (src/lib/languages.mjs).
 //
 // WHAT COUNTS:
-//   - a field of the organisation (`sheetFields` of zurp-o-matic.yml), but the two of NEVER (below),
+//   - a field of the organisation (`sheetFields` of zurp-o-matic.yml), but those of NEVER (below),
 //     written by language without one of the two;
 //   - a field of EXPECTED_BY_LANGUAGE written once: it has no language, and the engine never guesses
 //     one (zurp-o-matic/catalog/languages.mjs), so it is said written once, never « no French »;
@@ -14,6 +14,8 @@
 //   - `installCommand`, a command, written once or by language;
 //   - `description`, written once or by language: no page, card nor README shows it, so nobody is asked
 //     to translate it (the human's decision of 2026-12-29);
+//   - `icon`, a file: written by language, it is left out, and has its own problem
+//     (src/lib/interpretation.mjs);
 //   - `slogan`, `category`, `basedOn`, `posterAlt` written once: a name or a joke often holds in every
 //     language;
 //   - a field absent, or a datum of the « Bureau of Measures » the site left out whole, which has its
@@ -30,8 +32,8 @@ export const EXPECTED_LANGS = Object.freeze({ en: 'English', fr: 'French' });
 /** The fields expected by language: written once, they count. */
 export const EXPECTED_BY_LANGUAGE = Object.freeze(['tagline', 'measurements', 'fileStatus']);
 
-/** The fields that never count: a command is no text to translate, and the site shows `description` nowhere. */
-const NEVER = Object.freeze(['installCommand', 'description']);
+/** The fields that never count: a command and a file are no text to translate, and the site shows `description` nowhere. */
+const NEVER = Object.freeze(['installCommand', 'description', 'icon']);
 
 /** The names of the expected languages `tags` (language tags) miss, in the order of EXPECTED_LANGS. */
 const missingOf = (tags) => {

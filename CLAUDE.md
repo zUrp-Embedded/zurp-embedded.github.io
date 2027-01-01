@@ -47,7 +47,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   aucune nature n'a d'exigence), les champs de fiche propres à l'org (`sheetFields` : `tagline` et
   `category` attendus, la baseline commune du thème (ticket #58) — un absent, ou écrit vide, est
   signalé au rapport (`sheet-field-missing`) et en avertissement par le contrôle d'un membre, le
-  produit publié sans lui ; écrit par langue, il est présent —, les autres facultatifs ; les trois
+  produit publié sans lui ; écrit par langue, il est présent —, les autres facultatifs, dont `icon`,
+  l'icône du README de l'organisation (ci-dessous, « L'icône ») ; les trois
   données du « Bureau of Measures », `measurements`, `fileStatus`, `installCommand`, en `opaque`,
   passées telles qu'écrites), les sortes d'artefacts de release, `repoFiles` (`LICENSE-HARDWARE`) et le
   module d'interprétation du site (`files.interpretation`).
@@ -58,7 +59,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   n'écarte qu'elle-même, jamais le produit, et passe ensuite `sheetDataSchema`), l'installation
   (`src/lib/install.mjs`, branché sur l'outil du moteur `zurp-o-matic/install/`, comme
   `scripts/lib/check-install.mjs` et les routes `firmware` et `bench`), la licence matérielle (première ligne de `LICENSE-HARDWARE`,
-  `src/lib/license-stamp.mjs`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, un
+  `src/lib/license-stamp.mjs`), une `icon` écrite par langue, refusée (`org-left-out`), la norme du manuel (`src/lib/manual.mjs` : un titre de niveau 1, un
   lien `#…` sans cible, chacun une remarque ; aucun fichier écarté pour sa langue), les langues attendues
   (`src/lib/expected-languages.mjs`, ci-dessous), et les valeurs du guide du kit (`readmeKitValues`). Une des trois données écrite par langue est jugée langue par langue : une
   langue fautive n'écarte qu'elle-même (`measurements.fr` au rapport).
@@ -71,7 +72,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (dits sans langue : le moteur n'en devine aucune) ; un onglet du vocabulaire sans fichier dans
   l'une des deux. Ne comptent pas : `installCommand`, jamais ; `description`, jamais non plus, que
   le site accepte et n'affiche nulle part (décision de l'humain du 2026-12-29, ticket #199 ; la
-  balise `description` d'une page est la `tagline`) ; `slogan`, `category`, `basedOn`, `posterAlt`
+  balise `description` d'une page est la `tagline`) ; `icon`, jamais, un fichier ; `slogan`, `category`, `basedOn`, `posterAlt`
   écrits une seule fois ; un champ absent. `fr-CA` vaut `fr`. Le contrôle en CI d'un membre ne le
   dit pas (il lit sans l'interprétation), et le guide le dit. Les fiches du simulateur ne se
   traduisent pas pour autant : Basilisk seul tient deux langues, à dessein.
@@ -410,8 +411,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   (`content/readme-kit/product-header.md`) montre l'image que nomme la fiche, `readmeImage` (un champ du
   moteur, facultatif, aux règles de `poster` ; 800 px de large, son texte alternatif
   `header.readmeImageAlt` de `kit.yml`), sinon l'affiche (420 px ; aussi quand cette image est absente ou
-  illisible, avis `readme-image-left-out`), sinon aucune image ; le site, ses cartes et le README de
-  l'org montrent toujours l'affiche, jamais elle. Il se recolle quand il n'est plus celui
+  illisible, avis `readme-image-left-out`), sinon aucune image ; le site et ses cartes montrent
+  toujours l'affiche, le README de l'org l'icône ou l'affiche (« L'icône », ci-dessous), jamais elle. Il se recolle quand il n'est plus celui
   du kit : `readmeImage` ajouté, changé ou retiré (ou, sans lui, `poster`), dépôt renommé, bloc
   d'une version ancienne ou retouché ; pas quand l'image est remplacée sous le même nom.
   Le bloc d'un produit sans `readmeImage` ne change pas d'un octet, notice d'ouverture comprise : les
@@ -419,6 +420,21 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   guide (§ 2, « Quand le recoller ») dit les cas. Gremlin, au simulateur, est le produit qui nomme cette
   image. Les URL du kit vers le site s'écrivent dans les gabarits (`{{siteUrl}}`, `{{slug}}`), et `zurp-o-matic/kit-urls.mjs` vérifie que chacune est un fichier de
   `dist/`.
+- **L'icône** d'un produit (`icon`, facultative, ticket #236) remplace la miniature de l'affiche dans les
+  tableaux de projets du README de l'organisation (`content/readme-kit/projects-table.md`), et ne se
+  voit nulle part ailleurs. C'est un champ de l'org, que le moteur ne lit que comme un texte : son
+  `pattern` (`zurp-o-matic.yml`) y tient les règles de nom de `poster` ; le site lit l'image pendant le
+  build, par les sources du moteur (`withIcons` de `src/lib/product-icons.mjs`, autour de son loader),
+  car le jeton GitHub n'est donné qu'à cette étape, la garde avec son sort à côté du snapshot
+  (`.zurp-catalog/icons/`, `icons.json`) et la sert à `brand/icons/<slug>.webp`, une URL stable. Le
+  gabarit ne connaît que le champ, pas le sort de l'image : cette adresse est donc servie pour toute
+  fiche qui porte `icon`, et tient, quand l'icône est inutilisable, l'affiche telle que
+  `brand/posters/<slug>.webp`, sinon l'affiche provisoire que le slug choisit, voulu ; son texte
+  alternatif est le nom seul, vrai dans tous les cas. Un nom refusé retire le champ (rapport, CI du
+  membre) ; une icône écrite par langue est dite au rapport ; un fichier absent ou illisible, au journal
+  du build seulement, voulu. Un échec de GitHub autre qu'un 404 fait échouer le build. `icon` peut
+  nommer le fichier de `poster`, un usage normal (Sphinx, au simulateur ; Golem en a une distincte).
+  `scripts/lib/check-icons.mjs` compare chaque fichier servi à l'image que la fiche nomme.
 - Le style des pages est celui du template « Bureau of Measures » : crème seulement
   (`color-scheme: light`, aucun thème sombre), palette `--cream`, `--ink`, `--brown`,
   `--brown-light`, `--orange`, `--mustard`, `--manila`, `--paper`, `--row`, `--ink-soft`,
@@ -831,7 +847,7 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   l'organisation sur GitHub (jeton facultatif dans `ZURP_GITHUB_TOKEN`).
 - `node scripts/check-dist.mjs` — après un build : contrôle `dist/` (poids des images, une page par
   produit, la page 404 commune à l'octet près, sans lien vers elle, et aucun autre fichier HTML que
-  les bancs du catalogue (`scripts/lib/check-not-found.mjs`), rien après `</html>` ni aucun commentaire
+  les bancs du catalogue (`scripts/lib/check-not-found.mjs`), les icônes du README de l'organisation (`scripts/lib/check-icons.mjs`), rien après `</html>` ni aucun commentaire
   HTML dans les pages que le site rédige — l'accueil et les pages produit, ni la page 404 ni les bancs —
   (`scripts/lib/check-document.mjs`), cartes d'aperçu,
   fichiers d'installation et images de manuel servis, chaque page produit
@@ -1025,5 +1041,5 @@ node --test zurp-o-matic/test/*.test.mjs
 ## Harness
 
 ```
-scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-arrival.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/heading-arrival.test.mjs test/home.test.mjs test/icons.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/packages.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
+scripts/check-dist.mjs scripts/lib/check-a11y.mjs scripts/lib/check-arrival.mjs scripts/lib/check-block.mjs scripts/lib/check-charte.mjs scripts/lib/check-document.mjs scripts/lib/check-fonts.mjs scripts/lib/check-frames.mjs scripts/lib/check-home.mjs scripts/lib/check-icons.mjs scripts/lib/check-install.mjs scripts/lib/check-languages.mjs scripts/lib/check-manual.mjs scripts/lib/check-not-found.mjs scripts/lib/check-page.mjs scripts/lib/check-reflow.mjs scripts/lib/check-shell.mjs scripts/lib/check-slip.mjs scripts/lib/check-stuck.mjs scripts/lib/check-style.mjs scripts/lib/check-tabs.mjs scripts/lib/check-texture.mjs test/a11y.test.mjs test/block.test.mjs test/catalog.test.mjs test/charte.test.mjs test/check-dist.test.mjs test/deploy.test.mjs test/document.test.mjs test/expected-languages.test.mjs test/fonts.test.mjs test/heading-arrival.test.mjs test/home.test.mjs test/icons.test.mjs test/image-texts.test.mjs test/install.test.mjs test/languages.test.mjs test/manual.test.mjs test/not-found.test.mjs test/page.test.mjs test/placeholders.test.mjs test/posters.test.mjs test/product-icons.test.mjs test/reflow.test.mjs test/scroll-frames.test.mjs test/shell.test.mjs test/slip.test.mjs test/stuck.test.mjs test/style.test.mjs test/support/altered-dist.mjs test/support/image-texts.mjs test/tabs.test.mjs test/texture.test.mjs zurp-o-matic/test/artifacts.test.mjs zurp-o-matic/test/catalog.test.mjs zurp-o-matic/test/config.test.mjs zurp-o-matic/test/frontier.test.mjs zurp-o-matic/test/integrity.test.mjs zurp-o-matic/test/kit.test.mjs zurp-o-matic/test/languages.test.mjs zurp-o-matic/test/manual-links.test.mjs zurp-o-matic/test/manual.test.mjs zurp-o-matic/test/member-check.test.mjs zurp-o-matic/test/natures.test.mjs zurp-o-matic/test/packages.test.mjs zurp-o-matic/test/problems.test.mjs zurp-o-matic/test/publish.test.mjs zurp-o-matic/test/seedfault.test.mjs zurp-o-matic/test/snapshot.test.mjs zurp-o-matic/test/stamp.test.mjs zurp-o-matic/test/support.mjs zurp-o-matic/test/text-line.test.mjs zurp-o-matic/test/data/lib/reading.mjs
 ```

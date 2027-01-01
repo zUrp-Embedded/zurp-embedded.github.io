@@ -14,18 +14,21 @@
 // there, as the sheet writes them: the site judges them when it reads the catalog
 // (src/data/catalog.ts, src/lib/interpretation.mjs), against the schema the pages read them with
 // (src/lib/sheet-data.mjs, sheetDataSchema). The poster becomes an image import with image().
+// Once the engine has read the catalog, the icon each sheet names for the organisation README is read
+// too (src/lib/product-icons.mjs, `withIcons`): kept beside the snapshot, not in the collection.
 // The site never reads this collection directly: it reads the full catalog (src/data/catalog.ts),
 // this collection in display order.
 import { defineCollection } from 'astro:content';
 import { repoProductsLoader } from '../zurp-o-matic/catalog/loader.mjs';
 import { collectionSchema } from '../zurp-o-matic/catalog/schema.mjs';
 import { readConfig } from '../zurp-o-matic/config.mjs';
+import { withIcons } from './lib/product-icons.mjs';
 
 // The configuration of the site's root: the working directory, as for content/ (src/lib/content.mjs).
 const zurpConfig = readConfig(process.cwd());
 
 const repoProducts = defineCollection({
-  loader: repoProductsLoader(),
+  loader: withIcons(repoProductsLoader(), zurpConfig),
   schema: ({ image }) => collectionSchema(zurpConfig, image()),
 });
 

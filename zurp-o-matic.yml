@@ -93,6 +93,17 @@ sheetFields:
   posterAlt: { type: text, optional: true }
   # The page no longer shows it; every sheet of the organisation still writes it.
   accent: { type: text, pattern: '^#[0-9a-fA-F]{6}$', means: 'a #rrggbb colour', optional: true }
+  # The picture of the project in the tables of the organisation README, in place of its poster's
+  # thumbnail (content/readme-kit/projects-table.md): the site reads the file and serves it
+  # (src/lib/product-icons.mjs), the engine knows the name alone. The pattern is the rule of `poster`
+  # (zurp-o-matic/catalog/schema.mjs, imageSchema): a name out of it is left out, and said, in the CI
+  # of the member too. Never by language, which no declaration here can refuse: the site's
+  # interpretation does (src/lib/interpretation.mjs).
+  icon:
+    type: text
+    pattern: '^(?!(?:.*/)?\.{0,2}(?:/|$)).+\.(?:[pP][nN][gG]|[jJ][pP][eE]?[gG]|[wW][eE][bB][pP]|[aA][vV][iI][fF])$'
+    means: the path, inside 9_Assets/ (no leading /, no ..), of a PNG, JPEG, WebP or AVIF file, written once, without a language
+    optional: true
   measurements: { type: opaque, optional: true }
   fileStatus: { type: opaque, optional: true }
   installCommand: { type: opaque, optional: true }
