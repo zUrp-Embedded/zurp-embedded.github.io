@@ -55,7 +55,6 @@ import {
   manualImages,
   manualProblems,
   manualTabs,
-  manualTexts,
   pageAnchors,
 } from '../src/lib/manual.mjs';
 import { MANUAL_RESERVED_IDS, catalogContent, licenseContent, manualContent, manualContentOf, manualTabIds, siteContent } from '../src/lib/content.mjs';
@@ -291,11 +290,11 @@ test('5. the blocks of a manual: every file of a tab, in every language, in the 
     ['assembly', ['en']],
     ['setup', ['fr']],
   ]);
-  const texts = manualTexts(siteContent(ROOT));
-  assert.deepEqual(texts.tabs, { overview: 'Overview', example: 'Example', assembly: 'Assembly', setup: 'Setup', usage: 'Usage' }, 'the titles are the site’s (content/site.yml)');
-  assert.deepEqual(Object.keys(texts.tabs), TABS, 'in the order of the vocabulary');
-  assert.throws(() => manualTexts({ product: { manual: { label: 'x', tabs: { overview: 'O' } } } }), /`product\.manual\.tabs` must be a non-empty list/, 'the map of ticket #111 is not a vocabulary');
-  assert.throws(() => manualTexts({ product: { manual: { label: 'x', tabs: [{ id: 'setup', holds: 'h' }] } } }), /`product\.manual\.tabs\[0\]\.title` missing/);
+  const titles = Object.fromEntries(manualContentOf(siteContent(ROOT)).tabs.map((t) => [t.id, t.title]));
+  assert.deepEqual(titles, { overview: 'Overview', example: 'Example', assembly: 'Assembly', setup: 'Setup', usage: 'Usage' }, 'the titles are the site’s (content/site.yml)');
+  assert.deepEqual(Object.keys(titles), TABS, 'in the order of the vocabulary');
+  assert.throws(() => manualContentOf({ product: { manual: { label: 'x', tabs: { overview: 'O' } } } }), /`product\.manual\.tabs` must be a non-empty list/, 'the map of ticket #111 is not a vocabulary');
+  assert.throws(() => manualContentOf({ product: { manual: { label: 'x', tabs: [{ id: 'setup', holds: 'h' }] } } }), /`product\.manual\.tabs\[0\]\.title` missing/);
   // The order is the vocabulary's: given another one, the blocks follow it.
   assert.deepEqual(manualTabs({ manual: manual(['usage'], ['overview'], ['setup']), install }, ['usage', 'setup', 'overview']).map((x) => x.id), ['usage', 'setup', 'overview']);
 });
@@ -515,7 +514,7 @@ test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README 
   assert.deepEqual(CONFIG.vocabulary.manualTabs, tabs.map((t) => t.id), 'the same ids on both sides');
   for (const t of tabs) assert.ok(t.holds.length > 0, `${t.id}: what it holds, for the guide`);
   assert.equal(manualContent(ROOT).aboutTab, 'overview', 'Overview replaces « About », as since ticket #111 — said by the vocabulary');
-  assert.equal(manualTexts(siteContent(ROOT)).aboutTab, 'overview');
+  assert.equal(manualContentOf(siteContent(ROOT)).aboutTab, 'overview');
 
   const files = {
     '9_Assets/manual/overview.en.md': md('## Overview'),
@@ -550,7 +549,7 @@ test('10. the vocabulary is data — its ids in zurp-o-matic.yml for the README 
   assert.deepEqual(kindByRepo(snapshot.problems, ...MANUAL_KINDS), [], 'nothing reported by the engine');
   assert.deepEqual(manualProblems(p, ids), [], 'nothing reported by the site any more: api is a tab of its vocabulary');
   assert.deepEqual(manualTabs(p, ids).map((t) => t.id), ['usage', 'overview', 'api']);
-  assert.equal(manualTexts(yaml.load(readFileSync(join(root, 'content', 'site.yml'), 'utf8'))).tabs.api, 'API', 'its title, from the vocabulary');
+  assert.equal(manualContentOf(yaml.load(readFileSync(join(root, 'content', 'site.yml'), 'utf8'))).tabs.find((t) => t.id === 'api').title, 'API', 'its title, from the vocabulary');
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -594,7 +593,7 @@ test('11. a malformed vocabulary is the site’s fault: it fails, naming the key
     const root = rootWithSite(edit);
     assert.throws(() => manualContent(root), error, String(edit));
     assert.throws(() => manualTabIds(root), error, String(edit));
-    assert.throws(() => manualTexts(siteContent(root)), error, String(edit));
+    assert.throws(() => manualContentOf(siteContent(root)), error, String(edit));
     rmSync(root, { recursive: true, force: true });
   }
   // Through the chain of the build: the read of the catalog fails on the engine's vocabulary

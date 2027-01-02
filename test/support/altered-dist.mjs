@@ -26,6 +26,21 @@ export function checkDist(...args) {
   });
 }
 
+/**
+ * The stylesheets dist/ links, by their <link>: the one every page shares, the home page's own, the
+ * product pages' own. A page links two, and only these: a build that splits its CSS otherwise is said
+ * here, and the alterations of a page's links are to be written again.
+ * @returns {{ shared: string, home: string, product: string }}
+ */
+export function stylesheetLinks() {
+  const of = (page) => readFileSync(join(DIST, page), 'utf8').match(/<link\b[^>]*\brel="stylesheet"[^>]*>/g) ?? [];
+  const [home, product] = [of('index.html'), of('kraken/index.html')];
+  const shared = home.filter((link) => product.includes(link));
+  assert.deepEqual([home.length, product.length, shared.length], [2, 2, 1], `a page links two stylesheets, one shared:\n${[...home, ...product].join('\n')}`);
+  const own = (links) => links.find((link) => link !== shared[0]);
+  return { shared: shared[0], home: own(home), product: own(product) };
+}
+
 /** The files of a copy of dist/, as an alteration changes them. */
 class Copy {
   constructor(root) {

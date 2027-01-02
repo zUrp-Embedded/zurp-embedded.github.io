@@ -4,7 +4,8 @@
 // (scripts/lib/check-a11y.mjs, brownRingProblems). Run with `npm test`; scripts/check-dist.mjs runs
 // the same checks on the real dist/. Tests 3 to 5 read the dist/ the build wrote (the `## Test`
 // sequence of CLAUDE.md builds first): without dist/, they are skipped and say so. Test 5's one pass on
-// an altered copy of dist/ also proves the guards of the pages' fonts wired (test/fonts.test.mjs).
+// an altered copy of dist/ also proves the guards of the pages' fonts wired (test/fonts.test.mjs), and
+// that a product page is read with the stylesheets it links (the home page: test/home.test.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,7 @@ import sharp from 'sharp';
 import { GRAIN_KEPT, SEAM_MAX, lightestPixel, tileMeasure, tileProblems } from '../scripts/lib/check-texture.mjs';
 import { RING_CONTRAST, brownRingProblems, contrast } from '../scripts/lib/check-a11y.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
-import { assertRefused } from './support/altered-dist.mjs';
+import { assertRefused, stylesheetLinks } from './support/altered-dist.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -106,7 +107,7 @@ test('4. the plate\'s ring on the brown, read in the CSS served: at least 3:1 on
   assert.match(brownRingProblems(before, ground, 'dist').join('\n'), /`\.shell-home:focus-visible`'s ring \(var\(--mustard\)\) is 2\.\d\d:1 on the lightest pixel of the rusty tile/);
 });
 
-test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing; and when the not-found page is missing; and when the line of the build in the footer cannot be selected, or the whole stamp is a link', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again, or when the plate\'s ring turns mustard; and when a page goes back to Google Fonts, no longer links its fonts, or a font is missing; and when the not-found page is missing; and when the line of the build in the footer cannot be selected, or the whole stamp is a link; and when a product page does not link one of its stylesheets, or links the home page\'s for its own; and on a stylesheet no page links', { skip: !built && 'no dist/: run the build first' }, async () => {
   await assertRefused([
     {
       what: 'the cream paper at quality 80',
@@ -144,6 +145,29 @@ test('5. scripts/check-dist.mjs fails when a tile is served at quality 80 again,
       what: 'a page that links no stylesheet, the fonts still in dist/',
       alter: (copy) => copy.edit('golem/index.html', (html) => html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/g, '')),
       said: ['dist/golem/index.html: loads no font'],
+    },
+    // A page is read with the stylesheets it links, not with all those of dist/ (ticket #242).
+    {
+      what: 'a product page without its own stylesheet, still in dist/',
+      alter: (copy) => copy.edit('gremlin/index.html', (html) => html.replace(stylesheetLinks().product, '')),
+      said: ['dist/gremlin/index.html: `.head` has no display, expected flex'],
+    },
+    {
+      what: 'a product page without the shared stylesheet, still in dist/',
+      alter: (copy) => copy.edit('mirage/index.html', (html) => html.replace(stylesheetLinks().shared, '')),
+      said: ["dist/mirage/index.html: the page's ground (`html`) is null, expected cream #efe6d0", 'dist/mirage/index.html: loads no font'],
+    },
+    {
+      what: "a product page with the home page's stylesheet in place of its own",
+      alter: (copy) => copy.edit('basilisk/index.html', (html) => html.replace(stylesheetLinks().product, stylesheetLinks().home)),
+      said: ['dist/basilisk/index.html: `.head` has no display, expected flex'],
+    },
+    // Each stylesheet of dist/ is still read for itself, with the exceptions gone with the former home page.
+    {
+      what: 'a stylesheet no page links, which tilts a poster and hatches in translucent brown',
+      alter: (copy) =>
+        writeFileSync(copy.path('_astro/orphan.css'), '.affiche{transform:rotate(-1.5deg)}.state-out-of-scope{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--brown) 16%,transparent) 0 3px,transparent 3px 7px)}'),
+      said: ['dist/_astro/orphan.css: `.affiche` tilts (transform: rotate(-1.5deg))', 'dist/_astro/orphan.css: `.state-out-of-scope` has the colour color-mix(in srgb,var(--brown) 16%,transparent)'],
     },
     {
       what: 'a font missing from dist/',

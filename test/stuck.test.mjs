@@ -27,7 +27,7 @@ const css = (from, to, base = CSS) => {
   return base.replace(from, to);
 };
 const BAND_AT = '@media (min-height: 480px)';
-const SHEET_AT = '@media (min-width: 640px) and (min-height: 720px)';
+const SHEET_AT = '@media (min-width: 860px) and (min-height: 720px)';
 
 const versions = (texts) =>
   `<span class="lang-group" data-lang-group="${Object.keys(texts).join(' ')}">${Object.entries(texts).map(([lang, text], i) => `<span class="lang-version" lang="${lang}"${i ? ' data-lang-off' : ''}>${text}</span>`).join('')}</span>`;
@@ -85,33 +85,33 @@ test('3. 40 % of the window at most: the styles of the site pass; those of befor
   assert.deepEqual(stuckCheck('<html><body><header class="shell-stick"></header></body></html>', CSS, CHIMERA), { problems: [], most: null }, 'no band: the bar alone');
 
   // Before: both stuck whatever the height.
-  const before = css(BAND_AT, '@media (min-width: 0px)', css(SHEET_AT, '@media (min-width: 640px)'));
+  const before = css(BAND_AT, '@media (min-width: 0px)', css(SHEET_AT, '@media (min-width: 860px)'));
   const was = stuck(before);
-  assert.match(was, /at 720 px the band of the filing tabs still sticks in a window 1 px high, the whole stuck on top then 170\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 427 px of height \(ticket #194\) — and so at 320–1920 px \(read in en\)/, 'the bar of 111 px from 720 px (ticket #206)');
+  assert.match(was, /at 860 px the band of the filing tabs still sticks in a window 1 px high, the whole stuck on top then 170\.5 px high: expected 40 % of the window at most, so the band of the filing tabs let go under 427 px of height \(ticket #194\) — and so at 320–1920 px \(read in en\)/, 'the bar of 111 px from 860 px (tickets #206, #246)');
   assert.match(was, /the band of the filing tabs still sticks .* 173\.5 px high: .* let go under 434 px of height .*\(read in fr\)/, 'the French bar of 114 px');
-  // 114 px of bar, 59.5 of band, 16 of gap, 67 of the sheet's band, its reference under its title.
-  assert.match(was, /at 640 px the sheet's band still sticks in a window 1 px high, the whole stuck on top then 256\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 642 px of height \(ticket #194\) — and so at 640–1920 px \(read in fr\)/);
+  // 111 px of bar, 59.5 of band, 16 of gap, 49 of the sheet's band, its reference beside its title.
+  assert.match(was, /at 860 px the sheet's band still sticks in a window 1 px high, the whole stuck on top then 235\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 589 px of height \(ticket #194\) — and so at 860–1920 px \(read in fr\)/);
 
   // One alone, by its own message; to the pixel.
-  const sheetAt = (h) => stuck(css(SHEET_AT, `@media (min-width: 640px) and (min-height: ${h}px)`));
-  assert.equal(sheetAt(642), '');
-  assert.match(sheetAt(641), /^dist\/chimera\/index\.html: at 640 px the sheet's band still sticks in a window 641 px high, .* let go under 642 px of height .*\(read in fr\)$/);
+  const sheetAt = (h) => stuck(css(SHEET_AT, `@media (min-width: 860px) and (min-height: ${h}px)`));
+  assert.equal(sheetAt(589), '');
+  assert.match(sheetAt(588), /^dist\/chimera\/index\.html: at 860 px the sheet's band still sticks in a window 588 px high, .* let go under 589 px of height .*\(read in en\)\n[^\n]*\(read in fr\)$/);
   assert.doesNotMatch(sheetAt(500), /the band of the filing tabs still sticks/);
   const bandAt = (h) => stuck(css(BAND_AT, `@media (min-height: ${h}px)`));
   assert.equal(bandAt(434), '');
-  assert.match(bandAt(433), /^dist\/chimera\/index\.html: at 320 px the band of the filing tabs still sticks in a window 433 px high, .* let go under 434 px of height .* — and so at 320–719 px \(read in fr\)$/);
+  assert.match(bandAt(433), /^dist\/chimera\/index\.html: at 320 px the band of the filing tabs still sticks in a window 433 px high, .* let go under 434 px of height .* — and so at 320–859 px \(read in fr\)$/);
   assert.doesNotMatch(bandAt(300), /the sheet's band still sticks/);
 
   // The texts of the page: with the most blocks the mechanism counts, a name that puts its reference on
-  // two lines passes (114 + 67.5 + 16 + 81 px, 278.5 of 288), on four it does not; nor does a title wider
+  // two lines passes (111 + 67.5 + 16 + 81 px, 275.5 of 288), on three it does not; nor does a title wider
   // than its band, on two lines of its own under its number.
   const eight = (title) => Array.from({ length: 8 }, () => title);
   const [title, long] = [{ en: 'Overview', fr: 'Vue d’ensemble' }, { en: 'Overview', fr: 'Un titre de bloc bien trop long pour tenir sur une ligne' }];
   assert.equal(stuck(CSS, page({ titles: eight(title), name: 'X'.repeat(70) })), '');
-  assert.match(stuck(CSS, page({ titles: eight(title), name: 'X'.repeat(170) })), /at 640 px the sheet's band still sticks in a window 720 px high, the whole stuck on top then 306\.5 px high: .* let go under 767 px of height .*\(read in fr\)/);
-  assert.match(stuck(CSS, page({ titles: eight(long) })), /^dist\/chimera\/index\.html: at 640 px the sheet's band still sticks in a window 720 px high, the whole stuck on top then 314\.1 px high: .*\(read in fr\)$/);
+  assert.match(stuck(CSS, page({ titles: eight(title), name: 'X'.repeat(170) })), /at 860 px the sheet's band still sticks in a window 720 px high, the whole stuck on top then 289\.5 px high: .* let go under 724 px of height .*\(read in fr\)/);
+  assert.match(stuck(CSS, page({ titles: eight(long) })), /^dist\/chimera\/index\.html: at 860 px the sheet's band still sticks in a window 720 px high, the whole stuck on top then 311\.1 px high: .*\(read in fr\)$/);
   // A part made taller.
-  assert.match(stuck(css('--sheet-gap: 16px;', '--sheet-gap: 60px;')), /at 640 px the sheet's band still sticks in a window 720 px high/);
+  assert.match(stuck(css('--sheet-gap: 16px;', '--sheet-gap: 80px;')), /at 860 px the sheet's band still sticks in a window 720 px high/);
   assert.match(stuck(css("[data-file-pile='5']) {\n    --file-band-h: 59.5px;", "[data-file-pile='5']) {\n    --file-band-h: 90px;")), /the band of the filing tabs still sticks in a window 480 px high, the whole stuck on top then 204 px high/);
   // What cannot be read is said, never passed.
   assert.match(stuck(css('height: var(--file-band-h);', 'height: var(--unknown);')), /where the band of the filing tabs sticks, or its height, cannot be read from its CSS/);
@@ -122,7 +122,7 @@ test('3. 40 % of the window at most: the styles of the site pass; those of befor
 // 4 ------------------------------------------------------------------------------------------------
 test('4. the order and the layout: the sheet\'s band lets go first, neither sticks again lower, the bar always sticks, and the height of the window changes nothing else', () => {
   // The band of the tabs letting go first; both at once is admitted.
-  assert.match(stuck(css(BAND_AT, '@media (min-height: 800px)')), /at 640 px in a window 720 px high the sheet's band sticks and the band of the filing tabs does not: as the height comes down the sheet's band lets go first, or with it — and so at 640–1920 px/);
+  assert.match(stuck(css(BAND_AT, '@media (min-height: 800px)')), /at 860 px in a window 720 px high the sheet's band sticks and the band of the filing tabs does not: as the height comes down the sheet's band lets go first, or with it — and so at 860–1920 px/);
   assert.equal(stuck(css(BAND_AT, '@media (min-height: 720px)')), '');
   // Stuck, let go, stuck again as the height comes down.
   assert.match(stuck(`${CSS}@media (min-height: 600px) and (max-height: 700px){.file-band{position:relative;top:auto}}`), /at 320 px the band of the filing tabs sticks in a window 480 px high, and not in a higher one: expected it to let go as the height comes down, once/);
@@ -139,8 +139,8 @@ test('5. scripts/check-dist.mjs runs the guard (ticket #194): on an altered copy
   await assertRefused([
     {
       what: "the sheet's band stuck whatever the height",
-      alter: (copy) => copy.editCss(/@media \(width>=640px\) and \(height>=720px\)/, (text) => text.replace('@media (width>=640px) and (height>=720px)', '@media (width>=640px)')),
-      said: [/dist\/chimera\/index\.html: at 640 px the sheet's band still sticks in a window \d+ px high, the whole stuck on top then 260\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 652 px of height/],
+      alter: (copy) => copy.editCss(/@media \(width>=860px\) and \(height>=720px\)/, (text) => text.replace('@media (width>=860px) and (height>=720px)', '@media (width>=860px)')),
+      said: [/dist\/chimera\/index\.html: at 860 px the sheet's band still sticks in a window \d+ px high, the whole stuck on top then 239\.5 px high: expected 40 % of the window at most, so the sheet's band let go under 599 px of height/],
     },
     {
       what: 'the band of the tabs stuck down to 300 px',

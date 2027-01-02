@@ -100,7 +100,7 @@ import GithubSlugger from 'github-slugger';
 import MarkdownIt from 'markdown-it';
 import sharp from 'sharp';
 import { MANUAL_FILE_NAME, imageTarget, isAbsoluteRef, resolveInRepo, splitRef } from '../../zurp-o-matic/catalog/manual.mjs';
-import { ANCHORS, manualContentOf, manualTabIds } from './content.mjs';
+import { ANCHORS, manualTabIds } from './content.mjs';
 import { framesOf } from './frame-names.mjs';
 import { readIn } from './languages.mjs';
 
@@ -460,17 +460,4 @@ export async function encodeManualImage(source, where) {
     if (data.length <= MANUAL_IMAGE_MAX_BYTES) return data;
   }
   throw new Error(`manual: ${where} stays over ${MANUAL_IMAGE_MAX_BYTES} bytes even re-encoded at ${ENCODINGS.at(-1)[0]} px`);
-}
-
-/**
- * The texts of the tabs, from content/site.yml `product.manual`: `label` (the name the former tab
- * list had for screen readers, `{{product}}` the product's name), `tabs`, each tab's title by its id,
- * and `aboutTab`, the id of the tab that took the place of « About » (null: none). Fails
- * with the key named when the vocabulary is malformed (src/lib/content.mjs, manualContentOf).
- * @param {unknown} site content/site.yml, parsed
- * @returns {{ label: string, tabs: Record<string, string>, aboutTab: string | null }}
- */
-export function manualTexts(site) {
-  const { label, tabs, aboutTab } = manualContentOf(site);
-  return { label, tabs: Object.fromEntries(tabs.map((t) => [t.id, t.title])), aboutTab };
 }

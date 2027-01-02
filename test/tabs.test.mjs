@@ -71,12 +71,12 @@ test('2. the reader of the guard: a page as a tree, the selectors of the site �
   assert.equal(matches(':has(> section > p)', sheets), true);
   assert.equal(matches(':has(> p)', sheets), false);
   assert.equal(main.tag, 'main');
-  assert.equal(preludeMeets('@media (max-width:639.98px)', 639), true);
-  assert.equal(preludeMeets('@media (width<640px)', 640), false);
+  assert.equal(preludeMeets('@media (max-width:859.98px)', 859), true);
+  assert.equal(preludeMeets('@media (width<860px)', 860), false);
   assert.equal(preludeMeets('@media (400px<width<=700px)', 700), true);
   assert.equal(preludeMeets('@media (prefers-reduced-motion:reduce)', 320), false, 'a feature other than the width: not the page at rest');
   assert.equal(preludeMeets('@supports selector(:has(*))', 320), true);
-  assert.deepEqual(WIDTHS, [320, 639, 640, 860, 1280, 1600]);
+  assert.deepEqual(WIDTHS, [320, 640, 859, 860, 1280, 1600]);
   assert.deepEqual(PARTS, { sheets: 'data-file-sheets', band: 'data-file-tabs', tab: 'data-file-tab', name: 'data-file-band-name', js: 'data-js', stuck: 'data-stuck' });
 });
 
@@ -178,7 +178,7 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
   assert.match(problems(page(), `${PAGE_CSS}.file-band[data-stuck] .file-room{flex:none}`), /with JavaScript, the band stuck, <span class="file-room"> in the band has flex "none", without JavaScript "0 1 var\(--file-band-reserve\)": a rule on the band's state changes its layout/, 'the reserve dropped once stuck');
   assert.match(problems(page(), `${PAGE_CSS}.file-band:not([data-js]) .file-room{flex:none}`), /with JavaScript, the band not stuck, <span class="file-room"> in the band has flex "0 1 var\(--file-band-reserve\)", without JavaScript "none"/, 'a rule of the state without JavaScript');
   assert.match(problems(page(), `${PAGE_CSS}html:has(.file-band[data-stuck]){--file-band-reserve:0px}`), /`html:has\(\.file-band\[data-stuck\]\)` sets --file-band-reserve on a state of the band: a length its layout reads changes with the state/, 'the reserve changed on the root by the state');
-  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-band[data-stuck] .file-tab{margin:0}}`), /the band stuck, the tab #overview has margin-right "0", without JavaScript .* — at 320, 639 px/, 'at its widths');
+  assert.match(problems(page(), `${PAGE_CSS}@media (max-width:859.98px){.file-band[data-stuck] .file-tab{margin:0}}`), /the band stuck, the tab #overview has margin-right "0", without JavaScript .* — at 320, 640, 859 px/, 'at its widths');
   assert.equal(problems(page(), `${PAGE_CSS}.file-band[data-stuck]{box-shadow:0 2px 0 var(--ink)}.file-band[data-stuck] .file-tab{color:var(--ink);background-color:var(--cream)}`), '', 'what only paints may change with the state');
   // The label of the name (tickets #96, #100) gone (ticket #109): back in the band, whatever it says, it fails.
   assert.doesNotMatch(page(), /data-file-band-name/);
@@ -190,8 +190,8 @@ test('3. the guard (scripts/lib/check-tabs.mjs): the page and the CSS as the sit
 
 // 4 ------------------------------------------------------------------------------------------------
 test('4. the guard at every width and in every language: a rule of one width, or of the language the button shows, that changes the block shown fails, at its widths, in its language', () => {
-  const narrow = `${PAGE_CSS}@media (max-width:639.98px){.file-sheets>:first-child{display:none}}`;
-  assert.match(problems(page(), narrow), /arriving with no anchor, the blocks shown are \[\], expected \["overview"\] alone .* — at 320, 639 px/);
+  const narrow = `${PAGE_CSS}@media (max-width:859.98px){.file-sheets>:first-child{display:none}}`;
+  assert.match(problems(page(), narrow), /arriving with no anchor, the blocks shown are \[\], expected \["overview"\] alone .* — at 320, 640, 859 px/);
   // A page in two languages: the root marked by the button, in each.
   const twoLangs = page().replace('<h1 data-product-name>Chimera</h1>', '<h1 data-product-name>Chimera</h1><p data-lang-group="en fr"><span class="lang-version" lang="en">A</span><span class="lang-version" lang="fr" data-lang-off>B</span></p>');
   assert.equal(problems(twoLangs), '');
@@ -318,7 +318,7 @@ test('7. the guard of the arrows (scripts/lib/check-tabs.mjs, tabArrowsProblems)
   const bare = arrowProblems(page().replace(ARROW_END, ARROW_END.replace(' hidden', '')));
   assert.match(bare, /^dist\/chimera\/index\.html: without JavaScript, the arrow \[data-file-arrow="end"\] shows: it would do nothing — only the page's script shows it \(ticket #189\)$/, 'alone');
   assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{display:flex}`), /without JavaScript, the arrow \[data-file-arrow="start"\] shows/);
-  assert.match(arrowProblems(page(), `${PAGE_CSS}@media (max-width:639.98px){.file-arrow{display:flex}}`), /without JavaScript, the arrow \[data-file-arrow="start"\] shows.* — at 320, 639 px/, 'at its widths');
+  assert.match(arrowProblems(page(), `${PAGE_CSS}@media (max-width:859.98px){.file-arrow{display:flex}}`), /without JavaScript, the arrow \[data-file-arrow="start"\] shows.* — at 320, 640, 859 px/, 'at its widths');
   // Shown by the script: seen, and covering nothing.
   assert.match(arrowProblems(page(), PAGE_CSS.replace('.file-arrow:not([hidden]) {\n    display: flex;', '.file-arrow:not([hidden]) {\n    display: none;')), /the arrow \[data-file-arrow="start"\], shown by the page's script \(`hidden` taken off\), does not show \(display "none"/);
   assert.match(arrowProblems(page(), `${PAGE_CSS}.file-arrow{position:absolute}`), /the arrow \[data-file-arrow="end"\] is not in the band's flow beside the row \(position "absolute", .*\): laid over the row, it covers the open tab or a tab focused, or its ring/);

@@ -49,6 +49,9 @@ test('1. the 12 tokens: each declared on :root at its exact value; one missing, 
   assert.equal(tokens(ROOT_RULE), '');
   // The layout's own palette, as its source writes it.
   assert.equal(tokens(inlineStyles(readFileSync(LAYOUT, 'utf8'))), '', 'src/layouts/V2Layout.astro');
+  // The colour a browser draws its own bar in, which no variable reaches: the brown.
+  const themeColour = (html) => [...html.matchAll(/<meta name="theme-color" content="([^"]*)"/g)].map((m) => m[1].toLowerCase());
+  assert.deepEqual(themeColour(readFileSync(LAYOUT, 'utf8')), [PALETTE.brown], 'the theme-color of src/layouts/V2Layout.astro is its --brown');
   // Another writing of the same value is the same token.
   assert.equal(tokens(ROOT_RULE.replace('--cream:#efe6d0', '--cream:#EFE6D0').replace('--ink:#2b1a0e', '--ink:rgb(43 26 14)')), '');
   for (const [name, value] of Object.entries(PALETTE)) {
@@ -94,19 +97,18 @@ test('3. no parallel palette: every literal colour is one of the 12 (opaque) or 
   // The shell's rules exactly as the build of main writes them (dist/_astro/V2Layout.*.css).
   assert.equal(colours('.shell-full .shell-plate{filter:drop-shadow(0 1px 1px #0000008c)drop-shadow(4px 8px 12px #00000073)}.shell-compact{z-index:50;background:var(--brown);color:var(--cream);top:0;left:0;right:0;box-shadow:0 6px 12px -6px #2b1a0e8c}.shell-compact .shell-plate{filter:drop-shadow(0 1px 1px #0009)drop-shadow(2px 3px 5px #00000073)}'), '');
   assert.match(colours('.a{filter:drop-shadow(0 1px 1px #f009)}'), /the colour #f009 \(rgba\(255,0,0,0\.6\)\)/);
-  // The hatching of an entry out of scope: --brown made translucent by color-mix(), the one place.
-  assert.equal(colours('.state-out-of-scope[data-astro-cid-f]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--brown) 16%,transparent) 0 3px,transparent 3px 7px)}'), '');
+  // The hatching of an entry out of scope, in manila, exactly as the build writes it.
+  assert.equal(colours('.state-out-of-scope[data-astro-cid-f]{background-image:repeating-linear-gradient(-45deg, transparent 0 5px, var(--manila) 5px 6.5px);border-style:dashed}'), '');
   // The veil of the shell's brown (ticket #76): its mean colour at 0.2, on the brown ground only, as
   // the source writes it and as the minifier may; at another alpha, or elsewhere, it fails.
   assert.equal(colours('.shell-ground{background-image:linear-gradient(rgba(62,38,21,.2),rgba(62,38,21,.2)),url(/texture/brun-rouille.webp)}.shell-ground{background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp)}'), '');
   assert.match(colours('.shell-ground{background-image:linear-gradient(#3e26154d,#3e26154d),url(/texture/brun-rouille.webp)}'), /the colour #3e26154d/);
   assert.match(colours('.lang-choice{background-image:linear-gradient(#3e261533,#3e261533),url(/texture/brun-rouille.webp)}'), /`\.lang-choice` has the colour #3e261533/);
   assert.match(colours('.shell-ground{color:#3e261533}'), /the colour #3e261533 .* in color/);
-  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.name), ['black shadow', 'ink shadow', 'brown hatching', 'veil of the brown']);
+  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.name), ['black shadow', 'ink shadow', 'veil of the brown']);
   for (const e of PALETTE_EXCEPTIONS) assert.ok(e.reason && e.where, `${e.name}: its reason and where it is used`);
   assert.deepEqual(PALETTE_EXCEPTIONS.slice(0, 2).map((e) => e.properties), [['box-shadow', 'text-shadow', 'filter'], ['box-shadow', 'text-shadow', 'filter']], 'the shadows: a shadow, nothing else');
-  assert.match(PALETTE_EXCEPTIONS[2].reason, /^admitted as rendered/, 'the hatching is admitted, no longer an open question');
-  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.selectors), [['.shell-full .shell-plate', '.shell-compact .shell-plate'], ['.shell-compact'], ['.state-out-of-scope'], ['.shell-ground']]);
+  assert.deepEqual(PALETTE_EXCEPTIONS.map((e) => e.selectors), [['.shell-full .shell-plate', '.shell-compact .shell-plate'], ['.shell-compact'], ['.shell-ground']]);
   // Each exception holds at its place only: the same colour, in the same property, elsewhere fails —
   // a card's shadow is not the plate's (charte § 3: no card shadows).
   for (const css of [
@@ -119,14 +121,18 @@ test('3. no parallel palette: every literal colour is one of the 12 (opaque) or 
     '.shell-compact .shell-plate,.card{filter:drop-shadow(0 1px 1px #0009)}',
     '.panel{background:color-mix(in srgb,var(--brown) 16%,transparent)}',
     '.anything{background:linear-gradient(color-mix(in srgb,var(--brown) 40%,transparent),transparent)}',
+    // The former hatching of an entry out of scope, in --brown made translucent, as the source wrote it
+    // and as the minifier could (ticket #242).
+    '.state-out-of-scope[data-astro-cid-f]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--brown) 16%,transparent) 0 3px,transparent 3px 7px)}',
+    '.state-out-of-scope[data-astro-cid-f]{background:repeating-linear-gradient(135deg,#4a2e1b29 0 3px,transparent 3px 7px)}',
     '.state-out-of-scope[data-astro-cid-f]{background:color-mix(in srgb,var(--brown) 40%,transparent)}',
     '.state-out-of-scope{box-shadow:0 1px 2px #0000008c}',
   ]) assert.match(colours(css), /neither one of the 12 values .* nor an exception of the palette/, css);
-  // The places themselves, scoped by Astro, under a @media, the hatching as the minifier could write it.
-  assert.equal(colours('@media (width<=640px){.shell-compact[data-astro-cid-h] .shell-plate[data-astro-cid-h]{filter:drop-shadow(0 1px 1px #0009)}}.state-out-of-scope[data-astro-cid-f]{background:repeating-linear-gradient(135deg,#4a2e1b29 0 3px,transparent 3px 7px)}'), '');
+  // The places themselves, scoped by Astro, under a @media.
+  assert.equal(colours('@media (width<=640px){.shell-compact[data-astro-cid-h] .shell-plate[data-astro-cid-h]{filter:drop-shadow(0 1px 1px #0009)}}'), '');
   // A colour animated by @keyframes is read as well.
   assert.match(colours('@keyframes pulse{0%{background:var(--cream)}to{background:#ff0000}}'), /`to` has the colour #ff0000/);
-  // A hatching in another token, or in another property, or the brown at another place is not one.
+  // A hatching in another token, the brown made translucent in another property.
   assert.match(colours('.a{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--orange) 16%,transparent) 0 3px,transparent 3px 7px)}'), /the colour color-mix\(in srgb,var\(--orange\) 16%,transparent\) \(rgba\(232,100,27,0\.16\)\)/);
   assert.match(colours('.a{color:color-mix(in srgb,var(--brown) 16%,transparent)}'), /in color/);
   assert.match(colours('.a{background:color-mix(in srgb,var(--x) 16%,transparent)}'), /\(unreadable\)/);

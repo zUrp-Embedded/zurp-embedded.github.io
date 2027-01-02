@@ -105,9 +105,7 @@ import type { ImageMetadata } from 'astro';
 import { getConfiguredImageService, imageConfig } from 'astro:assets';
 
 /** Published paths, relative to the site root. */
-export const brandPosterPath = (slug: string) => `brand/posters/${slug}.webp`;
 export const brandSocialPath = (slug: string) => `brand/social/${slug}.jpg`;
-export const BRAND_PLATE_PATH = 'brand/zurp-plate.webp';
 export const SITE_CARD_PATH = 'brand/site-card.jpg';
 
 /** README sizes: posters ~600 px (a README column). */

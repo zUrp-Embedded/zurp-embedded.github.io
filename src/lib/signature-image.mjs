@@ -29,6 +29,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
+import { CREAM_DIM, CREAM_LIGHT, RED, SOOT, escapeMarkup, textLine } from './image-text.mjs';
 
 /** Published path, relative to the site root. */
 export const SIGNATURE_PATH = 'brand/signature.png';
@@ -41,34 +42,13 @@ const FONT = 'Black Ops One';
 // live next to its source: resolve from the working directory, as src/lib/social-card.ts does.
 const FONT_FILE = 'src/assets/fonts/BlackOpsOne-Regular.ttf';
 
-// Palette: the engine's first theme (its soot wall, cream and red), kept for this image.
-const SOOT = '#1b1a18';
-const CREAM_LIGHT = '#f4ead0';
-const CREAM_DIM = '#c9bb98';
-const RED = '#dc2a1c';
-
 const PAD_X = 44; // px, inside the enamel edge
 const PAD_Y = 30;
 const GAP = 18; // between the two lines
 const EDGE = 6; // the cream edge's inset
 
-const escapeMarkup = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 /** The two texts of the signature image, from content/site.yml (`siteContent`: `signature` comes back filled). */
 export const signatureTexts = (site) => ({ signature: site.signature, subtitle: site.header.subtitle });
-
-/** A line of text as a transparent PNG at `size` px (72 dpi); a line wider than `maxWidth` is shrunk to fit it. */
-async function textLine(markup, size, maxWidth, fontfile) {
-  const render = (text) =>
-    sharp({ text: { text: markup, fontfile, rgba: true, align: 'centre', ...text } })
-      .png()
-      .toBuffer({ resolveWithObject: true });
-  let { data, info } = await render({ font: `${FONT} ${size}`, dpi: 72 });
-  if (info.width > maxWidth) {
-    ({ data, info } = await render({ font: FONT, width: maxWidth, height: info.height }));
-  }
-  return { data, width: info.width, height: info.height };
-}
 
 /**
  * The signature image: an opaque PNG, SIGNATURE_WIDTH px wide.
@@ -83,12 +63,13 @@ export async function signaturePng({ signature, subtitle }, { fontFile = resolve
   }
   const W = SIGNATURE_WIDTH;
   const inner = W - 2 * PAD_X;
-  const sign = await textLine(`<span foreground="${CREAM_LIGHT}">${escapeMarkup(signature)}</span>`, 30, inner, fontFile);
+  const face = { font: FONT, fontfile: fontFile };
+  const sign = await textLine(`<span foreground="${CREAM_LIGHT}">${escapeMarkup(signature)}</span>`, 30, inner, face);
   const sub = await textLine(
     `<span foreground="${CREAM_DIM}" letter_spacing="2600">${escapeMarkup(subtitle.toUpperCase())}</span>`,
     20,
     inner - 2 * 64,
-    fontFile,
+    face,
   );
   const H = PAD_Y + sign.height + GAP + sub.height + PAD_Y;
   const centreX = (w) => Math.round((W - w) / 2);

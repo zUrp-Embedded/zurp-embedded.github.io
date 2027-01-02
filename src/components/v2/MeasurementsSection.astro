@@ -32,9 +32,7 @@
 // have a version per language of the site and of the measurements (`versions`, in groups of the
 // engine's mechanism, `group`), each in the site's words of its language (content/, content/fr/):
 // the reader sees one. The wrappers of a group and of a version have no box of their own
-// (src/components/v2/LangBox.astro): the layout is the version's. Without `versions` (a caller that
-// gives none), no wrapper — hence the stamps written twice below, once without and once per
-// version: the whitespace the build keeps between them depends on the tree around them.
+// (src/components/v2/LangBox.astro): the layout is the version's.
 import Block from './Block.astro';
 import Lang from './Lang.astro';
 import LangBox from './LangBox.astro';
@@ -59,15 +57,14 @@ interface Props {
   };
   /** The anchor of the conditions' sentence (`#conditions` opens this block). */
   conditionsId: string;
-  /** The group of the versions per language, and each version with its attributes; null: written once. */
-  group?: Record<string, string> | null;
-  versions?: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }> | null;
+  /** The group of the versions per language, and each version with its attributes. */
+  group: Record<string, string>;
+  versions: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }>;
 }
 
-const { section, conditionsId, group = null, versions = null } = Astro.props;
-const all = versions ?? [{ lang: null, attrs: null, section }];
-/** The words of the conditions, in every language (the sentence and its anchor are one), or as written once. */
-const conditions = versions ? Object.fromEntries(versions.map((v) => [v.lang, v.section.conditions])) : section.conditions;
+const { section, conditionsId, group, versions } = Astro.props;
+/** The words of the conditions, in every language (the sentence and its anchor are one). */
+const conditions = Object.fromEntries(versions.map((v) => [v.lang, v.section.conditions]));
 const titleId = `${section.id}-title`;
 /** The table's frame: a stop of the Tab key, its role and its name in the reader's language. */
 const frame = framesOf((texts) => texts.measurements.title)('table');
@@ -89,7 +86,7 @@ const NUMERIC = [2, 3];
 >
   <div class="measures">
     <div class="table-place">
-      <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
+      <LangBox attrs={group}>{versions.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
         <table aria-labelledby={titleId}>
           <thead>
             <tr>{section.heads.map((head, i) => <th scope="col" class:list={[{ num: NUMERIC.includes(i) }]} data-head>{head}</th>)}</tr>
@@ -111,22 +108,7 @@ const NUMERIC = [2, 3];
       </div></LangBox>))}</LangBox>
       <p class="conditions" id={conditionsId} data-conditions><Lang value={conditions} /></p>
     </div>
-    {!versions && section.stamp && (
-      <div class="stamp-place">
-        <div class="measured-stamp" data-stamp>
-          <span class="stamp-title">{section.stamp.title}</span>
-          <span class="stamp-line" data-stamp-line>{section.stamp.line}</span>
-        </div>
-      </div>
-    )}
-    {!versions && section.specimen && (
-      <div class="stamp-place">
-        <div class="specimen-stamp" data-specimen>
-          <span class="stamp-title">{section.specimen.word}</span>
-        </div>
-      </div>
-    )}{versions && (
-      <LangBox attrs={group}>{versions.map(({ attrs, section }) => (<LangBox attrs={attrs}>{section.stamp && (
+    <LangBox attrs={group}>{versions.map(({ attrs, section }) => (<LangBox attrs={attrs}>{section.stamp && (
       <div class="stamp-place">
         <div class="measured-stamp" data-stamp>
           <span class="stamp-title">{section.stamp.title}</span>
@@ -140,7 +122,6 @@ const NUMERIC = [2, 3];
         </div>
       </div>
       )}</LangBox>))}</LangBox>
-    )}
   </div>
 </Block>
 

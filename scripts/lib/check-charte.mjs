@@ -84,15 +84,6 @@ export const PALETTE_EXCEPTIONS = [
     reason: 'the compact bar laid over the page is the shell, not a card (charte § 3: no card shadows)',
   },
   {
-    name: 'brown hatching',
-    rgb: [74, 46, 27],
-    alpha: 0.16,
-    properties: ['background', 'background-image'],
-    selectors: ['.state-out-of-scope'],
-    where: 'src/components/v2/FileStatusSection.astro: the hatching of an entry out of scope (`.state-out-of-scope`), `color-mix(in srgb, var(--brown) 16%, transparent)`',
-    reason: 'admitted as rendered (the human validated it) — a functional hatching (charte § 3 keeps them), in --brown made translucent: not one of the 12 opaque values; replacing it by a token would fill the stripes and change the rendering',
-  },
-  {
     name: 'veil of the brown',
     rgb: [62, 38, 21],
     alpha: 0.2,
@@ -340,7 +331,7 @@ const isToken = (property) => property.startsWith('--') && Object.hasOwn(PALETTE
 
 /**
  * The problems of the 12 tokens in the CSS a page is served with (THE 12 TOKENS, above).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */

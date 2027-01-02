@@ -33,6 +33,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import type { ImageMetadata } from 'astro';
+import { CREAM_DIM, CREAM_LIGHT, RED, SOOT, escapeMarkup, textLine } from './image-text.mjs';
 
 export const SOCIAL_CARD_WIDTH = 1280;
 export const SOCIAL_CARD_HEIGHT = 640;
@@ -45,37 +46,12 @@ const FONT_FILE = resolve('src/assets/fonts/BlackOpsOne-Regular.ttf');
 // one of the build machine's. Another name whose last word is a style needs a comma after it, as in
 // src/lib/site-card.mjs. test/image-texts.test.mjs compares the widths drawn to the font's advances.
 const FONT = 'Black Ops One';
-
-// Palette: the engine's first theme (its soot wall, cream and red), kept for this card — the same
-// values as src/lib/signature-image.mjs.
-const SOOT = '#1b1a18';
-const CREAM_LIGHT = '#f4ead0';
-const CREAM_DIM = '#c9bb98';
-const RED = '#dc2a1c';
+const FACE = { font: FONT, fontfile: FONT_FILE };
 
 const POSTER = 576; // px, the side of the square place the poster is held in
 const MARGIN = (SOCIAL_CARD_HEIGHT - POSTER) / 2; // 32 px around the poster
 const PANEL_X = MARGIN + POSTER + 40; // right column
 const PANEL_W = SOCIAL_CARD_WIDTH - PANEL_X - 48;
-
-const escapeMarkup = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/**
- * A line of text as a transparent PNG, set at `size` px (72 dpi: 1 pt = 1 px). Same size on every
- * card; only a line wider than `maxWidth` is shrunk to fit it.
- */
-async function textLine(markup: string, size: number, maxWidth: number) {
-  const render = (text: Record<string, unknown>) =>
-    sharp({ text: { text: markup, fontfile: FONT_FILE, rgba: true, align: 'centre', ...text } })
-      .png()
-      .toBuffer({ resolveWithObject: true });
-  let { data, info } = await render({ font: `${FONT} ${size}`, dpi: 72 });
-  if (info.width > maxWidth) {
-    ({ data, info } = await render({ font: FONT, width: maxWidth, height: info.height }));
-  }
-  return { data, width: info.width, height: info.height };
-}
 
 function wallSvg(blocks: string): Buffer {
   const W = SOCIAL_CARD_WIDTH;
@@ -132,15 +108,17 @@ export async function socialCard(poster: ImageMetadata | Buffer, name: string, s
     `<span foreground="${CREAM_LIGHT}">${escapeMarkup(name)}</span>`,
     92,
     PANEL_W - 64,
+    FACE,
   );
   const sloganText = slogan
     ? await textLine(
         `<span foreground="${CREAM_DIM}" letter_spacing="3000">${escapeMarkup(slogan.toUpperCase())}</span>`,
         26,
         PANEL_W,
+        FACE,
       )
     : null;
-  const signText = await textLine(`<span foreground="${CREAM_DIM}">${escapeMarkup(signature)}</span>`, 20, PANEL_W / 2);
+  const signText = await textLine(`<span foreground="${CREAM_DIM}">${escapeMarkup(signature)}</span>`, 20, PANEL_W / 2, FACE);
 
   const blockH = nameText.height + 56;
   const gap = 34;

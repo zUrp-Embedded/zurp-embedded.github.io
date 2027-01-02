@@ -68,6 +68,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import sharp from 'sharp';
 import { readYaml } from './content.mjs';
+import { escapeMarkup } from './image-text.mjs';
 
 /** The folder of the published files, relative to the site root. */
 export const PLACEHOLDER_DIR = 'brand/placeholders';
@@ -828,7 +829,6 @@ export function placeholderContent(root) {
 }
 
 // --- Rendering ------------------------------------------------------------------------------------
-const escapeMarkup = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * A text as a transparent PNG: set at `size` px (72 dpi), wrapped at `wrap` px if given; shrunk to fit

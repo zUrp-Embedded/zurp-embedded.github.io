@@ -9,8 +9,7 @@
 // THE RULES (ticket #117, the human's, 2026-10-21 — « on est punk mais on est rigoureux »):
 //   - STRAIGHT: no rule tilts anything (a `rotate()`, `skew()` or `matrix()` transform, a `rotate`
 //     property) other than the ones tilted on purpose, one gesture in one place each:
-//     the home page's poster (`.affiche`) and the tape at its corners (`.tape`), its label
-//     (`.cartel`); the « MEASURED » stamp of a product page (`.measured-stamp`, ticket #10: the
+//     the « MEASURED » stamp of a product page (`.measured-stamp`, ticket #10: the
 //     template's stamp, tilted as the human validated it), and its « SPECIMEN » stamp on test data
 //     (`.specimen-stamp`, ticket #29: the same stamp, the same tilt); the measurement slip clipped
 //     onto the poster on top of a product page (`.pinned-slip`, ticket #65: the slip is the page's
@@ -93,8 +92,15 @@
 
 import { elementsWith } from './check-page.mjs';
 
+/**
+ * The one width the site goes from its narrow version to its wide one at, px (the human's, 2027-01-02,
+ * ticket #246): a window this wide has the wide version of every element, one under it the narrow one of
+ * every element. The other step, 1024 px, is the wide screens' alone. test/style.test.mjs holds src/ to the two.
+ */
+export const WIDE_FROM = 860;
+
 /** The classes allowed to tilt, and those allowed to move under the pointer (none). */
-export const TILTED = ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip'];
+export const TILTED = ['measured-stamp', 'specimen-stamp', 'pinned-slip'];
 export const MOVING_ON_HOVER = [];
 
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
@@ -231,7 +237,7 @@ const unscoped = (selector) =>
  * The problems of the install command's block in the CSS a product page is served with: it wraps a
  * long command and never scrolls, its prompt is drawn and not a text (THE INSTALL COMMAND READS WHOLE,
  * above).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -379,7 +385,7 @@ function isImageOf(s, selector, image) {
 /**
  * The problems of the top of a product page in the CSS it is served with: the head centred, the
  * brown rule, the poster bare.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -507,7 +513,7 @@ function verticalSides(property, value, box) {
  * The problems of the « File status » table of a product page in the CSS it is served with (THE
  * « FILE STATUS » TABLE HOLDS IN ITS FRAME, above). A page without one has none.
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -581,7 +587,7 @@ export const ROW_ENDS = Object.freeze({ '.file-tab:first-child': ['margin-left',
 /**
  * The problems of the row of the filing tabs in the CSS a product page is served with (THE ROW OF THE
  * FILING TABS, above): one row, scrolling across, centred while it holds, its tabs whole.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -630,12 +636,12 @@ export const TABS_ROOM = '.file-room';
  * `narrowUnder` px, where the row needs the whole band; between the two free, but never growing as the
  * screen narrows.
  */
-export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
+export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: WIDE_FROM });
 
 /**
  * Whether a window `width` px wide and `height` px high meets one condition of a media query, on its
  * width or on its height, in px: `min-`, `max-`, or the range syntax the minifier writes
- * (`(width<=639.98px)`, `(640px<=width<1024px)`, `(height>=480px)`). Null when it is not such a
+ * (`(width<=859.98px)`, `(860px<=width<1024px)`, `(height>=480px)`). Null when it is not such a
  * condition. With no height given (null), a condition on the height is not met: it is not every window
  * of that width that meets it.
  */
@@ -720,7 +726,7 @@ function flexOf(value) {
  * (`:root`, `html…`) the width meets; every one a length in px (or 0): a value of the CSS, never a
  * text's width (no `auto`, no percentage, no em).
  * The same stuck or not is scripts/lib/check-tabs.mjs's (THE RULES, 4).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */

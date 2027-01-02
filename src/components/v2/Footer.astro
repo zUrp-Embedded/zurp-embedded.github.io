@@ -20,7 +20,7 @@
 //     screen (ticket #204). So nothing of the link may lie over it, and nothing may take its
 //     selection away (scripts/lib/check-a11y.mjs, stampLineProblems). A double cream rule
 //     around the stamp, square: the shell's only rounded corners are its frame's.
-// Under 640 px the two sides wrap, the stamp under the left side; nothing in them is wider than a
+// On a narrow screen the two sides wrap, the stamp under the left side; nothing in them is wider than a
 // 320 px screen. No credit and no joke: the footer says these lines and nothing else.
 //
 // The texts are content/site.yml's: `name`, `shell.footer` (`owner`, `orgLink`, `stamp`), the
@@ -175,8 +175,8 @@ const engineHref = (await getCatalog()).some((p) => p.slug === ENGINE_SLUG) ? `/
     box-shadow: none;
   }
 
-  /* A narrow screen: the sides one under the other, the stamp's padding tighter. */
-  @media (max-width: 640px) {
+  /* Under 860 px: the paddings tighter; the sides go one under the other where they no longer fit side by side. */
+  @media (max-width: 859.98px) {
     .shell-foot .shell-inner {
       padding-left: 16px;
       padding-right: 16px;

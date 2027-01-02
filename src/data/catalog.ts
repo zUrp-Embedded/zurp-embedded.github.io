@@ -33,9 +33,6 @@ import { readConfig } from '../../zurp-o-matic/config.mjs';
 import { catalogContent } from '../lib/content.mjs';
 import { withInterpretation } from '../lib/interpretation.mjs';
 
-/** A status of the vocabulary (zurp-o-matic.yml `vocabulary.statuses`), or a text out of it, as the sheet writes it. */
-export type ProductStatus = 'wip' | 'future' | 'released' | (string & {});
-
 /** A file the site copies from a release, as is (src/lib/install.mjs). */
 export interface InstallFile {
   /** Its name, as attached to the release. */

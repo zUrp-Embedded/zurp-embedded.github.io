@@ -70,11 +70,15 @@
 // a guess. What it does not see: the real height of the slip, the fonts, a poster of its own whose
 // drawing does not keep its border (the zone protects it all the same) — a browser's audit says
 // those.
+// THE POSTER'S `sizes` (pagePosterSizesProblems, ticket #246): on the same geometry, with the slip or
+// without it, the width the product's own poster is announced at ([data-poster="own"]) holds to the one it
+// is laid out at, as the catalog's (POSTER_SIZES of scripts/lib/check-home.mjs).
 
 import { cssRules, splitTop } from './check-style.mjs';
 import { PALETTE, parseColour } from './check-charte.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
-import { mediaMatches } from './check-reflow.mjs';
+import { elementsOf, mediaMatches } from './check-reflow.mjs';
+import { POSTER_SIZES, announcedProblems } from './check-home.mjs';
 
 /** The pieces of the slip, as the CSS names them (src/lib/shell-textures.mjs). */
 export const SLIP_PIECES = {
@@ -459,8 +463,8 @@ export const PROTECTED_BAND = 44 / 1200;
  */
 export const MAX_BITE = Object.freeze({ side: 8, stacked: 6 });
 
-/** The widths of the window the criteria of ticket #73 name, in px. */
-export const SLIP_WIDTHS = [320, 390, 600, 859, 861, 900, 960, 1011, 1280];
+/** The widths of the window the criteria of ticket #73 name, in px, and both sides of the site's step (ticket #246). */
+export const SLIP_WIDTHS = [320, 390, 600, 859, 860, 900, 960, 1011, 1280];
 
 /** The widths swept besides, every pixel, and the classic scrollbars a window may lose to them. */
 export const SLIP_SWEEP = [320, 1300];
@@ -603,16 +607,17 @@ const READ = new Set([
 
 /**
  * The elements of the top of a product page the geometry lays out, from <html> down, each { tag,
- * classes, attrs }, `scope` (Astro's scope attribute of the page, `data-astro-cid-…`) on the page's own.
+ * classes, attrs }, `scope` (Astro's scope attribute of the page, `data-astro-cid-…`) on the page's own;
+ * `slipped`, whether the page has a slip.
  */
-function topPath(scope) {
+function topPath(scope, slipped) {
   const own = scope ? { [scope]: '' } : {};
   const el = (tag, classes, attrs = {}) => ({ tag, classes, attrs: { ...own, ...attrs } });
   const html = { tag: 'html', classes: [], attrs: {} };
   const body = { tag: 'body', classes: [], attrs: {} };
   const file = el('main', ['file']);
   const top = el('section', ['top']);
-  const board = el('div', ['board', 'with-slip'], { 'data-page-board': '' });
+  const board = el('div', slipped ? ['board', 'with-slip'] : ['board'], { 'data-page-board': '' });
   return {
     file: [html, body, file],
     board: [html, body, file, top, board],
@@ -645,18 +650,18 @@ function computedAt(rules, path, width) {
 }
 
 /** The values the elements of the top are given at a window `width` px wide, by element. */
-function stylesAt(rules, scope, width) {
-  const path = topPath(scope);
+function stylesAt(rules, scope, width, slipped = true) {
+  const path = topPath(scope, slipped);
   return Object.fromEntries(Object.keys(path).map((name) => [name, computedAt(rules, path[name], width)]));
 }
 
 /** A memo of stylesAt: one cascade per set of media queries a width matches. */
-function stylesMemo(rules, scope) {
+function stylesMemo(rules, scope, slipped = true) {
   const media = [...new Set(rules.flatMap((r) => r.at.filter((a) => /^@media\b/i.test(a))))];
   const memo = new Map();
   return (width) => {
     const key = media.map((a) => (mediaMatches(a.replace(/^@media\s*/i, ''), width) ? 1 : 0)).join('');
-    if (!memo.has(key)) memo.set(key, stylesAt(rules, scope, width));
+    if (!memo.has(key)) memo.set(key, stylesAt(rules, scope, width, slipped));
     return memo.get(key);
   };
 }
@@ -749,14 +754,15 @@ const round1 = (n) => Math.round(n * 10) / 10;
  * served with (THE SLIP ON THE POSTER, below): the poster's place (`place`), its image and its protected zone
  * (rectangles { x0, y0, x1, y1 }), the slip's body and its clip (polygons, tilted), the layout
  * (`side` or `stacked`) — or `problem`, what of the CSS the geometry cannot read.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {number} width the window's width, in px (its media queries)
  * @param {{ height?: number, scrollbar?: number, scope?: string | null, styled?: object | null }} [options]
  *   the slip's height (SLIP_HEIGHT), the width a classic scrollbar takes from the layout (0), the
- *   page's scope; `styled`, the cascade already computed at that width (pinnedSlipCheck's memo)
+ *   page's scope; `styled`, the cascade already computed at that width (pinnedSlipCheck's memo);
+ *   `slipped` false, a page without a slip: the poster's width alone, `{ poster }`
  */
-export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar = 0, scope = null, styled = null } = {}) {
-  const { file, board, mount, poster, slip, clip } = styled ?? stylesAt(cssRules(css), scope, width);
+export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar = 0, scope = null, styled = null, slipped = true } = {}) {
+  const { file, board, mount, poster, slip, clip } = styled ?? stylesAt(cssRules(css), scope, width, slipped);
   const unread = (what) => ({ problem: what });
   const len = (v, basis = null, dflt = null) => (v === undefined ? dflt : lengthOf(v, { basis, vw: width }));
   const borderBox = (c) => c['box-sizing'] === 'border-box';
@@ -815,6 +821,7 @@ export function pinnedSlipGeometry(css, width, { height = SLIP_HEIGHT, scrollbar
   if (poster['object-fit'] !== 'contain') return unread(`the poster's object-fit (\`.poster\` ${poster['object-fit'] ?? 'none'}, expected contain: the poster whole)`);
   const P = len(poster.width ?? 'auto', inner);
   if (P === null || Math.abs(P - inner) > 1e-6) return unread(`the poster's width (\`.poster\` ${poster.width ?? 'auto'}, expected its place's width)`);
+  if (!slipped) return { poster: P };
   const mountHeight = P + mpt + mpb;
   const [mmt, mmb] = [len(mount['margin-top'], sizes[0], 0), len(mount['margin-bottom'], sizes[0], 0)];
 
@@ -926,7 +933,7 @@ export function slipBite(g) {
  *     (ticket #105: no more than when the poster had its frame);
  *   - it is tilted (a non-zero angle), its clip at its top (above its top edge).
  * The geometry is the CSS's (pinnedSlipGeometry): a value it cannot read is a problem, never a guess.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @param {{ scope?: string | null }} [options] the page's scope attribute (`data-astro-cid-…`)
  * @returns {{ problems: string[], gap: number, onImage: number, depth: number, layouts: Set<string> }}
@@ -934,6 +941,45 @@ export function slipBite(g) {
 export function pinnedSlipCheck(css, where, { scope = null } = {}) {
   const { problems, gap, onImage, depth, layouts } = laidOutOnce(stylesMemo(cssRules(css), scope));
   return { problems: problems.map((p) => `${where}: ${p}`), gap, onImage, depth, layouts: new Set(layouts) };
+}
+
+/**
+ * The problems of the width a product page's own poster is announced at (THE POSTER'S `sizes`, above):
+ * the wider of the page with a classic scrollbar and without, which a `sizes` cannot tell apart.
+ * @param {string} html the product page; none on a page that shows a provisional poster, one file
+ * @param {string} css the stylesheets the page links and its own styles
+ * @param {string} where the page, for the messages
+ * @param {{ scope?: string | null }} [options] the page's scope attribute (`data-astro-cid-…`)
+ * @returns {string[]}
+ */
+export function pagePosterSizesProblems(html, css, where, { scope = null } = {}) {
+  const nodes = elementsOf(html);
+  const img = nodes.find((n) => n.attrs['data-poster'] === 'own');
+  if (!img) return [];
+  const slipped = nodes.some((n) => 'data-slip-pinned' in n.attrs);
+  const shown = postersShown(css, scope, slipped);
+  if (shown.problem) return [`${where}: the poster on top of the page cannot be measured from the CSS: ${shown.problem}`];
+  return announcedProblems(img.attrs.sizes ?? '', (width) => shown[width], `${where}: the poster on top of the page is`, 'a place');
+}
+
+const postersLaid = new Map();
+/** The width of the poster by the window's, px, or { problem }: laid out once per CSS, which the product pages share. */
+function postersShown(css, scope, slipped) {
+  const key = `${slipped} ${scope} ${css}`;
+  if (!postersLaid.has(key)) postersLaid.set(key, layPosters(css, scope, slipped));
+  return postersLaid.get(key);
+}
+
+function layPosters(css, scope, slipped) {
+  const styledAt = stylesMemo(cssRules(css), scope, slipped);
+  const shown = [];
+  for (let width = POSTER_SIZES.from; width <= POSTER_SIZES.to; width++) {
+    const laid = SCROLLBARS.map((scrollbar) => pinnedSlipGeometry(null, width, { scrollbar, styled: styledAt(width), slipped }));
+    const unread = laid.find((g) => g.problem);
+    if (unread) return unread;
+    shown[width] = Math.max(...laid.map((g) => g.poster));
+  }
+  return shown;
 }
 
 const laidOut = new Map();
@@ -1048,7 +1094,7 @@ function pinnedSlipLayouts(styledAt) {
 // A value it cannot read is a problem, never a guess.
 
 /** The widths of the window the drawing of the brass clips is read at: the layouts of the slip and of the home page's exhibit. */
-export const CLIP_DRAWING_WIDTHS = [320, 560, 640, 860, 861, 1024, 1280];
+export const CLIP_DRAWING_WIDTHS = [320, 640, 859, 860, 1024, 1280];
 
 /** How far a scaled slit may stray, relatively, from the proportions of the certificate's clip's slit. */
 export const SLIT_SCALE_TOLERANCE = 0.1;

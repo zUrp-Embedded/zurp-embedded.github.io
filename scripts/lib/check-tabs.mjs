@@ -105,7 +105,7 @@ const STATE_MARK = new RegExp(`\\[\\s*(${PARTS.js}|${PARTS.stuck})(?![-\\w])`, '
 const PAINT = /^(color|opacity|background(-[a-z-]+)?|border(-(top|right|bottom|left))?-color|(box|text)-shadow|(backdrop-)?filter|outline(-[a-z-]+)?|text-decoration(-[a-z-]+)?|cursor|transition(-[a-z-]+)?|animation(-[a-z-]+)?|z-index|will-change|scrollbar-[a-z-]+|accent-color|caret-color|fill|stroke|mix-blend-mode|isolation)$/;
 
 /** The widths a page is played at: the narrowest, either side of the site's media queries, the widest. */
-export const WIDTHS = Object.freeze([320, 639, 640, 860, 1280, 1600]);
+export const WIDTHS = Object.freeze([320, 640, 859, 860, 1280, 1600]);
 
 /** The orange of the open tab's line: the token and its value. */
 const ORANGE = /^(var\(--orange\)|#e8641b)$/i;
@@ -609,7 +609,7 @@ export function groundBehind(closed, open) {
  * The problems of the blocks and the tabs of a product page (THE RULES, above), in each language of
  * the page.
  * @param {string} html the page, dist/<slug>/index.html
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ slug: string, name: string }} product a product of the built catalog
  * @returns {string[]}
  */
@@ -847,7 +847,7 @@ function arrowRules(css) {
  * The problems of the arrows on the sides of the row of the filing tabs of a product page (THE ARROWS,
  * above); none on a page without a band.
  * @param {string} html the page, dist/<slug>/index.html
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ slug: string }} product a product of the built catalog
  * @returns {string[]}
  */

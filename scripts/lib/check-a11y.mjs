@@ -117,7 +117,7 @@
 //     over the slice's top edge (no line) and short of the nearer folder's edge, PILE_STEP px lower;
 //   - THE FOLDER (ticket #104, fileFolderProblems), at every width from 320 to 1600 px: the folder
 //     (`.file-sheets`) manila under the paper's tiles multiplied, the sheet's card on its paper; a gap
-//     of manila around the sheet on its four sides, 12 px at least from 640 px, smaller and never none
+//     of manila around the sheet on its four sides, 12 px at least from 860 px, smaller and never none
 //     under; and, wherever the sheet's band sticks, nothing of the body scrolling under it seen: its
 //     z-index over the body's positioned parts, an opaque colour under its picture (all but opaque, as
 //     the stylesheet cannot read), its cover (its ::after) on the folder's ground from the band of the
@@ -180,7 +180,7 @@
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
-import { cssRules, heightsOf, splitTop } from './check-style.mjs';
+import { WIDE_FROM, cssRules, heightsOf, splitTop } from './check-style.mjs';
 import { PALETTE, colourMix, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { FILE_BAND_HEIGHT, SHELL_MATTER, filePileOf, lengthAt } from './check-shell.mjs';
@@ -198,7 +198,7 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible', '[dat
 export const BROWN_FOCUS = [
   { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), on the shell\'s brown' },
   { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), on the shell\'s brown' },
-  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it and, in the full header from 720 px, on the dark top edge of its worn frame' },
+  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it and, in the full header from 860 px, on the dark top edge of its worn frame' },
   // On the band of a block (ticket #115): the ring keeps the light grounds' ink edge, read on it (bandRingProblems).
   { selector: '.block-ref-link:focus-visible', token: 'cream', ground: 'band', edge: 'ink', where: 'the repository link in the reference of a block\'s band (Block.astro), on the band\'s grainy brown, edged with ink' },
 ];
@@ -216,7 +216,7 @@ export const STAMPS = [
   { attribute: 'data-specimen', word: 'SPECIMEN' },
 ];
 
-/** The four states of a file entry (src/lib/sheet-page.mjs, FILE_STATES), and the contrast of their pills' text. */
+/** The four states of a file entry (src/lib/sheet-data.mjs, FILE_STATES), and the contrast of their pills' text. */
 export const PILL_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
 export const PILL_CONTRAST = 4.5;
 
@@ -305,7 +305,7 @@ const focusState = (selector) => /:focus(-visible|-within)?(?![-\w])/.test(selec
 
 /**
  * The problems of the focus rings in the CSS a page is served with (THE FOCUS RING, above).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -370,7 +370,7 @@ export function focusRingProblems(css, where) {
  * BROWN, above): each rule of BROWN_FOCUS the CSS holds draws a solid outline at least RING_WIDTH px
  * wide whose colour is at least RING_CONTRAST:1 on `ground` — THE SHELL'S BROWN as rendered at its
  * lightest (shellGroundLightest, on the tile scripts/check-dist.mjs decodes).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number, name?: string }} ground the lightest of the brown, and
  *   its name for the messages (by default « the lightest pixel of the rusty tile »)
  * @param {string} where the page, for the messages
@@ -434,7 +434,7 @@ export function bandBodyLightest({ data, width, height, channels }, slice) {
  * both its sides — its edge, a spread shadow of its `edge` token without blur nor offset, from the
  * link's box to 1 px beyond the ring, the ring offset 1 px at least; else the band's body at its
  * lightest, `body`.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number }} body the band's body at its lightest (bandBodyLightest)
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -545,7 +545,7 @@ const resolveVars = (value, props, depth = 0) => {
 /**
  * The problems of the filing tabs' styles in the CSS a product page is served with (THE FILING TABS,
  * above): nothing clips a tab, the row scrolls with room for the ring of every tab in every state.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -940,7 +940,7 @@ const orangeTop = (decls) => {
  * every state of a tab (THE FILING TABS) lies on an opaque colour of the palette under a paper texture
  * of FILE_BAND_GROUNDS — never a flat colour alone, never translucent. A layer, a colour or a place
  * that cannot be read is said, never passed.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -1107,7 +1107,7 @@ const sameGround = (a, b) => a.color === b.color && a.image === b.image && a.ble
  * in its folder by the folder's padding alone. The geometry is read from the CSS: the tab's height and borders, its
  * margin under it, the row's bottom padding, the join's `top`, `bottom`, `height`, `left`, `right`
  * (lengths, percentages of the tab's padding box). What cannot be read is said, never passed.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -1355,7 +1355,7 @@ function sliceRules(rules, props) {
  *     gap) down over the slice's top edge at least (no line under the tab) and PILE_STEP px at most
  *     (short of the nearer folder's edge, which it would cut).
  * What cannot be read is said, never passed.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -1525,13 +1525,13 @@ export function filePileProblems(css, where) {
 /** The rusty band of the sheet shown, as the product page names it (src/pages/[slug]/index.astro, THE SHEET'S BAND), and the band's own rules (Block.astro). */
 export const SHEET_BAND = '.file-sheets > .block > .block-band';
 const BLOCK_BAND = '.block-band';
-/** From this width up the gap around the sheet is FOLDER_GAP px at least (640 px itself included); under it, smaller, never none. */
-export const FOLDER_WIDE_FROM = 640;
+/** From this width up the gap around the sheet is FOLDER_GAP px at least (that width itself included); under it, smaller, never none. */
+export const FOLDER_WIDE_FROM = WIDE_FROM;
 export const FOLDER_GAP = 12;
 /** The parts a sticky band lies in: none of them may cut what passes it (an overflow other than visible), or the band would stick to it, not to the window. */
 const STICK_ANCESTORS = ['.file', SHEETS, FILE_SHEETS, '.block'];
 
-/** Widths, as their runs: `320–639, 1000`. */
+/** Widths, as their runs: `320–859, 1000`. */
 function widthRuns(widths) {
   const out = [];
   for (const w of [...widths].sort((a, b) => a - b)) {
@@ -1565,7 +1565,7 @@ function widthRuns(widths) {
  *     least, under the picture (a z-index under the one of `.block-band::before`); no part the band
  *     lies in (STICK_ANCESTORS) cutting what passes it.
  * What cannot be read is said, never passed.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -1756,7 +1756,7 @@ function maskCircle(layer) {
  *     radius wide and the radius less the edge high, not repeated: once the band is stuck, the
  *     folder's straight sides, still under it, never show past the rounded corners.
  * What cannot be read is said, never passed.
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -2009,7 +2009,7 @@ const opacityOf = (value) => {
  * The problems of the stamps' contrast on a product page (THE STAMPS, above): « MEASURED »
  * ([data-stamp]) and « SPECIMEN » ([data-specimen]). Without a stamp on the page, none.
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -2127,7 +2127,7 @@ const declarationsOf = (rules, selector) =>
 /**
  * The problems of the pills' contrast in the CSS a product page with a file status is served with
  * (THE PILLS OF THE FILE STATUS, above).
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number }} rust the lightest pixel of the rusty tile as dist/ serves it
  * @param {string} where the page, for the messages
  * @returns {string[]}
@@ -2358,7 +2358,7 @@ export const higher = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 /**
  * The problems of the contrast of the footer's texts (THE FOOTER'S TEXTS, above).
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number, name?: string }} rust the lightest of the brown under the
  *   footer — THE SHELL'S BROWN as rendered (shellGroundLightest) —, and its name for the messages (by
  *   default « the rusty tile's lightest pixel »)
@@ -2380,7 +2380,7 @@ const DRAWN_PSEUDO = /::?(before|after)$/i;
 /**
  * The problems of the line of the build in the footer's stamp, to be selected (THE LINE OF THE BUILD, above).
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -2415,7 +2415,7 @@ export function stampLineProblems(html, css, where) {
  * The problems of the contrast of the button of the languages (THE BUTTON'S TEXTS, above): its
  * choices, the one shown and the others, read as the footer's texts are.
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number, name?: string }} rust the lightest pixel of the rusty tile
  *   as dist/ serves it: each choice lies on its own tile, without the shell's veil and grain
  * @param {string} where the page, for the messages
@@ -2429,7 +2429,7 @@ export function langChoiceContrastProblems(html, css, rust, where) {
  * The problems of the contrast of the cream texts the header and the registration slip's head lay on the
  * shell's brown (THE HEADER'S WORDS AND THE BUREAU'S, above).
  * @param {string} html the page
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ r: number, g: number, b: number, name?: string }} rust THE SHELL'S BROWN as rendered, at its lightest
  * @param {string} where the page, for the messages
  * @param {{ bureau?: boolean }} [page] whether the page has the head of the registration slip (the home page)

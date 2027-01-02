@@ -20,9 +20,8 @@
 // `background` shorthand with an image: scripts/lib/check-a11y.mjs reads the ground of the « MEASURED »
 // stamp up to here. Its palette is the custom
 // properties below; the pages and components take their colours from them (a product page adds its
-// product's own accent, from its sheet). A few shared classes the pages use keep their `z2-*` names
-// (from the engine's first theme, harmless and stable — the scripts and tests that read the pages
-// know them, e.g. `.z2-band`).
+// product's own accent, from its sheet). The one class it shares with the pages, `.z2-brass-clip`,
+// keeps its `z2-` name from the engine's first theme: the scripts and tests that read the pages know it.
 //
 // The shell of every page is the « Bureau chaleureux » mock-up's (the human's, 2026-11-30), laid out
 // as the human validated it on 2026-12-28 (ticket #174): its header (on the rusty brown the zUrp
@@ -82,8 +81,8 @@ const PAPER = 'papier-creme';
 const paperTile = servedSize(PAPER, await sharp(resolve(process.cwd(), textureSource(PAPER))).metadata());
 const paperGrid = `html{--paper-tile-w:${paperTile.width}px;--paper-tile-h:${paperTile.height}px}`;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://zurp-embedded.github.io').toString();
-const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.io').toString();
+const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImageURL = new URL(ogImage, Astro.site).toString();
 ---
 
 <!doctype html>
@@ -228,8 +227,7 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
   }
 
   /* The footer stays at the bottom of a short page. */
-  body > main,
-  body > .page {
+  body > main {
     flex: 1 0 auto;
   }
 
@@ -287,44 +285,6 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     font-family: var(--font-mono);
   }
 
-  /* The template's column. */
-  .z2-container {
-    width: 100%;
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 32px;
-  }
-
-  /* A section title: the template's (Archivo, upper case, a brown rule under it). */
-  .z2-band {
-    font-size: 1.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 2px solid var(--brown);
-    color: var(--ink);
-  }
-
-  /* A raised panel: paper, a brown rule, square corners. */
-  .z2-plate {
-    background: var(--paper);
-    border: 1.5px solid var(--brown);
-  }
-
-  /* Visually hidden, still read by screen readers and crawlers. */
-  .z2-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   /* THE BRASS CLIP (ticket #117, the human on 2026-12-09: « pas la même pince : on reprend celle de
      la home »): the site's one brass clip, drawn here for every element carrying `.z2-brass-clip` —
      the certificate's on the home page (`.clipboard-clip`, src/pages/index.astro) and the
@@ -358,15 +318,6 @@ const ogImageURL = new URL(ogImage, Astro.site ?? 'https://zurp-embedded.github.
     height: var(--brass-slit-height);
     border-radius: var(--brass-slit-radius);
     background-color: var(--brown);
-  }
-
-  @media (max-width: 640px) {
-    .z2-container {
-      padding: 0 20px;
-    }
-    .z2-band {
-      font-size: 1.4rem;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

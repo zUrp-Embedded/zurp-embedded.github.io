@@ -578,7 +578,6 @@ test('10. the top of the page (ticket #14, then #29, then #65, then #81): a fili
   const head = styleOf(PAGE, '.head');
   assert.deepEqual([head.display, head['flex-direction'], head['align-items'], head['text-align'], head['min-width']], ['flex', 'column', 'center', 'center', '0']);
   assert.equal(styleOf(PAGE, '.board.with-slip')['grid-template-columns'], 'minmax(0, 620px) minmax(0, 360px)');
-  assert.equal(styleOf(SLIP, '.slip-wrap').flex, '0 1 400px');
   assert.equal(styleOf(SLIP, '.slip-wrap')['min-width'], '0');
 
   // The slip's fields: side by side as long as they hold, each as wide as its value needs (not a

@@ -1,4 +1,4 @@
-// SOURCE: zurp-astronomics-site — the tests of the guard of the site's styles (ticket #117): nothing tilted but the poster, its tape, its label and the footer's signature; nothing moving under the pointer but that signature; ↗ on every link opening a new tab, on no other
+// SOURCE: zurp-astronomics-site — the tests of the guard of the site's styles (ticket #117): nothing tilted but the two stamps of a product page and its slip clipped onto the poster; nothing moving under the pointer but that signature; ↗ on every link opening a new tab, on no other
 // AUTHOR: engineer
 // DATE: 2026-10-21
 // STATUS: active
@@ -12,10 +12,11 @@ import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
-import { INSTALL_COMMAND, RESERVE, ROW_ENDS, TILTED, TOP_POSTER, cssRules, fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
+import { INSTALL_COMMAND, RESERVE, ROW_ENDS, TILTED, TOP_POSTER, WIDE_FROM, cssRules, fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from '../scripts/lib/check-style.mjs';
 import { siteContent } from '../src/lib/content.mjs';
+import { cascadeOf, elementsOf, mediaMatches, pathOf } from '../scripts/lib/check-reflow.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const check = (css) => styleProblems(css, 'x.css');
@@ -26,20 +27,17 @@ test('1. the rules of a stylesheet: through @media and @supports, not @keyframes
   assert.equal(rules[0].declarations.length, 2);
 });
 
-test('2. straight: no rule tilts anything but .affiche, .tape, .cartel, the « MEASURED » and « SPECIMEN » stamps of a product page (.measured-stamp, .specimen-stamp) and its slip clipped onto the poster (.pinned-slip); rotate(0) is straight', () => {
-  // The exceptions, as the home page and the product page write them, phone layout included.
+test('2. straight: no rule tilts anything but the « MEASURED » and « SPECIMEN » stamps of a product page (.measured-stamp, .specimen-stamp) and its slip clipped onto the poster (.pinned-slip); rotate(0) is straight', () => {
+  // The exceptions, as the product page writes them, phone layout included.
   const exceptions =
-    '.affiche[data-astro-cid-j7pv25f6]{transform:rotate(-1.5deg)}' +
-    '.tape[data-astro-cid-j7pv25f6].tl{transform:translate(-42%,-38%) rotate(-42deg)}' +
-    '@media (max-width:760px){.cartel[data-astro-cid-j7pv25f6]{transform:rotate(.6deg)}}' +
     '.stamp[data-astro-cid-j7pv25f6]{transform:rotate(0deg)}' +
     '.measured-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}' +
     '.specimen-stamp[data-astro-cid-m3lpitsj]{transform:rotate(-6deg)}' +
-    '.pinned-slip[data-astro-cid-p]{transform:rotate(1.4deg)}@media (max-width:860px){.pinned-slip[data-astro-cid-p]{transform:rotate(1.2deg)}}';
+    '.pinned-slip[data-astro-cid-p]{transform:rotate(1.4deg)}@media (max-width:859.98px){.pinned-slip[data-astro-cid-p]{transform:rotate(1.2deg)}}';
   assert.deepEqual(check(exceptions), []);
   assert.deepEqual(
     TILTED,
-    ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip'],
+    ['measured-stamp', 'specimen-stamp', 'pinned-slip'],
     'the stamp added by ticket #10, its SPECIMEN twin by ticket #29, the slip clipped askew onto the poster by ticket #65 (the tilt the human validated with the layout « D · Mix », 2026-12-05); no other',
   );
   // The slip's wrapper tilts, nothing of it alone: its clip, the slip itself, its sheet stay straight.
@@ -64,8 +62,12 @@ test('2. straight: no rule tilts anything but .affiche, .tape, .cartel, the « M
   assert.match(check('.x{transform:skew(2deg)}').join('\n'), /tilts/);
   // The home page's prefers-reduced-motion block (ticket #117 § 6): it must not tilt the stamp back.
   assert.match(check('@media (prefers-reduced-motion:reduce){.stamp[data-astro-cid-j7pv25f6]:hover{transform:rotate(-1.5deg)}}').join('\n'), /`\.stamp\[data-astro-cid-j7pv25f6\]:hover` tilts/);
-  // A class that only starts like an exception's is not one.
-  assert.match(check('.affiche-img{transform:rotate(1deg)}').join('\n'), /tilts/);
+  // The former home page's poster, its tape and its label left the list with it (ticket #242).
+  for (const css of [
+    '.affiche[data-astro-cid-j7pv25f6]{transform:rotate(-1.5deg)}',
+    '.tape[data-astro-cid-j7pv25f6].tl{transform:translate(-42%,-38%) rotate(-42deg)}',
+    '@media (max-width:760px){.cartel[data-astro-cid-j7pv25f6]{transform:rotate(.6deg)}}',
+  ]) assert.match(check(css).join('\n'), /tilts .* — only \.measured-stamp, \.specimen-stamp, \.pinned-slip may/, css);
 });
 
 test('3. still under the pointer: no :hover rule moves anything; a state (the selected tab) is not a hover', () => {
@@ -308,11 +310,11 @@ test('9. the row of the filing tabs (ticket #81, the human\'s choice of 2026-12-
   assert.match(row(`${ROW}@media (max-width:640px){.file-tab[data-astro-cid-p]{white-space:normal}}`), /`\.file-tab` is given white-space: normal \(@media \(max-width:640px\)\): a tab is whole at every width/);
 });
 
-test('10. the room left empty on the left of the row of the filing tabs (ticket #109: the label of the name gone, the tabs where they were), computed from the CSS at every width from 320 to 1920 px: 180 to 220 px from 1024 px, none under 640 px, never growing as the screen narrows, a length of the CSS, and giving way to the tabs down to nothing (ticket #189); the page\'s own style passes, each value off fails', () => {
+test('10. the room left empty on the left of the row of the filing tabs (ticket #109: the label of the name gone, the tabs where they were), computed from the CSS at every width from 320 to 1920 px: 180 to 220 px from 1024 px, none under 860 px, never growing as the screen narrows, a length of the CSS, and giving way to the tabs down to nothing (ticket #189); the page\'s own style passes, each value off fails', () => {
   const reserve = (css) => fileBandReserveProblems(css, 'p').join('\n');
-  assert.deepEqual(RESERVE, { wideFrom: 1024, min: 180, max: 220, narrowUnder: 640 });
+  assert.deepEqual(RESERVE, { wideFrom: 1024, min: 180, max: 220, narrowUnder: 860 });
   // As the build writes it (minified, the range syntax of the media queries).
-  const ROOT_VARS = 'html:has(.file-band){--file-band-h:54px;--file-band-reserve:212px}@media (width<=1023.98px){html:has(.file-band){--file-band-reserve:106px}}@media (width<=639.98px){html:has(.file-band){--file-band-reserve:0px}}';
+  const ROOT_VARS = 'html:has(.file-band){--file-band-h:54px;--file-band-reserve:212px}@media (width<=1023.98px){html:has(.file-band){--file-band-reserve:106px}}@media (width<=859.98px){html:has(.file-band){--file-band-reserve:0px}}';
   const BAND = '.file-band[data-astro-cid-p]{position:sticky;display:flex;padding:0 6px}.file-room[data-astro-cid-p]{flex:0 1 var(--file-band-reserve);min-width:0}.file-tabs[data-astro-cid-p]{flex:1 0 auto;min-width:0;max-width:100%;display:flex}';
   assert.equal(reserve(ROOT_VARS + BAND), '');
   const page = inlineStyles(readFileSync(resolve(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8'));
@@ -322,24 +324,24 @@ test('10. the room left empty on the left of the row of the filing tabs (ticket 
   // Out of its bounds, wide or narrow; growing as the screen narrows.
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:240px') + BAND), /is 240 px, expected 180 to 220 px from 1024 px .* — at 1024–1920 px/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:160px') + BAND), /is 160 px, expected 180 to 220 px/);
-  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:0px', '--file-band-reserve:40px') + BAND), /is 40 px under 640 px, expected none: the row needs the whole band — at 320–639 px/);
+  assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:0px', '--file-band-reserve:40px') + BAND), /is 40 px under 860 px, expected none: the row needs the whole band — at 320–859 px/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:106px', '--file-band-reserve:250px') + BAND), /is 250 px at 1023 px, 212 px at 1024 px: it grows as the screen narrows/);
-  assert.match(reserve(`${ROOT_VARS}@media (width<=800px){html:has(.file-band){--file-band-reserve:150px}}@media (width<=639.98px){html:has(.file-band){--file-band-reserve:0px}}${BAND}`), /is 150 px at 800 px, 106 px at 801 px: it grows as the screen narrows/);
+  assert.match(reserve(`${ROOT_VARS}@media (width<=900px){html:has(.file-band){--file-band-reserve:150px}}@media (width<=859.98px){html:has(.file-band){--file-band-reserve:0px}}${BAND}`), /is 150 px at 900 px, 106 px at 901 px: it grows as the screen narrows/);
   // A text's width, or a value that is not a length of px: unread, never passed.
   assert.match(reserve(ROOT_VARS + BAND.replace('max-width:100%', 'max-width:100%;margin-left:auto')), /the room on the left of the row of the filing tabs cannot be read \(the row's margin-left "auto"\): expected lengths in px — a value of the CSS, never the width of a text/);
   assert.match(reserve(ROOT_VARS.replace('--file-band-reserve:212px', '--file-band-reserve:18%') + BAND), /cannot be read \(the room's flex-basis "18%"\)/);
   // The room measured from the band's edges: its padding counts, on either side.
   const padded = reserve(ROOT_VARS + BAND.replace('padding:0 6px', 'padding:0 6px 0 60px'));
   assert.match(padded, /is 266 px, expected 180 to 220 px/);
-  assert.match(padded, /is 54 px under 640 px, expected none/);
+  assert.match(padded, /is 54 px under 860 px, expected none/);
   // It gives way (ticket #189). Fixed: the margin of before; an item that does not shrink, or not to
   // nothing; a padding of the band.
   const FIXED = /the room on the left of the row of the filing tabs is fixed \(.*\): it gives way to the tabs, down to nothing, before the row scrolls \(ticket #189\)/;
   const before = BAND.replace('flex:0 1 var(--file-band-reserve)', 'flex:0 1 0px').replace('max-width:100%', 'max-width:100%;margin-left:var(--file-band-reserve)');
   assert.match(reserve(ROOT_VARS + before), /is fixed \(212 px of it a padding of the band or a margin of the row, which never shrinks\).* — at 1024–1920 px/, 'the margin of before');
-  assert.match(reserve(ROOT_VARS + before), /is fixed \(106 px of it .* — at 640–1023 px/);
+  assert.match(reserve(ROOT_VARS + before), /is fixed \(106 px of it .* — at 860–1023 px/);
   assert.doesNotMatch(reserve(ROOT_VARS + before), /expected 180 to 220/, 'where the tabs hold it is the same: refused for being fixed alone');
-  assert.match(reserve(ROOT_VARS + BAND.replace('flex:0 1 var', 'flex:0 0 var')), /is fixed \(`\.file-room` has flex-shrink 0\).* — at 640–1920 px/);
+  assert.match(reserve(ROOT_VARS + BAND.replace('flex:0 1 var', 'flex:0 0 var')), /is fixed \(`\.file-room` has flex-shrink 0\).* — at 860–1920 px/);
   assert.match(reserve(ROOT_VARS + BAND.replace('reserve);min-width:0', 'reserve);min-width:40px')), /is fixed \(`\.file-room` has min-width 40px\)/);
   assert.match(padded, FIXED);
   // The row takes it as its tabs need it: as wide as they are before the room is gone, the band at most.
@@ -354,4 +356,75 @@ test('10. the room left empty on the left of the row of the filing tabs (ticket 
     assert.match(reserve(ROOT_VARS + css), TAKES, what);
     assert.match(reserve(ROOT_VARS + css), said, what);
   }
+});
+
+test('11. two widths alone change the layout (ticket #246): in src/, every condition on a width — a @media, a `sizes`, a script — goes over at 860 or at 1024 px, the width itself on the wide side; but the two bounds of a `sizes` that describe a size going with the window', () => {
+  // Every condition on a width, wherever it is written, and the windows it changes at: the first px it holds
+  // or stops holding from, a fraction of px under the step laid out as the px under it.
+  const conditions = (text) => (text.match(/\([^()]*\bwidth\b[^()]*\)/g) ?? []).filter((c) => /(:|[<>]=?)\s*[\d.]+(px|r?em)|[\d.]+(px|r?em)\s*[<>]/.test(c));
+  const WINDOWS = Array.from({ length: 2 * 2600 }, (_, i) => i / 2);
+  const steps = (c) => WINDOWS.filter((w, i) => i && mediaMatches(c, w) !== mediaMatches(c, WINDOWS[i - 1]));
+  const right = (c) => steps(c).length > 0 && steps(c).every((w) => w === WIDE_FROM || w === RESERVE.wideFrom);
+  // The plate narrowing with the window under 420 px; the certificate at its widest from 1240 px: no layout changes there.
+  const DESCRIBED = { 'components/v2/SiteHeader.astro': '(max-width: 419.98px)', 'pages/index.astro': '(min-width: 1240px)' };
+  const files = readdirSync(resolve(ROOT, 'src'), { recursive: true }).filter((f) => /\.(astro|css|mjs|ts)$/.test(f));
+  const read = files.map((file) => ({ file, text: readFileSync(resolve(ROOT, 'src', file), 'utf8') }));
+  const media = (text) => [...text.matchAll(/@media\b([^{;]*)\{/g)].flatMap(([, prelude]) => conditions(prelude));
+  const wrong = ({ file, text }) => [...conditions(text).filter((c) => !right(c) && c !== DESCRIBED[file]), ...media(text).filter((c) => !right(c) && c === DESCRIBED[file])].map((c) => `src/${file}: ${c}`);
+  assert.deepEqual([WIDE_FROM, RESERVE.wideFrom], [860, 1024]);
+  assert.deepEqual(read.flatMap(wrong), []);
+  // The two steps are read where they are, and the two bounds still are.
+  for (const file of ['pages/[slug]/index.astro', 'pages/index.astro', 'components/v2/SiteHeader.astro', 'components/v2/Block.astro', 'components/v2/Footer.astro', 'components/v2/MeasurementSlip.astro', 'components/v2/PosterTile.astro']) {
+    assert.ok(read.some((f) => f.file === file && conditions(f.text).some((c) => steps(c).includes(860))), `src/${file} changes at 860 px`);
+  }
+  for (const [file, c] of Object.entries(DESCRIBED)) assert.ok(read.some((f) => f.file === file && conditions(f.text).includes(c)), `src/${file}: ${c}`);
+  // Any other width, or 860 px itself on the narrow side, by its file, in a style and in a `sizes`.
+  const x = (text) => wrong({ file: 'x.astro', text });
+  for (const c of ['(max-width: 719.98px)', '(min-width: 640px)', '(min-width: 560px)', '(max-width: 360px)', '(max-width: 860px)', '(max-width: 859px)', '(width <= 860px)', '(width > 860px)', '(min-width: 861px)', '(max-width: 1024px)', '(max-width:40em)', '(640px <= width < 1024px)']) {
+    assert.deepEqual(x(`@media ${c} { .a { color: red } }`), [`src/x.astro: ${c}`]);
+    assert.deepEqual(x(`<img sizes="${c} 100vw, 376px">`), [`src/x.astro: ${c}`]);
+  }
+  for (const c of ['(max-width: 859.98px)', '(min-width: 860px)', '(width < 860px)', '(860px <= width < 1024px)', '(max-width: 1023.98px)', '(min-width: 1024px)']) assert.deepEqual(x(`@media ${c} {}`), [], c);
+  // A bound of a `sizes` is one of a `sizes` alone.
+  assert.deepEqual(wrong({ file: 'pages/index.astro', text: '@media (min-width: 1240px) {}' }), ['src/pages/index.astro: (min-width: 1240px)']);
+});
+
+const built = existsSync(resolve(ROOT, 'dist', 'basilisk', 'index.html'));
+test('12. the narrow version at 859 px and under, the wide one from 860 (ticket #246), on the pages and the CSS as built, of what no other check holds to a width: the margins of a block, the fields of the measurement slip, the footer and its stamp, the poster and its slip, the registration slip — one box a row, two by two from 860 px, one again from 1024', { skip: !built && 'no dist/: run the build first' }, () => {
+  const pageOf = (file) => {
+    const html = readFileSync(resolve(ROOT, 'dist', file), 'utf8');
+    const css = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => readFileSync(resolve(ROOT, 'dist', m[1].slice(1)), 'utf8')).join('\n') + inlineStyles(html);
+    return { nodes: elementsOf(html), css };
+  };
+  const [home, product] = [pageOf('index.html'), pageOf('basilisk/index.html')];
+  // [the page, the class, the one it lies in, the properties that set the value, at 320 to 859 px, from 860, from 1024 when it differs].
+  const STEPS = [
+    [home, 'block-body', null, ['padding'], '16px 16px 20px', '18px 22px 22px'],
+    [home, 'block-band', null, ['padding'], '10px 16px 15px', '10px 22px 15px'],
+    [product, 'block-body', null, ['padding'], '16px 16px 20px', '18px 22px 22px'],
+    [product, 'field', null, ['flex', 'flex-basis'], '100%', 'auto'],
+    [home, 'shell-inner', 'shell-foot', ['padding', 'padding-left'], '16px', '16px 30px'],
+    [home, 'shell-inner', 'shell-foot', ['padding', 'padding-right'], '16px', '16px 30px'],
+    [home, 'shell-stamp', null, ['padding'], '8px 12px', '10px 16px'],
+    [product, 'with-slip', null, ['grid-template-columns'], 'minmax(0,1fr)', 'minmax(0,620px) minmax(0,360px)'],
+    [product, 'pinned-slip', null, ['transform'], 'rotate(1.2deg)', 'rotate(1.4deg)'],
+    [home, 'registry', null, ['grid-template-columns'], 'minmax(0,1fr)', 'minmax(0,1fr) minmax(0,1fr)', 'minmax(0,1fr)'],
+    [home, 'registry-object', null, ['grid-column'], null, '1/-1', 'auto'],
+    [home, 'registry-filed', null, ['grid-column'], null, '1/-1', 'auto'],
+    [home, 'registry-provenance', null, ['border-left'], null, '1.5px solid var(--brown)', '0'],
+  ];
+  const problems = (pageCss = (page) => page.css) => STEPS.flatMap(([page, cls, inside, properties, narrow, wide, widest = wide]) => {
+    const found = page.nodes.filter((n) => n.classes.includes(cls) && (!inside || pathOf(n).some((p) => p.classes.includes(inside))));
+    assert.ok(found.length, `.${cls} is in the page`);
+    const { winner } = cascadeOf(pageCss(page), new Set(properties));
+    return [[320, narrow], [640, narrow], [720, narrow], [859, narrow], [860, wide], [1023, wide], [1024, widest], [1920, widest]].flatMap(([width, want]) => {
+      const got = winner(found[0], properties, width)?.value.replace(/\s*([,/])\s*/g, '$1') ?? null;
+      return got === want ? [] : [`.${cls} ${properties.at(-1)} at ${width} px: ${got}, expected ${want}`];
+    });
+  });
+  assert.deepEqual(problems(), []);
+  // The steps of before, one at a time; one px off.
+  const from = (now, before) => problems((page) => page.css.replaceAll(now, before));
+  for (const width of ['639.98px', '719.98px', '860px']) assert.ok(from('(width<=859.98px)', `(width<=${width})`).some((p) => p.startsWith('.block-body padding at')), width);
+  assert.ok(from('(width>=860px)', '(width>=560px)').includes('.registry grid-template-columns at 859 px: minmax(0,1fr) minmax(0,1fr), expected minmax(0,1fr)'));
 });

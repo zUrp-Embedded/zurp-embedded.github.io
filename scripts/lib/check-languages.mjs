@@ -163,16 +163,6 @@ export function groupsKept(html, kept) {
 }
 
 /**
- * `html` as a reader without JavaScript sees it: each group replaced by its version that is not
- * `data-lang-off` (else by nothing), down the groups it holds; the attributes as written.
- * @param {string} html
- * @returns {string}
- */
-export function pageWithoutScript(html) {
-  return groupsInLanguage(html, null);
-}
-
-/**
  * The problems `check(html)` finds on `html` read in each of its languages (once, as it is, without a
  * group), each said with the language it was found in.
  * @param {string} html

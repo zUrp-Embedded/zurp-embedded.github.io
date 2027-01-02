@@ -21,7 +21,7 @@
 // its sections of one product two by two, those of several across; test 23c (ticket #197): the width its
 // posters are announced at (posterSizesProblems); test 24 reads dist/.
 // Test 25 (ticket #145): the four sections of the catalog, their order, their titles in both languages
-// and their shelves, written out here.
+// and their shelves, written out here; test 25b (ticket #243): its statuses, those of zurp-o-matic.yml.
 // Tests 26 to 29 (ticket #151): the site's social card (src/lib/site-card.mjs) — its ground, the tile,
 // the veil and the grain of the header, and its bands, each guard failing on the card it refuses; the
 // motto, its place under the plate, its text from content/, its size; its font, the vendored file.
@@ -42,7 +42,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, POSTER_SIZES, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems, TILE_HOVER } from '../scripts/lib/check-home.mjs';
+import { BUREAU_RULE, BUREAU_TITLE_EMS, CATALOG_NARROW, CATALOG_SPLIT, CATALOG_TILES, CATALOG_WIDE, CERTIFICATE_WIDE, CLIPBOARD_IMAGE, CLIP_JAW, CLIP_WIDTHS, HOME_CERTIFICATE, HOME_PLATE, PITCH_MAX, POSTER_SIZES, REGISTRY_BOXES, accessibleNameOf, catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, homeTitleShownProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems, TILE_HOVER } from '../scripts/lib/check-home.mjs';
 import { perforationProblems, slipStyleProblems } from '../scripts/lib/check-slip.mjs';
 import { homeTexts, textsReflowCheck } from '../scripts/lib/check-reflow.mjs';
 import { TILTED } from '../scripts/lib/check-style.mjs';
@@ -56,7 +56,7 @@ import { shelvesOf } from '../src/lib/shelves.mjs';
 import { readConfig } from '../zurp-o-matic/config.mjs';
 import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
-import { assertRefused } from './support/altered-dist.mjs';
+import { assertRefused, stylesheetLinks } from './support/altered-dist.mjs';
 import { advances } from './support/image-texts.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,7 +73,7 @@ const NAME = 'zUrp Embedded';
 const BERSERKER_DRAWING = 'shielded-antenna';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
-const PLATE_SIZES = '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 719.98px) 311px, 467px';
+const PLATE_SIZES = '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 859.98px) 311px, 467px';
 const IMG = `<img src="${v(934)}" srcset="${v(467)} 467w, ${v(934)} 934w, ${v(1401)} 1401w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="934" height="311" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
@@ -86,8 +86,20 @@ test('1. the home page as the site builds it: no problem', () => {
 });
 
 test('2. a hidden title, a title without the plate, another image, another alt text, a plate not a link to /, a title under <main>, a plate announced at another width than the full header shows its picture at, 467 px for 450 px of drawing (ticket #177): each fails', () => {
-  assert.match(problems(page({ h1: `<h1 class="z2-sr-only">${NAME}</h1>` })), /hidden \(class z2-sr-only\)[\s\S]*0 image/);
-  assert.match(problems(page({ h1: H1.replace('class="shell-full-title"', 'class="shell-full-title z2-sr-only"') })), /hidden \(class z2-sr-only\)/);
+  assert.match(problems(page({ h1: `<h1>${NAME}</h1>` })), /0 image/);
+  // Hidden by the CSS, whatever the class: the title, what is around it, the plate, its link; at one width too.
+  const shown = (css, html = page()) => homeTitleShownProblems(html, css, 'p').join('\n');
+  const SR_ONLY = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+  const HEADER_CSS = stylesOf('src/components/v2/SiteHeader.astro');
+  assert.equal(shown(`${HOME_CSS}${HEADER_CSS}`), '', 'the styles of src/ as written');
+  assert.match(shown(`${HOME_CSS}${HEADER_CSS}.unseen{${SR_ONLY}}`, page({ h1: H1.replace('class="shell-full-title"', 'class="shell-full-title unseen"') })), /^p: the <h1> is hidden \(clip-path: inset\(50%\)\) — at every width read$/m);
+  for (const hiding of ['display:none', 'visibility:hidden', 'opacity:0', 'clip:rect(0, 0, 0, 0)', 'clip-path:inset(50%)', 'width:1px', 'height:0', 'max-height:0px']) {
+    const said = `(${hiding.replace(':', ': ')})`;
+    assert.equal(shown(`.shell-full-title{${hiding}}`), `p: the <h1> is hidden ${said} — at every width read`);
+    for (const around of ['.shell-full', '.shell-home', '[data-home-plate]']) assert.ok(shown(`${around}{${hiding}}`).includes(said.slice(1)), `${around}: ${hiding}`);
+  }
+  assert.match(shown('@media (width<860px){.shell-full-title{display:none}}'), /the <h1> is hidden \(display: none\) — at 320, 390, 859 px/);
+  assert.equal(shown('.shell-full-title{display:flex;visibility:visible;opacity:calc(1 - var(--shell-p, 0));width:100%;max-height:none;clip-path:none}.shell-compact{visibility:hidden}'), '');
   assert.match(problems(page({ h1: H1.replace('<h1 ', '<h1 hidden ') })), /hidden attribute/);
   assert.match(problems(page({ h1: H1.replace('<h1 ', '<h1 aria-hidden="true" ') })), /aria-hidden/);
   assert.match(problems(page({ h1: '' })), /0 <h1>/);
@@ -108,9 +120,9 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   assert.match(problems(page({ h1: H1.replace(` sizes="${PLATE_SIZES}"`, '') })), /shown "" wide/);
   // The width of before ticket #156, that of the drawing alone, those of the three columns' plate, and the charter's widest: the plate is never shown at them.
   for (const width of [420, 440, 450, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 467px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
-  // The step between the header's two versions, 720 px (ticket #168): the sizes of before it, or a step elsewhere, announce a width the plate has not.
+  // The step between the header's two versions, 860 px (ticket #168): the sizes of before it, or a step elsewhere, announce a width the plate has not.
   assert.match(problems(page({ h1: H1.replace(PLATE_SIZES, '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 639.98px) 311px, 467px') })), /^p: the plate's sizes announce 467 px at a window of 640 px, where the full header shows its picture 311\.5 px wide$/);
-  assert.match(problems(page({ h1: H1.replace('719.98px', '1023.98px') })), /^p: the plate's sizes announce 311 px at a window of 720 px, where the full header shows its picture 467\.2 px wide$/);
+  assert.match(problems(page({ h1: H1.replace('859.98px', '1023.98px') })), /^p: the plate's sizes announce 311 px at a window of 860 px, where the full header shows its picture 467\.2 px wide$/);
   // Under 420 px it narrows with the screen: the sizes of before ticket #177, one that stays, one that cannot be read.
   assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px)', '(max-width: 401.98px) calc(100vw - 120px)') })), /^p: the plate's sizes announce 200 px at a window of 320 px, where the full header shows its picture 207\.6 px wide$/);
   assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px), ', '') })), /^p: the plate's sizes announce 311 px at a window of 320 px/);
@@ -329,12 +341,12 @@ test('6. /brand/site-card.jpg, the social card of the home page: the whole plate
   assert.notEqual(og(join('gremlin', 'index.html')), og('index.html'));
 });
 
-test('7. scripts/check-dist.mjs fails when the home page hides its title again, or when the panel comes back', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('7. scripts/check-dist.mjs fails when the home page hides its title again, when the panel comes back, or when the home page no longer links the stylesheet every page shares', { skip: !built && 'no dist/: run the build first' }, async () => {
   await assertRefused([
     {
       what: 'the title hidden',
-      alter: (copy) => copy.edit('index.html', (html) => html.replace(/<h1 class="/, '<h1 class="z2-sr-only ')),
-      said: ['the <h1> is hidden (class z2-sr-only)'],
+      alter: (copy) => copy.edit('index.html', (html) => html.replace('</head>', '<style>.shell-full-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style></head>')),
+      said: ['dist/index.html: the <h1> is hidden (clip-path: inset(50%)) — at every width read'],
     },
     {
       what: 'the panel served, and the card of the home page',
@@ -343,6 +355,12 @@ test('7. scripts/check-dist.mjs fails when the home page hides its title again, 
         cpSync(copy.path('brand/zurp-plate.webp'), copy.path('brand/low-tech-diy.webp'));
       },
       said: ['dist/brand/low-tech-diy.webp is served', "expected the site's card /brand/site-card.jpg"],
+    },
+    // A page is read with the stylesheets it links (ticket #242); its own one: test 8.
+    {
+      what: 'the home page without the shared stylesheet, still in dist/',
+      alter: (copy) => copy.edit('index.html', (html) => html.replace(stylesheetLinks().shared, '')),
+      said: ["dist/index.html: the page's ground (`html`) is null, expected cream #efe6d0", 'dist/index.html: loads no font'],
     },
   ]);
 });
@@ -383,7 +401,10 @@ test('8. a product without a poster (the simulator\'s Berserker): the provisiona
   const onTile = (change) => (copy) => copy.edit('index.html', (html) => html.replace(tileRe, (_, open, body, close) => open + change(body) + close));
   const other = PLACEHOLDER_IDS.find((id) => id !== BERSERKER_DRAWING);
   const card = join('brand', 'social', 'berserker.jpg');
-  // Its one tile shows three wrong things: a copy each.
+  // Its one tile shows three wrong things: a copy each. Two of them also hold a home page without its own
+  // stylesheet, which dist/ still holds (ticket #242): the two ways hide one another, not the tile's.
+  const { home: homeSheet, product: productSheet } = stylesheetLinks();
+  const unstyled = ['dist/index.html: no rule gives the pitch (`.pitch`) its colour, expected vermilion'];
   await Promise.all([
     assertRefused([
       {
@@ -408,12 +429,22 @@ test('8. a product without a poster (the simulator\'s Berserker): the provisiona
         alter: onTile((body) => body.replace(drawing, `/brand/placeholders/${other}.webp`)),
         said: [`the tile of berserker, a product without a poster, shows /brand/placeholders/${other}.webp, expected`],
       },
+      {
+        what: 'the home page without its own stylesheet',
+        alter: (copy) => copy.edit('index.html', (html) => html.replace(homeSheet, '')),
+        said: unstyled,
+      },
     ]),
     assertRefused([
       {
         what: 'a broken image on its tile, the poster URL it does not have',
         alter: onTile((body) => body.replace(drawing, '/brand/posters/berserker.webp')),
         said: ['dist/index.html: its image /brand/posters/berserker.webp is not a file of dist/'],
+      },
+      {
+        what: "the home page with the product pages' stylesheet in place of its own",
+        alter: (copy) => copy.edit('index.html', (html) => html.replace(homeSheet, productSheet)),
+        said: unstyled,
       },
     ]),
   ]);
@@ -609,8 +640,8 @@ test('12. the certificate of the home page is the human\'s file, byte for byte: 
   // The pitch the slip shows is the one of content/home/pitch.md, the README's, unchanged.
   assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT))), PITCH);
   assert.equal(textOf(inlineMarkdown(readMarkdown('home/pitch.md', ROOT, 'fr'))), PITCH_FR);
-  // Nothing of the exhibit may tilt: TILTED gains none of its classes (and keeps none of zurp-astro's for it).
-  assert.deepEqual(TILTED, ['affiche', 'tape', 'cartel', 'measured-stamp', 'specimen-stamp', 'pinned-slip']);
+  // Nothing of the exhibit may tilt: TILTED holds none of its classes.
+  assert.deepEqual(TILTED, ['measured-stamp', 'specimen-stamp', 'pinned-slip']);
   // The organisation's address is written once, in content/site.yml: no source of src/ nor content/ writes it again.
   const written = ['src', 'content'].flatMap((dir) =>
     readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
@@ -710,7 +741,7 @@ test('15. no text of the registration slip widens the home page past 320 px (scr
   const { problems, texts: read, widths } = check(HOME_CSS);
   assert.deepEqual(problems, []);
   assert.equal(read, 4, 'the two values, the pitch and the link found');
-  for (const w of [320, 559, 560, 1023, 1024]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
+  for (const w of [320, 859, 860, 1023, 1024]) assert.ok(widths.includes(w), `${w} px read (${widths.join(', ')})`);
   // Each declaration that holds it, taken out alone.
   const drop = (css, selector, declaration) => {
     const at = css.indexOf(`${selector} {`);
@@ -789,7 +820,7 @@ test('16. the built home page: its exhibit in each language of the site, the rea
   assert.equal(clipboardStyleProblems(css, 'p').join('\n'), '', 'the clipboard bare, its clip on the certificate (ticket #105)');
 });
 
-test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when its motto is back at 225 px or goes with the window again (ticket #183), when under 720 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are off the line of the button or its small print is under 12 px at 720 px (ticket #180), when under 720 px the bar\'s plate is back on the left or at 9 px, or on the button at 320 px (ticket #184), when the bar has a step at 640 px, its motto going with the window from 720 px, the English on one line in a wide window or the French at 700 px, its words centred between the plate and the button, or 100 px of height in French under 720 px (ticket #188), when from 720 px its brown ends 81 px down again or its words are right of the middle of a narrow page (ticket #206), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
+test('17. scripts/check-dist.mjs fails when a box of the registration slip is missing, when ITEM is back, when its head, the Bureau, is missing in a language or leaves the slip (ticket #174), when the Bureau comes back in a header, when the header\'s small print is missing in a language or in a form, translucent or too large (ticket #174), when the French reader is given an English label or an English name of the enlarged view\'s button, when the certificate\'s button is named by its aria-label alone (ticket #126), when the header\'s plate is off its width, its height or on the button, or the French words in the worn frame (ticket #177), when the header is 375 px high again, its English small print back at 261 px or its two French texts touching (ticket #179), when its motto is back at 225 px or goes with the window again (ticket #183), when under 860 px it is 225 px high again, its plate at 18 px or a French text in the worn frame, when the bar\'s plate and words are off the line of the button or its small print is under 12 px at 860 px (ticket #180), when under 860 px the bar\'s plate is back on the left or at 9 px, or on the button at 320 px (ticket #184), when the bar has a step at 640 px, its motto going with the window from 860 px, the English on one line in a wide window or the French at 700 px, its words centred between the plate and the button, or 100 px of height in French under 860 px (ticket #188), when from 860 px its brown ends 81 px down again or its words are right of the middle of a narrow page (ticket #206), when the certificate is cropped, when a value of the slip stops breaking, when the certificate\'s button is no longer tied to its view, when the link of ON FILE AT leaves org.url, when the certificate\'s column is no longer the widest, when the pitch passes 22 px, when the clipboard gets its frame back, or when a section of several products is held in one case of the catalog (ticket #173)', { skip: !built && 'no dist/: run the build first' }, async () => {
   const onPage = (from, to) => (copy) => copy.edit('index.html', (html) => html.replace(from, to));
   const inCss = (from, to) => (copy) => copy.editCss(from, (css) => css.replace(from, to));
   // The certificate's button is wrong in three ways that hide one another: its French name in one
@@ -829,8 +860,8 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       },
       {
         what: 'the small print translucent, and too large for one line',
-        alter: inCss(/(\.shell-full \.shell-small-print\{[^}]*?)font-size:15px/, '$1opacity:.9;font-size:25px'),
-        said: [/the header's text « Works every time, 60\.0% of the time\. » .* under 4\.5:1/, /at 720 px the full header's small print "Ça marche[^"]*" \(fr\), 25 px, does not hold on one line/],
+        alter: inCss(/(\.shell-full \.shell-small-print\{[^}]*?)font-size:15px/, '$1opacity:.9;font-size:29px'),
+        said: [/the header's text « Works every time, 60\.0% of the time\. » .* under 4\.5:1/, /at 860 px the full header's small print "Ça marche[^"]*" \(fr\), 29 px, does not hold on one line/],
       },
       // The plate and the words of the full header (ticket #177).
       {
@@ -839,23 +870,23 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: ['dist/index.html: at 1280 px the full header\'s plate (`.shell-full-title` width "450px") shows 433.4 px wide, the clear margins of its picture (450 px) not counted, expected 450 px, 1 px either way'],
       },
       {
-        // With the small print's 25 px letters, above, on two lines, and the motto 10.5 px higher, below: 334.5 px down by them alone.
+        // With the small print's 29 px letters, above, on two lines, and the motto 10.5 px higher, below: 345.7 px down by them alone.
         what: 'the French motto pushing the small print into the worn frame',
         alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:24px/, '$1line-height:29px'),
-        said: [/dist\/index\.html: at 720 px the full header's words \(fr\) end 344\.5 px down, in the worn frame, whose inner edge is 299 px down/],
+        said: [/dist\/index\.html: at 860 px the full header's words \(fr\) end 355\.7 px down, in the worn frame, whose inner edge is 299 px down/],
       },
       {
         // Its line 29 px high, above: 14.5 px over its middle.
         what: 'the motto back at 225 px (ticket #183)',
         alter: inCss(/(\.shell-full \.shell-words\{[^}]*?)padding-top:11px/, '$1padding-top:.5px'),
-        said: ["dist/index.html: at 720 px the middle of the full header's motto (en) is 225 px down, expected 233 px, 3 px either way (this site's own, not the 225 px of the two others)"],
+        said: ["dist/index.html: at 860 px the middle of the full header's motto (en) is 225 px down, expected 233 px, 3 px either way (this site's own, not the 225 px of the two others)"],
       },
       {
-        what: 'under 720 px, a French text in the worn frame (ticket #180)',
+        what: 'under 860 px, a French text in the worn frame (ticket #180)',
         alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)line-height:18px/, '$1line-height:22px'),
         said: [/dist\/index\.html: at 320 px with a 17 px scrollbar the full header's words \(fr\) end 210\.5 px down, in the worn frame, whose inner edge is 204 px down/],
       },
-      // The compact bar under 720 px (ticket #184): its plate on the left in this copy, centred at every width in the other.
+      // The compact bar under 860 px (ticket #184): its plate on the left in this copy, centred at every width in the other.
       {
         what: "the bar's plate back on the left",
         alter: inCss(/(\.shell-compact \.shell-home\{width:120px);margin-left:min\(50% - 60px,\s*100% - 222px\)/, '$1;margin-left:0'),
@@ -864,8 +895,8 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       // The two versions of the bar (ticket #188): what hides one another is in the other copy.
       {
         what: 'a step of the bar at 640 px',
-        alter: (copy) => copy.editCss(/\.shell-stick\{/, (css) => `${css}@media (width>=640px) and (width<720px){.shell-compact .shell-small-print{letter-spacing:0}}`),
-        said: ['dist/index.html: `.shell-compact .shell-small-print` (@media (width>=640px) and (width<720px)) gives the compact bar a step more, held at 640–719 px: expected two versions, one from 720 px, one under it, and nothing between them'],
+        alter: (copy) => copy.editCss(/\.shell-stick\{/, (css) => `${css}@media (width>=640px) and (width<860px){.shell-compact .shell-small-print{letter-spacing:0}}`),
+        said: ['dist/index.html: `.shell-compact .shell-small-print` (@media (width>=640px) and (width<860px)) gives the compact bar a step more, held at 640–859 px: expected two versions, one from 860 px, one under it, and nothing between them'],
       },
       {
         what: "the bar's motto free of its width: the English on one line in a wide window, the French at 700 px",
@@ -873,27 +904,27 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
           inCss(/(\.shell-compact \.shell-devise\{[^}]*?)max-width:323px;?/, '$1')(copy);
           inCss(/(\.shell-compact \.shell-devise\{[^}]*?)max-width:342px/, '$1max-width:none')(copy);
         },
-        said: [/dist\/index\.html: at 504 px the compact bar's motto "On n’a pas besoin[^"]*" \(fr\) is on one line in the 472 px it has, expected on two at every width under 720 px — and so at 504–719 px/],
+        said: [/dist\/index\.html: at 504 px the compact bar's motto "On n’a pas besoin[^"]*" \(fr\) is on one line in the 472 px it has, expected on two at every width under 860 px — and so at 504–859 px/],
       },
       {
         what: "the bar's words back in the middle of the page (ticket #213), a box wide enough for the English on one line",
         alter: inCss(/(\.shell-compact \.shell-words\{[^}]*?)width:323px;margin-left:min\(50% - 331px,\s*257px\)/, '$1width:400px;margin-left:min(50% - 407.7px,180.3px)'),
-        said: [/dist\/index\.html: at 720 px the middle of the compact bar's words is 38\.3 px left of the middle of what the plate as it shows and the button of the languages leave, expected on it, 1 px either way, .*: between the two, not in the middle of the page — and so at 720–1600, 1920 px/, /dist\/index\.html: at \d+ px the compact bar's motto "Talent[^"]*" \(en\) is on one line in the [\d.]+ px it has, expected on two at every width from 720 px — and so at [\d–]+, 1920 px/],
+        said: [/dist\/index\.html: at 860 px the middle of the compact bar's words is 38\.3 px left of the middle of what the plate as it shows and the button of the languages leave, expected on it, 1 px either way, .*: between the two, not in the middle of the page — and so at 860–1600, 1920 px/, /dist\/index\.html: at \d+ px the compact bar's motto "Talent[^"]*" \(en\) is on one line in the [\d.]+ px it has, expected on two at every width from 860 px — and so at [\d–]+, 1920 px/],
       },
       {
-        what: "the bar's button back at 10 px under 720 px (ticket #213)",
+        what: "the bar's button back at 10 px under 860 px (ticket #213)",
         alter: inCss(/(\.shell-compact \.lang-choices\{[^}]*?)top:12px/, '$1top:10px'),
-        said: ["dist/index.html: at 320 px the compact bar's button of the languages lies 10 px down and 20 px from the window's right edge, expected 12 px and 20 px — and so at 320–719 px"],
+        said: ["dist/index.html: at 320 px the compact bar's button of the languages lies 10 px down and 20 px from the window's right edge, expected 12 px and 20 px — and so at 320–859 px"],
       },
       {
         // The brown of before ticket #206, 81 px high: the plate and the words where they are.
-        what: 'the bar 100 px high again from 720 px, its brown ending 81 px down',
+        what: 'the bar 100 px high again from 860 px, its brown ending 81 px down',
         alter: inCss(/(\.shell-compact-inner\{[^}]*?)min-height:92px;([^}]*?padding:16px max\([^}]*?\)\)) 16px/, '$1min-height:81px;$2 5px'),
-        said: ['dist/index.html: at 720 px the compact bar is 100 px high with its bands, expected 111 px: 92 px of brown, then its bands — and so at 720–1600, 1920 px', "dist/index.html: at 720 px the bar's height the CSS declares (`html:has(.shell-stick)` --shell-bar-h) is \"111px\", the bar is 100 px high"],
+        said: ['dist/index.html: at 860 px the compact bar is 100 px high with its bands, expected 111 px: 92 px of brown, then its bands — and so at 860–1600, 1920 px', "dist/index.html: at 860 px the bar's height the CSS declares (`html:has(.shell-stick)` --shell-bar-h) is \"111px\", the bar is 100 px high"],
       },
       {
         // The room of two lines of 12 px kept for one or two, as before: the English bar where it is.
-        what: 'the French bar 100 px high under 720 px',
+        what: 'the French bar 100 px high under 860 px',
         alter: (copy) => {
           for (const [from, to] of [
             [/(\.shell-compact-inner\{[^}]*?)padding-top:11px;padding-bottom:10px/, '$1padding-top:11px;padding-bottom:5px;row-gap:1px'],
@@ -901,7 +932,7 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
             [/(\.shell-compact \.shell-devise\{[^}]*?font-size:10px;line-height:)14px/, (m, before) => `${before}12px`],
           ]) inCss(from, to)(copy);
         },
-        said: ['dist/index.html: at 320 px the compact bar is 100 px high with its bands, its motto on two lines, the French, expected 114 px: as much more as its second line — and so at 320–719 px'],
+        said: ['dist/index.html: at 320 px the compact bar is 100 px high with its bands, its motto on two lines, the French, expected 114 px: as much more as its second line — and so at 320–859 px'],
       },
       {
         what: "the Bureau's title too large for its line",
@@ -979,44 +1010,44 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
       {
         what: 'the two French texts touching',
         alter: inCss(/(\.shell-full \.shell-words\{[^}]*?)gap:6px/, '$1gap:0'),
-        said: [/dist\/index\.html: at 720 px the full header's small print \(fr\) is 0 px under the last line of the motto, .* expected 4 px at least/],
+        said: [/dist\/index\.html: at 860 px the full header's small print \(fr\) is 0 px under the last line of the motto, .* expected 4 px at least/],
       },
       {
         // 267.5 px down by the two others alone, within the 3 px.
         what: 'the English small print back at 261 px',
         alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)min-height:33px/, '$1min-height:26.5px'),
-        said: ["dist/index.html: at 720 px the middle of the full header's small print (en) is 261 px down, expected 270 px, 3 px either way"],
+        said: ["dist/index.html: at 860 px the middle of the full header's small print (en) is 261 px down, expected 270 px, 3 px either way"],
       },
       {
         what: 'the motto going with the window again (ticket #183)',
-        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)font-size:21px/, '$1font-size:clamp(21px,2.7vw,26px)'),
-        said: ['dist/index.html: at 1280 px the motto of the site (`.shell-full .shell-devise` font-size) is 26 px, expected 21 px at every width from 720 px', ...['en', 'fr'].map((lang) => `dist/index.html: at 779 px the full header's motto (${lang}) is 21.03 px, expected 21 px at every width from 720 px`)],
+        alter: inCss(/(\.shell-full \.shell-devise\{[^}]*?)font-size:21px/, '$1font-size:clamp(21px,5vw - 24px,26px)'),
+        said: ['dist/index.html: at 1280 px the motto of the site (`.shell-full .shell-devise` font-size) is 26 px, expected 21 px at every width from 860 px', ...['en', 'fr'].map((lang) => `dist/index.html: at 901 px the full header's motto (${lang}) is 21.05 px, expected 21 px at every width from 860 px`)],
       },
       // The header of before ticket #180.
       {
-        what: 'under 720 px, the full header 225 px high again, its plate back at 18 px',
+        what: 'under 860 px, the full header 225 px high again, its plate back at 18 px',
         alter: inCss(/(\.shell-full-inner\{[^}]*?)padding:16px 23px 22px/, '$1padding:4px 23px 19px'),
-        said: ['dist/index.html: at 719 px the full header is 225 px high, from the top of the page to the bottom of its bands, expected 240 px, 5 px either way', "dist/index.html: at 719 px the full header's plate shows from 17.7 px down, expected 30 px, 1 px either way, when it is 300 px wide", "dist/index.html: at 320 px the middle of the full header's plate as it shows is 68.1 px down, expected 80.5 px, 1 px either way"],
+        said: ['dist/index.html: at 859 px the full header is 225 px high, from the top of the page to the bottom of its bands, expected 240 px, 5 px either way', "dist/index.html: at 859 px the full header's plate shows from 17.7 px down, expected 30 px, 1 px either way, when it is 300 px wide", "dist/index.html: at 320 px the middle of the full header's plate as it shows is 68.1 px down, expected 80.5 px, 1 px either way"],
       },
       {
         what: "the bar's plate and words off the line of the button",
         alter: inCss(/(\.shell-compact-inner\{[^}]*?)padding:16px (max\([^}]*?\)\)) 16px/, '$1padding:10.5px $2 21.5px'),
-        said: ["dist/index.html: at 720 px the middle of the compact bar's plate as it shows is 40.6 px down, expected 46 px, 1 px either way", ...['en', 'fr'].map((lang) => `dist/index.html: at 720 px the middle of the compact bar's words (${lang}) is 40.5 px down, expected 46 px, 1 px either way`)],
+        said: ["dist/index.html: at 860 px the middle of the compact bar's plate as it shows is 40.6 px down, expected 46 px, 1 px either way", ...['en', 'fr'].map((lang) => `dist/index.html: at 860 px the middle of the compact bar's words (${lang}) is 40.5 px down, expected 46 px, 1 px either way`)],
       },
       {
         what: "the bar's plate back at the left of its row (ticket #213)",
         alter: inCss(/(\.shell-compact \.shell-home\{[^}]*?margin:0 0 0 )max\(14\.7px,\s*50% - 573\.3px\)/, (m, before) => `${before}0`),
-        said: ["dist/index.html: at 720 px the compact bar's plate as it shows is 19.3 px from the page's left edge, its button of the languages 34 px from the right one: expected as far, 1 px either way, at every width from 720 px — and so at 720–1600, 1920 px"],
+        said: ["dist/index.html: at 860 px the compact bar's plate as it shows is 19.3 px from the page's left edge, its button of the languages 34 px from the right one: expected as far, 1 px either way, at every width from 860 px — and so at 860–1600, 1920 px"],
       },
       {
         what: "the bar's small print back at its size",
         alter: inCss(/(\.shell-compact \.shell-small-print\{[^}]*?)font-size:12px/, '$1font-size:clamp(9.5px,1.05vw,13px)'),
-        said: ['en', 'fr'].map((lang) => `dist/index.html: at 720 px the compact bar's small print is 9.5 px (${lang}), expected 12 px at every width from 720 px`),
+        said: ['en', 'fr'].map((lang) => `dist/index.html: at 860 px the compact bar's small print is 9.5 px (${lang}), expected 12 px at every width from 860 px`),
       },
       {
         what: "the bar's plate back at 9 px (ticket #184)",
         alter: inCss(/(\.shell-compact-inner\{[^}]*?)padding-top:11px/, '$1padding-top:8px;row-gap:9px'),
-        said: ["dist/index.html: at 320 px the compact bar's plate shows from 8.6 px down, expected 12 px, 1 px either way, under 720 px"],
+        said: ["dist/index.html: at 320 px the compact bar's plate shows from 8.6 px down, expected 12 px, 1 px either way, under 860 px"],
       },
       {
         what: "the bar's plate centred at 320 px too, on the button",
@@ -1024,14 +1055,14 @@ test('17. scripts/check-dist.mjs fails when a box of the registration slip is mi
         said: [/dist\/index\.html: at 320 px, the compact bar there, the button of the languages \(x 206–300, y 12–44\) covers the bar's plate/],
       },
       {
-        what: "the bar's motto going with the window from 720 px",
+        what: "the bar's motto going with the window from 860 px",
         alter: inCss(/(\.shell-compact \.shell-devise\{[^}]*?)font-size:14px/, '$1font-size:clamp(12.5px,1.25vw,16px)'),
-        said: ['en', 'fr'].map((lang) => `dist/index.html: at 720 px the compact bar's motto (${lang}) is 12.5 px, expected 14 px at every width from 720 px`),
+        said: ['en', 'fr'].map((lang) => `dist/index.html: at 860 px the compact bar's motto (${lang}) is 12.5 px, expected 14 px at every width from 860 px`),
       },
       {
         what: 'the plate pushed onto the button',
-        alter: inCss(/(\.shell-full-title\{[^}]*?)width:450px/, '$1padding-left:24px;width:474px'),
-        said: [/dist\/index\.html: at 720 px with a 17 px scrollbar, at the top of the home page, the button of the languages \(x 575–669, y 30–62\) touches or covers the full header's plate/],
+        alter: inCss(/(\.shell-full-title\{[^}]*?)width:450px/, '$1padding-left:160px;width:610px'),
+        said: [/dist\/index\.html: at 860 px with a 17 px scrollbar, at the top of the home page, the button of the languages \(x 715–809, y 30–62\) touches or covers the full header's plate/],
       },
       {
         what: 'the tiles under the pointer as before ticket #207: the edge of the poster alone',
@@ -1137,7 +1168,7 @@ test('19. the exhibit\'s geometry (ticket #90, exhibitStyleProblems): the styles
 test('20. the clipboard bare (ticket #105, the human\'s decision of 2026-12-08, clipboardStyleProblems): the styles of src/ hold — nothing drawn around the certificate, its clip biting its top edge by 6 px at most at every layout —; the frame of before ticket #105 back, a rusty ground, a ring, a padding, a border, a rivet, under a media query too, a clip that no longer reaches the certificate or bites it deeper, a clip not absolute: each fails', () => {
   const clipboard = (css) => clipboardStyleProblems(css, 'p').join('\n');
   assert.equal(CLIP_JAW, 6);
-  assert.deepEqual(CLIP_WIDTHS, [320, 560, 1024, 1280]);
+  assert.deepEqual(CLIP_WIDTHS, [320, 859, 860, 1024, 1280]);
   assert.equal(clipboard(HOME_CSS), '');
   // The clipboard as it was before ticket #105 (src/pages/index.astro at 6e6a357): framed, its clip 8 px down a padding of 30 px.
   const BEFORE = `${HOME_CSS}
@@ -1188,7 +1219,7 @@ test('20. the clipboard bare (ticket #105, the human\'s decision of 2026-12-08, 
   assert.match(clip('top: -22px;', 'top: -10px;'), /the certificate's clip bites 18\.0 px into the certificate at a window of 320 px, expected 6 px at most/);
   assert.equal(clip('top: -22px;', 'top: -23px;'), '', 'a bite of 5 px holds');
   assert.match(clipboard(`${HOME_CSS}\n@media (max-width: 559px) { .clipboard-clip { top: -18px; } }`), /bites 10\.0 px into the certificate at a window of 320 px/);
-  assert.doesNotMatch(clipboard(`${HOME_CSS}\n@media (max-width: 559px) { .clipboard-clip { top: -18px; } }`), /at a window of (560|1024|1280) px/);
+  assert.doesNotMatch(clipboard(`${HOME_CSS}\n@media (max-width: 859px) { .clipboard-clip { top: -18px; } }`), /at a window of (860|1024|1280) px/);
   assert.match(clipboard(`${HOME_CSS}\n.certificate-open { padding: 12px 0 0; }`), /ends 6\.0 px above the certificate/, 'the button\'s padding moves the certificate down');
   assert.match(clip('    position: absolute;\n    z-index: 1;\n    top: -22px;', '    z-index: 1;\n    top: -22px;'), /the certificate's clip \(`\.clipboard-clip`\) is position static at a window of 320 px, expected absolute/);
   assert.match(clip('top: -22px;', 'top: -2vw;'), /the certificate's clip cannot be laid out at a window of 320 px/);
@@ -1344,24 +1375,26 @@ test('22b. the head of the registration slip, the Bureau (ticket #174): the sour
   assert.match(css('.bureau-rule::before', "content: '';"), /the second line of its double rule is not laid inside the first/);
   assert.match(css('.bureau-rule::before', 'inset: 2px;', 'inset: 0;'), /expected 1 to 3 px of brown between the two, the same on every side/, 'the two lines touching: one');
   assert.match(css('.bureau-rule', 'position: relative;'), /in a rule of position null/);
-  // Its title: Archivo, on one line at every width, smaller than the header's motto from 720 px.
+  // Its title: Archivo, on one line at every width, smaller than the header's motto from 860 px.
   assert.match(css('.bureau-title', 'font-weight: 900;', 'font-weight: 800;'), /its title has the font-weight 800, expected 900/);
   assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', '16px'), /at 320 px its title is 251\.2 px wide \(16 px\), over the 242 px it has: expected on one line/);
   assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', '15px'), /at 320 px with a 17 px scrollbar its title is 235\.5 px wide \(15 px\), over the 225 px it has/);
   assert.match(slip(undefined, PAPER_CSS.replace('clamp(16px, 1.9vw - 2.9px, 20px)', '20px')), /at 1024 px its title is 314 px wide \(20 px\), over the 268\.7 px it has/, 'beside the certificate');
-  assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', 'clamp(14px, 6vw - 5.6px, 21px)'), /at 720 px its title is 21 px, the motto of the full header 21 px: expected the motto larger/, 'the mock-up\'s size');
+  assert.match(css('.bureau-title', 'clamp(14px, 6vw - 5.6px, 20px)', 'clamp(14px, 6vw - 5.6px, 21px)'), /at 860 px its title is 21 px, the motto of the full header 21 px: expected the motto larger/, 'the mock-up\'s size');
   assert.match(more('.bureau-title { letter-spacing: 2px; }'), /its size or its tracking cannot be read/);
 });
 
-test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, tiles of 370 to 380 px on every shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns on a phone: each fails', () => {
+test('23. the catalog two tiles wide: at 860, 1024, 1280 and 1920 px, with a classic scrollbar too, tiles of 370 to 380 px on every shelf, one product or three, the block centred; the block back to the whole width, a tile too narrow or too wide, the block on the left, a fixed width on a narrow screen, two columns under 860 px: each fails', () => {
   const catalog = (css = PAPER_CSS, html = paperPage()) => catalogLayoutProblems(html, css, 'p').join('\n');
-  assert.deepEqual([CATALOG_WIDE, CATALOG_TILES], [[1024, 1280, 1920], { columns: 2, min: 370, max: 380, block: 814 }]);
+  assert.deepEqual([CATALOG_WIDE, CATALOG_TILES], [[860, 1024, 1280, 1920], { columns: 2, min: 370, max: 380, block: 814 }]);
   assert.equal(catalog(), '');
   assert.equal(catalog(undefined, paperPage({ tiles: [1, 2, 3, 7] })), '');
   const css = (selector, from, to) => catalog(inRule(PAPER_CSS, selector, from, to));
-  // The whole width, as before: three columns.
+  // The whole width, as before.
   const whole = css('.catalog', 'max-width: 814px;');
-  for (const width of [1024, 1280, 1920]) assert.match(whole, new RegExp(`a shelf of the catalog has 3 column\\(s\\) of [\\d.]+ px at a window of ${width} px`));
+  for (const width of [1024, 1280, 1920]) assert.match(whole, new RegExp(`a shelf of the catalog has 2 column\\(s\\) of (465|573)\\.0 px at a window of ${width} px`));
+  // 374.5 px a tile at 860 px with a classic scrollbar, 376 without: a gap 10 px wider, and they are under 370.
+  assert.match(catalog(`${PAPER_CSS}\n@media (min-width: 860px) and (max-width: 900px) { .shelf-wide .tiles { gap: 28px; } }`), /^p: a shelf of the catalog has 2 column\(s\) of 369\.5 px at a window of 860 px with a 17 px scrollbar [^\n]*$/);
   assert.match(catalog(undefined, paperPage({ after: CATALOG })), /0 catalog\(s\) \[data-home="catalog"\]/);
   assert.match(css('.catalog', '814px', '780px'), /has 2 column\(s\) of 359\.0 px at a window of 1024 px/);
   assert.match(css('.catalog', '814px', '900px'), /has 2 column\(s\) of 419\.0 px/);
@@ -1371,37 +1404,67 @@ test('23. the catalog two tiles wide: at 1024, 1280 and 1920 px, tiles of 370 to
   // A narrower window: the width it has, no more, no less.
   assert.match(css('.catalog', 'width: 100%;', 'width: 814px;'), /does not take the width it has, up to 814\.0 px — at \d+ widths from 320 to 8\d\d px/);
   assert.match(css('.catalog', 'width: 100%;', 'width: 80%;'), /does not take the width it has/);
-  const phone = PAPER_CSS.replace(/@media \(max-width: 360px\) \{\s*\.shelves,\s*\.tiles \{[^}]*\}\s*\}/, '');
-  assert.notEqual(phone, PAPER_CSS);
-  assert.match(catalog(phone), /a section of the catalog is wider than the block's body: it widens the page — at 320, 330, 340 px/);
-  assert.match(catalog(phone.replace('grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));\n    align-items', 'align-items')), /a tile of the catalog is wider than its shelf: it widens the page — at .*320/);
-  assert.match(css('.tiles', 'minmax(280px, 1fr)', 'minmax(120px, 1fr)'), /a shelf of the catalog has more than one column on a phone/);
+  // A column that does not go under a width, as before ticket #246: wider than a small phone's.
+  assert.match(css('.shelves', 'minmax(0, 1fr)', 'repeat(auto-fill, minmax(280px, 1fr))'), /a section of the catalog is wider than the block's body: it widens the page — at 320, 330, 340 px/);
+  assert.match(css('.tiles', 'minmax(0, 1fr)', 'repeat(auto-fill, minmax(280px, 1fr))'), /a tile of the catalog is wider than its shelf: it widens the page — at 320, 330, 340 px/);
+  assert.match(css('.tiles', 'minmax(0, 1fr)', 'repeat(2, minmax(0, 1fr))'), /the tiles of a section of several products are on \d column\(s\), expected 1: 2 from a window of 860 px, for the sections and for the tiles, one under it — at \d+ widths from 320 to 859 px/);
   // A value it does not read is said, never guessed.
   assert.match(css('.catalog', '814px', 'fit-content'), /the catalog cannot be laid out from the CSS \(`\.catalog` max-width: fit-content is not read\)/);
 });
 
-// The sections of the catalog (ticket #173). What the sources write for the sections' grid, and what a test puts in its place.
-const CASES = 'repeat(auto-fill, minmax(280px, 1fr))';
-const SIDE_BY_SIDE = /the catalog's sections are side by side on a phone/;
+test('23a. the one column of the catalog under 860 px (ticket #246): as wide as the block\'s body, 576 px at most, and centred; the titles, the names and the taglines on the posters\' left edge: the sources pass, at every window, with a classic scrollbar too; a column without a most, a narrower one, one on the left, a text centred or set in, a poster narrower than it: each fails', () => {
+  assert.equal(CATALOG_NARROW, 576);
+  const tiles = '<a class="tile" href="/x/"><img class="tile-poster" src="/x.webp" data-catalog-tile="true"><strong class="tile-name">x</strong><span class="tile-tagline">x</span></a>';
+  const html = paperPage({ tiles: [1, 2, 1] }).replaceAll('<a class="tile" href="/x/">x</a>', tiles);
+  const catalog = (css = PAPER_CSS) => catalogLayoutProblems(html, css, 'p').join('\n');
+  const with_ = (rule) => catalog(`${PAPER_CSS}\n${rule}`);
+  const narrow = (rule) => with_(`@media (max-width: 859.98px) { ${rule} }`);
+  assert.equal(catalog(), '');
+  // Its width: 576 px at most, the room of the body under that — from 640 px of page; its place.
+  const WIDTH = (held) => new RegExp(`the one column of the catalog is not as wide as the block's body, 576 px at most, under a window of 860 px — at \\d+ widths from ${held} px`);
+  assert.match(narrow('.shelves { max-width: none; }'), WIDTH('650 to 859'));
+  assert.match(narrow('.shelves { max-width: 600px; }'), WIDTH('650 to 859'));
+  assert.match(narrow('.shelves { max-width: 480px; }'), WIDTH('550 to 859'));
+  assert.match(narrow('.shelves { width: 90%; }'), WIDTH('320 to 700'));
+  assert.doesNotMatch(narrow('.shelves { width: 90%; }'), /column\(s\)/);
+  assert.match(narrow('.shelves { justify-self: start; }'), /the one column of the catalog is not centred in the block's body — at \d+ widths from 650 to 859 px\n[^\n]*not centred in the block's body \(the page with a 17 px scrollbar\)/);
+  assert.equal(narrow('.shelves { justify-self: auto; margin: 0 auto; }'), '', 'centred by its margins');
+  // What lies in it.
+  const OFF = (what) => new RegExp(`\`\\.${what}\` of the catalog does not lie on the column of the posters, from its left edge — at \\d+ widths from 320 to 859 px`);
+  for (const [rule, what] of [
+    ['.shelf-title { text-align: center; }', 'shelf-title'],
+    ['.shelf-title { margin-left: 12px; }', 'shelf-title'],
+    ['.tile-name { padding-left: 12px; }', 'tile-name'],
+    ['.tile-tagline { justify-self: center; }', 'tile-tagline'],
+    ['.tile-poster { width: 90%; }', 'tile-poster'],
+  ]) assert.match(with_(rule), OFF(what), rule);
+  assert.match(with_('.shelves { text-align: center; }'), /`\.shelf-title`, `\.tile`, `\.tile-poster`, `\.tile-name`, `\.tile-tagline` of the catalog do not lie on the column/);
+  // From 860 px, none of it.
+  assert.equal(with_('@media (min-width: 860px) { .shelf-title { text-align: center; } }'), '');
+});
+
+// The sections of the catalog (ticket #173), on one column under 860 px and on two from there (ticket #246).
+const SIDE_BY_SIDE = /the catalog's sections are on 2 column\(s\), expected 1: 2 from a window of 860 px, for the sections and for the tiles, one under it/;
 const ONE_CASE = /a section of one product takes the whole width, expected one case/;
 const WHOLE = /a section of several products is held in one case, expected the whole width/;
 const MOVED = (selector, what) => new RegExp(`\`${selector.replaceAll('.', '\\.')}\` has ${what}: the catalog's sections are no longer one after the other, row by row, in the order of the page — at every width read`);
 
-test('23b. the sections of the catalog (ticket #173): one product, one case; several, the whole width; in the order of the page, one column under 654 px for the sections and the tiles alike: the sources pass, whatever the numbers of products; a section of one product across, one of several in a case, one that moves up (`dense`, `order`, a row, a column of its own), sections side by side on a phone — written `repeat(…)` as well —, two columns at another width than the tiles, anything in an empty case, a value it does not read: each fails', () => {
+test('23b. the sections of the catalog (ticket #173): one product, one case; several, the whole width; in the order of the page, one column under 860 px for the sections and the tiles alike: the sources pass, whatever the numbers of products; a section of one product across, one of several in a case, one that moves up (`dense`, `order`, a row, a column of its own), sections side by side under 860 px — written `repeat(…)` as well —, two columns at another width than the tiles, anything in an empty case, a value it does not read: each fails', () => {
   const catalog = (css = PAPER_CSS, tiles = [1, 2, 1, 1, 1]) => catalogLayoutProblems(paperPage({ tiles }), css, 'p').join('\n');
   for (const tiles of [[1], [1, 1], [1, 1, 1], [2], [1, 2, 1], [2, 1, 1], [1, 1, 3, 1], [7, 5, 1, 1]]) assert.equal(catalog(undefined, tiles), '', tiles.join(', '));
   const with_ = (rule, tiles) => catalog(`${PAPER_CSS}\n${rule}`, tiles);
-  const cases = (columns, tiles) => catalog(inRule(PAPER_CSS, '.shelves', CASES, columns), tiles);
+  const cases = (columns, tiles) => with_(`.shelves { grid-template-columns: ${columns}; }`, tiles);
+  const from860 = (columns, tiles) => with_(`@media (min-width: 860px) { .shelves { grid-template-columns: ${columns}; } }`, tiles);
 
   // A section of one product across: by its rule, by its class, by sections without columns, as before ticket #173.
   assert.match(with_('.shelf { grid-column: 1 / -1; }'), ONE_CASE);
   const page = paperPage({ tiles: [1, 1, 1] });
   assert.match(catalogLayoutProblems(page.replace('class="shelf"', 'class="shelf shelf-wide"'), PAPER_CSS, 'p').join('\n'), ONE_CASE);
   const before = cases('none', [1, 1, 1]);
-  assert.match(before, /a shelf of the catalog has 2 column\(s\) of 376\.0 px at a window of 1280 px .*, expected, for one product, 1 of 370 to 380 px/);
-  assert.match(before, /the catalog's sections are on 1 column\(s\), expected 2: .* — at \d+ widths from 654 to 1920 px/);
-  assert.match(cases('repeat(auto-fit, minmax(280px, 1fr))', [1]), /the catalog's sections are on 1 column\(s\), expected 2/, 'auto-fit: a section alone takes the empty case');
-  assert.equal(cases('repeat(auto-fit, minmax(280px, 1fr))'), '', 'auto-fit, every column taken');
+  assert.match(before, /a shelf of the catalog has 1 column\(s\) of 770\.0 px at a window of 1280 px .*, expected, for one product, 1 of 370 to 380 px/);
+  assert.match(before, /the catalog's sections are on 1 column\(s\), expected 2: .* — at \d+ widths from 860 to 1920 px/);
+  assert.match(from860('repeat(auto-fit, minmax(280px, 1fr))', [1]), /the catalog's sections are on 1 column\(s\), expected 2/, 'auto-fit: a section alone takes the empty case');
+  assert.equal(from860('repeat(auto-fit, minmax(280px, 1fr))'), '', 'auto-fit, every column taken');
 
   // A section of several products in one case.
   assert.match(catalog(inRule(PAPER_CSS, '.shelf-wide', 'grid-column: 1 / -1;'), [1, 2, 1]), WHOLE);
@@ -1419,15 +1482,15 @@ test('23b. the sections of the catalog (ticket #173): one product, one case; sev
   assert.match(with_('.shelf { margin-left: 40px; }'), /a section of the catalog does not fill its case, from its left edge — at every width read/);
   assert.match(with_('@media (min-width: 1024px) { .shelf { order: -1; } }'), /has order: -1: .* — at \d+ widths from 1024 to 1920 px/);
 
-  // On a phone, side by side: in each writing of two columns.
+  // Under 860 px, side by side: in each writing of two columns.
   for (const columns of ['repeat(2, 1fr)', 'repeat(2, minmax(0, 1fr))', '1fr 1fr', 'repeat(auto-fill, minmax(120px, 1fr))']) assert.match(cases(columns), SIDE_BY_SIDE, columns);
-  // Sections and tiles, two columns from the same width, today's.
-  assert.equal(CATALOG_SPLIT, 654);
-  assert.match(cases('repeat(auto-fill, minmax(300px, 1fr))'), /the catalog's sections are on 1 column\(s\), expected 2: 2 from a window of 654 px, for the sections and for the tiles, one under it — at 654, 660, 670, 680, 690 px/);
-  assert.match(cases('repeat(auto-fill, minmax(270px, 1fr))'), /the catalog's sections are on 2 column\(s\), expected 1: .* — at .*653 px/);
-  assert.match(catalog(inRule(PAPER_CSS, '.tiles', 'minmax(280px, 1fr)', 'minmax(300px, 1fr)')), /the tiles of a section of several products are on 1 column\(s\), expected 2: .* — at 654, 660, 670, 680, 690 px/);
-  const both = PAPER_CSS.replaceAll(CASES, 'repeat(auto-fill, minmax(300px, 1fr))');
-  assert.match(catalog(both), /the catalog's sections are on 1 column\(s\), expected 2/, 'both, together, from another width than today\'s');
+  // Sections and tiles, two columns from the same width.
+  assert.equal(CATALOG_SPLIT, 860);
+  const until = (width, selector) => with_(`@media (max-width: ${width}px) { ${selector} { grid-template-columns: minmax(0, 1fr); } }`);
+  assert.match(until(900, '.shelves'), /the catalog's sections are on 1 column\(s\), expected 2: 2 from a window of 860 px, for the sections and for the tiles, one under it — at 7 widths from 860 to 900 px/);
+  assert.match(until(900, '.shelf-wide .tiles'), /the tiles of a section of several products are on 1 column\(s\), expected 2: .* — at 7 widths from 860 to 900 px/);
+  assert.match(until(900, '.shelves, .shelf-wide .tiles'), /the catalog's sections are on 1 column\(s\), expected 2/, 'both, together, from another width');
+  assert.match(with_('@media (min-width: 654px) { .shelves, .shelf-wide .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }'), /the catalog's sections are on 2 column\(s\), expected 1: .* — at \d+ widths from 654 to 859 px/, 'the width of before ticket #246');
 
   // An empty case stays empty; each section keeps its own height, the gaps are today's (28 px between the rows, 18 px across).
   assert.match(with_(".shelves::after { content: ''; }"), /`\.shelves::after` is drawn among the catalog's sections: an empty case stays empty/);
@@ -1443,19 +1506,21 @@ test('23b. the sections of the catalog (ticket #173): one product, one case; sev
   assert.match(with_('.home { grid-template-columns: repeat(2, 1fr); }'), /`\.catalog` grid-template-columns: repeat\(2, 1fr\) is not read/, 'another grid of several columns above');
 });
 
-test('23c. the posters of the catalog announced at their tile\'s width (ticket #197): the sources pass, at every window from 320 to 1920 px; the `sizes` of before, one that goes to two columns at 654 px (a classic scrollbar keeps one up to 670), one too large, none, one that cannot be read, a catalog laid out otherwise: each fails', () => {
+test('23c. the posters of the catalog announced at their tile\'s width (tickets #197, #246): the sources pass, at every window from 320 to 1920 px; the `sizes` of before, one that goes to two columns at another width, one too large, none, one that cannot be read, a catalog laid out otherwise: each fails', () => {
   assert.deepEqual(POSTER_SIZES, { from: 320, to: 1920, under: 2, over: 1.15 });
   const SIZES = readFileSync(join(ROOT, 'src', 'components', 'v2', 'PosterTile.astro'), 'utf8').match(/\ssizes="([^"]*)"/)[1];
   const tile = (sizes) => `<a class="tile" href="/x/"><img src="/x.webp" srcset="/x.webp 600w"${sizes === null ? '' : ` sizes="${sizes}"`} data-catalog-tile="true"></a>`;
   const posters = (sizes, css = PAPER_CSS) => posterSizesProblems(paperPage().replaceAll('<a class="tile" href="/x/">x</a>', tile(sizes)), css, 'p').join('\n');
   assert.equal(posters(SIZES), '');
-  // Before: 45 % of the window from 641 px, the catalog on one column up to 653 px, 670 with a scrollbar.
-  assert.match(posters('(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 845px) 45vw, 376px'), /288\.4 px wide at a window of 641 px, for a tile of 565\.0 px: they would show blurred — and so at 30 widths, up to 670 px$/);
-  assert.match(posters(SIZES.replace('670px', '653px')), /280\.0 px wide at a window of 654 px, for a tile of 561\.0 px: they would show blurred — and so at 17 widths, up to 670 px$/);
-  // Announced large where the page is on two columns, whatever the scrollbar; larger than the tile everywhere.
-  assert.match(posters(SIZES.replace('670px', '680px')), /595\.0 px wide at a window of 671 px, for a tile of 288\.5 px: more than 15 % over — and so at 10 widths, up to 680 px$/);
+  // Before: the block's wide paddings from 640 px, two columns from 671.
+  assert.match(posters('(max-width: 639.98px) calc(100vw - 64px), (max-width: 670px) calc(100vw - 76px), (max-width: 845px) calc(50vw - 47px), 376px'), /564\.0 px wide at a window of 640 px, for a tile of 576\.0 px: they would show blurred — and so at 199 widths, up to 859 px$/);
+  // One px off the step, either way.
+  assert.match(posters(SIZES.replace('859.98px', '858.98px')), /376\.0 px wide at a window of 859 px, for a tile of 576\.0 px: they would show blurred$/);
+  assert.match(posters(SIZES.replace('859.98px', '860px')), /576\.0 px wide at a window of 860 px, for a tile of 376\.0 px: more than 15 % over$/);
+  // Going on with the window under it; larger than the tile everywhere.
+  assert.match(posters(SIZES.replace('min(calc(100vw - 64px), 576px)', 'calc(100vw - 64px)')), /px wide at a window of 727 px, for a tile of 576\.0 px: more than 15 % over — and so at 133 widths, up to 859 px$/);
   assert.match(posters('100vw'), /320\.0 px wide at a window of 320 px, for a tile of 256\.0 px: more than 15 % over/);
-  assert.match(posters(SIZES.replace('376px', '373px')), /373\.0 px wide at a window of 846 px, for a tile of 376\.0 px: they would show blurred/);
+  assert.match(posters(SIZES.replace('376px', '373px')), /373\.0 px wide at a window of 860 px, for a tile of 376\.0 px: they would show blurred/);
   for (const sizes of [null, '20em']) assert.match(posters(sizes), /at no length that can be read at a window of 320 px/, String(sizes));
   // The CSS changed, the `sizes` not.
   assert.match(posters(SIZES, inRule(PAPER_CSS, '.catalog', '814px', '1100px')), /376\.0 px wide at a window of \d+ px, for a tile of 3\d\d\.\d px: they would show blurred/);
@@ -1480,7 +1545,7 @@ test('24. the built home page: its slip on perforated paper and its catalog two 
     return out;
   };
   assert.match(slip(html, gone(/\.registry-wrap\[data-astro-cid-[\w-]+\]::?before\{[^}]*\}/)), /the shadow sheet \(`\.registry-wrap::before`\) has no piece/);
-  assert.match(catalogLayoutProblems(html, gone(/\.catalog\[data-astro-cid-[\w-]+\]\{[^}]*\}/), 'p').join('\n'), /3 column\(s\)/);
+  assert.match(catalogLayoutProblems(html, gone(/\.catalog\[data-astro-cid-[\w-]+\]\{[^}]*\}/), 'p').join('\n'), /2 column\(s\) of 573\.0 px/);
 
   // The sections (ticket #173): their width by the number of their products alone, `observatories`, out of the vocabulary, too.
   const sections = [...html.matchAll(/<section class="(shelf[^"]*)"[^>]*aria-labelledby="shelf-([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [m[2], m[1], m[3].split('<a class="tile"').length - 1]);
@@ -1498,7 +1563,7 @@ test('24. the built home page: its slip on perforated paper and its catalog two 
     assert.match(catalog(page, scoped('.shelves .shelf', 'order:-1')), MOVED('.shelf', 'order: -1'));
   }
   assert.match(catalog(html, gone(/\.shelf-wide\[data-astro-cid-[\w-]+\]\{[^}]*\}/)), WHOLE);
-  assert.match(catalog(singles, gone(/(?<=\.shelves\[data-astro-cid-[\w-]+\]\{[^}]*)grid-template-columns:repeat\(auto-fill,\s*minmax\(280px,\s*1fr\)\);?/)), /for one product, 1 of 370 to 380 px/, 'the page of before');
+  assert.match(catalog(singles, gone(/(?<=\.shelves\[data-astro-cid-[\w-]+\],\.shelf-wide[^{]*\{[^}]*)grid-template-columns:repeat\(2,\s*minmax\(0,\s*1fr\)\);?/)), /for one product, 1 of 370 to 380 px/, 'the page of before');
 });
 
 test('25. the sections of the catalog (ticket #145): `libraries`, `tools`, `homologation`, `future`, the same list in zurp-o-matic.yml and in content/catalog.yml; « Homologation » in English and in French; a product in each, the shelves come in that order, a section out of the vocabulary after them all, a section without a product not drawn', () => {
@@ -1523,6 +1588,24 @@ test('25. the sections of the catalog (ticket #145): `libraries`, `tools`, `homo
   );
   assert.deepEqual(shelvesOf(fr, products).map((s) => s.title), ['Bibliothèques', 'Outils', 'Homologation', 'À venir', 'archives']);
   assert.deepEqual(shelvesOf(en, products.filter((p) => p.section !== 'homologation')).map((s) => s.id), ['libraries', 'tools', 'future', 'archives'], 'no product, no shelf');
+});
+
+test('25b. the statuses of the catalog (ticket #243): those of zurp-o-matic.yml, each with its label and its colour in content/catalog.yml — one added to the first alone is refused, the file and the key named', () => {
+  const root = mkdtempSync(join(tmpdir(), 'zurp-statuses-'));
+  try {
+    cpSync(join(ROOT, 'content'), join(root, 'content'), { recursive: true });
+    const edit = (file, from, to) => {
+      const text = readFileSync(join(ROOT, file), 'utf8');
+      assert.equal(text.split(from).length, 2, `${file}: ${from}`);
+      writeFileSync(join(root, file), text.replace(from, to));
+    };
+    edit('zurp-o-matic.yml', 'statuses: [wip, future, released]', 'statuses: [wip, future, released, retired]');
+    assert.throws(() => catalogContent(root), /content\/catalog\.yml: `statuses\.retired\.label` missing; `statuses\.retired\.badgeColor` missing$/);
+    edit('content/catalog.yml', '  released:\n', '  retired:\n    label: Retired\n    badgeColor: lightgrey\n  released:\n');
+    assert.equal(catalogContent(root).statuses.retired.label, 'Retired');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('26. the ground and the bands of the site\'s social card (ticket #151): over the bands, to the edges, the tile of the header at its size under its veil and its grain — a plain cream, a plain brown, that brown under the veil and the grain, the tile moved: each fails; along the bottom, orange, mustard, light brown, capped and parted by cream, in the colours of the charter — two bands exchanged fail', { skip: !built && 'no dist/: run the build first' }, async () => {

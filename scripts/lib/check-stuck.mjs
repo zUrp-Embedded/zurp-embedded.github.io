@@ -15,7 +15,7 @@
 // of each run is the one that takes the most):
 //   1. THE BAR ALWAYS STICKS, at the top of the window: it carries the way home and the languages, and is
 //      not held to the 40 % — alone, it passes them in a window under 278 px
-//      from 720 px of width, under 250 in a narrower one (285 in French);
+//      from 860 px of width, under 250 in a narrower one (285 in French);
 //   2. wherever THE BAND OF THE TABS sticks, the whole down to its bottom is STUCK_SHARE of the height at
 //      most; and so down to the bottom of THE SHEET'S BAND, wherever it sticks: each has its message;
 //   3. THE ORDER: as the height comes down, the sheet's band lets go before the band of the tabs, or
@@ -173,7 +173,7 @@ function heightRuleProblems(css, where) {
  * none on a page without a band of filing tabs, whose bar alone sticks —, and the most of a window's
  * height it takes once more than the bar sticks ({ share, width, height }, null without a band).
  * @param {string} html the page, dist/<slug>/index.html
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {{ slug: string }} product a product of the built catalog
  * @returns {{ problems: string[], most: { share: number, width: number, height: number } | null }}
  */

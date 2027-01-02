@@ -27,9 +27,6 @@ import { badgeStatus, fill } from './content.mjs';
 /** Published path, relative to the site root. */
 export const statusBadgePath = (slug) => `brand/status/${slug}.json`;
 
-/** The shields.io badge that renders the JSON at `jsonUrl` (an absolute URL). */
-export const shieldsEndpoint = (jsonUrl) => `https://img.shields.io/endpoint?url=${encodeURIComponent(jsonUrl)}`;
-
 /**
  * The endpoint JSON of `product` (its `status`, its `release` or null), from the texts of
  * content/catalog.yml (`catalogContent()`: `statuses`, `statusBadge`) — a status out of `statuses`

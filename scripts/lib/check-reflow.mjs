@@ -251,7 +251,7 @@ const short = (text) => (text.length > 48 ? `${text.slice(0, 45)}…` : text);
 /**
  * The problems of the page `html` of `product` with its CSS (THE RULE, above).
  * @param {string} html the page, dist/<slug>/index.html
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {any} product the product of the built catalog the page shows
  * @param {string} where the page, for the messages
  * @returns {{ problems: string[], texts: number, widths: number[] }} `texts`: the elements checked
@@ -276,7 +276,7 @@ export function homeTexts({ registry, pitch, org }) {
  * The problems of a page whose texts `texts` (each looked for, case aside, in the own text of an
  * element of <main>) must not widen it (THE RULE, above), with its CSS; the texts of a manual too.
  * @param {string} html a page of dist/
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string[]} texts the texts to read
  * @param {string} where the page, for the messages
  * @param {string} [kind] what such a text is, for the messages
@@ -432,9 +432,6 @@ export function cascadeOf(css, properties) {
   };
   return { winner, inherited, overflowX, scrolls: (node, width) => /^(auto|scroll)$/.test(overflowX(node, width)) };
 }
-
-/** The problems of reflowCheck alone. */
-export const reflowProblems = (html, css, product, where) => reflowCheck(html, css, product, where).problems;
 
 /** The column tracks a grid declaration gives, as written (null when it gives none of its own). */
 function columnsOf({ property, value }) {

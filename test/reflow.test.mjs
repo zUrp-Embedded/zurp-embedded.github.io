@@ -263,7 +263,7 @@ test('5. the page as the sources write it (src/, their styles as written): a she
   const head = check(PAGE(), SOURCE_CSS);
   assert.deepEqual(head.problems, []);
   assert.ok(head.texts >= 20, `${head.texts} texts of the sheet checked`);
-  assert.ok(head.widths.includes(320) && head.widths.includes(390) && head.widths.includes(640), head.widths.join(', '));
+  assert.ok(head.widths.includes(320) && head.widths.includes(390) && head.widths.includes(859) && head.widths.includes(860), head.widths.join(', '));
   // main before ticket #40.
   const before = mainBefore(SOURCE_CSS);
   assert.notEqual(before, SOURCE_CSS);

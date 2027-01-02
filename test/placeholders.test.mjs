@@ -170,7 +170,7 @@ test('5. scripts/check-dist.mjs fails when one of them is missing from dist/, an
     {
       what: 'the posters of the catalog announced as before',
       alter: (copy) => copy.edit('index.html', (html) => html.replace(/(<img\b[^>]*\ssizes=")[^"]*("[^>]*\sdata-catalog-tile)/g, '$1(max-width: 640px) min(calc(100vw - 64px), 600px), (max-width: 845px) 45vw, 376px$2')),
-      said: [/dist\/index\.html: the posters of the catalog are announced .* 288\.4 px wide at a window of 641 px, for a tile of 565\.0 px: they would show blurred/],
+      said: [/dist\/index\.html: the posters of the catalog are announced .* 288\.4 px wide at a window of 641 px, for a tile of 576\.0 px: they would show blurred/],
     },
     {
       what: 'the prompt of an install command a text again, in the page and in the CSS',

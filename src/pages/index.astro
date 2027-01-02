@@ -65,7 +65,7 @@
 //     On a wide screen (from 1024 px) the certificate on the left, its column two thirds of the
 //     exhibit — 725 px of certificate in the full header's 1240 px —, the slip on the right, one
 //     third, its boxes one under the other, centred in height against the certificate; narrower, the
-//     certificate first, up to 680 px wide, then the slip under it (its boxes two by two from 560 px).
+//     certificate first, up to 680 px wide, then the slip under it (its boxes one under the other, two by two from 860 px).
 //     Every column has a minimum of 0 and every value breaks inside a word: no text widens the page
 //     past 320 px (scripts/lib/check-reflow.mjs, run on this page by scripts/check-dist.mjs);
 //   - THE CATALOG, a block (src/components/v2/Block.astro: the paper card capped by the brown wavy
@@ -79,11 +79,12 @@
 //     2026-12-28): a section of one product takes one case, a tile wide; a section of two products or
 //     more, the whole width (`shelf-wide`) — by the number of its products alone, never by its name. The
 //     order of the sections comes first: none moves up to fill an empty case, which stays empty, on
-//     purpose. In a window too narrow for two tiles, sections and tiles are one under the other, both
-//     from the same width.
+//     purpose. Under 860 px, sections and tiles are one under the other, in one column as wide as the
+//     block's body, 576 px at most and centred in it (the human's, 2027-01-02, ticket #246): the block
+//     and its band keep their width.
 //     A shelf's title is its section's `title` (a section out of content/catalog.yml: its value, as
 //     written), Archivo 800, 16 px, the ink spread 0.25 px; under it its tiles
-//     (src/components/v2/PosterTile.astro) on an auto-fill grid, a third product on a second row.
+//     (src/components/v2/PosterTile.astro) two to a row, a third product on a second row.
 //     Inside a shelf, products keep the catalog's order (ticket #46: latest GitHub release first, then the products without a release by
 //     name — zurp-o-matic/catalog/assemble.mjs). A product published without a poster shows on its
 //     tile the provisional poster its slug picks (src/lib/placeholder-posters.mjs, placeholderFor).
@@ -488,7 +489,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* Its title, on one line in either language at any width: its words are under 15.7 times its size
      wide, the rules, the edges and the paddings take 46 px of the slip, a classic scrollbar, which
-     `100vw` counts, 17. Always smaller than the header's motto from 720 px. */
+     `100vw` counts, 17. Always smaller than the header's motto from 860 px. */
   .bureau-title {
     margin: 0;
     color: var(--cream);
@@ -521,7 +522,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
   }
 
   /* The sheet, the list itself: boxes of a label over its value, ruled in brown — one column, two from
-     560 px (the OBJECT and ON FILE AT boxes across both), one again beside the certificate, from
+     860 px (the OBJECT and ON FILE AT boxes across both), one again beside the certificate, from
      1024 px. */
   .registry {
     flex: 1;
@@ -603,7 +604,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     overflow-wrap: anywhere;
   }
 
-  @media (min-width: 560px) {
+  @media (min-width: 860px) {
     .registry {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
@@ -655,7 +656,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* THE CATALOG, two tiles wide (the human's choice, 2026-12-27) and centred: 814 px, less the block's
      paddings (44 px) and the gap between the tiles (18 px), is two tiles of 376 px. In a narrower
-     column, the column's width. The exhibit above it is wider, on purpose: the certificate has to be
+     column, the column's width: from 860 px, its tiles are 374.5 px wide at the least, with a classic
+     scrollbar. The exhibit above it is wider, on purpose: the certificate has to be
      read. */
   .catalog {
     justify-self: center;
@@ -664,12 +666,11 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     min-width: 0;
   }
 
-  /* The sections, on the columns of the tiles: the same minimum and the same gap across as `.tiles`,
-     so that both go from one column to two at the same width of the window. Each section keeps its own
+  /* The sections, one under the other, side by side from 860 px (below). Each section keeps its own
      height: stretched to its neighbour's, it would spread its title and its tiles apart. */
   .shelves {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 28px 18px;
   }
@@ -701,15 +702,27 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
 
-  /* A phone narrower than a 280 px tile and its margins: one column, the whole width. */
-  @media (max-width: 360px) {
+  /* From 860 px, two columns, the same gap across for the sections as for the tiles of a section of the
+     whole width; a section in one case has one. */
+  @media (min-width: 860px) {
     .shelves,
-    .tiles {
-      grid-template-columns: minmax(0, 1fr);
+    .shelf-wide .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Under 860 px: one column, 576 px at most — a poster's width on a page of 640 px — and centred in the
+     block (the human's, 2027-01-02, ticket #246); the titles, the names and the taglines lie in it, on
+     the posters' left edge. */
+  @media (max-width: 859.98px) {
+    .shelves {
+      justify-self: center;
+      width: 100%;
+      max-width: 576px;
     }
   }
 </style>

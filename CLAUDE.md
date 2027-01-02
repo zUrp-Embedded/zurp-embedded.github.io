@@ -719,8 +719,8 @@ propres textes dans les deux langues, le lecteur voit la sienne), son style est 
   `scripts/lib/check-home.mjs` la tiennent (lue une fois par langue), `scripts/lib/check-reflow.mjs`
   ses textes ; `registrySlipProblems` y tient la matière de la fiche : les gardes de la bande et des
   feuilles de `scripts/lib/check-slip.mjs`, joués sur les seules règles qui atteignent ses propres
-  éléments (le CSS de toutes les pages est lu ensemble : par la classe seule, ils liraient la fiche de
-  mesure), et celle de l'encart du Bureau (son brun, sa largeur, sa jonction, son double filet, son titre
+  éléments (par la classe seule, ils passeraient sur une règle qui ne l'atteint
+  pas), et celle de l'encart du Bureau (son brun, sa largeur, sa jonction, son double filet, son titre
   sur une ligne). Puis le Catalogue, large de deux tuiles et centré (ticket #143, choix de l'humain du
   2026-12-27 : 814 px au plus, deux tuiles de 376 px, un troisième produit à la ligne ; le certificat
   et sa fiche plus larges que lui, à dessein), la largeur disponible dans une fenêtre plus étroite, une

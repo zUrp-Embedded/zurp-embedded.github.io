@@ -24,8 +24,7 @@
 // The languages (src/lib/sheet-page.mjs, productVariants): the section, its band and its anchor are
 // one; its table has a version per language of the site and of the file status (`versions`, in one
 // group of the engine's mechanism, `group`), each in the site's words of its language: the reader
-// sees one. The wrappers have no box of their own (src/components/v2/LangBox.astro). Without
-// `versions` (a caller that gives none), no wrapper.
+// sees one. The wrappers have no box of their own (src/components/v2/LangBox.astro).
 import Block from './Block.astro';
 import LangBox from './LangBox.astro';
 import { framesOf } from '../../lib/frame-names.mjs';
@@ -42,13 +41,12 @@ interface Props {
     heads: string[];
     entries: Array<{ state: string; label: string; text: string }>;
   };
-  /** The group of the versions per language, and each version with its attributes; null: written once. */
-  group?: Record<string, string> | null;
-  versions?: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }> | null;
+  /** The group of the versions per language, and each version with its attributes. */
+  group: Record<string, string>;
+  versions: Array<{ lang: string; attrs: Record<string, string>; section: Props['section'] }>;
 }
 
-const { section, group = null, versions = null } = Astro.props;
-const all = versions ?? [{ attrs: null, section }];
+const { section, group, versions } = Astro.props;
 const titleId = `${section.id}-title`;
 /** The table's frame: a stop of the Tab key, its role and its name in the reader's language. */
 const frame = framesOf((texts) => texts.fileStatus.title)('table');
@@ -66,7 +64,7 @@ const frame = framesOf((texts) => texts.fileStatus.title)('table');
   refAttrs={{ 'data-section-ref': '' }}
   data-file-status=""
 >
-  <LangBox attrs={group}>{all.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
+  <LangBox attrs={group}>{versions.map(({ attrs, section }) => (<LangBox attrs={attrs}><div class="table-wrap" {...frame}>
     <table aria-labelledby={titleId}>
       <thead class="heads">
         <tr>{section.heads.map((head) => <th scope="col"><span class="unseen">{head}</span></th>)}</tr>

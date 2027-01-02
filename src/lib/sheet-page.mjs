@@ -52,7 +52,7 @@
 //     the human's request of 2026-12-09: the number is already in « n / Title »), the link to the
 //     product's repository — « GREMLIN / FILE ON GITHUB ↗ »: the template `section.reference` writes
 //     `{{product}}` then `{{repo}}`, the link's text `repoLink` and `newTabArrow`, in a new tab. The
-//     sheet's band sticks in a window 640 px wide and 720 px high or more (tickets #104, #194): the
+//     sheet's band sticks in a window 860 px wide and 720 px high or more (tickets #104, #194): the
 //     link stays at hand all through the reading there,
 //     where the button of the head (« Full file ↗ », tickets #81 to #113) went at the first scroll —
 //     it is gone, and the page holds no other link to the repository;
@@ -95,13 +95,10 @@ import { ANCHORS, catalogContent, fill, licenseContent, manualContentOf, siteCon
 import { licenseStamps } from './license-stamp.mjs';
 import { manualTabs } from './manual.mjs';
 import { SITE_LANG, inLanguage, pageLangs, siteLangOf, withSiteLangs } from './languages.mjs';
-import { SHEET_DATA, factorDigits } from './sheet-data.mjs';
+import { FILE_STATES, SHEET_DATA, factorDigits } from './sheet-data.mjs';
 import { placeholderContent, placeholderFor, placeholderPath } from './placeholder-posters.mjs';
 
 export { ANCHORS };
-
-/** The four states of a file entry, in the order the template shows them. */
-export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
 
 /** The characters of a commit the MEASURED stamp shows: git's short form. */
 export const SHORT_COMMIT = 7;

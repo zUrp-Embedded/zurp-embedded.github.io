@@ -63,6 +63,7 @@
 
 import { langEntries } from '../../zurp-o-matic/catalog/languages.mjs';
 
+/** The four states of a file entry, in the order the template shows them. */
 export const FILE_STATES = ['done', 'in-progress', 'not-started', 'out-of-scope'];
 /** The three data of the « Bureau of Measures »: the opaque fields of zurp-o-matic.yml this module judges. */
 export const SHEET_DATA = Object.freeze(['measurements', 'fileStatus', 'installCommand']);

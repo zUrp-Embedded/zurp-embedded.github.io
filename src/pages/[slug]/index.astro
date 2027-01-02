@@ -64,7 +64,7 @@
 //     a texture, which sticks under the bar from the moment it reaches it to the bottom of the folder,
 //     in a window 480 px high or more (ticket #194), one layout stuck or not, with JavaScript or without (ticket #100: nothing moves when the band
 //     sticks); one row at every width, centred in the band less a room left empty on its left where the
-//     label stood (212 px from 1024 px, 106 px under, none under 640 px: ticket #109, the tabs where
+//     label stood (212 px from 1024 px, 106 px under, none under 860 px: ticket #109, the tabs where
 //     the human liked them), which gives way, down to nothing, as the tabs need it (ticket #189);
 //     scrolling across inside the band when it does not hold in the whole of it, with, by the page's
 //     script, an arrow on each side where tabs are left to see;
@@ -76,13 +76,13 @@
 //     — taller, an orange line on its top — is one with it: the same manila ground, its join carrying
 //     it and its brown sides down to the folder's top, whose edge they turn into, no gap and no line
 //     between them. The sheet (the block, its paper card and its rusty band untouched) lies in
-//     the folder, narrower, a gap of manila all around it (16 px from 640 px, 8 px under). The other
+//     the folder, narrower, a gap of manila all around it (16 px from 860 px, 8 px under). The other
 //     blocks are the folders behind (ticket #111, the human's question of 2026-12-08: « ya pas moyen
 //     d'avoir les onglets sur des vrais dossiers ? d'avoir le bon nombre de dossiers ? »): a real
 //     folder per other block, filed in a staircase at the band's bottom — its slice, the top of the
 //     folder, 4 px higher at each depth back, none for a block alone —, each closed tab, on a darker
 //     manila, one with the slice of its own folder. The folder of the tab opened comes to the front;
-//     the others stay behind it in the order of the blocks. In a window 640 px wide and 720 px high or
+//     the others stay behind it in the order of the blocks. In a window 860 px wide and 720 px high or
 //     more, once the band sticks, the sheet's rusty band sticks under it, the top
 //     of the folder between them, to the bottom of the sheet: the sheet's body scrolls under its torn
 //     edge, and nothing of it shows over the band (THE SHEET'S BAND, in the styles below).
@@ -255,7 +255,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
             <Image
               {...await posterImage(product.poster, [480, 720, 960, 1200], 'webp')}
               {...attributesOf({ alt: posterAlt })}
-              sizes="(max-width: 860px) min(calc(100vw - 32px), 620px), 620px"
+              sizes={page.slip ? '(max-width: 859.98px) min(calc(100vw - 32px), 620px), min(calc(100vw - 392px), 620px)' : 'min(calc(100vw - 32px), 620px)'}
               loading="eager"
               fetchpriority="high"
               class="poster"
@@ -504,7 +504,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
      band — 44/1200 of its side, where a provisional poster holds its zone markers only — and never
      the drawing inside it, where its text lies (ticket #73): 8 px over the image, as much as before
      the frame left (ticket #105: 22 px over a frame of 14 px), and the tilt adds at most 7 px at the
-     poster's corners, under a band of 17 px at the narrowest poster beside the slip (469 px).
+     poster's corners, under a band of 17 px at the narrowest poster beside the slip (468 px, 451 with a
+     classic scrollbar).
      scripts/lib/check-slip.mjs, pinnedSlipCheck, lays the geometry out at every width: the slip
      touches the image, 8 px deep at most before its tilt. */
   .pinned-slip {
@@ -531,13 +532,13 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
     height: 24px;
   }
 
-  /* A narrow screen: everything stacks — the poster, the slip under it (8 px under the poster's
+  /* Under 860 px: everything stacks — the poster, the slip under it (8 px under the poster's
      bottom edge, still tilted, its body clear of the image; its clip over the drawing's border band,
      never the title block's last row: ticket #73), then the rule and the head. The clip stands 14 px
      above the slip: its top lies 6 px into the image, as before the frame left (ticket #105), under a
      band of 10.6 px at 320 px. The slip keeps 8 px of the column on each side: its tilt never
      reaches past the page's margin. */
-  @media (max-width: 860px) {
+  @media (max-width: 859.98px) {
     .board.with-slip {
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
@@ -714,8 +715,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
      Choosing a tab brings its folder to the front (THE MECHANISM, below: which block is shown is the
      anchor's, in CSS alone). The band of the tabs, then the folder, nothing between them: the band's
      bottom is the folder's top. The band sticks under the bar of the page (SiteHeader.astro: its
-     height is `--shell-bar-h`, 111 px by the CSS from 720 px of width, 100 under it, measured by its
-     script: 114 px in French under 720 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
+     height is `--shell-bar-h`, 111 px by the CSS from 860 px of width, 100 under it, measured by its
+     script: 114 px in French under 860 px, its motto on two lines, ticket #188) from the moment it reaches it to the bottom of the folder, the end of `.sheets`, its
      containing block — in a window 480 px high or more (WHERE IT STICKS, below). Its own height is fixed for a page, `--file-band-h` (THE MECHANISM's styles,
      global: the root holds it) — the number of its blocks sets it, the staircase of the folders behind
      the room it needs, never the tab opened (ticket #111) —, which the shell counts in the scroll
@@ -734,7 +735,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
      edge, taken back: the sheet stays `--sheet-gap` under the band, where THE SHEET'S BAND sticks),
      covered by the band, which is opaque and over it: the band draws that edge in its place (its
      ::before, below), and the open tab's join covers it — no line under the open tab. The sheet lies
-     in it, `--sheet-gap` from each of its sides (16 px from 640 px, 8 px under: THE MECHANISM's
+     in it, `--sheet-gap` from each of its sides (16 px from 860 px, 8 px under: THE MECHANISM's
      styles), the manila seen all around; the sheet keeps its paper card (Block.astro).
      scripts/lib/check-a11y.mjs, fileFolderProblems, fileFolderEdgeProblems. */
   .file-sheets {
@@ -772,8 +773,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
 
   /* WHERE IT STICKS (ticket #194, the human's of 2026-12-29: what sticks on top takes 40 % of the window
      at most, whatever its height): in a window 480 px high or more, at every width. The tallest it can
-     be, 40 % of 480 px, 192 px, holds the bar, 114 px at most (in French under 720 px of width; 111
-     from 720), the band, 67.5 px at most (seven folders behind), and the 6 px of the folder's corners it draws under itself. In a lower one it scrolls with
+     be, 40 % of 480 px, 192 px, holds the bar, 114 px at most (in French under 860 px of width; 111
+     from 860), the band, 67.5 px at most (seven folders behind), and the 6 px of the folder's corners it draws under itself. In a lower one it scrolls with
      the page, `relative`, where it would lie if it stuck: its drawing is laid against it, and nothing
      else changes; the bar alone sticks. The sheet's band lets go first (THE SHEET'S BAND). Any bar or
      band made higher moves this height: scripts/lib/check-stuck.mjs holds the 40 % on every page. */
@@ -799,7 +800,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
      most, centred, its padding-left) — `100vw` counts a classic scrollbar, which the window's grid
      does not: on a wide screen the columns then lie half a scrollbar off (8.5 px at 17 px), inside
      their full 19 px. Down the window it cannot follow the band as it scrolls: the mask has no rows.
-     Stuck, the band lies between 111 and 183 px under the window's top from 720 px of width, under it
+     Stuck, the band lies between 111 and 183 px under the window's top from 860 px of width, under it
      between 100 and 172, 114 and 186 in French (the bar, 111 px, 100 or 114, the
      band, 67.5 px at most, its corners), and neither layer has a seam there — the first layer's lie
      at 0 and every tile down, the copy's half a tile further. In the flow, a row seam of the first
@@ -1210,8 +1211,8 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
   }
 
   /* The room left empty on the left of the row of the tabs (ticket #109), at most: 212 px from 1024 px,
-     the place the label of zurp-o-matic's name gave the tabs; half of it on a middling screen; none
-     under 640 px. It never grows as the screen narrows. The tabs take of it what they need (ticket
+     the place the label of zurp-o-matic's name gave the tabs; half of it from 860 to 1023 px;
+     none under 860 px. It never grows as the screen narrows. The tabs take of it what they need (ticket
      #189, `.file-room`). */
   @media (max-width: 1023.98px) {
     html:has(.file-band) {
@@ -1220,7 +1221,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
   }
 
   /* The gap between the folder and the sheet: smaller on a narrow screen, where it would eat the text. */
-  @media (max-width: 639.98px) {
+  @media (max-width: 859.98px) {
     html:has(.file-band) {
       --file-band-reserve: 0px;
       --sheet-gap: 8px;
@@ -1352,7 +1353,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
 
   /*
    * THE SHEET'S BAND (ticket #104, the human's request of 2026-12-08: scrolling, the sheet keeps its
-   * heading). In a window 640 px wide and 720 px high or more, the rusty band of the sheet shown
+   * heading). In a window 860 px wide and 720 px high or more, the rusty band of the sheet shown
    * (Block.astro's `.block-band`, its drawing untouched) sticks under the band of the filing tabs, `--sheet-gap` under it — the top of the
    * folder between them —, to the bottom of the sheet; the sheet's body scrolls under its torn edge.
    * It sticks at the bar's height, the band's and the gap: the place it has in the page's flow when
@@ -1368,10 +1369,10 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
    *     rounded corners are the band of the tabs' (THE TOP OF THE FOLDER IN FRONT, ticket #109): its
    *     top edge across the band's bottom, its corners, its sides down to the folder's, which run on
    *     beside the cover, and the page's paper outside the corners.
-   * Under 640 px of width the band does not stick, whatever the height: at 320 × 568, the bar (100 px, 114 in French), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
+   * Under 860 px of width the band does not stick, whatever the height: at 320 × 568, the bar (100 px, 114 in French), the band of the tabs (54 px, more with five folders behind or more), the gap (8 px) and the sheet's band (two lines at least,
    * 65 px; three with a title on two lines, 88 px) would take 227 to 250 px, 40 to 44 % of the screen, 241 to 264 px, 42 to 46 %, in French
    * — past the 40 % the human allows. Nor does it in a window under 720 px high (ticket #194, the same
-   * 40 %): 288 px, 40 % of 720, hold the bar in French under 720 px of width (114 px), the tallest band
+   * 40 %): 288 px, 40 % of 720, hold the bar (111 px), the tallest band
    * of the tabs (67.5 px), the gap (16 px) and a sheet's band of 90 px — a title on
    * one line and, under it, a reference on two (81 px), a product's name of some seventy letters. It lets go before the band of the tabs, which holds down
    * to 480 px (`.file-band`), and scrolls with its sheet, where it lies if it sticks: nothing jumps;
@@ -1412,7 +1413,7 @@ const ogImage = og ? (await getImage({ src: og.src, width: og.width, format: og.
     scroll-margin-bottom: 6px;
   }
 
-  @media (min-width: 640px) and (min-height: 720px) {
+  @media (min-width: 860px) and (min-height: 720px) {
     .file-sheets > .block > .block-band {
       position: sticky;
       top: calc(var(--shell-bar-h) + var(--file-band-h) + var(--sheet-gap));

@@ -35,6 +35,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
+import { escapeMarkup } from './image-text.mjs';
 import { textureSource } from './shell-textures.mjs';
 
 /** The usual size of link unfurlers. */
@@ -75,8 +76,6 @@ const BANDS = [
 const PLATE_SHADOW = { blur: 11, down: 12, opacity: 0.5 };
 const MOTTO = { size: 28, tracking: 0.18, shadow: 3 }; // px; em; px, to the right and down
 const GAP = 36; // px between the plate and the motto, visible pixels
-
-const escapeMarkup = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** The box of an RGBA image's visible pixels (alpha of a half at least). */
 async function visibleBox(png) {

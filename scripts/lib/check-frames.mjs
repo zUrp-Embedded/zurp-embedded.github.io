@@ -51,7 +51,7 @@ const wholeText = (node, nodes) => nodes.filter((n) => pathOf(n).includes(node))
 /**
  * The problems of the frames of a page (THE RULE, above), as the reader of one language sees it.
  * @param {string} html the page read in a language (scripts/lib/check-languages.mjs, pageInLanguage)
- * @param {string} css the site's stylesheets and the page's own styles
+ * @param {string} css the stylesheets the page links and its own styles
  * @param {string} where the page, for the messages
  * @returns {{ problems: string[], frames: number }}
  */

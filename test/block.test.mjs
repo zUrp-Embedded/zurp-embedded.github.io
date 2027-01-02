@@ -170,7 +170,7 @@ test('5. the sources: the home page lays its catalog in a block, the pitch in <m
   const slip = index.indexOf('<dl class="registry" data-home="registry">');
   assert.ok(slip > index.indexOf('<main') && slip < index.indexOf('class="pitch"') && index.indexOf('class="pitch"') < index.indexOf('</dl>'), 'the pitch in the registration slip');
   assert.match(index, /id === 'object' \? \(\s*<dd class="pitch" data-home="pitch">/, 'the pitch, the value of the box OBJECT');
-  assert.match(styles('src/pages/index.astro'), /grid-template-columns: repeat\(auto-fill, minmax\(280px, 1fr\)\);\s*gap: 18px;/);
+  assert.match(styles('src/pages/index.astro'), /\.tiles \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);\s*gap: 18px;/);
   const tile = styles('src/components/v2/PosterTile.astro');
   assert.match(tile, /\.tile-poster \{[^}]*border: 1\.5px solid var\(--brown\);[^}]*border-radius: 6px;/);
   assert.doesNotMatch(tile, /object-fit: cover/, 'the whole poster, never cropped');

@@ -85,7 +85,7 @@
 //   - the frame (`.shell-framed`): rounded corners, and on its ::after the worn frame
 //     (SHELL_TEXTURES.frame) as a border-image;
 //   - each band's class its colour, each height class its height, at every width — but in the full
-//     header under 720 px, where the same bands and rules are HEADER_BANDS_NARROW, 14 px in all
+//     header under 860 px, where the same bands and rules are HEADER_BANDS_NARROW, 14 px in all
 //     (ticket #156): no other rule sets a band's height, so the footer's keep theirs —; nothing between
 //     the bands — no gap nor padding in a band block (`.shell-bands`, `.shell-foot-bands`), no margin on a band
 //     (`.shell-band-…`), under any media query;
@@ -93,7 +93,7 @@
 //     right) and beside and under the footer (`.shell-foot` margin: left, right, bottom;
 //     `.shell-foot-bands` margin: left, right) — `12px`, or `max(12px, env(safe-area-inset-…))`;
 //   - the full header stacked and centred at every width (the human's, 2026-12-05: the narrow form
-//     everywhere), as a screen under 860 px and one over it draw it (STACKED_AT: the rules outside
+//     everywhere), as a narrow screen and a wide one draw it (STACKED_AT: the rules outside
 //     any at-rule, then those of the media queries on the width alone that the screen meets): one
 //     column (`.shell-full-inner`: a grid of one track, `justify-items: center`), the words one column,
 //     from the top of their room down (`.shell-words`: a grid of one track, `align-content: start`), the
@@ -107,41 +107,41 @@
 //     to the bottom of its bands, at HEADER_HEIGHTS' widths, no higher under 390 px than at 390, the
 //     same in every language (its words a room of their own, whatever their lines); its plate AS IT SHOWS (ticket #177,
 //     the human's of 2026-12-28: its drawing, the clear margins of its picture, PLATE_CLEAR, not
-//     counted) 450 px wide from 720 px, its top 50 px down, and under it 300 px, its top 30 px down (ticket
+//     counted) 450 px wide from 860 px, its top 50 px down, and under it 300 px, its top 30 px down (ticket
 //     #180), or what the page leaves beside the button (plateShown), around the same middle; the picture whole, never cropped nor transformed; and TWO VERSIONS, nothing between them (ticket #168, the
-//     human's of 2026-12-28): one from FULL_FROM (720) px, the same sizes at every width, the
+//     human's of 2026-12-28): one from FULL_FROM (860) px, the same sizes at every width, the
 //     motto's too (ticket #183), one under it — no rule of the full header under a step of its own;
 //   - THE WORDS (headerWordsProblems, ticket #174, the human's of 2026-12-28), the site's texts in each
 //     of its languages laid out from the CSS, at every width from 320 to 1600 px and at 1920, without
 //     and with a classic scrollbar: the motto on two lines at most in either form; the small print on
-//     one line in either form from 720 px, on two at most under it; both in the room
+//     one line in either form from 860 px, on two at most under it; both in the room
 //     their form gives them, across and down; the small print smaller than the motto; in the
-//     full header from 720 px, at every width and in each language, the motto DEVISE_WIDE (21) px and on
-//     DEVISE_LINES, one line in English and two in French (ticket #183); in the full header, off the plate as it shows and
+//     full header, at every width from 860 px and in each language, the motto DEVISE_WIDE (21) px, and in either
+//     version on DEVISE_LINES, one line in English and two in French (tickets #183, #246); in the full header, off the plate as it shows and
 //     over the worn frame's inner edge, and at a fixed height (tickets #177, #180): the middle of
-//     the motto's line 233 px down in English (this site's own height, ticket #183), that of the small print 270 px — under 720 px 150 and 185,
+//     the motto's line 233 px down in English (this site's own height, ticket #183), that of the small print 270 px — under 860 px 150 and 185,
 //     the small print's where each holds on one line —, and in every language the
-//     motto starting where the English does (WORDS_AT), the small print under its last line, from 720 px WORDS_PART px
+//     motto starting where the English does (WORDS_AT), the small print under its last line, from 860 px WORDS_PART px
 //     at least between the two (ticket #179: closer in French, on two lines, than in English); no line of
 //     either form lower than its letters, so that two lines never overlap; in the bar (ticket #188, the
 //     human's of 2026-12-29), at every width and in each language, the motto BAR_DEVISE px and on BAR_LINES
-//     lines: from 720 px 14 px and two lines, its small print BAR_SMALL_PRINT (12) px, the two in the middle
+//     lines: from 860 px 14 px and two lines, its small print BAR_SMALL_PRINT (12) px, the two in the middle
 //     of what the plate as it shows and the button of the languages leave (langButtonProblems, ticket #213),
 //     BAR_CLEAR (8) px off the plate as it shows at least, the plate
 //     and the block of the words on the line of the button of the languages, their middles BAR_MIDDLE (46) px
 //     down (ticket #180); the motto's tracking BAR_TRACKING's, the same at every width of a version, and its
-//     two lines two with the kerning a browser counts (DEVISE_KERNING); under 720 px 10 px, on one line in English and two in French, the middle of the
+//     two lines two with the kerning a browser counts (DEVISE_KERNING); under 860 px 10 px, on one line in English and two in French, the middle of the
 //     first BAR_NARROW.first (64) px down in both, the second BAR_NARROW.step (14) px under it;
 //   - the motto in Archivo, at 800, at 125 % (`expanded`), in capitals; the small print in the mono, as
 //     it is written (no capitals), in either form; no rule of the Bureau's the header had
 //     (HEADER_GONE) left in the styles;
 //   - the compact bar in TWO VERSIONS, nothing between them (barStepProblems, ticket #188): one from
-//     FULL_FROM (720) px, 720 px itself included, one under it, no rule of the bar under a step of its own;
+//     FULL_FROM (860) px, 860 px itself included, one under it, no rule of the bar under a step of its own;
 //     its words (`.shell-compact .shell-words`) one column, the small print shown under
-//     the motto; under 720 px the motto alone, the small print not displayed (wanted); its plate 170 px
-//     wide as it shows (`.shell-compact .shell-home`), its picture 120 px under 720 px;
+//     the motto; under 860 px the motto alone, the small print not displayed (wanted); its plate 170 px
+//     wide as it shows (`.shell-compact .shell-home`), its picture 120 px under 860 px;
 //     there it shows from 12 px down, centred on the page from 356 px of page, narrower 6 px off the
-//     button of the languages (langButtonProblems, ticket #184); from 720 px it is as far
+//     button of the languages (langButtonProblems, ticket #184); from 860 px it is as far
 //     from the page's left edge, as it shows, as the button is from its right one (ticket #213);
 //   - the product page's bar sticky (`.shell-stick`), the home page's fixed (`.shell-fade`);
 //   - no rule changing the opacity, a filter or the blending of an element carrying a ground of the
@@ -159,28 +159,28 @@
 //   - THE BUTTON OF THE LANGUAGES (langButtonProblems, tickets #75 and #79): placed against its form of
 //     the header (absolute, the full header positioned), never against the window (no position fixed
 //     or sticky for it, under any selector or media query), hidden without JavaScript; its two choices
-//     44 × 32 px, 6 px apart; from 720 px, in either form, side by side, its right edge that of a
+//     44 × 32 px, 6 px apart; from 860 px, in either form, side by side, its right edge that of a
 //     centred 1140 px column, 34 px from the window's when it is narrower (right inside the sides of
 //     the full header's worn frame), and its top 30 px down (ticket #167);
-//     under 720 px, in the full header, one over the other on the right of the plate, centred on it, the
+//     under 860 px, in the full header, one over the other on the right of the plate, centred on it, the
 //     two centred on the page together at every width, without and with a classic scrollbar, with no jump
-//     (ticket #217: the plate itself is centred from 720 px alone); and
+//     (ticket #217: the plate itself is centred from 860 px alone); and
 //     in the bar side by side, 12 px down (ticket #213) and 20 px from the right, the bar's plate as it shows
 //     12 px down too, centred on the page from 356 px of page, under it 6 px off the button, no jump between,
 //     without and with a classic scrollbar (ticket #184); and,
 //     computed from the CSS at every width from 320 to 1600 px and at 1920, the full header's off its
-//     plate as it shows (PLATE_CLEAR, PLATE_CORNER: the round of its corner), what lies under the plate and its worn frame — but, from 720 px,
+//     plate as it shows (PLATE_CLEAR, PLATE_CORNER: the round of its corner), what lies under the plate and its worn frame — but, from 860 px,
 //     0.4 px of the frame's top edge as it shows, 4 px where it thickens into the corner (FRAME_TOP) —, at any scroll, since it
 //     scrolls with the header, the bar's within its brown and off its plate and words (BAR_CLEAR, 8 px,
-//     off the words beside it), the bar 111 px high with its bands, 92 of brown (ticket #206) — under 720 px 100,
+//     off the words beside it), the bar 111 px high with its bands, 92 of brown (ticket #206) — under 860 px 100,
 //     its motto on two lines, the French, 114 (barTall, ticket #188) —, a product page's anchors landing under the bar — and under the band of its filing tabs (ticket #81), which sticks
 //     right under the bar, at the bar's height the CSS declares, the English one, and at the height the page's
-//     script measures and writes over it; and, from 640 px, under the rusty band of the sheet shown (ticket #104),
+//     script measures and writes over it; and, from 860 px, under the rusty band of the sheet shown (ticket #104),
 //     which sticks under the band where it lies when the band sticks — nothing jumps. The two stick in a
 //     high enough window (STICKS_AT) and may let go in a lower one, where they lie in the flow (ticket #194);
 //     how much of it they may take is scripts/lib/check-stuck.mjs's.
 
-import { cssRules, heightsOf, splitTop, windowMeets } from './check-style.mjs';
+import { WIDE_FROM, cssRules, heightsOf, splitTop, windowMeets } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
 
 /** The colours of the shell (the charte's tokens). */
@@ -251,12 +251,14 @@ export const WORDS_AT = { lang: 'en', wide: { devise: 233, smallPrint: 270 }, na
 /** What parts the last line of the motto from the small print in the full header from FULL_FROM px, from one's line box to the other's, in every language, px at least (ticket #179). */
 export const WORDS_PART = 4;
 /** The full header's height by the window's width, px, from the top of the page to the bottom of its bands, HEADER_SLACK px either way (tickets #156, #179, #180). */
-export const HEADER_HEIGHTS = { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 719: 240, 720: 365, 768: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 };
+export const HEADER_HEIGHTS = { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 720: 240, 768: 240, 859: 240, 860: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 };
 export const HEADER_SLACK = 5;
 /** The motto of the full header from FULL_FROM px, px, at every width and in every language (the human's, 2026-12-29, ticket #183). */
 export const DEVISE_WIDE = 21;
-/** The lines of that motto there, by language, at every width (ticket #183): the French whole would hold on one in a wide window, its max-width breaks it. */
+/** The lines of that motto, by language, at every width of either version (tickets #183, #246): the French whole would hold on one in a wide window, and from some 834 px in the narrow version, its max-width breaks it. */
 export const DEVISE_LINES = { en: 1, fr: 2 };
+/** The narrowest page from which the English one is always on one line, px: the letters grow with the window until there, and a classic scrollbar puts it on two in those of 320 to 340 px and of 485 to 492. */
+export const DEVISE_ONE_FROM = 476;
 /** The smallest the letters of the header's motto and of its small print are, px. */
 export const LETTERS_LEAST = { devise: 10, smallPrint: 9 };
 /** The motto's letters: Archivo at 800, 125 %, in capitals, their advances in em (src/assets/fonts/Archivo-Expanded-ExtraBold.ttf; test/shell.test.mjs reads them in the file). */
@@ -313,7 +315,7 @@ export const BAR_MIDDLE = 46;
 export const BAR_SLACK = 1;
 /** The letters of the bar's small print from FULL_FROM px, px, at every width (the human's, 2026-12-29, tickets #180, #188). */
 export const BAR_SMALL_PRINT = 12;
-/** The screens the full header is read on: one under the 860 px where it had three columns, one over it. Stacked on both. */
+/** The screens the full header is read on: a narrow one, a wide one. Stacked on both. */
 export const STACKED_AT = [375, 1280];
 /** The textures of the shell, as the CSS names them (src/lib/shell-textures.mjs, src/pages/texture/[id].webp.ts). */
 export const SHELL_TEXTURES = {
@@ -962,7 +964,7 @@ function matterProblems(rules, props, where) {
 
 /**
  * The problems of the CSS a page is served with, for its shell.
- * @param {string} css every stylesheet of the page, concatenated (dist/_astro/*.css and its own <style>)
+ * @param {string} css every stylesheet of the page, concatenated, its own <style> with them
  * @param {string} where the page, for the messages
  * @returns {string[]}
  */
@@ -1065,8 +1067,8 @@ export function shellStyleProblems(css, where) {
     }
   }
 
-  // The full header, stacked and centred at every width (the human's, 2026-12-05): read as a screen
-  // under 860 px and one over it draw it (STACKED_AT), the plate, the motto and its small print are one
+  // The full header, stacked and centred at every width (the human's, 2026-12-05): read as a narrow
+  // screen and a wide one draw it (STACKED_AT), the plate, the motto and its small print are one
   // column, centred; and no
   // rule, under any at-rule, gives it columns again or moves one of them out of the column.
   for (const width of STACKED_AT) {
@@ -1137,7 +1139,7 @@ export function shellStyleProblems(css, where) {
     }
   }
 
-  // The compact bar, two versions and nothing between them (ticket #188). From FULL_FROM px up (720 px
+  // The compact bar, two versions and nothing between them (ticket #188). From FULL_FROM px up (860 px
   // itself a wide screen) its words one column, the small print shown under the motto; under it the motto
   // alone (wanted); its plate PLATE_SHOWN.bar px wide as it shows, its picture BAR_PICTURE_NARROW px under
   // it — where it lies there is langButtonProblems'.
@@ -1366,7 +1368,7 @@ const barStepProblems = (rules, where) => stepProblems(rules, where, 'the compac
  *     either way (ticket #180); its picture keeps its
  *     proportions (`height: auto`) and no rule crops, moves nor transforms it (PICTURE_ALTERED);
  *   - from FULL_FROM px it is one version (ticket #168): every length read — the heights, the plate, the
- *     letters of the motto (ticket #183) and of the small print — is at 720 px (with a classic scrollbar too), 768, 1023, 1024 and 1920 px what it is at
+ *     letters of the motto (ticket #183) and of the small print — is at 860 px (with a classic scrollbar too), 1023, 1024 and 1920 px what it is at
  *     1280; and no rule of the full header is under a step of its own, at any width from 320 to 1920 px
  *     (headerStepProblems);
  *   - its bands are HEADER_BANDS from FULL_FROM px, HEADER_BANDS_NARROW under it;
@@ -1430,7 +1432,7 @@ export function headerMeasureProblems(css, where) {
 
   const measured = {};
   // 390 px first, what the narrower ones are held against; 1280 px before the widths of its version.
-  for (const [width, page] of [390, 320, 360, 430, 460, 640, FULL_FROM - 1, 1280, FULL_FROM, [FULL_FROM, FULL_FROM - SCROLLBAR], 768, 1023, 1024, 1920].map((w) => (Array.isArray(w) ? w : [w, w]))) {
+  for (const [width, page] of [390, 320, 360, 430, 460, 640, 720, 768, FULL_FROM - 1, 1280, FULL_FROM, [FULL_FROM, FULL_FROM - SCROLLBAR], 1023, 1024, 1920].map((w) => (Array.isArray(w) ? w : [w, w]))) {
     const { value, sides } = readerAt(width);
     const at = `at ${width} px${page === width ? '' : ` with a ${width - page} px scrollbar`}`;
     const plate = plateAt(value, sides, width, page);
@@ -1526,8 +1528,9 @@ export const WORDS_WIDTHS = [...Array.from({ length: 1600 - 320 + 1 }, (_, i) =>
  * room is its column, the motto's max-width at most, and the height its words' own; in the bar, beside the
  * plate, the words' box (wordsBox), the motto's max-width at most, and the height the paddings leave of the
  * brown's min-height; under FULL_FROM px the row under the plate, the motto alone, as high as its lines.
- *   - the motto on two lines at most, in the full header from FULL_FROM px DEVISE_WIDE px and on
- *     DEVISE_LINES exactly, in each language (ticket #183); the small print on one in either form from FULL_FROM px, on two
+ *   - the motto on two lines at most, in the full header from FULL_FROM px DEVISE_WIDE px and, in either
+ *     version, on DEVISE_LINES exactly, in each language (tickets #183, #246: one line where the page is
+ *     DEVISE_ONE_FROM px at least), a browser's kerning (DEVISE_KERNING) counted; the small print on one in either form from FULL_FROM px, on two
  *     at most under it; neither wider nor higher, together, than their room; no line lower than its
  *     letters: two lines never overlap;
  *   - the small print smaller than the motto wherever both show;
@@ -1686,10 +1689,13 @@ export function headerWordsProblems(css, where, words) {
             continue;
           }
           if (two > 2) fail(`devise ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}), ${+big.size.toFixed(2)} px, does not hold on two lines in the ${+Math.min(room, cap).toFixed(1)} px it has`);
-          if (form === 'full' && width >= FULL_FROM) {
-            if (Math.abs(big.size - DEVISE_WIDE) > 0.01) fail(`wide ${key}`, width, `${where}: ${at} ${name} motto (${lang}) is ${+big.size.toFixed(2)} px, expected ${DEVISE_WIDE} px at every width from ${FULL_FROM} px`);
-            const lines = DEVISE_LINES[lang];
-            if (two <= 2 && lines !== undefined && two !== lines) fail(`lines ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}) is on ${two === 1 ? 'one line' : 'two lines'} in the ${+Math.min(room, cap).toFixed(1)} px it has, expected on ${lines === 1 ? 'one' : 'two'} from ${FULL_FROM} px`);
+          if (form === 'full') {
+            if (wide && Math.abs(big.size - DEVISE_WIDE) > 0.01) fail(`wide ${key}`, width, `${where}: ${at} ${name} motto (${lang}) is ${+big.size.toFixed(2)} px, expected ${DEVISE_WIDE} px at every width from ${FULL_FROM} px`);
+            const lines = lang in DEVISE_LINES && (DEVISE_LINES[lang] > 1 || wide || page >= DEVISE_ONE_FROM) ? DEVISE_LINES[lang] : undefined;
+            const held = wide ? `from ${FULL_FROM} px` : `under ${FULL_FROM} px`;
+            if (two <= 2 && lines !== undefined && two !== lines) fail(`lines ${held} ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}) is on ${two === 1 ? 'one line' : 'two lines'} in the ${+Math.min(room, cap).toFixed(1)} px it has, expected on ${lines === 1 ? 'one' : 'two'} ${held}`);
+            const kerning = (DEVISE_KERNING[lang] ?? Math.max(...Object.values(DEVISE_KERNING))) * big.size;
+            if (two === 2 && lines === 2 && linesOf(devise.toUpperCase(), { ...big, room: Math.min(room, cap) + kerning, advance: (c) => DEVISE_ADVANCES[c] }) === 1) fail(`kerned ${held} ${key}`, width, `${where}: ${at} ${name} motto ${JSON.stringify(devise)} (${lang}) is on two lines in the ${+Math.min(room, cap).toFixed(1)} px it has by its letters' advances alone: a browser's kerning takes up to ${+kerning.toFixed(1)} px off it, and would put it on one`);
           }
           // The bar's: its size and its lines, in either version (ticket #188).
           if (form === 'bar') {
@@ -1769,8 +1775,8 @@ export function headerWordsProblems(css, where, words) {
 
 // --- The button of the languages, and what it must never cover (ticket #75) -----------------------
 
-/** From this width up, either form of the header is in its wide version, under it in its narrow one, and nothing between (720 px itself is wide; the human's: the full header 2026-12-28, ticket #168, the compact bar 2026-12-29, ticket #188). */
-export const FULL_FROM = 720;
+/** From this width up, either form of the header is in its wide version, under it in its narrow one, and nothing between (FULL_FROM itself is wide; the human's: the full header 2026-12-28, ticket #168, the compact bar 2026-12-29, ticket #188; the whole site's step since ticket #246). */
+export const FULL_FROM = WIDE_FROM;
 /** What parts the plate as it shows from the button on its right under FULL_FROM px, px. */
 export const PLATE_GAP = 6;
 /** What parts the button from the page's right edge there, and the plate from its left one when the page is narrow, px: 1 px clear of the worn frame. */
@@ -1848,7 +1854,7 @@ export function filePileOf(selector) {
 }
 /**
  * The folder of a product page (ticket #104), the rusty band of its sheet shown, which sticks under the
- * band of the filing tabs from SHEET_STICKS_FROM px of width up (under it, at 320 × 568, the bar, the
+ * band of the filing tabs from SHEET_STICKS_FROM px of width up, the whole site's step (under it, at 320 × 568, the bar, the
  * band and the sheet's band would take more than 40 % of the screen: it does not stick, whatever the
  * height) in a window STICKS_AT high, the anchors in the
  * sheet's body, and the custom property of the sheet's band's height they count (its CSS value, which
@@ -1858,7 +1864,7 @@ export const FOLDER = '.file-sheets';
 export const SHEET_BAND = '.file-sheets>.block>.block-band';
 export const SHEET_ANCHORS = '.file-sheets>.block>.block-body [id]';
 export const SHEET_BAND_HEIGHT = '--sheet-band-h';
-export const SHEET_STICKS_FROM = 640;
+export const SHEET_STICKS_FROM = WIDE_FROM;
 /**
  * The height of a window, px, from which what sticks under the bar must stick (ticket #194, the human's
  * of 2026-12-29): the band of the filing tabs and the sheet's band from `wide`, in a window
@@ -2011,8 +2017,8 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     every one of these widths; under FULL_FROM px the two are centred on the page together (ticket
  *     #217), the plate as far from its left edge as the button from its right one, 1 px either way, and
  *     neither moves by more than 1 px from a width to the next. With a classic scrollbar (SCROLLBAR px),
- *     the full header is computed in every window under FULL_FROM px (pages of 303 to 702 px), and in its
- *     wide version on the pages no other window shows — 703 to 719 px, in windows of 720 to 736 —, the
+ *     the full header is computed in every window under FULL_FROM px (pages of 303 to 842 px), and in its
+ *     wide version on the pages no other window shows — 843 to 859 px, in windows of 860 to 876 —, the
  *     bar in every window; and the BAR'S (BUTTON_IN.bar) lies
  *     within the bar's brown, and covers neither its plate nor its words (the motto and its small print),
  *     BAR_CLEAR px off the words' box (wordsBox) beside it at least;
@@ -2020,7 +2026,7 @@ const boxText = (b) => `x ${+b.left.toFixed(1)}–${+b.right.toFixed(1)}, y ${+b
  *     it shows is as far from the page's left edge as the button is from its right one, PLATE_SLACK px either
  *     way, and the middle of the words' box is that of what the two leave, BAR_SLACK px either way; neither the
  *     plate nor the box moves by more than 1 px from a width to the next; under it, in every window without
- *     and with a classic scrollbar (pages of 303 to 719 px),
+ *     and with a classic scrollbar (pages of 303 to 859 px),
  *     the bar's plate as it shows (PLATE_CLEAR; ticket #184) begins BAR_PLATE_NARROW.top px down; it is
  *     centred on the page from BAR_PLATE_NARROW.centredFrom px of page, and on a narrower one lies
  *     PLATE_GAP px off the button on its right, never out of the page — each PLATE_SLACK px either way —,
@@ -2539,7 +2545,7 @@ export function langButtonProblems(css, where) {
   return problems;
 }
 
-/** Widths, as their runs: `320–703, 1000`. */
+/** Widths, as their runs: `320–859, 1000`. */
 export function spans(widths) {
   const out = [];
   for (const w of widths) {

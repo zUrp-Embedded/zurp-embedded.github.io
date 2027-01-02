@@ -46,6 +46,7 @@ import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
 import Mustache from 'mustache';
 import MarkdownIt from 'markdown-it';
+import { readConfig } from '../../zurp-o-matic/config.mjs';
 import { SITE_LANG, SITE_LANGS } from './languages.mjs';
 
 export const CONTENT_DIR = 'content';
@@ -111,16 +112,6 @@ markdown.renderer.rules.text_special = (tokens, idx) =>
 /** One paragraph of Markdown as inline HTML (no <p> around it: the page places it). */
 export function inlineMarkdown(text) {
   return markdown.renderInline(text.trim());
-}
-
-/** Markdown prose as a list of paragraphs (blank-line separated), each as inline HTML. */
-export function markdownParagraphs(text) {
-  return text
-    .trim()
-    .split(/\r?\n[ \t]*\r?\n/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => markdown.renderInline(p));
 }
 
 // --- The languages of the site's texts --------------------------------------------------------------
@@ -412,6 +403,8 @@ export const manualTabIds = (root) => manualContent(root).tabs.map((t) => t.id);
  * content/catalog.yml: the sections (display order, titles), the status labels and badge colours,
  * the texts of the status badge JSON (src/lib/status-badge.mjs) and the colour of the badge of a
  * status out of `statuses` (`statusBadge.otherColor`) — in `lang` (readYamlIn; English by default).
+ * Every status of the vocabulary (zurp-o-matic.yml `vocabulary.statuses`) has its label and its
+ * colour: a missing one fails, with the key named.
  */
 export function catalogContent(root, lang = SITE_LANG) {
   const c = readYamlIn('catalog.yml', root, lang);
@@ -419,7 +412,7 @@ export function catalogContent(root, lang = SITE_LANG) {
   if (!Array.isArray(c?.sections) || !c.sections.length || !c.sections.every((s) => s && typeof s.id === 'string' && typeof s.title === 'string')) {
     problems.push('`sections` must be a non-empty list of { id, title }');
   }
-  for (const status of ['wip', 'future', 'released']) {
+  for (const status of readConfig(root ?? process.cwd()).vocabulary.statuses) {
     if (typeof c?.statuses?.[status]?.label !== 'string') problems.push(`\`statuses.${status}.label\` missing`);
     if (typeof c?.statuses?.[status]?.badgeColor !== 'string') problems.push(`\`statuses.${status}.badgeColor\` missing`);
   }

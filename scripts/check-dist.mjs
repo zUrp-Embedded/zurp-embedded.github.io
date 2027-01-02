@@ -122,8 +122,8 @@
 //     per language it names with English (else its first) shown without JavaScript; a page that holds
 //     fewer has any of them (langPageProblems);
 //   - (ticket #117, scripts/lib/check-style.mjs) a rule of the site's CSS (dist/_astro/*.css, the
-//     <style> and style="" of the pages) tilts anything but the home page's poster, its tape and its
-//     label, the « MEASURED » and « SPECIMEN » stamps of a product page (tickets #10, #29) and its slip
+//     <style> and style="" of the pages) tilts anything but the « MEASURED » and « SPECIMEN » stamps
+//     of a product page (tickets #10, #29) and its slip
 //     clipped onto the poster (ticket #65), or moves anything under the pointer (:hover) (the footer's signature left both lists
 //     with the sticker, ticket #6); a link of a page opens a new tab without ↗, or shows ↗ without opening one
 //     (but in a text of the manual, whose words are its project's). The
@@ -137,7 +137,7 @@
 //     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
 //     shrinks; (tickets #109, #189, fileBandReserveProblems) the room left empty on its left, at most,
-//     a length of the CSS, is out of 180–220 px from 1024 px, not none under 640 px, or grows as the
+//     a length of the CSS, is out of 180–220 px from 1024 px, not none under 860 px, or grows as the
 //     screen narrows; or it is fixed: it does not give way to the tabs, down to nothing, before the
 //     row scrolls;
 //   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
@@ -208,15 +208,15 @@
 //     before ticket #35; elsewhere the words are free); or a page still shows the retired « ZE » badge or its title; or the CSS the page is served with does not lay the page on the paper tile
 //     and the shell on the rusty tile, frame and round the full header and the footer, colour and size the bands, stick or fix the compact bar, set
 //     the motto in Archivo capitals over its small print in the mono, as written, the bar's shown from
-//     720 px; or (headerWordsProblems, ticket #174) those words, in a language of the
+//     860 px; or (headerWordsProblems, ticket #174) those words, in a language of the
 //     site, laid out from the CSS at a width from 320 to 1600 px or at 1920, with a classic scrollbar or
 //     without: the motto on more than two lines, the small print on more than one from
-//     720 px, on more than two under it, either out of its room, a line lower than its letters, the small
+//     860 px, on more than two under it, either out of its room, a line lower than its letters, the small
 //     print no smaller than the motto; or the compact bar is not in two versions and nothing between them
-//     (ticket #188): from 720 px its motto 14 px, on two lines in each language, its small print 12 px, the two
+//     (ticket #188): from 860 px its motto 14 px, on two lines in each language, its small print 12 px, the two
 //     in the middle of what the plate as it shows and the button leave, 1 px either way (ticket #213), 8 px off either at
 //     least, the motto with no tracking and on two lines with a browser's kerning counted, the middle of its plate as it shows and of its words 46 px down, on the
-//     line of the button of the languages, 1 px either way (ticket #180); under 720 px its motto 10 px, on one
+//     line of the button of the languages, 1 px either way (ticket #180); under 860 px its motto 10 px, on one
 //     line in English and two in French, 64 and 78 px down; or it does not lay
 //     the human's matter of 2026-12-06 on the shell's brown (ticket #76, SHELL_MATTER): the tile at
 //     its own size under the veil rgba(62, 38, 21, 0.2), the grain of the setting's SVG in overlay at
@@ -227,31 +227,31 @@
 //     against its form of the header, or shows without JavaScript (ticket #79), or (ticket #156, the
 //     measures common to the three sites of zUrp Industries) is not two choices of 44 × 32 px, 6 px
 //     apart, on the right edge of a centred 1140 px column, its top 30 px down (ticket #167), from
-//     720 px (34 px from the window's on a narrower
+//     860 px (34 px from the window's on a narrower
 //     one), under it beside the full header's plate and in the bar's corner, or — computed from the
 //     CSS at every width from 320 to 1600 px and at 1920 — the full header's covers its worn frame
-//     (from 720 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
+//     (from 860 px, more than 0.4 px of its top edge as it shows, 4 px in its thickened corner), its
 //     plate as it shows or what lies under it, or the bar's lies out of the bar's brown or on its
 //     plate or its words; or the full header is not in two versions and nothing between them
-//     (ticket #168): from 720 px 365 px high, its plate as it shows — its drawing, the clear margins of
+//     (ticket #168): from 860 px 365 px high, its plate as it shows — its drawing, the clear margins of
 //     its picture not counted, ticket #177 — 450 px wide, its top 50 px down, the same at every width, and
 //     under it 240 px high (ticket #180), its plate 300 px wide, its top 30 px down, or what the page
 //     leaves beside the button, around the same middle, the
 //     plate and the button centred on the page together at every width (ticket #217); or its words are not at their
 //     fixed height (the English motto's line 233 px down, ticket #183, its small print 270, the French
-//     beginning at the same height, its small print 4 px under it at least, ticket #179; under 720 px 150
+//     beginning at the same height, its small print 4 px under it at least, ticket #179; under 860 px 150
 //     and 185, ticket #180), or are on
-//     the plate or in the worn frame, or its motto from 720 px is not 21 px
-//     at every width, on one line in English and two in French (ticket #183); or the bar is not 111 px
-//     high with its bands, 92 of brown (ticket #206), 100 under 720 px, 114 with its motto on two lines (ticket #188), or its plate does not show 170 px wide from 720 px,
+//     the plate or in the worn frame, or its motto from 860 px is not 21 px
+//     at every width, or is not on one line in English and two in French in either version (tickets #183, #246); or the bar is not 111 px
+//     high with its bands, 92 of brown (ticket #206), 100 under 860 px, 114 with its motto on two lines (ticket #188), or its plate does not show 170 px wide from 860 px,
 //     as far from the page's left edge as the button from its right one, 1 px either way, with no jump (ticket #213), or under it,
 //     without or with a classic scrollbar, does not show from 12 px down, centred on the page from 356 px
 //     of page, on a narrower one 6 px off the button, 1 px either way, with no jump (ticket #184); or (ticket #81) the bar's height the CSS declares (`--shell-bar-h`) is
 //     not the bar's at a width, the band of a product page's filing tabs is not sticky right under
-//     the bar in a window 568 px high (720 px, from 640 px of width; ticket #194), or does not lie in the
+//     the bar in a window 568 px high (720 px, from 860 px of width; ticket #194), or does not lie in the
 //     flow as if it stuck where it does not, or a product page's anchors would land behind the bar and the band — at that height, and at the
 //     114 px the page's script measures —; or (ticket #104)
-//     from 640 px of width, in a window 720 px high, the rusty band of the sheet shown does not stick right where it lies when the band
+//     from 860 px of width, in a window 720 px high, the rusty band of the sheet shown does not stick right where it lies when the band
 //     of the tabs sticks (the bar, the band, the folder's gap: nothing jumps), or an anchor in the
 //     sheet's body would land behind it — its height the CSS declares under its smallest, or the
 //     height measured not counted; or (ticket #116, paperProblems, paperPageProblems) the page's paper
@@ -339,18 +339,20 @@
 //     (hidden from a screen reader) beside its list, a valid one, and nothing else; or its head is not on
 //     the shell's brown, as wide as the slip and touching it, in its double rule — two cream lines of 1 px,
 //     7 px inside its edge, never `double` —, its title on one line from 320 px and smaller than the
-//     header's motto from 720 px; or the rules that
+//     header's motto from 860 px; or the rules that
 //     reach these very elements — not the measurement slip's of a product page — do not lay the strip
 //     as that slip's (its three pieces, its joins, its tiers), as high as the slip, the sheet and the
 //     shadow sheet on their paper; or one of them has a rounded corner or is tilted
 //     (registrySlipProblems); or (catalogLayoutProblems) a tile of the catalog is not 370 to 380 px
-//     wide, its block centred, at a window of 1024, 1280 and 1920 px, or the block does not take the
+//     wide, its block centred, at a window of 860, 1024, 1280 and 1920 px, with a classic scrollbar or without, or the block does not take the
 //     width it has in a narrower one; or its sections and its tiles do not go from one column to two at
-//     the same window, 654 px; or, on two columns, a section of one product takes more than one case,
+//     the same window, 860 px; or, on one, they are not as wide as the block's body, 576 px at most and centred
+//     in it, a title, a name and a tagline on the poster's left edge (ticket #246); or, on two columns, a section of one product takes more than one case,
 //     a section of several less than the whole width; or a section may leave its place in the order of
 //     the page, or an empty case holds anything; or (ticket #197, posterSizesProblems) at a window of 320
 //     to 1920 px the `sizes` of a product's own poster announces less than its tile, by more than 2 px,
-//     or more than 15 % over it, the page with or without a classic scrollbar; or
+//     or more than 15 % over it, the page with or without a classic scrollbar — and so of the poster on top of
+//     a product page, with a slip or without (pagePosterSizesProblems, ticket #246); or
 //     (tileHoverProblems, ticket #207) a tile under the pointer has not its orange frame of 4 px, 3 px off its poster, and its name underlined, changes
 //     anything else, keeps them after a tap on a touch screen or its frame over the focus ring, or the
 //     frame has not its room;
@@ -399,7 +401,7 @@
 //     depth's 4 px step, two at one level —, or a closed tab stands on no slice's top edge, or is not
 //     one with its folder — no join over the slice's edge, a line, a gap (tickets #102, #111,
 //     filePileProblems), or the folder is not manila under its paper, the sheet off its paper, the
-//     gap around it under 12 px from 640 px or not smaller under, or the sheet's band stuck lets the
+//     gap around it under 12 px from 860 px or not smaller under, or the sheet's band stuck lets the
 //     text scrolling under it show — through it, over it, under the band of the tabs (ticket #104,
 //     fileFolderProblems), or the folder in front is not edged as the folders behind — its sides, its
 //     bottom, its top drawn by the band beside the open tab, under its join, the page's paper outside
@@ -425,9 +427,9 @@ import { manualDirProblems, manualOriginalProblems, manualPageProblems, unpublis
 import { PICTURE_SIDE, SAME_PICTURE, installCopyProblems, pageTopProblems, posterPictureProblems, productPageProblems, repoLinkProblems } from './lib/check-page.mjs';
 import { fileBandReserveProblems, fileTableProblems, fileTabsRowProblems, inlineStyles, installCommandStyleProblems, newTabProblems, styleProblems, topStyleProblems } from './lib/check-style.mjs';
 import { SHELL_MATTER, SHELL_TEXTURES as SHELL_TEXTURE_URLS, headerWordsProblems, paperPageProblems, paperProblems, shellPageProblems, shellStyleProblems } from './lib/check-shell.mjs';
-import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems } from './lib/check-home.mjs';
+import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems, exhibitStyleProblems, homeExhibitProblems, homePlateProblems, homeTitleShownProblems, pitchProblems, posterSizesProblems, registrySlipProblems, tileHoverProblems } from './lib/check-home.mjs';
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
-import { SLIP_PIECES, brassClipProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
+import { SLIP_PIECES, brassClipProblems, pagePosterSizesProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
 import { arrivalCheck } from './lib/check-arrival.mjs';
 import { frameScriptProblems, framesCheck } from './lib/check-frames.mjs';
@@ -440,7 +442,7 @@ import { lightestPixel, tileMeasure, tileProblems } from './lib/check-texture.mj
 import { PALETTE, colourProblems, darkSchemePageProblems, darkThemeProblems, fontProblems, fontRequestProblems, parseColour, tokenProblems } from './lib/check-charte.mjs';
 import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoundPageProblems } from './lib/check-not-found.mjs';
 import { documentProblems } from './lib/check-document.mjs';
-import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems } from './lib/check-fonts.mjs';
+import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems, pageCss } from './lib/check-fonts.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, stampLineProblems, tableProblems } from './lib/check-a11y.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
@@ -658,15 +660,20 @@ console.log(`Posters on top of the product pages: ${compared} file(s) of their o
 const sheets = files.filter((f) => f.rel.startsWith('_astro/') && f.rel.endsWith('.css'));
 for (const f of sheets) errors.push(...styleProblems(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
 const pages = files.filter((f) => expected.has(f.rel));
-const sheetsCss = sheets.map((f) => readFileSync(f.abs, 'utf8')).join('\n');
-/** The CSS a page is served with: the site's stylesheets, then its own styles. */
-const cssOf = (html) => `${sheetsCss}\n${inlineStyles(html)}`;
+const stylesheets = new Map(files.filter((f) => f.rel.endsWith('.css')).map((f) => [f.rel, readFileSync(f.abs, 'utf8')]));
+const styleSite = { host: siteHost, read: (path) => stylesheets.get(path) ?? null };
+/**
+ * The CSS the page `rel` of dist/ is served with: the stylesheets of the site it links, in their order
+ * — never one it does not link (pageCss of scripts/lib/check-fonts.mjs) —, then its <style> elements and
+ * its style="" attributes.
+ */
+const cssOf = (html, rel) => [...pageCss(html, rel, styleSite).filter(({ from }) => from !== rel).map(({ css }) => css), inlineStyles(html)].join('\n');
 const installing = new Set(catalog.products.filter((p) => p.installCommand).map((p) => `${p.slug}/index.html`));
 const installCommandOnce = oncePerCss(installCommandStyleProblems);
 const productTopOnce = oncePerCss((css, where) => [...topStyleProblems(css, where), ...fileTabsRowProblems(css, where), ...fileBandReserveProblems(css, where)]);
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   errors.push(...styleProblems(inlineStyles(html), `dist/${f.rel} (inline)`));
   errors.push(...newTabProblems(html, `dist/${f.rel}`, productTexts.newTabArrow));
   if (installing.has(f.rel)) errors.push(...installCommandOnce(css, `dist/${f.rel}`));
@@ -714,7 +721,7 @@ const shellOnce = oncePerCss((css, where) => [...shellStyleProblems(css, where),
 const paperOnce = oncePerCss((css, where) => paperProblems(css, where, paperTile));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   // The shell as each reader reads it, in the site's words of their language.
   errors.push(...problemsInEachLanguage(html, (page, lang) => shellPageProblems(page, `dist/${f.rel}`, shellWant(siteLangOf(lang), f.rel === HOME_PAGE))));
   errors.push(...shellOnce(css, `dist/${f.rel}`));
@@ -783,7 +790,7 @@ const referenceOnce = oncePerCss(referenceStyleProblems);
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   const home = f.rel === HOME_PAGE;
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   errors.push(...problemsInEachLanguage(html, (page, lang) => blockPageProblems(page, `dist/${f.rel}`, home ? { titles: [siteContent(repoRoot, siteLangOf(lang)).home.catalogTitle] } : {})));
   if (/\bdata-block="block"/.test(html)) errors.push(...blockOnce(css, `dist/${f.rel}`));
   if (home) {
@@ -812,25 +819,28 @@ let pinnedTouch = Infinity;
 let pinnedDepth = 0;
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
+  // Its own poster, with a slip or without, announced at the width the CSS lays it out at (ticket #246).
+  const board = html.match(/<[a-z]+\b[^>]*\bdata-page-board\b[^>]*>/i)?.[0];
+  const scope = board?.match(/\bdata-astro-cid-[\w-]+/)?.[0] ?? null;
+  errors.push(...pagePosterSizesProblems(html, cssOf(html, f.rel), `dist/${f.rel}`, { scope }));
   if (!/\bdata-slip\b/.test(html)) continue;
   slipped++;
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   // A slip per language of the measurements: its structure checked as each reader sees it.
   errors.push(...problemsInEachLanguage(html, (page) => slipPageProblems(page, `dist/${f.rel}`)));
   errors.push(...slipStyleProblems(css, `dist/${f.rel}`));
   errors.push(...perforationProblems(css, `dist/${f.rel}`, stripPieces));
   // The slip clipped onto the poster (ticket #73): laid out in the page's own scope.
-  const board = html.match(/<[a-z]+\b[^>]*\bdata-page-board\b[^>]*>/i)?.[0];
   if (!board || !/\bdata-slip-pinned\b/.test(html)) {
     errors.push(`dist/${f.rel}: a page with a slip has no slip clipped onto its poster (a [data-page-board] holding a [data-slip-pinned])`);
     continue;
   }
   // Its clip, the site's one brass clip: the certificate's drawing, slit and shadow (ticket #117).
   if (homeHtml) {
-    errors.push(...brassClipProblems({ html: homeHtml, css: cssOf(homeHtml), where: `dist/${HOME_PAGE}` }, { html, css, where: `dist/${f.rel}` }));
+    errors.push(...brassClipProblems({ html: homeHtml, css: cssOf(homeHtml, HOME_PAGE), where: `dist/${HOME_PAGE}` }, { html, css, where: `dist/${f.rel}` }));
     brassed++;
   }
-  const pinnedCheck = pinnedSlipCheck(css, `dist/${f.rel}`, { scope: board.match(/\bdata-astro-cid-[\w-]+/)?.[0] ?? null });
+  const pinnedCheck = pinnedSlipCheck(css, `dist/${f.rel}`, { scope });
   errors.push(...pinnedCheck.problems);
   pinned++;
   pinnedGap = Math.min(pinnedGap, pinnedCheck.gap);
@@ -861,7 +871,7 @@ if (found.has(HOME_PAGE)) {
   const langs = pageLanguages(html);
   for (const lang of langs.length ? langs : [null]) {
     const page = lang === null ? html : pageInLanguage(html, lang);
-    const { problems, texts } = textsReflowCheck(page, cssOf(html), homeTexts(homeWant(siteLangOf(lang))), `dist/${HOME_PAGE}`, 'a text of the registration slip');
+    const { problems, texts } = textsReflowCheck(page, cssOf(html, HOME_PAGE), homeTexts(homeWant(siteLangOf(lang))), `dist/${HOME_PAGE}`, 'a text of the registration slip');
     errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
     homeReflowTexts += texts;
   }
@@ -875,7 +885,7 @@ for (const f of pages) {
   const langs = pageLanguages(html);
   for (const lang of langs.length ? langs : [null]) {
     const page = lang === null ? html : pageInLanguage(html, lang);
-    const { problems, texts, widths } = reflowCheck(page, cssOf(html), inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), `dist/${f.rel}`);
+    const { problems, texts, widths } = reflowCheck(page, cssOf(html, f.rel), inLanguage(product, lang ?? SITE_LANG, PAGE_FIELDS), `dist/${f.rel}`);
     errors.push(...problems.map((p) => (lang === null ? p : `${p} (read in ${lang})`)));
     reflowTexts += texts;
     reflowWidths = widths;
@@ -890,7 +900,7 @@ let arrivals = 0;
 for (const f of pages) {
   if (!productOf.has(f.rel)) continue;
   const html = readFileSync(f.abs, 'utf8');
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   errors.push(...problemsInEachLanguage(html, (page, lang) => {
     const { problems, frames } = framesCheck(page, css, `dist/${f.rel}`);
     if (lang === null || lang === SITE_LANG) framed += frames;
@@ -915,11 +925,11 @@ for (const f of pages) {
   const product = productOf.get(f.rel);
   if (!product) continue;
   const html = readFileSync(f.abs, 'utf8');
-  errors.push(...tabsMechanismProblems(html, cssOf(html), product));
-  errors.push(...tabArrowsProblems(html, cssOf(html), product));
+  errors.push(...tabsMechanismProblems(html, cssOf(html, f.rel), product));
+  errors.push(...tabArrowsProblems(html, cssOf(html, f.rel), product));
   if (/\sdata-file-tabs[\s>=]/.test(html)) tabbed++;
   // What sticks on top of it, against the height of the window (ticket #194).
-  const stuck = stuckCheck(html, cssOf(html), product);
+  const stuck = stuckCheck(html, cssOf(html, f.rel), product);
   errors.push(...stuck.problems);
   if (stuck.most && !(mostStuck?.share >= stuck.most.share)) mostStuck = { ...stuck.most, slug: product.slug };
 }
@@ -927,21 +937,25 @@ console.log(`Tabs: on ${tabbed} product page(s) with blocks, every anchor played
 console.log(`Stuck on top: on ${tabbed} product page(s) with blocks, from ${STUCK_WIDTHS[0]} to ${STUCK_WIDTHS.at(-1)} px wide and at every height, in each language, once more than the bar sticks the whole takes ${STUCK_SHARE * 100} % of the window at most${mostStuck ? ` (the most: ${(mostStuck.share * 100).toFixed(1)} %, ${mostStuck.slug} at ${mostStuck.width} × ${mostStuck.height} px)` : ''}, the sheet's band letting go first, the bar never`);
 
 // --- 9. The top of the home page: the plate, its visible title -----------------------------------
-if (found.has(HOME_PAGE)) errors.push(...homePlateProblems(readFileSync(join(distDir, HOME_PAGE), 'utf8'), `dist/${HOME_PAGE}`, { name: site.name }));
+if (found.has(HOME_PAGE)) {
+  const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
+  errors.push(...homePlateProblems(html, `dist/${HOME_PAGE}`, { name: site.name }));
+  errors.push(...homeTitleShownProblems(html, cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
+}
 // --- 9b. Under it, the exhibit: the certificate on its clipboard, its registration slip, in each language (ticket #84) --
 if (found.has(HOME_PAGE)) {
   const html = readFileSync(join(distDir, HOME_PAGE), 'utf8');
   errors.push(...problemsInEachLanguage(html, (page, lang) => homeExhibitProblems(page, `dist/${HOME_PAGE}`, homeWant(siteLangOf(lang)))));
-  errors.push(...certificateStyleProblems(cssOf(html), `dist/${HOME_PAGE}`));
-  errors.push(...clipboardStyleProblems(cssOf(html), `dist/${HOME_PAGE}`));
+  errors.push(...certificateStyleProblems(cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
+  errors.push(...clipboardStyleProblems(cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
   const sizes = html.match(/<img\b[^>]*\sdata-home-certificate(?=[\s>=])[^>]*>/)?.[0].match(/\ssizes="([^"]*)"/)?.[1];
-  errors.push(...exhibitStyleProblems(cssOf(html), `dist/${HOME_PAGE}`, { sizes }));
+  errors.push(...exhibitStyleProblems(cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`, { sizes }));
   // --- 9c. The slip on perforated paper, square and straight; the catalog two tiles wide, its sections in it --
-  errors.push(...registrySlipProblems(html, cssOf(html), `dist/${HOME_PAGE}`, stripPieces));
-  errors.push(...catalogLayoutProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
-  errors.push(...posterSizesProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
+  errors.push(...registrySlipProblems(html, cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`, stripPieces));
+  errors.push(...catalogLayoutProblems(html, cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
+  errors.push(...posterSizesProblems(html, cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
   // --- 9d. A tile of the catalog under the pointer: its frame, its name underlined (ticket #207) --
-  errors.push(...tileHoverProblems(html, cssOf(html), `dist/${HOME_PAGE}`));
+  errors.push(...tileHoverProblems(html, cssOf(html, HOME_PAGE), `dist/${HOME_PAGE}`));
 }
 console.log('Home page: its title, the plate; its exhibit — the certificate whole, bare under its clip, the larger part, its enlarged view, its registration slip headed by the Bureau, one line of title at every width, with the pitch and the link to the organisation, in each language, on perforated paper, square and straight —; its catalog two tiles wide, centred, a section of one product in one case, one of several across; its posters announced at their tile\'s width at every window — checked');
 
@@ -949,14 +963,12 @@ console.log('Home page: its title, the plate; its exhibit — the certificate wh
 const charte = (css, where) => [...colourProblems(css, where), ...darkThemeProblems(css, where), ...fontProblems(css, where)];
 for (const f of sheets) errors.push(...charte(readFileSync(f.abs, 'utf8'), `dist/${f.rel}`));
 const tokensOnce = oncePerCss(tokenProblems);
-const stylesheets = new Map(files.filter((f) => f.rel.endsWith('.css')).map((f) => [f.rel, readFileSync(f.abs, 'utf8')]));
-const fontSite = { host: siteHost, read: (path) => stylesheets.get(path) ?? null };
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
   errors.push(...charte(inlineStyles(html), `dist/${f.rel} (inline)`));
-  errors.push(...tokensOnce(cssOf(html), `dist/${f.rel}`));
+  errors.push(...tokensOnce(cssOf(html, f.rel), `dist/${f.rel}`));
   errors.push(...darkSchemePageProblems(html, `dist/${f.rel}`));
-  errors.push(...fontRequestProblems(html, f.rel, fontSite));
+  errors.push(...fontRequestProblems(html, f.rel, styleSite));
 }
 console.log(`Charte: the 12 tokens, no dark theme, no colour outside the palette and its exceptions, the three families, their widths and weights, loaded by each page — ${sheets.length} stylesheet(s), ${pages.length} page(s)`);
 
@@ -981,12 +993,16 @@ console.log(`Fonts: ${fontRules} @font-face rule(s), ${fontPaths.size} file(s) o
 let stamped = 0;
 let specimens = 0;
 let pilled = 0;
-// The band's brown body at its lightest: the centre of its 9 parts (ticket #115).
-const bandSlice = bandSliceOf(sheetsCss);
-const bandBody = bandImage && bandSlice ? bandBodyLightest(bandImage, bandSlice) : null;
-if (!bandBody) errors.push(`the body of the band of a block (dist${BLOCK_TEXTURES.band}, inside its border-image-slice ${JSON.stringify(bandSlice)}) was not read: the ring of the repository link on it cannot be measured`);
+// The band's brown body at its lightest: the centre of its 9 parts (ticket #115), cut as the page's CSS cuts it.
+let bandBody = null;
 const ringsOnce = oncePerCss((css, where) => [...focusRingProblems(css, where), ...(shellGround ? brownRingProblems(css, { ...shellGround, name: SHELL_GROUND_NAME }, where) : [])]);
-const bandRingOnce = oncePerCss((css, where) => bandRingProblems(css, bandBody, where));
+const bandRingOnce = oncePerCss((css, where) => {
+  const slice = bandSliceOf(css);
+  const body = bandImage && slice ? bandBodyLightest(bandImage, slice) : null;
+  if (!body) return [`${where}: the body of the band of a block (dist${BLOCK_TEXTURES.band}, inside its border-image-slice ${JSON.stringify(slice)}) was not read: the ring of the repository link on it cannot be measured`];
+  bandBody = body;
+  return bandRingProblems(css, body, where);
+});
 const fileOnce = oncePerCss((css, where) => [
   ...fileTabClipProblems(css, where),
   ...fileBandGroundProblems(css, where),
@@ -998,14 +1014,14 @@ const fileOnce = oncePerCss((css, where) => [
 const pillsOnce = oncePerCss((css, where) => pillContrastProblems(css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, where));
 for (const f of pages) {
   const html = readFileSync(f.abs, 'utf8');
-  const css = cssOf(html);
+  const css = cssOf(html, f.rel);
   errors.push(...ringsOnce(css, `dist/${f.rel}`));
   errors.push(...stampLineProblems(html, css, `dist/${f.rel}`));
   if (shellGround) errors.push(...footerContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`));
   if (shellGround) errors.push(...shellWordsContrastProblems(html, css, { ...shellGround, name: SHELL_GROUND_NAME }, `dist/${f.rel}`, { bureau: f.rel === HOME_PAGE }));
   if (brownGround) errors.push(...langChoiceContrastProblems(html, css, { r: brownGround[0], g: brownGround[1], b: brownGround[2] }, `dist/${f.rel}`));
   if (f.rel === HOME_PAGE) continue;
-  if (bandBody) errors.push(...bandRingOnce(css, `dist/${f.rel}`));
+  errors.push(...bandRingOnce(css, `dist/${f.rel}`));
   errors.push(...fileOnce(css, `dist/${f.rel}`));
   errors.push(...problemsInEachLanguage(html, (page) => stampContrastProblems(page, css, `dist/${f.rel}`)));
   errors.push(...problemsInEachLanguage(html, (page) => tableProblems(page, `dist/${f.rel}`)));

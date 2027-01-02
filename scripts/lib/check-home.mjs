@@ -9,9 +9,9 @@
 // the other guards of scripts/lib/ (none with a dependency): the tests run without the site's
 // dependencies.
 //
-// THE PLATE (charte rév. C, § 2 and § 5): the page has exactly one <h1>, visible (not the
-// `z2-sr-only` class, no `hidden`, no `aria-hidden`), before the page's <main> (the exhibit and the
-// shelves stay under it) — the shell's full header holds it (src/components/v2/SiteHeader.astro;
+// THE PLATE (charte rév. C, § 2 and § 5): the page has exactly one <h1>, visible (no `hidden`,
+// no `aria-hidden`, and no rule of its CSS that hides it: homeTitleShownProblems), before the page's
+// <main> (the exhibit and the shelves stay under it) — the shell's full header holds it (src/components/v2/SiteHeader.astro;
 // its order, plate, motto, small print, bands, is scripts/lib/check-shell.mjs's). In it, exactly one image, the
 // one marked `data-home-plate`, inside a link to `/`; its alt text is the site's name
 // (content/site.yml `name`); every file of it — its `src` and each `srcset` candidate — is a WebP
@@ -82,10 +82,10 @@
 // certificate's top edge. A value it cannot read is a problem, never a guess.
 //
 // THE REGISTRATION SLIP'S MATTER (registrySlipProblems): a product page's measurement slip's, on
-// perforated paper. The guards of that slip (scripts/lib/check-slip.mjs) read the CSS by class, and
-// every page is checked against the stylesheets of all: on the home page they would read the
-// measurement slip's rules and pass on a slip that lost its own. So each element is found in the page
-// first, and only the rules that reach it — Astro's scope among their conditions, the cascade applied
+// perforated paper. The guards of that slip (scripts/lib/check-slip.mjs) read the CSS by class, whatever
+// element a rule reaches: they would pass on a slip that lost its own rules, were another element of
+// its class styled as theirs. So each element is found in the page first, and only the rules that reach
+// it — Astro's scope among their conditions, the cascade applied
 // — are given to those guards, at every width the media queries tell apart:
 //   - THE PAGE: one slip ([data-home-slip]), holding its head ([data-home="bureau"]) then a box, holding
 //     the strip ([data-home-strip], hidden from a screen reader, without a text) then the sheet, the list
@@ -114,15 +114,18 @@
 // THE CATALOG, TWO TILES WIDE (catalogLayoutProblems), laid out from the CSS that reaches the page's
 // elements, from <main> down to each section's grid of tiles ([data-home="catalog"] > the block > … >
 // the sections' grid > a section > `.tiles`):
-//   - ITS WIDTH: at each window of CATALOG_WIDE, a tile is CATALOG_TILES.min to .max px wide, in a
+//   - ITS WIDTH: at each window of CATALOG_WIDE, the page with a classic scrollbar or without, a tile is
+//     CATALOG_TILES.min to .max px wide, in a
 //     section of one product as in a section of several, the block centred in the page. From 320 px, at
 //     the widths of CATALOG_SWEEP, those the media queries tell apart and both sides of CATALOG_SPLIT,
 //     the block is as wide as its column or as its width at the widest window, whichever is less,
 //     CATALOG_TILES.block px at most; no section and no tile is wider than what holds it;
 //   - ITS COLUMNS: from CATALOG_SPLIT px, the sections are on CATALOG_TILES.columns columns, and so are
 //     the tiles of a section of several products; under it, both are on one — never the sections side by
-//     side while the tiles are stacked, nor the other way round —, a phone (PHONE_MAX px at most) said as
-//     such;
+//     side while the tiles are stacked, nor the other way round;
+//   - ITS ONE COLUMN, under CATALOG_SPLIT px (ticket #246, the human's of 2027-01-02): as wide as the
+//     body of the block, CATALOG_NARROW px at most, and then centred in it; a poster as wide as it, and
+//     the section's title, the name and the tagline from its left edge;
 //   - ITS SECTIONS (ticket #173, the human's choice of 2026-12-28), by the number of their products
 //     alone: on two columns, a section of one product takes one case and a section of several the whole
 //     width (`grid-column: 1 / -1`), each filling it from its left edge. The grid places them in the order of
@@ -138,7 +141,7 @@
 // with a `srcset`: a provisional poster is one file) announces is never less than its tile's, within 2 px —
 // the browser would take a file too small, shown blurred —, nor more than 15 % over it. The tile is the
 // wider of the two the CSS lays out, the page without a scrollbar and with a classic one (SCROLLBAR): `sizes`
-// cannot tell them apart, and from CATALOG_SPLIT to 670 px the first is on two columns, the second on one.
+// cannot tell them apart.
 //
 // A TILE UNDER THE POINTER (tileHoverProblems, ticket #207), read from the CSS that reaches the page's
 // elements, on each kind of tile (a product's poster, a provisional one), in each state its reader can
@@ -165,7 +168,7 @@
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
 import { FULL_FROM, PLATE_DRAWN, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, plateShown, tags, textOf } from './check-shell.mjs';
-import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
+import { WIDE_FROM, bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 import { higher, isToken, outlineOf, selectorMatches, specificity } from './check-a11y.mjs';
 import { elementsOf, pathOf, widthsOf } from './check-reflow.mjs';
@@ -213,7 +216,6 @@ export function homePlateProblems(html, where, { name, plate = HOME_PLATE }) {
   if (h1s.length !== 1) return [`${where}: ${h1s.length} <h1>, expected exactly one, the plate`];
   const [h1] = h1s;
   const attrs = attributesOf(h1[1]);
-  if (/(^|\s)z2-sr-only(\s|$)/.test(attrs.class ?? '')) problems.push(`${where}: the <h1> is hidden (class z2-sr-only)`);
   if ('hidden' in attrs) problems.push(`${where}: the <h1> is hidden (hidden attribute)`);
   if (attrs['aria-hidden'] === 'true') problems.push(`${where}: the <h1> is hidden from screen readers (aria-hidden)`);
   const main = html.search(/<main\b/i);
@@ -311,7 +313,7 @@ export const CLIP_JAW = 6;
 export const CLIPBOARD_IMAGE = Object.freeze({ cls: 'certificate', elsewhere: ['certificate-view', 'certificate-full'] });
 
 /** The widths of the window the clip's jaw is read at: each layout of the exhibit (stacked, the slip two by two, side by side). */
-export const CLIP_WIDTHS = Object.freeze([320, 560, 1024, 1280]);
+export const CLIP_WIDTHS = Object.freeze([320, 859, 860, 1024, 1280]);
 
 /** The `src` and every `srcset` candidate of an image's attributes. */
 const filesOf = (attrs) => [attrs.src ?? '', ...(attrs.srcset ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)];
@@ -857,6 +859,45 @@ function cascadeOf(css) {
   return { reaching, at, valueOf };
 }
 
+/** What takes an element out of sight: a property, and its values that do. */
+const HIDES = [
+  ['display', /^none$/],
+  ['visibility', /^(hidden|collapse)$/],
+  ['opacity', /^(0*\.)?0+%?$/],
+  ['clip', /^(?!auto$)/],
+  ['clip-path', /^(?!none$)/],
+  ...['width', 'height', 'max-width', 'max-height'].map((property) => [property, /^(0*(\.\d+)?|0*1(\.0+)?)px$|^0+(\.0+)?(%|[a-z]+)?$/]),
+];
+
+/**
+ * The problems of the home page's title as its CSS shows it (THE PLATE, above): at rest, at every
+ * width, no rule that reaches the <h1>, an element around it, the plate or the plate's link takes it
+ * out of sight — not displayed, not visible, transparent, clipped, or a box of 1 px at most, the ways
+ * a text is kept for screen readers only.
+ * @param {string} html the home page
+ * @param {string} css the stylesheets the home page is served with, and its own styles
+ * @param {string} where the page, for the messages
+ * @returns {string[]}
+ */
+export function homeTitleShownProblems(html, css, where) {
+  const nodes = elementsOf(html);
+  const title = nodes.find((n) => n.tag === 'h1');
+  if (!title) return []; // homePlateProblems says it
+  const plate = nodes.find((n) => 'data-home-plate' in n.attrs && pathOf(n).includes(title));
+  const { valueOf } = cascadeOf(css);
+  const widths = widthsOf(css);
+  const { say, list } = byWidth(widths);
+  for (const width of widths) {
+    for (const node of pathOf(plate ?? title)) {
+      for (const [property, off] of HIDES) {
+        const v = lower(valueOf(node, [property], width));
+        if (v !== null && off.test(v)) say(`${where}: the <h1> is hidden (${node === title ? '' : `<${node.tag} class="${node.attrs.class ?? ''}">, `}${property}: ${v})`, width);
+      }
+    }
+  }
+  return list();
+}
+
 /** Problems said once, each with the widths it was found at (every one of `widths`: said so). */
 function byWidth(widths) {
   const found = new Map();
@@ -1154,20 +1195,20 @@ function bureauProblems({ nodes, wrap, head, box, widths }, { reaching, valueOf 
   return problems;
 }
 
-/** The windows the catalog is held two tiles wide at, px (the human's choice, 2026-12-27). */
-export const CATALOG_WIDE = Object.freeze([1024, 1280, 1920]);
+/** The windows the catalog is held two tiles wide at, px (the human's choice, 2026-12-27), from the narrowest. */
+export const CATALOG_WIDE = Object.freeze([WIDE_FROM, 1024, 1280, 1920]);
 
 /** The columns of the catalog at those windows, the width of a tile and the widest block, px. */
 export const CATALOG_TILES = Object.freeze({ columns: 2, min: 370, max: 380, block: 814 });
 
-/** The narrowest window with two columns, px: two tiles of 280 px, their gap (18 px), the paddings of the block's body (44 px) and of the page (32 px). */
-export const CATALOG_SPLIT = 654;
+/** The narrowest window with two columns, px: the site's step (ticket #246). */
+export const CATALOG_SPLIT = WIDE_FROM;
+
+/** The widest the one column of the catalog is under it, px: a poster's width on a page of 640 px, less the paddings of the page and of the block's body (64 px). */
+export const CATALOG_NARROW = 576;
 
 /** The widths of the window the catalog's fit is read at besides, px: from, to, step — and every one the media queries tell apart. */
 export const CATALOG_SWEEP = Object.freeze({ from: 320, to: 1920, step: 10 });
-
-/** The widest window of a phone, px: one column. */
-export const PHONE_MAX = 480;
 
 /** What the sections' grid may set of these: anything else would place the sections otherwise than one after the other, row by row, from the left. */
 const SECTIONS_FLOW = [
@@ -1334,7 +1375,33 @@ function catalogOf(html, css, where) {
       }
       return { ...columnsOf(grid, at.width, W, products[i]), width: at.width, products: products[i], whole: whole[i], fills };
     });
-    return { block, cases, shelves };
+    return { block, cases, shelves, column: cases.count > 1 ? null : columnOf(boxes, shelves, W) };
+  };
+
+  /**
+   * The sections' grid of one column in what holds it, { left, width, room: { left, width } }, and `off`, what of a
+   * section does not lie from its left edge: a title, a name, a tagline — and a poster, as wide as it.
+   */
+  const columnOf = (boxes, shelves, W) => {
+    const { left, width } = boxes.get(holder).content;
+    const off = new Set();
+    const aligned = (node, basis, from, whole) => {
+      const box = boxOf(node, basis, from, W);
+      const set = pathOf(node).slice(pathOf(node).indexOf(holder)).map((n) => valueOf(n, ['text-align'], W)).filter(Boolean).pop();
+      const placed = [valueOf(node, ['justify-self', 'place-self'], W), valueOf(node.parent, ['justify-items', 'place-items'], W)];
+      const moved = [set, ...placed].some((d) => d && !/^(\S+ )?(auto|normal|stretch|start|left|justify)$/.test(lower(d)));
+      if (moved || Math.abs(box.content.left - box.left) > 1.5 + 0.01 || Math.abs(box.left - left) > 0.5 || (whole && Math.abs(box.width - width) > 0.5)) off.add(`\`${named(node)}\``);
+      return box;
+    };
+    for (const [i, section] of sections.entries()) {
+      for (const title of childrenOf(section).filter((n) => n !== grids[i])) aligned(title, width, left, false);
+      // Tiles side by side are said by their columns.
+      for (const tile of shelves[i].count > 1 ? [] : childrenOf(grids[i])) {
+        const { content } = aligned(tile, width, left, true);
+        for (const part of childrenOf(tile)) aligned(part, content.width, content.left, 'data-catalog-tile' in part.attrs);
+      }
+    }
+    return { left, width, room: boxes.get(holder.parent).content, off };
   };
 
   /** What takes a section out of its place, or draws in an empty case, at a window `W` px wide. */
@@ -1378,32 +1445,38 @@ export function catalogLayoutProblems(html, css, where) {
   try {
     const most = layout(CATALOG_WIDE[CATALOG_WIDE.length - 1]).block.width;
     if (most > CATALOG_TILES.block + 0.01) problems.push(`${where}: the catalog's block is ${most.toFixed(1)} px wide, expected ${CATALOG_TILES.block} px at most`);
-    for (const W of CATALOG_WIDE) {
-      const { block, shelves } = layout(W);
-      const right = W - block.left - block.width;
-      if (Math.abs(block.left - right) > 1) problems.push(`${where}: the catalog's block is not centred at a window of ${W} px: ${block.left.toFixed(1)} px on its left, ${right.toFixed(1)} px on its right`);
+    for (const [W, scrollbar] of CATALOG_WIDE.flatMap((w) => [[w, 0], [w, SCROLLBAR]])) {
+      const { block, shelves } = layout(W, scrollbar);
+      const window = `a window of ${W} px${scrollbar ? ` with a ${scrollbar} px scrollbar` : ''}`;
+      const right = W - scrollbar - block.left - block.width;
+      if (Math.abs(block.left - right) > 1) problems.push(`${where}: the catalog's block is not centred at ${window}: ${block.left.toFixed(1)} px on its left, ${right.toFixed(1)} px on its right`);
       const said = new Set();
       for (const s of shelves) {
         const columns = several(s) ? CATALOG_TILES.columns : 1;
-        if (s.count !== columns || s.tile < CATALOG_TILES.min || s.tile > CATALOG_TILES.max) said.add(`${where}: a shelf of the catalog has ${s.count} column(s) of ${s.tile.toFixed(1)} px at a window of ${W} px (the block ${block.width.toFixed(1)} px wide), expected, for ${several(s) ? 'several products' : 'one product'}, ${columns} of ${CATALOG_TILES.min} to ${CATALOG_TILES.max} px`);
+        if (s.count !== columns || s.tile < CATALOG_TILES.min || s.tile > CATALOG_TILES.max) said.add(`${where}: a shelf of the catalog has ${s.count} column(s) of ${s.tile.toFixed(1)} px at ${window} (the block ${block.width.toFixed(1)} px wide), expected, for ${several(s) ? 'several products' : 'one product'}, ${columns} of ${CATALOG_TILES.min} to ${CATALOG_TILES.max} px`);
       }
       problems.push(...said);
     }
     for (const W of widths) {
-      const { block, cases, shelves } = layout(W);
-      const phone = W <= PHONE_MAX;
+      const { block, cases, shelves, column } = layout(W);
       const columns = W >= CATALOG_SPLIT ? CATALOG_TILES.columns : 1;
       const expected = `expected ${columns}: ${CATALOG_TILES.columns} from a window of ${CATALOG_SPLIT} px, for the sections and for the tiles, one under it`;
       if (Math.abs(block.width - Math.min(block.column, most)) > 1) say(`${where}: the catalog's block does not take the width it has, up to ${most.toFixed(1)} px`, W);
       if (shelves.some((s) => s.tile > s.width + 0.01)) say(`${where}: a tile of the catalog is wider than its shelf: it widens the page`, W);
       if (cases.tile > cases.width + 0.01) say(`${where}: a section of the catalog is wider than the block's body: it widens the page`, W);
-      if (phone && shelves.some((s) => s.count !== 1)) say(`${where}: a shelf of the catalog has more than one column on a phone`, W);
-      if (phone && cases.count !== 1) say(`${where}: the catalog's sections are side by side on a phone`, W);
-      if (!phone && cases.count !== columns) say(`${where}: the catalog's sections are on ${cases.count} column(s), ${expected}`, W);
-      if (!phone && shelves.some((s) => several(s) && s.count !== columns)) say(`${where}: the tiles of a section of several products are on ${shelves.find((s) => several(s) && s.count !== columns).count} column(s), ${expected}`, W);
+      if (cases.count !== columns) say(`${where}: the catalog's sections are on ${cases.count} column(s), ${expected}`, W);
+      if (shelves.some((s) => several(s) && s.count !== columns)) say(`${where}: the tiles of a section of several products are on ${shelves.find((s) => several(s) && s.count !== columns).count} column(s), ${expected}`, W);
       if (!shelves.every((s) => s.fills)) say(`${where}: a section of the catalog does not fill its case, from its left edge`, W);
       if (cases.count > 1 && shelves.some((s) => !several(s) && s.whole)) say(`${where}: a section of one product takes the whole width, expected one case`, W);
       if (cases.count > 1 && shelves.some((s) => several(s) && !s.whole)) say(`${where}: a section of several products is held in one case, expected the whole width`, W);
+      if (columns > 1 || !column) continue;
+      for (const scrollbar of [0, SCROLLBAR]) {
+        const { left, width, room, off } = scrollbar ? layout(W, scrollbar).column : column;
+        const narrow = scrollbar ? ` (the page with a ${scrollbar} px scrollbar)` : '';
+        if (Math.abs(width - Math.min(room.width, CATALOG_NARROW)) > 0.5) say(`${where}: the one column of the catalog is not as wide as the block's body, ${CATALOG_NARROW} px at most, under a window of ${CATALOG_SPLIT} px${narrow}`, W);
+        if (Math.abs(2 * (left - room.left) + width - room.width) > 1) say(`${where}: the one column of the catalog is not centred in the block's body${narrow}`, W);
+        if (off.size) say(`${where}: ${[...off].join(', ')} of the catalog ${off.size > 1 ? 'do' : 'does'} not lie on the column of the posters, from its left edge${narrow}`, W);
+      }
     }
   } catch (e) {
     problems.push(`${where}: the catalog cannot be laid out from the CSS (${e.message} is not read)`);
@@ -1432,24 +1505,31 @@ export function posterSizesProblems(html, css, where) {
     if (shelf < 0) return [`${where}: a poster of the catalog [data-catalog-tile] is in no shelf of tiles (.tiles)`];
     announced.set(sizes, (announced.get(sizes) ?? new Set()).add(shelf));
   }
+  const shown = [];
+  try {
+    for (let W = POSTER_SIZES.from; W <= POSTER_SIZES.to; W++) shown[W] = [0, SCROLLBAR].map((scrollbar) => layout(W, scrollbar).shelves);
+  } catch (e) {
+    return [`${where}: the posters of the catalog cannot be measured from the CSS (${e.message} is not read)`];
+  }
+  // The widest tile showing it, the page with a classic scrollbar or without.
+  return [...announced].flatMap(([sizes, shelves]) => announcedProblems(sizes, (W) => Math.max(...shown[W].flatMap((all) => [...shelves].map((i) => all[i].tile))), `${where}: the posters of the catalog are`, 'a tile'));
+}
+
+/**
+ * The problems of a `sizes` against the width its image is shown at, `shownAt(W)`, at every window of
+ * POSTER_SIZES and within what it allows: `what` the images are (the head of the messages), `place` what shows them.
+ */
+export function announcedProblems(sizes, shownAt, what, place) {
   const { from, to, under, over } = POSTER_SIZES;
   const found = new Map();
   const say = (kind, W, text) => (found.has(kind) ? found.get(kind).widths.push(W) : found.set(kind, { text, widths: [W] }));
-  try {
-    for (let W = from; W <= to; W++) {
-      const laid = [0, SCROLLBAR].map((scrollbar) => layout(W, scrollbar).shelves);
-      for (const [sizes, shelves] of announced) {
-        const width = lengthAt(sizeEntryAt(sizes, W), W);
-        // The widest tile showing it, the page with a classic scrollbar or without.
-        const tile = Math.max(...laid.flatMap((all) => [...shelves].map((i) => all[i].tile)));
-        const what = `${where}: the posters of the catalog are announced (sizes=${JSON.stringify(sizes)})`;
-        if (width === null) say(`none ${sizes}`, W, `${what} at no length that can be read at a window of ${W} px`);
-        else if (width < tile - under) say(`under ${sizes}`, W, `${what} ${width.toFixed(1)} px wide at a window of ${W} px, for a tile of ${tile.toFixed(1)} px: they would show blurred`);
-        else if (width > tile * over) say(`over ${sizes}`, W, `${what} ${width.toFixed(1)} px wide at a window of ${W} px, for a tile of ${tile.toFixed(1)} px: more than ${Math.round((over - 1) * 100)} % over`);
-      }
-    }
-  } catch (e) {
-    return [`${where}: the posters of the catalog cannot be measured from the CSS (${e.message} is not read)`];
+  const said = `${what} announced (sizes=${JSON.stringify(sizes)})`;
+  for (let W = from; W <= to; W++) {
+    const width = lengthAt(sizeEntryAt(sizes, W), W);
+    const shown = shownAt(W);
+    if (width === null) say('none', W, `${said} at no length that can be read at a window of ${W} px`);
+    else if (width < shown - under) say('under', W, `${said} ${width.toFixed(1)} px wide at a window of ${W} px, for ${place} of ${shown.toFixed(1)} px: they would show blurred`);
+    else if (width > shown * over) say('over', W, `${said} ${width.toFixed(1)} px wide at a window of ${W} px, for ${place} of ${shown.toFixed(1)} px: more than ${Math.round((over - 1) * 100)} % over`);
   }
   return [...found.values()].map(({ text, widths }) => (widths.length > 1 ? `${text} — and so at ${widths.length} widths, up to ${widths.at(-1)} px` : text));
 }

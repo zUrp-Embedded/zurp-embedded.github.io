@@ -165,7 +165,7 @@ const TABS =
   RING +
   ROOT_CSS +
   CARD_CSS +
-  'html:has(.file-band){--file-band-h:54px;--sheet-gap:16px;--sheet-band-h:68px}@media (width<=639.98px){html:has(.file-band){--sheet-gap:8px}}' +
+  'html:has(.file-band){--file-band-h:54px;--sheet-gap:16px;--sheet-band-h:68px}@media (width<=859.98px){html:has(.file-band){--sheet-gap:8px}}' +
   '.sheets[data-astro-cid-x]{display:flex;flex-direction:column;gap:0}' +
   FOLDER_CSS +
   `.file-band[data-astro-cid-x]{position:sticky;top:var(--shell-bar-h,100px);z-index:40;height:var(--file-band-h);display:flex;align-items:stretch;padding:0 6px;${BAND_GROUND}}` +
@@ -394,7 +394,7 @@ test('4d. the folders behind in a staircase (tickets #102, #104, then #111): eac
 });
 
 // The folder and the loose sheet as the build writes them (ticket #104): the band of a block
-// (Block.astro), and the page's rules over it — its brown, its cover, stuck from 640 px.
+// (Block.astro), and the page's rules over it — its brown, its cover, stuck from 860 px.
 const BLOCK_BAND_CSS =
   '.block-band[data-astro-cid-b]{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 22px 15px;margin-bottom:4px;color:var(--cream)}' +
   '.block-band[data-astro-cid-b]:before{content:"";position:absolute;inset:0;z-index:-1;border-image-source:url(/texture/bandeau.webp)}';
@@ -402,10 +402,10 @@ const SHEET_COVER = `content:"";position:absolute;z-index:-2;top:calc(-1*var(--s
 const SHEET_STUCK = 'position:sticky;top:calc(var(--shell-bar-h,100px) + var(--file-band-h) + var(--sheet-gap));z-index:2';
 const SHEET_CSS =
   `${TABS}${BLOCK_BAND_CSS}.file-sheets>.block>.block-band{background-color:var(--brown)}.file-sheets>.block>.block-band:after{${SHEET_COVER}}` +
-  `@media (width>=640px){.file-sheets>.block>.block-band{${SHEET_STUCK}}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}`;
+  `@media (width>=860px){.file-sheets>.block>.block-band{${SHEET_STUCK}}.file-sheets>.block>.block-body [id]{scroll-margin-top:calc(var(--sheet-gap) + var(--sheet-band-h))}}`;
 const folderOf = (css) => fileFolderProblems(css, 'p').join('\n');
 
-test('4e. the folder and its loose sheet (ticket #104): the folder manila under the paper multiplied, the sheet on its paper, a gap around it of 12 px at least from 640 px and smaller under; the sheet\'s band, where it sticks, over the body and opaque, its cover the folder\'s top from the band of the tabs down into it — each property off fails', () => {
+test('4e. the folder and its loose sheet (ticket #104): the folder manila under the paper multiplied, the sheet on its paper, a gap around it of 12 px at least from 860 px and smaller under; the sheet\'s band, where it sticks, over the body and opaque, its cover the folder\'s top from the band of the tabs down into it — each property off fails', () => {
   assert.equal(folderOf(SITE_CSS), '', 'the styles of src/ as written');
   assert.equal(folderOf(SHEET_CSS), '');
   // The folder: a flat colour, the tile alone (a normal blend hides the manila), another colour; the sheet on the manila.
@@ -413,38 +413,38 @@ test('4e. the folder and its loose sheet (ticket #104): the folder manila under 
   assert.match(folderOf(SHEET_CSS.replace(FOLDER_CSS, FOLDER_CSS.replace(';background-blend-mode:multiply', ''))), /the folder \(`\.file-sheets`\) lays its paper in a normal blend: expected multiply — the paper's tile is opaque, and alone it hides the manila/);
   assert.match(folderOf(SHEET_CSS.replace(FOLDER_CSS, FOLDER_CSS.replace('background-color:var(--manila)', 'background-color:var(--orange)'))), /the folder \(`\.file-sheets`\) lies on "#e8641b": expected var\(--manila\), opaque — a manila folder/, 'the orange of the human\'s photographs: the accent, never the folder');
   assert.match(folderOf(SHEET_CSS.replace(CARD_CSS, CARD_CSS.replace('var(--paper)', 'var(--manila)'))), /the card of the sheet \(`\.block::before`\) lies on \["#e3c98f","url\(\/texture\/papier-carte\.webp\)"\]: expected its paper/);
-  // The gap: under 12 px from 640 px; as wide, or none, under 640 px.
-  assert.match(folderOf(SHEET_CSS.replace('--sheet-gap:16px;', '--sheet-gap:10px;')), /the gap at the top of the sheet \(`\.file-sheets` padding-top\) is 10 px: expected 12 px at least from 640 px — the folder seen around the loose sheet — at 640–1600 px/);
+  // The gap: under 12 px from 860 px; as wide, or none, under 860 px.
+  assert.match(folderOf(SHEET_CSS.replace('--sheet-gap:16px;', '--sheet-gap:10px;')), /the gap at the top of the sheet \(`\.file-sheets` padding-top\) is 10 px: expected 12 px at least from 860 px — the folder seen around the loose sheet — at 860–1600 px/);
   assert.match(folderOf(SHEET_CSS.replace(FOLDER_CSS, `${FOLDER_CSS}@media (width>=900px){.file-sheets[data-astro-cid-x]{padding-left:8px}}`)), /the gap on the left of the sheet .* is 8 px: expected 12 px at least .* — at 900–1600 px/, 'one side, at its widths');
-  assert.match(folderOf(SHEET_CSS.replace('{--sheet-gap:8px}', '{--sheet-gap:16px}')), /the gap at the bottom of the sheet .* is 16 px under 640 px: expected more than 0 and less than the 16 px of 640 px — on a narrow screen it would eat the text — at 320–639 px/);
-  assert.match(folderOf(SHEET_CSS.replace('{--sheet-gap:8px}', '{--sheet-gap:0px}')), /the gap on the right of the sheet .* is 0 px under 640 px: expected more than 0/);
+  assert.match(folderOf(SHEET_CSS.replace('{--sheet-gap:8px}', '{--sheet-gap:16px}')), /the gap at the bottom of the sheet .* is 16 px under 860 px: expected more than 0 and less than the 16 px of 860 px — on a narrow screen it would eat the text — at 320–859 px/);
+  assert.match(folderOf(SHEET_CSS.replace('{--sheet-gap:8px}', '{--sheet-gap:0px}')), /the gap on the right of the sheet .* is 0 px under 860 px: expected more than 0/);
   assert.match(folderOf(SHEET_CSS.replace('padding:var(--sheet-gap);', 'padding:var(--gap-unknown);')), /the folder's padding-top \(`\.file-sheets`\) is "var\(--gap-unknown\)", which cannot be read as a length/);
   // The sheet's band stuck: no colour under its picture, a translucent one, under the pills.
-  assert.match(folderOf(SHEET_CSS.replace('.file-sheets>.block>.block-band{background-color:var(--brown)}', '')), /the sheet's band stuck \(`\.file-sheets > \.block > \.block-band`\) has the background colour null: expected an opaque colour under its picture, whose middle is all but opaque — the text scrolling under it would show through — at 640–1600 px/);
+  assert.match(folderOf(SHEET_CSS.replace('.file-sheets>.block>.block-band{background-color:var(--brown)}', '')), /the sheet's band stuck \(`\.file-sheets > \.block > \.block-band`\) has the background colour null: expected an opaque colour under its picture, whose middle is all but opaque — the text scrolling under it would show through — at 860–1600 px/);
   assert.match(folderOf(SHEET_CSS.replace('{background-color:var(--brown)}', '{background-color:rgba(74,46,27,.9)}')), /has the background colour "rgba\(74,46,27,\.9\)": expected an opaque colour/);
   assert.match(folderOf(SHEET_CSS.replace(';z-index:2', '')), /the sheet's band stuck .* has the z-index null: expected a positive one — the positioned parts of the body \(the pills, the stamp\) would pass over it/);
   assert.match(folderOf(SHEET_CSS.replace(';z-index:2', ';z-index:0')), /has the z-index "0": expected a positive one/);
   // Its cover: none, on another ground, off the folder's top or sides, short of the band, over the picture, not absolute.
-  assert.match(folderOf(SHEET_CSS.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '')), /the sheet's band stuck .* has no cover \(its ::after, with a content\): between the band of the tabs and it, over the gap, the text scrolling up shows — at 640–1600 px/);
+  assert.match(folderOf(SHEET_CSS.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '')), /the sheet's band stuck .* has no cover \(its ::after, with a content\): between the band of the tabs and it, over the gap, the text scrolling up shows — at 860–1600 px/);
   assert.match(folderOf(SHEET_CSS.replace(SHEET_COVER, SHEET_COVER.replace('content:""', 'content:none'))), /has no cover/);
   assert.match(folderOf(SHEET_CSS.replace(SHEET_COVER, SHEET_COVER.replace(FOLDER_GROUND, 'background-color:var(--paper);background-image:url(/texture/papier-carte.webp)'))), /the cover over the sheet's band \(`\.file-sheets > \.block > \.block-band::after`\) lies on #f4ecd8 under url\(\/texture\/papier-carte\.webp\), expected the folder's ground \(#e3c98f under url\(\/texture\/papier-carte\.webp\), multiply\), opaque/);
   assert.match(folderOf(SHEET_CSS.replace(SHEET_COVER, SHEET_COVER.replace('background-color:var(--manila)', 'background-color:transparent'))), /the cover over the sheet's band .* lies on transparent under/);
-  assert.match(folderOf(SHEET_CSS.replace('top:calc(-1*var(--sheet-gap))', 'top:-4px')), /the cover over the sheet's band .* has top "-4px", expected the folder's padding-top out \(-16px\): from the band of the tabs, the folder's top — at 640–1600 px/);
+  assert.match(folderOf(SHEET_CSS.replace('top:calc(-1*var(--sheet-gap))', 'top:-4px')), /the cover over the sheet's band .* has top "-4px", expected the folder's padding-top out \(-16px\): from the band of the tabs, the folder's top — at 860–1600 px/);
   assert.match(folderOf(SHEET_CSS.replace('left:calc(-1*var(--sheet-gap))', 'left:0')), /has left "0", expected the folder's padding-left out \(-16px\): to the folder's edge/);
   assert.match(folderOf(SHEET_CSS.replace('height:calc(var(--sheet-gap) + 14px)', 'height:8px')), /is laid at top "calc\(-1\*16px\)", height "8px": expected it down to the band's top at least — a strip over the band left open/);
   assert.match(folderOf(SHEET_CSS.replace('position:absolute;z-index:-2', 'position:absolute;z-index:1')), /has the z-index "1", the band's picture \(`\.block-band::before`\) "-1": expected the cover under the picture, never over the band's drawing/);
   assert.match(folderOf(SHEET_CSS.replace('content:"";position:absolute;z-index:-2', 'content:"";position:relative;z-index:-2')), /has the position "relative", expected absolute/);
   // What the band lies in, cutting what passes it: the band would stick to it.
-  assert.match(folderOf(SHEET_CSS + '.sheets[data-astro-cid-x]{overflow-x:hidden}'), /`\.sheets` has overflow-x: hidden: the sheet's band, which lies in it, would stick to it, never under the band of the tabs — at 640–1600 px/);
+  assert.match(folderOf(SHEET_CSS + '.sheets[data-astro-cid-x]{overflow-x:hidden}'), /`\.sheets` has overflow-x: hidden: the sheet's band, which lies in it, would stick to it, never under the band of the tabs — at 860–1600 px/);
   // Stuck in a high window alone (ticket #194): read there all the same, and in a lower one it sticks in.
-  const HIGH = SHEET_CSS.replace('@media (width>=640px){.file-sheets', '@media (width>=640px) and (height>=720px){.file-sheets');
+  const HIGH = SHEET_CSS.replace('@media (width>=860px){.file-sheets', '@media (width>=860px) and (height>=720px){.file-sheets');
   assert.notEqual(HIGH, SHEET_CSS);
   assert.equal(folderOf(HIGH), '');
-  assert.match(folderOf(HIGH.replace(';z-index:2', '')), /the sheet's band stuck .* has the z-index null: expected a positive one .* — at 640–1600 px/);
+  assert.match(folderOf(HIGH.replace(';z-index:2', '')), /the sheet's band stuck .* has the z-index null: expected a positive one .* — at 860–1600 px/);
   assert.match(folderOf(HIGH.replace('.file-sheets>.block>.block-band{background-color:var(--brown)}', '')), /has the background colour null: expected an opaque colour/);
   assert.match(folderOf(HIGH.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '')), /has no cover \(its ::after, with a content\)/);
-  assert.match(folderOf(`${SHEET_CSS}@media (height<600px){.file-sheets>.block>.block-band{z-index:auto}}`), /has the z-index "auto": expected a positive one .* — in a window 1 px high — at 640–1600 px/, 'a lower window alone');
-  // Where it does not stick (under 640 px), no cover is asked: it scrolls with its sheet.
+  assert.match(folderOf(`${SHEET_CSS}@media (height<600px){.file-sheets>.block>.block-band{z-index:auto}}`), /has the z-index "auto": expected a positive one .* — in a window 1 px high — at 860–1600 px/, 'a lower window alone');
+  // Where it does not stick (under 860 px), no cover is asked: it scrolls with its sheet.
   assert.equal(folderOf(SHEET_CSS.replace(`.file-sheets>.block>.block-band:after{${SHEET_COVER}}`, '').replace(`{${SHEET_STUCK}}`, '{}')), '');
 });
 
