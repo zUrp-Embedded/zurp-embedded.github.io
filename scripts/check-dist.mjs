@@ -52,15 +52,14 @@
 //       brand/zurp-plate.webp, brand/signature.png                       the footer (ticket #115)
 //       brand/placeholders/<id>.webp, one per provisional poster          (src/lib/placeholder-posters.mjs)
 //       brand/posters/<slug>.webp                                      per product with a poster
-//       brand/icons/<slug>.webp                                        per product whose sheet names an `icon`
+//       brand/icons/<slug>.webp                                        per product with an icon
 //       brand/social/<slug>.jpg                                          per product
 //       brand/status/<slug>.json                                          per product
 //       brand/badges/<slug>/software.svg, brand/badges/<slug>/hardware.svg per product
 //       favicon.ico, favicon-16.png, favicon-32.png, icon-192.png, apple-touch-icon.png
 //   - (scripts/lib/check-icons.mjs) the file at brand/icons/<slug>.webp is not the image the sheet of
-//     the product names, whole, at its proportions — or, when that image is not usable, what the site
-//     shows in its place: its poster as brand/posters/<slug>.webp, else the provisional poster its slug
-//     picks —; or one is served for a product whose sheet names no icon;
+//     the product names, whole, at its proportions; or one is served for a product without an icon: its
+//     sheet names none, or one that cannot be used;
 //   - for a product whose built catalog holds an ESP Web Tools publication (ticket #101,
 //     src/lib/install.mjs): its manifest <slug>/firmware/<id>/manifest.json is missing, not of the
 //     size the catalog gives, or not JSON; a file it names is missing beside it or not of the size
@@ -451,7 +450,7 @@ import { licenseBadgePath } from '../src/lib/license-badge.mjs';
 import { statusBadgePath } from '../src/lib/status-badge.mjs';
 import { SIGNATURE_PATH } from '../src/lib/signature-image.mjs';
 import { PLACEHOLDER_IDS, placeholderFor, placeholderPath } from '../src/lib/placeholder-posters.mjs';
-import { iconPath, keptIcons } from '../src/lib/product-icons.mjs';
+import { iconOriginal, iconUrlPath } from '../src/lib/brand-icon.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 import { stampLines } from '../src/lib/stamp-line.mjs';
 import { ENGINE_SLUG, builtCommit, shortRev } from '../zurp-o-matic/build-stamp.mjs';
@@ -489,12 +488,12 @@ const FIXED_URLS = [
   'icon-192.png',
   'apple-touch-icon.png',
 ];
-// Stable URLs per product: its icon's only when its sheet names one (the organisation README cites it
-// then, whatever became of the image: src/lib/product-icons.mjs), its poster's only when it has one (the engine publishes a product without
-// one: `posterPath` null, zurp-o-matic/catalog/read.mjs — the README kit cites none for it).
+// Stable URLs per product: its poster's and its icon's only when it has one (the engine publishes a
+// product without: `posterPath`, `iconPath` and `iconFile` null, zurp-o-matic/catalog/read.mjs — the README
+// kit cites none for it).
 const productUrls = (p) => [
   ...(p.posterPath === null ? [] : [`brand/posters/${p.slug}.webp`]),
-  ...(p.icon === undefined ? [] : [iconPath(p.slug)]),
+  ...(p.iconFile === null ? [] : [iconUrlPath(p.slug)]),
   `brand/social/${p.slug}.jpg`,
   statusBadgePath(p.slug),
   ...LICENSE_KINDS.map((kind) => licenseBadgePath(p.slug, kind)),
@@ -598,11 +597,9 @@ for (const slug of posterless) {
 console.log(`Without a poster, the provisional poster its slug picks on its tile: ${posterless.map((slug) => `${slug} (${placeholderFor(slug)})`).join(', ') || 'no product'}`);
 
 // --- 3b. The icons of the organisation README ------------------------------------------------------
-const icons = keptIcons(repoRoot);
-errors.push(...(await iconProblems(distDir, catalog.products, icons, readConfig(repoRoot).members.assets)));
-const withIcon = catalog.products.filter((p) => p.icon !== undefined).map((p) => p.slug);
-const unusable = withIcon.filter((slug) => !icons[slug]?.original);
-console.log(`Icons of the organisation README: ${withIcon.length} compared with the image the sheet names (${withIcon.join(', ') || 'no product'}); not usable, a poster in their place: ${unusable.join(', ') || 'none'}`);
+errors.push(...(await iconProblems(distDir, catalog.products, (file) => readFileSync(iconOriginal(repoRoot, file)))));
+const withIcon = catalog.products.filter((p) => p.iconFile !== null).map((p) => p.slug);
+console.log(`Icons of the organisation README: ${withIcon.length} compared with the image the sheet names (${withIcon.join(', ') || 'no product'}), none served for another product`);
 
 // --- 4. What each product publishes to install: its ESP folder, its bench, no stray bench ----------
 // The guard of the engine's install tool (zurp-o-matic/install/check-dist.mjs).

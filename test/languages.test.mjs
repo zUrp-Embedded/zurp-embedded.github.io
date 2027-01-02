@@ -164,7 +164,7 @@ function play(script, { languages, storage }) {
     addEventListener: (type, fn) => (handlers[type] = fn),
   };
   const localStorage = { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) };
-  const api = runInNewContext(script, { window: { document: doc, navigator: { languages }, localStorage } });
+  const api = runInNewContext(script, { window: { document: doc, navigator: { languages }, localStorage, addEventListener: () => {} } });
   return {
     shown: () => [api.lang(), attributes.lang, attributes['data-lang-shown']],
     pressed: () => buttons.map((b) => [b.own['data-lang-choice'], b.own['aria-pressed']]),
@@ -201,11 +201,11 @@ test('3. the script of the built page shows the reader\'s language: the browser\
   const fr = pageInLanguage(page('basilisk'), 'fr');
   assert.ok(text(fr).includes(sheet('basilisk').tagline.fr), 'the French tagline, read in French');
   // Mutants of the order, made from the page's own script: each is caught by the same scenarios.
-  const chosen = '(s !== null && langs.indexOf(s) >= 0 ? s : null) || preferred() || cfg.defaultLang';
+  const chosen = '(langs.indexOf(s) >= 0 ? s : null) || preferred() || cfg.defaultLang';
   assert.ok(script.includes(chosen), 'the order of the engine, in the page');
   for (const [name, order] of [
-    ['the browser before the button', 'preferred() || (s !== null && langs.indexOf(s) >= 0 ? s : null) || cfg.defaultLang'],
-    ['no browser', '(s !== null && langs.indexOf(s) >= 0 ? s : null) || cfg.defaultLang'],
+    ['the browser before the button', 'preferred() || (langs.indexOf(s) >= 0 ? s : null) || cfg.defaultLang'],
+    ['no browser', '(langs.indexOf(s) >= 0 ? s : null) || cfg.defaultLang'],
     ['no button', 'preferred() || cfg.defaultLang'],
   ]) {
     assert.notDeepEqual(orderProblems(script.replace(chosen, order), home.replace(chosen, order)), [], `the mutant « ${name} » is caught`);
@@ -288,10 +288,10 @@ test('7. the guard of the mechanism (langPageProblems): every built page passes;
   fails(kraken.replaceAll(/data-lang-group="en fr"/g, 'data-lang-group="en"').replaceAll(/<span class="lang-version" lang="fr" data-lang-off>[^<]*<\/span>/g, ''), /no version in fr/);
 });
 
-test('8. the snapshot the build wrote is of contract 15 (zurp-o-matic v1.1.0), Basilisk\'s tagline in it as the sheet writes it; the README kit of the site, from it: the organisation README writes Basilisk\'s tagline in both languages, in the sheet\'s order, never [object Object]; a tagline written once as before', { skip: built }, () => {
+test('8. the snapshot the build wrote is of contract 16 (zurp-o-matic v1.2.0), Basilisk\'s tagline in it as the sheet writes it; the README kit of the site, from it: the organisation README writes Basilisk\'s tagline in both languages, in the sheet\'s order, never [object Object]; a tagline written once as before', { skip: built }, () => {
   const snapshot = JSON.parse(readFileSync(join(ROOT, '.zurp-catalog', 'remote.json'), 'utf8'));
-  assert.equal(SNAPSHOT_CONTRACT, 15);
-  assert.equal(snapshot.contract, 15, 'the snapshot of the build: contract 15');
+  assert.equal(SNAPSHOT_CONTRACT, 16);
+  assert.equal(snapshot.contract, 16, 'the snapshot of the build: contract 16');
   assert.deepEqual(snapshot.products.find((p) => p.slug === 'basilisk').tagline, sheet('basilisk').tagline, 'a table of languages, kept as written');
   const out = mkdtempSync(join(tmpdir(), 'zurp-kit-'));
   try {
@@ -493,7 +493,7 @@ function browse(html, { languages = [], storage = {}, script = true } = {}) {
     addEventListener: (type, fn) => (handlers[type] = fn),
   };
   const api = script
-    ? runInNewContext(scriptOf(html), { window: { document: doc, navigator: { languages }, localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) } } })
+    ? runInNewContext(scriptOf(html), { window: { document: doc, navigator: { languages }, localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => (storage[k] = String(v)) }, addEventListener: () => {} } })
     : null;
   const view = () => {
     const hides = hidesOf([...own, ...styles.map((s) => s.textContent)].join(''));

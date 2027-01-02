@@ -111,10 +111,10 @@ test('4b. `description`, which the site shows nowhere, never counts: absent, wri
   assert.deepEqual(await messages({ tagline: { en: 'x' }, description: { en: ['x'] } }), notice('no French: field `tagline`'));
 });
 
-test('4c. `icon`, a file, never counts: written once, nothing is said; by language, in one or in both, it is refused, and no language is asked for', async () => {
+test('4c. `icon`, a field of the engine, never counts: written once, nothing is said; by language, in one or in both, the engine leaves it out, and no language is asked for', async () => {
   assert.deepEqual(await messages({ icon: 'poster.png' }), []);
   for (const icon of [{ en: 'poster.png' }, { fr: 'poster.png' }, both('poster.png')]) {
-    assert.deepEqual(await messages({ icon }), [['org-left-out', 'repository gizmo (9_Assets/zurp.yml): field `icon`: written by language, when it names one file, without a language — left out, the organisation README shows the poster in its place']]);
+    assert.deepEqual(await messages({ icon }), [['sheet-field-left-out', 'repository gizmo (9_Assets/zurp.yml): field `icon`: must name a file of 9_Assets/ — the field `icon` is left out, the product is published without it']]);
   }
 });
 

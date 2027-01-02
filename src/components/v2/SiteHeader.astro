@@ -90,7 +90,8 @@
 // 860 px it does not jump from one form to the other. In the full header under 860 px, one over the
 // other on the right of the plate, centred on it, 45 px down; in the bar, side by side in
 // its top right corner, 12 px down, as the plate as it shows (ticket #213). The full header's scrolls away with it; the bar's sits in its brown, hidden and
-// inert with the bar at the top of the home page. Neither form puts anything under it.
+// inert with the bar at the top of the home page: between the two, as the bar fades in, there may be
+// no button in view, accepted. Neither form puts anything under it.
 // The bar's words stop short of it from 860 px; under it, its plate, centred, slides left on a page
 // under 356 px to stay 6 px off the button. Without JavaScript it does nothing, and no button shows (LangHead.astro).
 //
@@ -693,7 +694,8 @@ const Bar = home ? 'div' : 'header';
    * right, which `100vw` counts — 23 times its size wide, its tracking all but none there, 0.06 em from
    * 334 px —, the small print under it always smaller. The motto's room is 649 px at most
    * (ticket #246): whole, the French is some 764 px wide at its largest, and would go on one line from
-   * 834 px of window; the English, some 406 px, holds on one.
+   * 834 px of window; the English, some 406 px, holds on one. At its largest the motto is 16 px, and
+   * 21 px one pixel wider, in the other version: a step, wanted.
    */
   @media (max-width: 859.98px) {
     .shell-full-inner {

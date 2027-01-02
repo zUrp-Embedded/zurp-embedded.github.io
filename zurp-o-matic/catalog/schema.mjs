@@ -21,7 +21,7 @@ import { notInstalled } from '../packages.mjs';
 
 const { z } = await import('astro/zod').catch(notInstalled('astro'));
 
-/** The file names a poster may have, and the image of a README header. */
+/** The file names an image of a sheet may have: a poster, the image of a README header, an icon. */
 export const POSTER_EXT = /\.(png|jpe?g|webp|avif)$/i;
 
 const isMapping = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -115,10 +115,11 @@ export function sheetFieldSchema(spec) {
 }
 
 /**
- * An image a sheet names (IMAGE_FIELDS of fields.mjs), its poster or the image of its README header: a
- * file of the assets folder, by a path inside it, of a format POSTER_EXT names.
- * The image of the README header is optional like the poster, and one ill-formed is left out the same:
- * the header then shows the poster. The poster is optional (sheetShape): a sheet without one, or whose `poster` is ill-formed, publishes its product
+ * An image a sheet names (IMAGE_FIELDS of fields.mjs), its poster, the image of its README header or
+ * its icon: a file of the assets folder, by a path inside it, of a format POSTER_EXT names. Two fields
+ * may name the same file.
+ * The image of the README header and the icon are optional like the poster, and one ill-formed is left
+ * out the same: the header, or the table of the organisation README, then shows the poster. The poster is optional (sheetShape): a sheet without one, or whose `poster` is ill-formed, publishes its product
  * without a poster (readSheet, read.mjs) — the doctrine « blocking by danger only » (2026-12-02):
  * the pages and the README kit render a product without one. A path out of the assets folder (a
  * leading /, a `..`) stays refused, as it always was: it is never read (read.mjs reads only a
@@ -166,7 +167,7 @@ const kindsSchema = () =>
 
 /**
  * The fields of a sheet: the base's a member writes (name, section, status; poster, readmeImage,
- * kinds, custom, url, docs, optional — fields.mjs), then the organisation's, in their order. Only the
+ * icon, kinds, custom, url, docs, optional — fields.mjs), then the organisation's, in their order. Only the
  * organisation's may be written by language (sheetFieldSchema, languages.mjs): the base's are the
  * engine's — identifiers, a name, files, URLs —, each written once.
  *
@@ -190,6 +191,7 @@ export function sheetShape({ members: { assets }, sheetFields }) {
     status: fieldSchema({ type: 'text' }),
     poster: imageSchema(assets).optional(),
     readmeImage: imageSchema(assets).optional(),
+    icon: imageSchema(assets).optional(),
     kinds: kindsSchema(),
     // The label of the nature `custom` (natures.mjs): a non-empty text — written empty, it is ill-typed.
     custom: z.string({ error: 'must be a non-empty text (the label of the nature custom)' }).trim().min(1, { error: 'must be a non-empty text (the label of the nature custom)' }).optional(),
@@ -300,7 +302,8 @@ export function readSheet(sheet, config) {
  * The fields of a product, in their order: its slug and origin, the sheet's fields but its images,
  * what the engine reads of its repository, the path of its poster there and the file of its poster
  * — both null for a product published without a poster (read.mjs), never a path to a file that is
- * not there —, and the path of the image of its README header, null without one, the same.
+ * not there —, the path of the image of its README header, null without one, and the path and the
+ * file of its icon, null both without one, the same.
  * @param {Parameters<typeof sheetShape>[0] & { artifacts: { kinds: Record<string, unknown> }, repoFiles: readonly string[] }} config
  * @param {import('astro/zod').ZodType} [image] the content collection's schema of a local image
  *   (Astro's image()), for the images of the manual
@@ -331,6 +334,8 @@ function productShape(config, image) {
     posterPath: z.string().nullable(),
     posterFile: z.string().nullable(),
     readmeImagePath: z.string().nullable(),
+    iconPath: z.string().nullable(),
+    iconFile: z.string().nullable(),
   };
 }
 
@@ -344,14 +349,15 @@ export function productSchema(config) {
 
 /**
  * The schema of the site's content collection of products: the product, its poster given as
- * `poster` in place of the snapshot's file name (null for a product without a poster), and each
- * image of its manual given as `image` too, both local files of the snapshot through `image`
+ * `poster` in place of the snapshot's file name (null for a product without a poster), its icon as
+ * `icon` the same, and each image of its manual given as `image` too, all local files of the snapshot
+ * through `image`
  * (Astro's image() of the collection). The image of its README header is its path in the repository
  * only (`readmeImagePath`), as the snapshot has it: no local file.
  * @param {Parameters<typeof productShape>[0]} config
  * @param {import('astro/zod').ZodType} image
  */
 export function collectionSchema(config, image) {
-  const { posterFile: _, ...shape } = productShape(config, image);
-  return z.object({ ...shape, poster: image.nullable() });
+  const { posterFile: _poster, iconFile: _icon, ...shape } = productShape(config, image);
+  return z.object({ ...shape, poster: image.nullable(), icon: image.nullable() });
 }

@@ -22,9 +22,6 @@
 // norm of § 7 of the guide (a notice); an in-page link of such a file that leads nowhere, shown
 // without its link (a notice). No file is left out for its language: the page shows every
 // language a tab is written in (src/lib/manual.mjs).
-// And an `icon` written by language, which the engine accepts of any text: it names one file, so it is
-// left out (`org-left-out`), whatever the languages (src/lib/product-icons.mjs says what the
-// organisation README shows then).
 // And, once per product, the languages expected of its sheet and of its manual it misses, English or
 // French (src/lib/expected-languages.mjs, languageProblems): a notice, nothing left out.
 //
@@ -98,18 +95,6 @@ export function sheetDataOf(product) {
 }
 
 /**
- * The problem of an icon written by language (src/lib/product-icons.mjs), as a list; empty without one.
- * @param {{ origin: string, posterPath: string | null, icon?: unknown }} product
- */
-function iconProblems(product) {
-  if (langEntries(product.icon) === null) return [];
-  const SHEET = sheetOf();
-  const instead = product.posterPath === null ? 'a provisional poster' : 'the poster';
-  const message = `${product.origin} (${SHEET}): field \`icon\`: written by language, when it names one file, without a language — left out, the organisation README shows ${instead} in its place`;
-  return [{ kind: 'org-left-out', release: null, file: SHEET, field: 'icon', message }];
-}
-
-/**
  * The organisation's reading of a product of the snapshot.
  * @param {{ origin: string, repo: string, artifacts: any, repoFiles: Record<string, string | null>, manual?: any } & Record<string, unknown>} product
  * @param {{ bytes: (sha256: string) => Buffer }} io the bytes of a downloaded artifact
@@ -121,7 +106,7 @@ export function interpret(product, { bytes }) {
   const fields = Object.keys(configOf().sheetFields).filter((k) => !(k in data) || data[k] !== null);
   return {
     fields: { install, hardwareLicense: hardwareLicenseOf(product.repoFiles?.[HARDWARE_LICENSE_FILE]), ...data },
-    problems: [...dataProblems, ...iconProblems(product), ...installProblems, ...manualProblems({ ...product, ...data }), ...languageProblems(product, { fields, tabs: manualTabIds() })],
+    problems: [...dataProblems, ...installProblems, ...manualProblems({ ...product, ...data }), ...languageProblems(product, { fields, tabs: manualTabIds() })],
     published,
   };
 }

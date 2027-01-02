@@ -195,6 +195,15 @@ tampons « Software · … » et « Hardware · … ».
 GitHub met en cache les images des README : après un build, un badge peut montrer l'ancienne valeur
 pendant quelques minutes.
 
+**Les trois images de la fiche.** Une fiche peut nommer trois images, chacune facultative, chacune pour
+un endroit. Deux d'entre elles, ou les trois, peuvent nommer le même fichier.
+
+| champ | à quoi elle sert | sans elle |
+|---|---|---|
+| `poster:` | l'affiche, sur le site : la tuile de l'accueil, le haut de la page du produit, sa carte d'aperçu. Elle est aussi montrée à la place de l'une ou l'autre des deux suivantes, quand le produit ne l'a pas | le site montre un plan d'ingénieur |
+| `readmeImage:` | l'image de l'en-tête du README du produit | l'affiche, sinon aucune image |
+| `icon:` | l'image du produit dans les tableaux de projets du README de l'organisation | l'affiche, sinon aucune image |
+
 **L'affiche, facultative.** La fiche d'un produit peut nommer son affiche (`poster:` de
 `9_Assets/zurp.yml`). Un produit sans affiche — la fiche n'en nomme pas, ou le fichier qu'elle nomme
 est absent, hors de `9_Assets/`, d'un format refusé ou illisible — **est publié quand même** : le site
@@ -279,17 +288,17 @@ icon: <icône>.png                   # dans 9_Assets/, à côté de la fiche
   {{#posterFormats}}`.{{{ext}}}`{{^last}}, {{/last}}{{/posterFormats}}, et dont le contenu est bien une image.
 - **Sa taille** : le tableau la montre large de 100 px, entière, à ses proportions. Un carré de 200 px de
   côté ou plus suffit ; un fond transparent est gardé.
-- **Elle peut être le fichier de l'affiche** : `icon` et `poster` nomment alors le même fichier, un usage
-  normal.
+- **Elle peut être le fichier de l'affiche**, ou celui de `readmeImage:` : les deux champs nomment alors le
+  même fichier, un usage normal.
 - **Une fiche qui n'en nomme pas** garde la miniature de l'affiche dans ce tableau, et rien n'est signalé.
-- **Elle s'écrit une seule fois, jamais par langue** : une icône écrite par langue n'est pas montrée.
-- **Quand l'icône ne peut pas être montrée** — le fichier est absent du dépôt, hors de `9_Assets/`, d'un
-  autre format, illisible, ou écrit par langue —, le produit est publié quand même et le tableau montre
-  son affiche ; sans affiche non plus, un plan d'ingénieur du site ou aucune image. Le journal du build
-  du site nomme le dépôt, le champ et la raison.
-- **Le contrôle en CI du dépôt ne voit pas une icône absente ou illisible**, ni une icône écrite par
-  langue : il n'avertit que d'un chemin hors de `9_Assets/` ou d'un format refusé. Après la publication
-  du site, regarde ta ligne du README de l'organisation.
+- **Elle s'écrit une seule fois, jamais par langue**, comme tout champ du moteur (§ 5).
+- **Une icône déclarée mais inutilisable est une faute** : le fichier est absent du dépôt, hors de
+  `9_Assets/`, d'un autre format ou illisible, ou le champ est écrit par langue. Le produit est publié
+  quand même, sans elle. Le rapport du build du site et le contrôle en CI du dépôt la signalent, dans les
+  mêmes mots ; le contrôle l'écrit en avertissement, et passe. Pose le fichier, ou retire `icon:` de la
+  fiche.
+- **Le tableau montre alors l'affiche**, comme pour une fiche sans `icon:` ; si le produit n'a pas
+  d'affiche non plus, sa ligne n'a pas d'image.
 
 **Le pied de page**, le même pour tous les produits. Copie le bloc de `footer.md` (ce dossier :
 [`zUrp-Embedded/.github` → `readme-kit/footer.md`]({{{orgUrl}}}/.github/blob/main/readme-kit/footer.md))
@@ -698,9 +707,8 @@ nomme, avec le dépôt et le champ. Le reste de la fiche est publié.
 Chaque champ de la fiche propre à l'organisation — `tagline`, `slogan`, `category`, `description`,
 `basedOn`, `posterAlt`, et les trois données ci-dessus — s'écrit une fois, ou **une fois par
 langue** : sous le champ, une ligne par langue, son étiquette de langue (`en`, `fr`, `pt-BR`…) puis
-sa valeur. Un seul ne s'écrit jamais par langue : `icon`, un fichier (§ 2, « L'icône, facultative »).
-Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`) s'écrivent une
-fois. Le site n'affiche `description` nulle part : il est inutile de l'écrire (une fiche qui l'écrit déjà peut le
+sa valeur. Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`, `icon`) s'écrivent
+une fois. Le site n'affiche `description` nulle part : il est inutile de l'écrire (une fiche qui l'écrit déjà peut le
 garder).
 
 ```yaml
@@ -738,7 +746,7 @@ category:
   - un champ écrit par langue, sans le français ou sans l'anglais ;
   - `tagline`, `measurements` et `fileStatus` écrits une seule fois, sans langue.
 
-  Il ne compte jamais `installCommand`, une commande, ni `description`, ni `icon`, un fichier,
+  Il ne compte jamais `installCommand`, une commande, ni `description`,
   ni un champ absent ; `slogan`,
   `category`, `basedOn` et `posterAlt` peuvent s'écrire une seule fois : un nom ou une blague vaut
   souvent dans toutes les langues. Une étiquette régionale vaut sa langue (`fr-CA` est du français).
@@ -809,8 +817,8 @@ GitHub, jamais son API, sans jeton), puis contrôle le dépôt :
 - **elle passe** sinon, les avertissements dans son journal : ce que le build publierait sans, ou
   tel qu'écrit (un champ obligatoire absent, un champ mal formé, un champ inconnu, une section ou un
   statut hors du vocabulaire : « Démarrer un projet »), une fiche sans `poster:` (un simple avis : § 2,
-  « L'affiche, facultative »), une affiche ou une image du README absente, illisible
-  ou dont l'extension n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
+  « L'affiche, facultative »), une affiche, une image du README ou une icône absente,
+  illisible ou dont l'extension n'est pas le format de ses octets, une faute de déclaration des natures, une exigence de nature
   non remplie, à tout statut, aucune nature déclarée, un fichier ou une image du manuel, et les écarts
   au kit (plus bas), avec les mots du rapport du build. Quand il ne peut pas lire un fichier du kit
   qu'il compare, il le dit (`kit comparison not run`, en le nommant) et contrôle le reste. Un dépôt

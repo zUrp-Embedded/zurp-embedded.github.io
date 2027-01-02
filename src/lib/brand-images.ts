@@ -21,10 +21,10 @@
 //                                                                     (src/data/catalog.ts)
 //   https://zurp-embedded.github.io/brand/icons/<slug>.webp        picture of one product in the
 //                                                                     organisation README, only when
-//                                                                     its sheet names an `icon`: that
-//                                                                     icon, 200 px wide at most, else
-//                                                                     what the site shows in its place
-//                                                                     (src/lib/product-icons.mjs)
+//                                                                     the engine has its icon (`icon`
+//                                                                     of its sheet, usable): 200 px
+//                                                                     wide at most
+//                                                                     (src/lib/brand-icon.mjs)
 //   https://zurp-embedded.github.io/brand/social/<slug>.jpg        GitHub "Social preview" card of
 //                                                                     one product's repository,
 //                                                                     1280 × 640 px JPEG (GitHub's
@@ -79,8 +79,8 @@
 //   src/pages/brand/posters/[slug].webp.ts      ← each catalog product's `poster` (src/data/catalog.ts:
 //                                                 the product repository's sheet), weighed by
 //                                                 src/lib/poster-images.ts
-//   src/pages/brand/icons/[slug].webp.ts        ← the icon each product's sheet names, as the build
-//                                                 read it (src/lib/product-icons.mjs)
+//   src/pages/brand/icons/[slug].webp.ts        ← the icon of each product that has one, as the engine
+//                                                 keeps it (src/lib/brand-icon.mjs)
 //   src/pages/brand/social/[slug].jpg.ts        ← each product's `poster`, `name`, `slogan`
 //                                                 (composition: src/lib/social-card.ts)
 //   src/pages/brand/zurp-plate.webp.ts          ← src/assets/brand/zurp-embedded-plaque.png

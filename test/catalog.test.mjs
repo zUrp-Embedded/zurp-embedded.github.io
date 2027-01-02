@@ -674,11 +674,23 @@ test('7. the README kit is generated from the built catalog: one header per prod
     'icon: <icône>.png',
     'un fichier de `9_Assets/`, par son chemin dans ce dossier (sans `/` en tête ni `..`), d\'un de ces formats : `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, et dont le contenu est bien une image',
     '**Elle ne sert que là.**',
-    "**Elle peut être le fichier de l'affiche**",
+    "**Elle peut être le fichier de l'affiche**, ou celui de `readmeImage:`",
     "**Une fiche qui n'en nomme pas** garde la miniature de l'affiche dans ce tableau, et rien n'est signalé.",
     '**Elle s\'écrit une seule fois, jamais par langue**',
-    "**Le contrôle en CI du dépôt ne voit pas une icône absente ou illisible**",
+    "**Une icône déclarée mais inutilisable est une faute** : le fichier est absent du dépôt, hors de `9_Assets/`, d'un autre format ou illisible, ou le champ est écrit par langue. Le produit est publié quand même, sans elle.",
+    'Le rapport du build du site et le contrôle en CI du dépôt la signalent, dans les mêmes mots ; le contrôle l\'écrit en avertissement, et passe.',
+    "**Le tableau montre alors l'affiche**, comme pour une fiche sans `icon:` ; si le produit n'a pas d'affiche non plus, sa ligne n'a pas d'image.",
   ]) assert.ok(icon.includes(said), `the icon: ${said}`);
+  // Before the engine read it (v1.2.0), the check in CI did not see these, and a drawing stood in.
+  for (const former of ['ne voit pas', "plan d'ingénieur", 'Le journal du build']) assert.ok(!icon.includes(former), `the icon, no longer said: ${former}`);
+  // What each of the three images of a sheet is for, side by side.
+  const three = part('**Les trois images de la fiche.**', "**L'affiche, facultative.**");
+  for (const said of [
+    "Deux d'entre elles, ou les trois, peuvent nommer le même fichier.",
+    "| `poster:` | l'affiche, sur le site :",
+    "| `readmeImage:` | l'image de l'en-tête du README du produit | l'affiche, sinon aucune image |",
+    "| `icon:` | l'image du produit dans les tableaux de projets du README de l'organisation | l'affiche, sinon aucune image |",
+  ]) assert.ok(three.includes(said), `the three images: ${said}`);
   const layout = part('### Un seul fichier, ou deux', '### Un exemple pour un appareil');
   for (const said of [
     "par l'ancre du titre qui ouvre cette partie, quel que soit ce titre",
@@ -694,9 +706,8 @@ test('7. the README kit is generated from the built catalog: one header per prod
     assert.ok(example.includes(said) && section2.split(said).length === 2, `in the example only: ${said}`);
   }
   assert.doesNotMatch(section2, /une seule voix|promet de ridiculiser|Deux langues : le français, puis l'anglais/, 'no tone, no paragraph, no order imposed any more');
-  assert.ok(flat.includes('Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`)'), 'the fields of the engine, `readmeImage` among them');
-  assert.ok(flat.includes("Un seul ne s'écrit jamais par langue : `icon`, un fichier (§ 2, « L'icône, facultative »)"), '`icon`, never by language');
-  assert.ok(flat.includes("une affiche ou une image du README absente, illisible ou dont l'extension n'est pas le format de ses octets"), 'what the check of a member says of the images');
+  assert.ok(flat.includes('Les champs du moteur (`name`, `section`, `status`, `poster`, `readmeImage`, `icon`) s\'écrivent une fois.'), 'the fields of the engine, `readmeImage` and `icon` among them, never by language');
+  assert.ok(flat.includes("une affiche, une image du README ou une icône absente, illisible ou dont l'extension n'est pas le format de ses octets"), 'what the check of a member says of the images');
   assert.ok(flat.includes('**La casse ne compte pas dans `section:` et `status:`**'), 'the case of a section and of a status');
   for (const former of ['Ne le recolle pas', 'ne le recolle pas', "n'en a pas dans son bloc", 'sa fiche, son affiche, son manuel']) assert.ok(!flat.includes(former), `no longer said: ${former}`);
   // The human's decision of 2026-12-28: the engineering drawing of a tool or of a library is its
@@ -718,7 +729,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
     '`tagline`, `measurements` et `fileStatus` écrits une seule fois, sans langue',
     // The human's decision of 2026-12-29: `description`, shown nowhere, is asked of nobody.
     "Le site n'affiche `description` nulle part : il est inutile de l'écrire",
-    'Il ne compte jamais `installCommand`, une commande, ni `description`, ni `icon`, un fichier, ni un champ absent',
+    'Il ne compte jamais `installCommand`, une commande, ni `description`, ni un champ absent',
     '**Le contrôle en CI du dépôt ne donne pas cet avis** : seul le rapport du build du site le porte.',
   ]) assert.ok(byLanguage.includes(said), `the languages of a sheet: ${said}`);
   assert.ok(flat.slice(flat.indexOf('### Ce que le site signale')).includes('un onglet sans fichier en français ou sans fichier en anglais'), 'the languages of a manual, in what the site reports');
@@ -831,7 +842,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   for (const p of products) {
     const row = projectRows.find((r) => r.includes(`>${p.name}</a></b>`));
     const links = [...row.matchAll(/<a href="([^"]*)">(.*?)<\/a>/g)].map(([, href, shown]) => [href, shown.replace(/^<img src="([^"]*)".*$/, '$1')]);
-    const picture = p.icon !== undefined ? 'icons' : p.posterPath !== null ? 'posters' : null;
+    const picture = p.iconPath !== null ? 'icons' : p.posterPath !== null ? 'posters' : null;
     assert.deepEqual(links, [
       ...(picture ? [[p.repo, `https://zurp-embedded.github.io/brand/${picture}/${p.slug}.webp`]] : []),
       [p.repo, p.name],
@@ -847,7 +858,7 @@ test('7. the README kit is generated from the built catalog: one header per prod
   // The org README lives in another repository: its posters keep their absolute URLs (ticket #83) —
   // none for a product without a poster, whose URL the site does not serve.
   assert.deepEqual(products.filter((p) => p.posterPath === null).map((p) => p.slug), ['berserker'], 'Berserker, without a poster in the built catalog');
-  for (const p of products) assert.equal(org.includes(`/brand/posters/${p.slug}.webp`), p.posterPath !== null && p.icon === undefined, `${p.slug}: poster URL in the organisation README, only with a poster and no icon`);
+  for (const p of products) assert.equal(org.includes(`/brand/posters/${p.slug}.webp`), p.posterPath !== null && p.iconPath === null, `${p.slug}: poster URL in the organisation README, only with a poster and no icon`);
   assert.deepEqual(products.filter((p) => org.includes(`/brand/icons/${p.slug}.webp`)).map((p) => p.slug).sort(), ['golem', 'sphinx'], 'icon URL, for the two sheets that name one');
 });
 
@@ -1003,7 +1014,7 @@ const NEW_KEYS = ['measurements', 'fileStatus', 'installCommand'];
  * and the organisation's fields, zurp-o-matic/catalog/schema.mjs) and what the site's interpretation
  * adds (`hardwareLicense`, `install`); `basedOn` only when its sheet has one.
  */
-const KEYS_BEFORE = ['slug', 'origin', 'name', 'section', 'status', 'tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'readmeImagePath', 'hardwareLicense', 'install'];
+const KEYS_BEFORE = ['slug', 'origin', 'name', 'section', 'status', 'tagline', 'slogan', 'category', 'description', 'posterAlt', 'accent', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'readmeImagePath', 'iconPath', 'iconFile', 'hardwareLicense', 'install'];
 /** A sheet carrying `results` (YAML items) under valid conditions. */
 const withResults = (results) => `${VALID_SHEET}measurements:
   conditions: { machine: m, runs: 1, statistic: median, date: 2026-11-20, commit: 'abcdef1' }
@@ -1512,7 +1523,7 @@ test('22. the image a sheet names for its README (`readmeImage`): its block show
   // The organisation README: the icon a sheet names for it, else the poster of a product that has one, at the site's address, and no other picture of a product.
   const orgReadme = readFileSync(join(out, 'profile', 'README.md'), 'utf8');
   const pictures = [...orgReadme.matchAll(/<img src="([^"]*)"/g)].map((m) => m[1]).filter((src) => !/^https:\/\/img\.shields\.io\/|\/brand\/zurp-plate\.webp$/.test(src));
-  assert.deepEqual(pictures.sort(), products.filter((p) => p.icon !== undefined || p.posterPath !== null).map((p) => `https://zurp-embedded.github.io/brand/${p.icon === undefined ? 'posters' : 'icons'}/${p.slug}.webp`).sort());
+  assert.deepEqual(pictures.sort(), products.filter((p) => p.iconPath !== null || p.posterPath !== null).map((p) => `https://zurp-embedded.github.io/brand/${p.iconPath === null ? 'posters' : 'icons'}/${p.slug}.webp`).sort());
   assert.doesNotMatch(orgReadme, /gremlin-dashboard|shots\/|9_Assets/, 'nothing of an image named for a README');
 });
 

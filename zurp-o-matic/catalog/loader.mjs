@@ -38,6 +38,8 @@
 //        posters/<slug>.<ext>   each poster (none for a product without one), named after the SLUG (Astro names the optimised
 //                               variants after the source file: _astro/<slug>.<hash>.webp, the
 //                               names the posters of src/assets/posters/ had before ticket #49);
+//        icons/<slug>.<ext>     each icon, in its original bytes, named the same (none for a
+//                               product without one): the site produces its own variants of it;
 //        artifacts/<sha256>     each artifact of a product's release the engine downloads (the
 //                               `download` kinds of the configuration, artifacts.mjs), named after
 //                               the SHA-256 of its bytes, as the release carries them; the site
@@ -69,7 +71,7 @@
 //                               zurp-o-matic/catalog/report.mjs prints them. It is the file a
 //                               deployment publishes in the repository of the organisation README,
 //                               the next build's comparison;
-//   4. stores one entry per product, its `poster` (null without one) and the `image` of each image
+//   4. stores one entry per product, its `poster` and its `icon` (each null without one) and the `image` of each image
 //      of its manual given to the schema's image() as local files: Astro imports them like an image of src/assets/
 //      (same `fsPath`, same variants, no original copied to dist/ as long as only `fsPath` is read
 //      outside <Image>/getImage).
@@ -94,7 +96,7 @@ export const SNAPSHOT_FILE = `${SNAPSHOT_DIR}/remote.json`;
  * it reads. Changes whenever the shape of the snapshot does, so that a snapshot written by another
  * engine is refused (rebuild), never read askew.
  */
-export const SNAPSHOT_CONTRACT = 15;
+export const SNAPSHOT_CONTRACT = 16;
 /** Where the build keeps the bytes of an artifact it downloaded (artifacts.mjs), named after their SHA-256. */
 export const artifactFile = (root, sha256) => join(root, SNAPSHOT_DIR, 'artifacts', sha256);
 /** Where the build keeps the original bytes of an image of a manual: its `file`, named after their SHA-256. */
@@ -140,10 +142,12 @@ export async function readAndSnapshot({ root, env = process.env, config, backend
   // What each published member keeps of the README kit (member-kit.mjs): checked after the kit.
   const memberFiles = await readMemberFiles(be, products, checkLine(checkSource(cfg.orgReadmeRepo)));
   mkdirSync(join(outDir, 'posters'), { recursive: true });
+  mkdirSync(join(outDir, 'icons'), { recursive: true });
   mkdirSync(join(outDir, 'artifacts'), { recursive: true });
   mkdirSync(join(outDir, 'manual'), { recursive: true });
   for (const p of products) {
     if (p.posterFile !== null) writeFileSync(join(outDir, 'posters', p.posterFile), p.posterBytes);
+    if (p.iconFile !== null) writeFileSync(join(outDir, 'icons', p.iconFile), p.iconBytes);
     for (const [sha256, bytes] of p.artifactFiles) writeFileSync(artifactFile(root, sha256), bytes);
     for (const [file, bytes] of p.manualFiles) writeFileSync(manualFile(root, file), bytes);
   }
@@ -152,7 +156,7 @@ export async function readAndSnapshot({ root, env = process.env, config, backend
     source,
     org: cfg.org,
     read: be.describe ?? source,
-    products: products.map(({ posterBytes, artifactFiles, manualFiles, ...rest }) => rest),
+    products: products.map(({ posterBytes, iconBytes, artifactFiles, manualFiles, ...rest }) => rest),
     problems,
     comparison,
   };
@@ -220,12 +224,17 @@ export function repoProductsLoader() {
       const { snapshot, requests, notices } = await readAndSnapshot({ root });
       store.clear();
       for (const p of snapshot.products) {
-        const { posterFile, ...fields } = p;
-        // The local files of the snapshot, relative to it (`filePath`): the poster, the images of the manual.
+        const { posterFile, iconFile, ...fields } = p;
+        // The local files of the snapshot, relative to it (`filePath`): the poster, the icon, the images of the manual.
         const manual = p.manual && { ...p.manual, images: p.manual.images.map((i) => ({ ...i, image: `./manual/${i.file}` })) };
         const data = await parseData({
           id: p.slug,
-          data: { ...fields, manual, poster: posterFile === null ? null : `./posters/${posterFile}` },
+          data: {
+            ...fields,
+            manual,
+            poster: posterFile === null ? null : `./posters/${posterFile}`,
+            icon: iconFile === null ? null : `./icons/${iconFile}`,
+          },
           filePath: join(root, SNAPSHOT_FILE),
         });
         store.set({ id: p.slug, data, filePath: SNAPSHOT_FILE });

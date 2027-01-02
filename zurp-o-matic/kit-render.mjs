@@ -323,12 +323,13 @@ export function kitRenderer(config) {
   // the image for the README (`readmeImage:`), else the poster (`poster:`), each null for a product
   // published without it, which the templates show as no image. That path is the one thing of the
   // sheet in the block: a sheet that names another image changes it, and the member pastes it again
-  // (the guide says so). The view: the site, the organisation, the product's slug, repository, poster
-  // and image for the README.
+  // (the guide says so). The view: the site, the organisation, the product's slug, repository, poster,
+  // image for the README and icon — the engine's block does not show the icon, one of the
+  // organisation may.
 
-  /** @param {{ slug: string, repo: string, posterPath: string | null, readmeImagePath: string | null }} p the product */
+  /** @param {{ slug: string, repo: string, posterPath: string | null, readmeImagePath: string | null, iconPath: string | null }} p the product */
   function header(p) {
-    return render('product-header', { ...common, slug: p.slug, repo: p.repo, repoPath: repoPath(p), posterPath: p.posterPath, readmeImagePath: p.readmeImagePath });
+    return render('product-header', { ...common, slug: p.slug, repo: p.repo, repoPath: repoPath(p), posterPath: p.posterPath, readmeImagePath: p.readmeImagePath, iconPath: p.iconPath });
   }
 
   // --- Product README footer (end of every product repository's README.md) ------------------------

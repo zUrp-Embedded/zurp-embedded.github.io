@@ -10,10 +10,12 @@
  * The fields of the base a member writes in its sheet, in their order: its name, its section, its
  * status (required); its poster (optional: without one, the product is published without a poster,
  * said — read.mjs), the image the header of its README shows in place of the poster (optional: without
- * one, the header shows the poster, said by nothing), its natures, the label of its `custom` nature,
- * the URL of its page and the URL of its documentation (optional: natures.mjs says what they are for).
+ * one, the header shows the poster, said by nothing), its icon, the image the table of the organisation
+ * README shows in place of the poster (optional, the same), its natures, the label of its `custom`
+ * nature, the URL of its page and the URL of its documentation (optional: natures.mjs says what they
+ * are for).
  */
-export const BASE_SHEET_FIELDS = ['name', 'section', 'status', 'poster', 'readmeImage', 'kinds', 'custom', 'url', 'docs'];
+export const BASE_SHEET_FIELDS = ['name', 'section', 'status', 'poster', 'readmeImage', 'icon', 'kinds', 'custom', 'url', 'docs'];
 
 /**
  * The fields of the base the engine deduces, in their order in a product (beside the sheet's):
@@ -21,15 +23,15 @@ export const BASE_SHEET_FIELDS = ['name', 'section', 'status', 'poster', 'readme
  * detects it), the artifacts of its release and the files of its repository's root the organisation
  * declares (`artifacts`, `repoFiles` of zurp-o-matic.yml), its manual, the path of its poster in its
  * repository, the file of its poster in the snapshot, the path of the image of its README header in
- * its repository.
+ * its repository, the path of its icon there and the file of its icon in the snapshot.
  */
-export const BASE_PRODUCT_FIELDS = ['slug', 'origin', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'readmeImagePath'];
+export const BASE_PRODUCT_FIELDS = ['slug', 'origin', 'repo', 'release', 'license', 'artifacts', 'repoFiles', 'manual', 'posterPath', 'posterFile', 'readmeImagePath', 'iconPath', 'iconFile'];
 
 /**
  * The fields of a sheet that name an image of the assets folder, each with the field of the product
  * that carries it: its path in the repository, null for a product without it (read.mjs).
  */
-export const IMAGE_FIELDS = Object.freeze({ poster: 'posterPath', readmeImage: 'readmeImagePath' });
+export const IMAGE_FIELDS = Object.freeze({ poster: 'posterPath', readmeImage: 'readmeImagePath', icon: 'iconPath' });
 
 /** Why a field the engine deduces is never written in a sheet: every deduced field, and the old names of some. */
 export const DEDUCED = {
@@ -44,6 +46,8 @@ export const DEDUCED = {
   posterPath: 'the poster is the file named by `poster`',
   posterFile: 'the poster is the file named by `poster`',
   readmeImagePath: 'the image of the README header is the file named by `readmeImage`',
+  iconPath: 'the icon is the file named by `icon`',
+  iconFile: 'the icon is the file named by `icon`',
   version: 'the version is the tag of the latest GitHub release',
   order: "the order inside a section is the engine's default (the release dates, then the names) or the one the organisation's interpretation declares (`compareInSection`)",
 };

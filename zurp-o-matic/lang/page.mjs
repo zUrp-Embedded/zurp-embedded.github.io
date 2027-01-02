@@ -34,7 +34,14 @@
 //     are the languages; one per language of the page (pageLangs). Changing the language makes no
 //     request: every language is already in the page. It sets `<html lang>`, `document.title` (the
 //     page's title in that language, when langHead is given one) and keeps the choice; without a
-//     storage (a private window, a storage blocked), nothing breaks: the page falls back on the rule.
+//     storage (a private window, a storage blocked), nothing breaks: a page loaded falls back on
+//     the rule, a page that comes back as it was left keeps its language (below).
+// A PAGE THAT COMES BACK from the browser's memory (the back/forward cache: `pageshow`, `persisted`
+// true) is not loaded again: it is as the reader left it. The script then applies the rule above
+// again, as a load would, so the page shows the language chosen last, on whichever page. One
+// exception: when the storage cannot be read, or refused the last choice made on this page and has
+// had no other since, the page keeps the language it was left in. Two pages open at once do not
+// follow each other.
 // WITHOUT JAVASCRIPT the page shows each content in the site's default language, or, for a content
 // without it, in the first language it writes; the other versions stay hidden (the <style>).
 //
@@ -68,10 +75,13 @@ export const LANG_STYLE = `html:not([${LANG_ATTRIBUTES.root}]) [${LANG_ATTRIBUTE
 /**
  * The browser's part, a function of (window, configuration) — `langs`, `defaultLang`, `titles`,
  * `key`, `attributes` (langHead) —, run inline in the <head>: the rule at the top, applied at
- * once. Returns `{ lang(), set(lang) }`. Plain ES5: it runs as the browser reads it.
+ * once, and again when the page comes back from the browser's memory. In it, `stored()` is the
+ * choice kept, null when there is none, undefined when the storage cannot be read; `refused` is
+ * what the storage holds in place of a choice made on this page that it did not keep, undefined
+ * when it kept it. Returns `{ lang(), set(lang) }`. Plain ES5: it runs as the browser reads it.
  */
 export const LANG_BOOT = `function (win, cfg) {
-  var doc = win.document, root = doc.documentElement, A = cfg.attributes, langs = cfg.langs, current = null;
+  var doc = win.document, root = doc.documentElement, A = cfg.attributes, langs = cfg.langs, current = null, refused;
   var style = doc.createElement('style');
   (doc.head || root).appendChild(style);
   function primary(tag) { return String(tag).split('-')[0].toLowerCase(); }
@@ -81,14 +91,14 @@ export const LANG_BOOT = `function (win, cfg) {
     for (i = 0; i < langs.length; i++) if (primary(langs[i]) === primary(tag)) return langs[i];
     return null;
   }
-  function stored() { try { return win.localStorage.getItem(cfg.key); } catch (e) { return null; } }
+  function stored() { try { return win.localStorage.getItem(cfg.key); } catch (e) { return undefined; } }
   function store(lang) { try { win.localStorage.setItem(cfg.key, lang); } catch (e) {} }
   function preferred() {
     var nav = win.navigator || {}, prefs = nav.languages && nav.languages.length ? nav.languages : nav.language ? [nav.language] : [];
     for (var i = 0; i < prefs.length; i++) { var m = match(prefs[i]); if (m) return m; }
     return null;
   }
-  function chosen() { var s = stored(); return (s !== null && langs.indexOf(s) >= 0 ? s : null) || preferred() || cfg.defaultLang; }
+  function chosen() { var s = stored(); return (langs.indexOf(s) >= 0 ? s : null) || preferred() || cfg.defaultLang; }
   function title(lang) {
     if (!doc.querySelector('title')) return;
     var t = Object.prototype.hasOwnProperty.call(cfg.titles, lang) ? cfg.titles[lang] : Object.prototype.hasOwnProperty.call(cfg.titles, cfg.defaultLang) ? cfg.titles[cfg.defaultLang] : null;
@@ -126,6 +136,8 @@ export const LANG_BOOT = `function (win, cfg) {
   function set(lang) {
     if (langs.indexOf(lang) < 0) return false;
     store(lang);
+    var s = stored();
+    refused = s === lang ? undefined : s;
     apply(lang);
     return true;
   }
@@ -139,6 +151,12 @@ export const LANG_BOOT = `function (win, cfg) {
   });
   apply(chosen());
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { apply(current); });
+  win.addEventListener('pageshow', function (e) {
+    var s = stored();
+    if (!e.persisted || s === undefined || s === refused) return;
+    refused = undefined;
+    apply(chosen());
+  });
   return { lang: function () { return current; }, set: set };
 }`;
 

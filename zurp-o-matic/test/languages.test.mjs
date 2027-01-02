@@ -120,14 +120,14 @@ test('2. a table of languages ill-formed — a key that is no language tag, a va
 });
 
 // 3 -------------------------------------------------------------------------------------------------
-test('3. the snapshot (contract 15) keeps a table of languages as the sheet writes it, and reads it back; a field written once stays as it is', async () => {
+test('3. the snapshot (contract 16) keeps a table of languages as the sheet writes it, and reads it back; a field written once stays as it is', async () => {
   const root = otherWith({
     Widget: sheetOf({ motto: { fr: 'Bonjour', en: 'Hello' }, tags: { en: ['one'], de: ['eins'] }, data: { en: { a: 1 } } }),
     Gadget: sheetOf({ name: 'Gadget', motto: 'Plain', data: { conditions: 1 } }),
   });
   const { snapshot } = await readAndSnapshot({ root, env: SIMULATOR });
-  assert.equal(SNAPSHOT_CONTRACT, 15);
-  assert.equal(snapshot.contract, 15);
+  assert.equal(SNAPSHOT_CONTRACT, 16);
+  assert.equal(snapshot.contract, 16);
   const written = JSON.parse(readFileSync(join(root, SNAPSHOT_FILE), 'utf8')).products.find((p) => p.slug === 'widget');
   assert.deepEqual([written.motto, Object.keys(written.motto)], [{ fr: 'Bonjour', en: 'Hello' }, ['fr', 'en']], 'in the file, as written');
   const back = readSnapshot(join(root, SNAPSHOT_FILE), readConfig(root)).products;
@@ -276,6 +276,8 @@ const all = (node) => [node, ...node.children.flatMap(all)];
  * the script of langHead; in its body, two groups (one in `en` and `fr`, one in `de` and `en`), a
  * value written once, an image whose `alt` is written by language, the button (two choices) and a
  * <select>. `navigator.languages`, the stored choice and whether the storage answers are given.
+ * `access` is what the storage allows, which a test may change; `store`, what it holds, which a test
+ * writes as another page would; `pageshow(persisted)` fires the event of a page shown.
  */
 function page({ languages = [], stored = null, storage = true, defaultLang = 'fr', titles = {}, readyState = 'loading' } = {}) {
   const langs = ['en', 'fr', 'de'];
@@ -305,19 +307,28 @@ function page({ languages = [], stored = null, storage = true, defaultLang = 'fr
     addEventListener: (type, fn) => (listeners[type] ??= []).push(fn),
   };
   const store = new Map(stored === null ? [] : [[LANG_STORAGE_KEY, stored]]);
-  const win = { document: doc, navigator: { languages } };
-  if (storage) win.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, val) => store.set(k, val) };
-  else
-    Object.defineProperty(win, 'localStorage', {
-      get() {
-        throw new Error('SecurityError: the storage is blocked');
-      },
-    });
+  const access = { read: storage, write: storage };
+  const winListeners = {};
+  const win = { document: doc, navigator: { languages }, addEventListener: (type, fn) => (winListeners[type] ??= []).push(fn) };
+  const localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, val) => {
+      if (!access.write) throw new Error('QuotaExceededError: the storage refuses the value');
+      store.set(k, val);
+    },
+  };
+  Object.defineProperty(win, 'localStorage', {
+    get() {
+      if (!access.read) throw new Error('SecurityError: the storage is blocked');
+      return localStorage;
+    },
+  });
   const { style, script } = langHead({ langs, defaultLang, titles });
   head.appendChild(Object.assign(el('style'), { textContent: style }));
   const api = runInNewContext(script, { window: win });
   const fire = (type, target) => (listeners[type] ?? []).forEach((fn) => fn({ target }));
-  return { api, html, doc, groupA, groupB, image, buttons, select, store, fire };
+  const pageshow = (persisted) => (winListeners.pageshow ?? []).forEach((fn) => fn({ persisted }));
+  return { api, html, doc, groupA, groupB, image, buttons, select, store, access, fire, pageshow };
 }
 
 /**
@@ -401,4 +412,68 @@ test('7. the page in the browser: the language shown is the reader\'s choice whe
   assert.ok(script.startsWith(`(${LANG_BOOT})(window, `));
   assert.ok(!script.includes('</script>'), 'no end of the script in its data');
   assert.doesNotMatch(LANG_BOOT, /fetch|XMLHttpRequest|import\(/, 'no request to change the language');
+});
+
+// 8 -------------------------------------------------------------------------------------------------
+test('8. a page that comes back from the browser\'s memory (`pageshow`, persisted) shows the language chosen last, on another page: versions, <html lang>, title, attributes, button and list; a choice it has not: what it would show if it were loaded; a choice that could not be kept: the language it was left in; the `pageshow` of a page loaded changes nothing', () => {
+  const titles = { en: 'In English', fr: 'En français', de: 'Auf Deutsch' };
+  const state = (p) => [p.api.lang(), p.html.getAttribute('lang'), p.html.getAttribute(LANG_ATTRIBUTES.root), p.doc.title, p.image.getAttribute('alt'), p.buttons.map((b) => b.getAttribute('aria-pressed')).join(), p.select.value, shown(p.html, p.groupA).join(), shown(p.html, p.groupB).join()];
+  const EN = ['en', 'en', 'en', 'In English', 'An anvil', 'true,false', 'en', 'en', 'en'];
+  const FR = ['fr', 'fr', 'fr', 'En français', 'Une enclume', 'false,true', 'fr', 'fr', 'de'];
+  const choose = (p, i) => p.fire('click', p.buttons[i]);
+  const elsewhere = (p, lang) => p.store.set(LANG_STORAGE_KEY, lang);
+
+  // Left in en, fr chosen on another page; then en again.
+  let p = page({ languages: ['en'], titles });
+  assert.deepEqual(state(p), EN);
+  elsewhere(p, 'fr');
+  p.pageshow(false);
+  assert.deepEqual(state(p), EN, 'not back from the memory: nothing');
+  p.pageshow(true);
+  assert.deepEqual(state(p), FR);
+  elsewhere(p, 'en');
+  p.pageshow(true);
+  assert.deepEqual(state(p), EN);
+  assert.equal(p.store.get(LANG_STORAGE_KEY), 'en', 'the choice is read, not written');
+
+  // A language the page has not, chosen on another page: what a load shows, not the language it was left in.
+  p = page({ languages: ['en'], titles });
+  choose(p, 1);
+  assert.deepEqual(state(p), FR);
+  elsewhere(p, 'ja');
+  p.pageshow(true);
+  assert.deepEqual(state(p), EN);
+  assert.deepEqual(state(p), state(page({ languages: ['en'], titles, stored: 'ja' })));
+
+  // The storage blocked, from the start or after a choice: the language the page was left in.
+  p = page({ languages: ['en'], titles, storage: false });
+  choose(p, 1);
+  p.pageshow(true);
+  assert.deepEqual(state(p), FR);
+  p = page({ languages: ['en'], titles, stored: 'fr' });
+  p.access.read = false;
+  p.pageshow(true);
+  assert.deepEqual(state(p), FR);
+
+  // The storage read, the choice refused: an earlier choice, or none, does not replace it.
+  for (const stored of ['en', null]) {
+    p = page({ languages: ['en'], titles, stored });
+    p.access.write = false;
+    choose(p, 1);
+    p.pageshow(true);
+    assert.deepEqual(state(p), FR, `refused, ${stored} kept`);
+    p.access.read = false;
+    p.pageshow(true);
+    assert.deepEqual(state(p), FR, 'refused, then blocked');
+  }
+  // A choice kept since, on another page, is the last one; and the refusal is then forgotten.
+  p = page({ languages: ['en'], titles, stored: 'en' });
+  p.access.write = false;
+  choose(p, 1);
+  elsewhere(p, 'de');
+  p.pageshow(true);
+  assert.equal(p.api.lang(), 'de');
+  elsewhere(p, 'en');
+  p.pageshow(true);
+  assert.deepEqual(state(p), EN);
 });

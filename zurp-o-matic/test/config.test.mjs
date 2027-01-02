@@ -512,7 +512,7 @@ test('5. an organisation’s own fields (its `sheetFields`): a number, a list an
 // 6 ----------------------------------------------------------------------------------------------
 test('6. an organisation’s field that redeclares one of the engine’s — of its base, or deduced — is the organisation’s error: the build fails, naming the field', async () => {
   for (const [field, error] of [
-    ['name', /`sheetFields\.name`: a field of the engine's base \(name, section, status, poster, readmeImage, kinds, custom, url, docs\)/],
+    ['name', /`sheetFields\.name`: a field of the engine's base \(name, section, status, poster, readmeImage, icon, kinds, custom, url, docs\)/],
     // The natures of a project and what they require (catalog/natures.mjs): the engine's base too.
     ['kinds', /`sheetFields\.kinds`: a field of the engine's base/],
     ['custom', /`sheetFields\.custom`: a field of the engine's base/],
@@ -521,6 +521,9 @@ test('6. an organisation’s field that redeclares one of the engine’s — of 
     ['poster', /`sheetFields\.poster`: a field of the engine's base/],
     ['readmeImage', /`sheetFields\.readmeImage`: a field of the engine's base/],
     ['readmeImagePath', /`sheetFields\.readmeImagePath`: a field the engine deduces \(the image of the README header is the file named by `readmeImage`\)/],
+    ['icon', /`sheetFields\.icon`: a field of the engine's base \(name, section, status, poster, readmeImage, icon, kinds, custom, url, docs\), not the organisation's to declare/],
+    ['iconPath', /`sheetFields\.iconPath`: a field the engine deduces \(the icon is the file named by `icon`\)/],
+    ['iconFile', /`sheetFields\.iconFile`: a field the engine deduces \(the icon is the file named by `icon`\)/],
     ['status', /`sheetFields\.status`: a field of the engine's base/],
     ['slug', /`sheetFields\.slug`: a field the engine deduces \(the slug is the repository name in lower case\)/],
     ['release', /`sheetFields\.release`: a field the engine deduces/],
@@ -649,7 +652,7 @@ test('7. an opaque field (`type: opaque`) is declared like the others; its value
   await readAndSnapshot({ root, env: SIMULATOR });
   const built = await loadBuiltCatalog({ root });
   for (const slug of Object.keys(by)) {
-    const { posterBytes, artifactFiles, manualFiles, ...read } = by[slug];
+    const { posterBytes, iconBytes, artifactFiles, manualFiles, ...read } = by[slug];
     assert.deepEqual(built.products.find((p) => p.slug === slug), read, `${slug}: the same product read and in the snapshot`);
   }
   rmSync(root, { recursive: true, force: true });
@@ -738,7 +741,7 @@ test('9. a sheet is read without YAML\'s numbers that are not finite: an unquote
   assert.deepEqual(built.products.map((p) => p.slug).sort(), ['intact', 'labelled', 'opaque', 'pages', 'readings'], 'every product read is in the snapshot');
   // The same values read and in the snapshot read back: JSON's (a negative zero is 0 there, as before).
   for (const product of products) {
-    const { posterBytes, artifactFiles, manualFiles, ...read } = product;
+    const { posterBytes, iconBytes, artifactFiles, manualFiles, ...read } = product;
     assert.deepEqual(built.products.find((p) => p.slug === product.slug), JSON.parse(JSON.stringify(read)), `${product.slug}: the same product read and in the snapshot`);
   }
   assert.deepEqual(built.products.find((p) => p.slug === 'opaque').spec, by.opaque.spec, 'the texts, the same in the snapshot');

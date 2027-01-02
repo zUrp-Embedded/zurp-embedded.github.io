@@ -305,7 +305,7 @@ export async function main(argv, { log = console.log, error = console.error, env
 
   // Every field a product may have: the engine's base and the organisation's (`sheetFields`).
   // An image of the sheet is not one: a product carries the path it names (`posterPath`,
-  // `readmeImagePath`).
+  // `readmeImagePath`, `iconPath`).
   const PRODUCT_FIELDS = [...BASE_SHEET_FIELDS.filter((k) => !Object.hasOwn(IMAGE_FIELDS, k)), ...BASE_PRODUCT_FIELDS, ...Object.keys(config.sheetFields)];
 
   // A product of the projects table: every field of the product — the engine's and the
@@ -463,7 +463,8 @@ export async function main(argv, { log = console.log, error = console.error, env
    * text; one of the sections; one of the statuses — the vocabulary: another text is published as
    * written, said (catalog/schema.mjs, readSheet); the file of the poster, optional (without one,
    * the product is published without a poster: catalog/read.mjs); the image of the README header,
-   * optional (without one, the header shows the poster); the natures of the project, the
+   * optional (without one, the header shows the poster); the icon, optional (without one, the table of
+   * the organisation README shows the poster); the natures of the project, the
    * label of its `custom` nature, the URL of its page and of its documentation, optional
    * (catalog/natures.mjs).
    */
@@ -473,6 +474,7 @@ export async function main(argv, { log = console.log, error = console.error, env
     status: { values: { ids: withLast(config.vocabulary.statuses.map((id) => ({ id }))) } },
     poster: { poster: true, required: false },
     readmeImage: { required: false, means: `the image the header of its README shows in place of the poster, by its path in \`${config.members.assets}/\`, a file of one of the formats of the poster` },
+    icon: { required: false, means: `the image the organisation README shows in its table of projects in place of the poster, by its path in \`${config.members.assets}/\`, a file of one of the formats of the poster` },
     [KINDS_FIELD]: { type: 'list', items: { type: 'text', items: null }, required: false, means: `the natures of the project, each one of ${naturesSaid} — an empty list declares none` },
     [CUSTOM_FIELD]: { required: false, means: `what the project is, the label of the nature \`${CUSTOM_NATURE}\`: written when \`${KINDS_FIELD}\` holds \`${CUSTOM_NATURE}\`, and only then` },
     url: { required: false, means: 'an https:// URL, the page of the project' },

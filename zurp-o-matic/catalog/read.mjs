@@ -47,7 +47,7 @@
 //   - the sheet is 9_Assets/zurp.yml. A repository without it is not in the catalog (that leaves out
 //     `.github`, the site's own repository, drafts);
 //   - its fields are those of a product's schema (schema.mjs) minus what is deduced: the engine's
-//     base (name, section, status, poster, readmeImage: fields.mjs) and the organisation's own
+//     base (name, section, status, poster, readmeImage, icon…: fields.mjs) and the organisation's own
 //     (`sheetFields` of zurp-o-matic.yml), checked by their declaration; any other field — unknown
 //     (a typo, a field of another organisation) or deduced — is ignored, said by a notice (`sheet-field-ignored`), and
 //     the product is published. What is deduced:
@@ -75,6 +75,8 @@
 //       readmeImagePath
 //                 the image the README header shows in place of the poster, 9_Assets/<the file
 //                 `readmeImage:` names>; null without one, or when it is left out (below)
+//       iconPath  the image the table of the organisation README shows in place of the poster,
+//                 9_Assets/<the file `icon:` names>; null without one, or when it is left out (below)
 //     The poster is the file of 9_Assets/ named by `poster:`;
 //   - the status (`wip`, `future`, `released`) is WRITTEN in the sheet: the human decides it. It is
 //     never deduced from the releases — an alpha release of a firmware does not make the product
@@ -102,7 +104,8 @@
 //     without a poster is published without one — none declared is a notice (`poster-undeclared`: the
 //     poster is optional), one declared whose file is absent or does not decode as an image is a
 //     fault (`poster-left-out`) —, one whose `readmeImage` is absent or does not
-//     decode without it (`readme-image-left-out`; none declared is said by nothing) — each naming
+//     decode without it (`readme-image-left-out`; none declared is said by nothing), one whose `icon`
+//     is, without an icon (`icon-left-out`, the same) — each naming
 //     the repository, the sheet and the field;
 //   - a release whose `published_at` cannot be read is IGNORED (`release-ignored`), the product is
 //     read with its other releases;
@@ -233,10 +236,10 @@ function requirementWhere(req, members) {
 }
 
 /**
- * Why `bytes` cannot be a poster or the image of a README header, or null when they decode as a PNG,
- * JPEG, WebP or AVIF image. Decoded in full here, so that a corrupt file is left out of its product
- * (`poster-left-out`, `readme-image-left-out`), a poster never given to Astro's image pipeline, which
- * would fail the build on it.
+ * Why `bytes` cannot be an image of a sheet (a poster, the image of a README header, an icon), or null
+ * when they decode as a PNG, JPEG, WebP or AVIF image. Decoded in full here, so that a corrupt file is
+ * left out of its product (`poster-left-out`, `readme-image-left-out`, `icon-left-out`), a poster or an
+ * icon never given to Astro's image pipeline, which would fail the build on it.
  * @param {Buffer} bytes
  */
 export async function sheetImageProblem(bytes) {
@@ -276,6 +279,15 @@ async function readSheetImage(backend, repo, { sheet, leftOut, assets }, field) 
 }
 
 /**
+ * The name of the file an image of a product is written in beside the snapshot, after its `slug`, not
+ * after the sheet's file: Astro names the optimised variants after the source file
+ * (_astro/<name>.<hash>.webp). Null without the image (`path` null).
+ * @param {string} slug
+ * @param {string | null} path its path in the repository (readSheetImage)
+ */
+const imageFile = (slug, path) => (path === null ? null : `${slug}${path.match(POSTER_EXT)[0].toLowerCase()}`);
+
+/**
  * Reads every repository of the backend and returns the products it holds, in repository-name
  * order, with the problems found (problems.mjs), in the same order — never throws for a product:
  * an invalid one is skipped, each of its problems a `product-skipped` whose message is prefixed by
@@ -284,7 +296,7 @@ async function readSheetImage(backend, repo, { sheet, leftOut, assets }, field) 
  * and so is a product published
  * without a poster (`poster-undeclared`: none declared; `poster-left-out`: the one declared cannot be
  * shown) or without the image its sheet names for its README header
- * (`readme-image-left-out`). An error of the backend (a failed request) is not caught:
+ * (`readme-image-left-out`), or without its icon (`icon-left-out`). An error of the backend (a failed request) is not caught:
  * it throws.
  * The files of its root the organisation declares (`repoFiles`) and the artifacts of its release
  * (artifacts.mjs) are read once the product is valid, then given to the organisation's
@@ -345,7 +357,9 @@ export async function readRepoProducts(backend, { config }) {
     // The image of the README header, read the same: without one, or with one left out, the header
     // shows the poster. None declared is a choice, said by nothing.
     const readmeImage = await readSheetImage(backend, repoName, { sheet, leftOut, assets }, 'readmeImage');
-    for (const [field, { path, bytes }] of Object.entries({ poster, readmeImage })) {
+    // The icon, read the same; the site has its file too. None declared is a choice, said by nothing.
+    const icon = await readSheetImage(backend, repoName, { sheet, leftOut, assets }, 'icon');
+    for (const [field, { path, bytes }] of Object.entries({ poster, readmeImage, icon })) {
       if (path !== null) images.push({ repo: repoName, field, path, bytes });
     }
     if (own.length) {
@@ -364,6 +378,9 @@ export async function readRepoProducts(backend, { config }) {
     if (readmeImage.missing !== null) {
       const shown = poster.path === null ? 'no image' : 'the poster';
       problems.push(problem('readme-image-left-out', { repo: repoName, file: sheetPath, field: 'readmeImage', message: `${where}: field \`readmeImage\`: ${readmeImage.missing} — the product is published without it, the header of its README shows ${shown}` }));
+    }
+    if (icon.missing !== null) {
+      problems.push(problem('icon-left-out', { repo: repoName, file: sheetPath, field: 'icon', message: `${where}: field \`icon\`: ${icon.missing} — the product is published without an icon` }));
     }
     const ignored = [];
     const releases = await backend.listReleases(repoName);
@@ -391,11 +408,13 @@ export async function readRepoProducts(backend, { config }) {
       // README header shows, relative to the repository's root. Null without a poster: a poster read
       // and decoded, or none, never a path to a file the product does not carry.
       posterPath: poster.path,
-      // Named after the slug, not after the sheet's file: Astro names the optimised variants after
-      // the source file (_astro/<name>.<hash>.webp). Null without a poster.
-      posterFile: poster.path === null ? null : `${slug}${poster.path.match(POSTER_EXT)[0].toLowerCase()}`,
+      // Its file beside the snapshot. Null without a poster.
+      posterFile: imageFile(slug, poster.path),
       // The image of the README header, in place of the poster there: its path, or null, the same.
       readmeImagePath: readmeImage.path,
+      // The icon: its path and its file beside the snapshot, or null both, as the poster's.
+      iconPath: icon.path,
+      iconFile: imageFile(slug, icon.path),
     };
     // The organisation's reading of the product, as the snapshot will keep it: its problems, and
     // which of its artifacts it publishes.
@@ -427,6 +446,7 @@ export async function readRepoProducts(backend, { config }) {
     products.push({
       ...product,
       posterBytes: poster.bytes,
+      iconBytes: icon.bytes,
       // sha256 → bytes of each artifact downloaded: written beside the snapshot, never in it.
       artifactFiles,
       // local file name → original bytes of each image of the manual: written beside the snapshot, never in it.

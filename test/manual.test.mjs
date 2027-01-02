@@ -614,7 +614,7 @@ test('11. a malformed vocabulary is the site’s fault: it fails, naming the key
 test('12. the schema of the collection (src/content.config.ts → zurp-o-matic/catalog/schema.mjs → manual-schema.mjs) is the engine\'s, open to any name of a file of the manual: the vocabulary of the site is its own, never the schema\'s', () => {
   const source = readFileSync(join(ROOT, 'src', 'content.config.ts'), 'utf8');
   assert.match(source, /import \{ collectionSchema \} from '\.\.\/zurp-o-matic\/catalog\/schema\.mjs';/);
-  assert.match(source, /\n {2}schema: \(\{ image \}\) => collectionSchema\(zurpConfig, image\(\)\),\n/, 'the collection’s schema is the engine’s');
+  assert.match(source, /\n {2}schema: \(\{ image \}\) => collectionSchema\(zurpConfig, image\(\)\)\.omit\(\{ icon: true \}\),\n/, 'the collection’s schema is the engine’s, but for the icon (src/content.config.ts says why)');
   const manual = (id, lang = 'en') => ({ tabs: [{ id, files: [{ lang, file: `9_Assets/manual/${id}.${lang}.md`, markdown: 'x', images: [] }] }], images: [] });
   assert.deepEqual(CONFIG.vocabulary.manualTabs, TABS, 'the vocabulary of zurp-o-matic.yml is the one of content/site.yml');
   const product = productSchema(CONFIG).shape.manual;

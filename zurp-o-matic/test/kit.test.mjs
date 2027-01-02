@@ -496,6 +496,7 @@ test('6. the engine\'s guide is the contract of a member, from the configuration
     '| `status` | Yes | No | text: one of `draft`, `done` |',
     '| `poster` | No | No | text: path of the poster in `Assets/` (§ 3) |',
     '| `readmeImage` | No | No | text: the image the header of its README shows in place of the poster, by its path in `Assets/`, a file of one of the formats of the poster |',
+    '| `icon` | No | No | text: the image the organisation README shows in its table of projects in place of the poster, by its path in `Assets/`, a file of one of the formats of the poster |',
     // The natures of the base (catalog/natures.mjs), optional, the natures the configuration resolves named.
     '| `kinds` | No | No | list of text: the natures of the project, each one of `hardware`, `firmware`, `software`, `web`, `custom` — an empty list declares none |',
     '| `custom` | No | No | text: what the project is, the label of the nature `custom`: written when `kinds` holds `custom`, and only then |',
@@ -506,7 +507,7 @@ test('6. the engine\'s guide is the contract of a member, from the configuration
     '| `code` | Yes | Yes | text: a part number GW-nnnn; matches the regular expression `^GW-[0-9]{4}$` |',
   ];
   has(`| Field | Required | By language | Value |\n|---|---|---|---|\n${fields.join('\n')}\n\n`);
-  has('```yaml\nname: …\nsection: …\nstatus: …\nposter: …  # optional\nreadmeImage: …  # optional\nkinds: …  # optional\ncustom: …  # optional\nurl: …  # optional\ndocs: …  # optional\npages: …\ntags: …  # optional\ncode: …\n```');
+  has('```yaml\nname: …\nsection: …\nstatus: …\nposter: …  # optional\nreadmeImage: …  # optional\nicon: …  # optional\nkinds: …  # optional\ncustom: …  # optional\nurl: …  # optional\ndocs: …  # optional\npages: …\ntags: …  # optional\ncode: …\n```');
   // The sections, in their order, and the statuses.
   has('| `section:` | `tools`, `toys` |\n| `status:` | `draft`, `done` |\n\nThe sections are in the order of the catalog.');
   // What is not listed yet: the four conditions a section, a tab or a field is admitted on, who judges,
@@ -531,13 +532,19 @@ test('6. the engine\'s guide is the contract of a member, from the configuration
   assert.deepEqual(formats, ['png', 'jpg', 'jpeg', 'webp', 'avif']);
   for (const f of formats) assert.ok(POSTER_EXT.test(`poster.${f}`), f);
   // A poster not declared, permitted, apart from one declared that cannot be shown, a fault (§ 3).
-  has('| No `poster:` in the sheet | Product published without a poster. The header shows the image of `readmeImage:`, or none | Notice, with the field: permitted |\n');
-  has('| File of `poster:` absent, out of `Assets/`, of another format, or not an image | Product published without a poster. The header shows the image of `readmeImage:`, or none | Fault, with the field |\n');
+  has('| No `poster:` in the sheet | Product published without a poster. The header shows the image of `readmeImage:`, or none. The organisation README shows the icon, or no image | Notice, with the field: permitted |\n');
+  has('| File of `poster:` absent, out of `Assets/`, of another format, or not an image | Product published without a poster. The header shows the image of `readmeImage:`, or none. The organisation README shows the icon, or no image | Fault, with the field |\n');
   // The image of the README header: its use, its fallback, and when the header is pasted again.
   has("| `readmeImage:` | Shown by the header of the product's README in place of the poster, and larger");
   has('The header shows the poster, or no image without a poster |');
   has('| `readmeImage:` added, changed or removed | Paste it again | Nothing to do |\n');
   has('| `poster:` added, changed or removed, in a sheet without `readmeImage:` | Paste it again | Nothing to do |\n');
+  // The icon: its use, its fallback, and no header to paste again.
+  has('| Icon (§ 3) | File named by `icon:` in the sheet | No |\n');
+  has('| `icon:` | Shown by the organisation README, in its table of projects, in place of the poster.');
+  has('| No `icon:` in the sheet | The organisation README shows the poster, or no image without a poster | Nothing |\n');
+  has('| File of `icon:` absent, out of `Assets/`, of another format, or not an image | Product published without it. The organisation README shows the poster, or no image without a poster | Fault, with the field and the file |\n');
+  has('A change of `icon:` asks for nothing');
   // The manual: the name of a file, every name delivered; the tabs the site shows, in order.
   has('holds Markdown files named `Assets/docs/<name>.<lang>.md`, one per\nname and per language.');
   has('in this order:\n\n| File | Tab |\n|---|---|\n| `Assets/docs/intro.<lang>.md` | `intro` |\n| `Assets/docs/howto.<lang>.md` | `howto` |\n\n');
@@ -1189,6 +1196,7 @@ test('13. the example of a sheet, drawn from the schema of the organisation: eve
     ['# status — required; text: one of `draft`, `future`, `done`.', 'status:'],
     ['# poster — optional; text: the path of the poster in `hardware/`, a file of one of these formats: `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`.', '# poster:'],
     ['# readmeImage — optional; text: the image the header of its README shows in place of the poster, by its path in `hardware/`, a file of one of the formats of the poster.', '# readmeImage:'],
+    ['# icon — optional; text: the image the organisation README shows in its table of projects in place of the poster, by its path in `hardware/`, a file of one of the formats of the poster.', '# icon:'],
     ['# kinds — optional; list of text: the natures of the project, each one of `hardware`, `firmware`, `software`, `web`, `custom` — an empty list declares none.', '# kinds:'],
     ['# custom — optional; text: what the project is, the label of the nature `custom`: written when `kinds` holds `custom`, and only then.', '# custom:'],
     ['# url — optional; text: an https:// URL, the page of the project.', '# url:'],
@@ -1375,7 +1383,7 @@ test('15. the skeleton of a member\'s README says where the header block of its 
   assert.equal(run.status, 0, run.stderr);
   assert.equal(
     readFileSync(join(own, KIT_DIR, EXAMPLE), 'utf8'),
-    '# La fiche de Acme-Tools (https://acme-tools.github.io/)\nname:\nsection:\nstatus:\nposter:\nreadmeImage:\nkinds:\ncustom:\nurl:\ndocs:\ntagline:\ndescription:\nbasedOn:\naccent:\n',
+    '# La fiche de Acme-Tools (https://acme-tools.github.io/)\nname:\nsection:\nstatus:\nposter:\nreadmeImage:\nicon:\nkinds:\ncustom:\nurl:\ndocs:\ntagline:\ndescription:\nbasedOn:\naccent:\n',
   );
   // One that makes no YAML mapping: refused, naming it, nothing written.
   writeFileSync(join(own, 'kit', 'member-sheet.md'), '---\nTemplate: ours\n---\n\n- {{{org}}} {{{siteUrl}}}/\n');
@@ -1829,7 +1837,7 @@ test('22. the guide is sound Markdown whatever the configuration — with and wi
     c.sheetFields = {};
     c.site = 'https://tools.example.org';
   };
-  const heads = ['Starting a project', ...['1. A member repository', '2. The sheet', "3. The poster and the image of the README header", '4. The manual', "5. Releases and the files of the repository's root", "6. The header and the footer of a product's README", '7. The signal workflow, and what the build checks', '8. The check in the CI of a member']];
+  const heads = ['Starting a project', ...['1. A member repository', '2. The sheet', "3. The poster, the image of the README header and the icon", '4. The manual', "5. Releases and the files of the repository's root", "6. The header and the footer of a product's README", '7. The signal workflow, and what the build checks', '8. The check in the CI of a member']];
   for (const [what, edit, there] of [
     ['everything but the install tool', () => {}, { signal: true, artifacts: true, install: false, root: true }],
     ['everything', install, { signal: true, artifacts: true, install: true, root: true }],
@@ -2183,4 +2191,67 @@ test('27. an organisation with its own org-readme.md and projects-table.md gets 
   ({ org, run } = await mixed({ 'kit/projects-table.md': '---\nx: 1\n---\n{{#products}}{{{org_readme}}}{{/products}}\n' }));
   assert.equal(run.status, 0, run.stderr);
   assert.ok(org.includes('\n# Acme-Tools\n') && org.includes('\n## tools\n\nKIT value\n'), org);
+});
+
+// 28 -----------------------------------------------------------------------------------------------
+test('28. the icon in the organisation README: the table of the engine shows it in place of the poster, else the poster, else no image — the row of a product without an icon the one written before that field, byte for byte; the header of a README does not show it; every template given the poster is given `iconPath`, and one that still reads `icon` fails the kit, naming it', async () => {
+  const root = await gizmoRoot((c) => (c.files.readmeKitTemplates = 'kit'));
+  const card = (name, fields) => writeFileSync(join(root, 'sim', 'repos', name, 'Assets', 'card.yml'), yaml.dump({ name, section: 'tools', status: 'done', pages: 12, code: 'GW-0042', ...fields }));
+  const runNow = async () => {
+    await readAndSnapshot({ root, env: SIMULATOR });
+    rmSync(join(root, KIT_DIR), { recursive: true, force: true });
+    return kitOf(root);
+  };
+  const kitNow = async () => {
+    const run = await runNow();
+    assert.equal(run.status, 0, run.stderr);
+    return readKit(join(root, KIT_DIR));
+  };
+  mkdirSync(join(root, 'kit'));
+  for (const name of ['Widget', 'Anvil', 'Sprocket']) writeFileSync(join(root, 'sim', 'repos', name, 'Assets', 'mark.png'), PNG);
+  /** The row of a product, of its name as its sheet and as the page write it: `image`, the path it shows, or null. */
+  const row = (name, image, shown = name) =>
+    `<tr>\n${image === null ? '<td colspan="2" width="640">' : `<td width="112"><a href="https://github.com/Gizmo-Works/${name}"><img src="https://github.com/Gizmo-Works/${name}/raw/HEAD/${image}" alt="${shown}" width="100"></a></td>\n<td width="528">`}` +
+    `<b><a href="https://github.com/Gizmo-Works/${name}">${shown}</a></b><br><sub><code>done</code></sub></td>\n</tr>\n`;
+  const table = (kit) => kit.get('profile/README.md').match(/<table>\n([\s\S]*?)<\/table>/)[1];
+
+  // Without an icon: the poster, or no image — the rows of the kit before that field.
+  card('Anvil', {});
+  card('Sprocket', { poster: 'pic.png', readmeImage: 'mark.png' });
+  card('Widget', { poster: 'pic.png' });
+  const before = await kitNow();
+  assert.equal(table(before), row('Anvil', null) + row('Sprocket', 'Assets/pic.png') + row('Widget', 'Assets/pic.png'));
+
+  // With one: in place of the poster, without a poster too; the product beside them unchanged, every header too.
+  card('Anvil', { icon: 'mark.png' });
+  card('Widget', { poster: 'pic.png', icon: 'mark.png' });
+  const shown = await kitNow();
+  assert.equal(table(shown), row('Anvil', 'Assets/mark.png') + row('Sprocket', 'Assets/pic.png') + row('Widget', 'Assets/mark.png'));
+  for (const slug of ['anvil', 'sprocket', 'widget']) assert.equal(shown.get(`readme-kit/repos/${slug}.md`), before.get(`readme-kit/repos/${slug}.md`), `${slug}: its header`);
+
+  // Left out: the poster, or no image.
+  card('Anvil', { icon: 'gone.png' });
+  card('Widget', { poster: 'pic.png', icon: '../pic.png' });
+  assert.equal(table(await kitNow()), table(before));
+
+  // The templates of the organisation: the table, the README without its partial, the header.
+  card('Anvil', {});
+  card('Widget', { poster: 'pic.png', icon: 'mark.png' });
+  const ours = (name, text) => writeFileSync(join(root, 'kit', `${name}.md`), `---\nTemplate: ours\n---\n\n${text}`);
+  const LINE = '{{slug}}: [{{iconPath}}] [{{posterPath}}]\n';
+  const lines = ['anvil: [] []\n', 'sprocket: [] [Assets/pic.png]\n', 'widget: [Assets/mark.png] [Assets/pic.png]\n'];
+  ours('projects-table', `{{#products}}\n${LINE}{{/products}}\n`);
+  ours('product-header', LINE);
+  const own = await kitNow();
+  assert.ok(own.get('profile/README.md').includes(lines.join('')), own.get('profile/README.md'));
+  for (const [i, slug] of ['anvil', 'sprocket', 'widget'].entries()) assert.equal(own.get(`readme-kit/repos/${slug}.md`), lines[i]);
+  ours('org-readme', `{{#sections}}{{#products}}\n${LINE}{{/products}}{{/sections}}\n`);
+  for (const line of lines) assert.ok((await kitNow()).get('profile/README.md').includes(line), line);
+
+  // The sheet's own name is no value of the product.
+  ours('org-readme', '{{#sections}}{{#products}}{{#icon}}x{{/icon}}{{/products}}{{/sections}}\n');
+  const run = await runNow();
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /kit\/org-readme\.md: icon$/m);
+  rmSync(root, { recursive: true, force: true });
 });

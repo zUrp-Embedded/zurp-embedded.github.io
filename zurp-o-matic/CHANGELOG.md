@@ -1,7 +1,7 @@
 # Changelog of zurp-o-matic
 
 **Date**: 2026-12-30
-**Last revision**: 2026-12-30
+**Last revision**: 2027-01-02
 **Status**: active — what changes in each version of the engine, and what a site does to take it
 **Referenced by**: `zurp-o-matic/setup/README.md` (§ 10), the `README.md` of the engine's repository, its English manual (`9_Assets/manual/`), `zurp-o-matic/CHANGELOG.fr.md` (its French version)
 
@@ -15,7 +15,50 @@
 | Several versions at once | Actions of each version, from the oldest to the most recent. One build and one first deployment for all of them |
 | npm dependency, configuration key, file of the README kit, snapshot contract | Unchanged when the version does not name it |
 
-## v1.1.0
+## v1.2.0
+
+### Changes
+
+| Element | Change |
+|---|---|
+| seedfault | No longer delivered with the engine: `node zurp-o-matic/seedfault.mjs --out <folder>` downloads its latest release and writes it for the organisation. A new release of seedfault needs no new version of the engine |
+| Network | The command reads `github.com`, without a token. A download that fails is one line of error, exit code 1, and nothing is written |
+| Update of seedfault | `--out` also accepts the clone of the organisation's `seedfault` repository, without changes not committed: its contents become those of a new installation. Before: an absent or empty folder only |
+| Field `icon` of a sheet | New, optional: image of the project in the organisation README, in place of the poster. Same rules as `poster`. It may name the same file as `poster` or `readmeImage` |
+| Tables of the organisation README, engine's template `projects-table.md` | Show the icon, else the poster. The row of a project without an icon does not change |
+| Image of `icon` absent or undecodable | The project is published without it. The report says `icon-left-out`, which fails the strict mode. The check of a member says it in the same words, as a warning |
+| Product delivered to the site | Has `icon` in the collection `repoProducts`: a local image like `poster`, or `null`. The snapshot has `iconPath` and `iconFile`, and the original file is in `.zurp-catalog/icons/` |
+| Templates `product-header.md`, `org-readme.md` and `projects-table.md` | Receive `iconPath`, the path of the icon in the member's repository, empty without one. The engine's `product-header.md` does not show it |
+| Snapshot contract | 16. Before: 15 |
+| Setup guide, § 5 | The three images of a sheet: where each is shown, and what the site receives of it |
+| Template `guide.md` of the README kit, § 3 | The field `icon`, and what each of the three images is for |
+| Language of a page, `zurp-o-matic/lang/page.mjs` | A page that comes back from the browser's memory (Back button) shows the language the reader chose last. Before: the language it was left in, until it was reloaded. The site has nothing to change |
+| Setup guide, § 2 | Warning of npm on `esbuild` quoted on two lines, as npm writes it |
+| Setup guide, § 8.3 | To remove seedfault: set its repository to private. Before: delete it |
+| Setup guide, § 10 | New: validate an update of the engine with seedfault |
+
+### Actions
+
+| Case | Action |
+|---|---|
+| Every site | Build the site again: a snapshot of contract 15 is refused |
+| First deployment | None: the report says `comparison-impossible`, because the snapshot published has the contract before. The notice is gone at the next deployment |
+| `icon` declared in `sheetFields` | Remove it from `sheetFields`: the field is the engine's, and the configuration is refused with it. The sheets of the members do not change |
+| Site that reads the image of `icon` itself | Take the engine's file: `icon` in the collection `repoProducts`, now a local image and no longer the text of the sheet, or `.zurp-catalog/icons/<iconFile>` for a script. The site's reading module can go, with its checks and its tests |
+| Site that serves the icon at an address of its own, `brand/icons/<slug>.webp` for instance | Keep this address: only the source of the image changes. The engine does not resize it |
+| Interpretation module that checks `icon` | Remove this check: the engine makes it, and the product no longer has the text of the field |
+| Organisation whose templates read `icon` | Read `iconPath` in its place, `{{#iconPath}}` for `{{#icon}}`: the kit fails on `icon`, which is no longer a value of the product. The address of the image on the site does not change |
+| Organisation with its own `projects-table.md`, without an icon | Add `iconPath` to it, as below. Without it, the icon never appears in the organisation README |
+| Organisation with its own `guide.md` | Add the field `icon`, and what each of the three images is for. Model: `zurp-o-matic/readme-kit/guide.md`, § 1, § 2 and § 3 |
+| Site that keeps a list of the files of the engine's suite | Add `zurp-o-matic/test/seedfault-release.mjs` |
+| Optional: seedfault already in the organisation | Update its clone, and validate this version with it: setup guide, § 10 |
+
+```
+{{#iconPath}}<img src="{{{repo}}}/raw/HEAD/{{iconPath}}" alt="{{name}}" width="100">{{/iconPath}}
+{{^iconPath}}{{#posterPath}}<img src="{{{repo}}}/raw/HEAD/{{posterPath}}" alt="{{name}}" width="100">{{/posterPath}}{{/iconPath}}
+```
+
+## v1.1.0 — 2026-12-30
 
 ### Changes
 

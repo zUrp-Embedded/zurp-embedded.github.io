@@ -114,7 +114,8 @@ const ORANGE = /^(var\(--orange\)|#e8641b)$/i;
  * The arrows of the row (THE ARROWS, above): their attribute, its two values, the mark of the one with
  * nothing left on its side; the smallest side of a target, px (WCAG 2.2, 2.5.8); and the width the row
  * keeps at 320 px, px: the widest tab the site writes, « VUE D’ENSEMBLE » (`widest`, measured in
- * Chromium with the site's font), and the row's 6 px on each of its sides, where the ring lies.
+ * Chromium with the site's font), and the row's 6 px on each of its sides, where the ring lies. A tab
+ * with a longer title (content/, `product.manual.tabs`) is to be measured again: nothing here does.
  */
 export const ARROW = Object.freeze({ attr: 'data-file-arrow', sides: Object.freeze(['start', 'end']), idle: 'data-idle', min: 24, widest: 182, row: 194 });
 

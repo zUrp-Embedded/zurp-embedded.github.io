@@ -1,9 +1,9 @@
-// The icon a sheet names for the projects tables of the organisation README (`icon`,
-// src/lib/product-icons.mjs; content/readme-kit/projects-table.md), from the sheet to the published
-// README: a site of the cases is built offline as a deployment builds it — the build,
+// The icon a product has in the projects tables of the organisation README (`icon` of its sheet, read by
+// the engine; src/lib/brand-icon.mjs; content/readme-kit/projects-table.md), from the sheet to the
+// published README: a site of the cases is built offline as a deployment builds it — the build,
 // scripts/check-dist.mjs, the README kit, zurp-o-matic/kit-urls.mjs —, once with the icons, once with
-// the same sheets without them. Then the requests to GitHub, the names a sheet may write, and what
-// scripts/check-dist.mjs refuses (scripts/lib/check-icons.mjs).
+// the same sheets without them. Then what scripts/check-dist.mjs refuses (scripts/lib/check-icons.mjs).
+// How a sheet names an icon and how the engine reads it, on GitHub too, is the engine's suite's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,20 +11,14 @@ import { execFile } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 
 import { iconProblems } from '../scripts/lib/check-icons.mjs';
 import { SAME_PICTURE, pictureDistance } from '../scripts/lib/check-page.mjs';
-import { ICON_BOX, iconWebp, keptIcons, withIcons } from '../src/lib/product-icons.mjs';
-import { placeholderFor } from '../src/lib/placeholder-posters.mjs';
-import { readAndSnapshot } from '../zurp-o-matic/catalog/loader.mjs';
-import { readSheet } from '../zurp-o-matic/catalog/schema.mjs';
-import { readConfig } from '../zurp-o-matic/config.mjs';
+import { ICON_BOX, iconWebp } from '../src/lib/brand-icon.mjs';
 import { DIST, ROOT, assertRefused } from './support/altered-dist.mjs';
 
-const CONFIG = readConfig(ROOT);
 const SITE = 'https://zurp-embedded.github.io';
 const ORG = 'https://github.com/zUrp-Embedded';
 
@@ -39,9 +33,13 @@ const ICON = await drawing(300, 150, ['none', '#0050ff']).png().toBuffer();
 /** A photograph laid on its side: 90 × 40 as shown, 40 × 90 as written. */
 const PHOTO = await drawing(40, 90, ['#ffffff', '#d00000']).jpeg().withMetadata({ orientation: 6 }).toBuffer();
 
+/** An icon over the ceiling of an image of dist/ (600 KB) as its project wrote it: noise, which no PNG makes small. */
+const HEAVY = await sharp({ create: { width: 700, height: 700, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 60 } } }).png().toBuffer();
+
 /** Each product built: whether it has a poster, the files it adds to its assets folder, its `icon` in YAML (null: none). */
 const CASES = {
   own: { poster: true, files: { 'art/a&b.png': ICON }, icon: 'art/a&b.png' },
+  heavy: { poster: true, files: { 'icon.png': HEAVY }, icon: 'icon.png' },
   plain: { poster: true, files: {}, icon: null },
   same: { poster: true, files: {}, icon: 'poster.png' },
   absent: { poster: true, files: {}, icon: 'none.png' },
@@ -54,17 +52,24 @@ const CASES = {
   'bare-outside': { poster: false, files: { '../icon.png': ICON }, icon: '../icon.png' },
   'bare-bylang': { poster: false, files: { 'icon.png': ICON }, icon: '{ en: icon.png }' },
 };
-/** The products whose sheet writes an icon that cannot be shown, and why, as the build's log says it. */
-const REASONS = {
-  absent: '9_Assets/none.png does not exist in the repository — the organisation README shows the poster in its place',
-  outside: '"../icon.png" is not the path, inside 9_Assets/',
-  format: '"icon.svg" is not the path, inside 9_Assets/',
-  broken: '9_Assets/icon.png does not decode as an image',
-  bylang: 'written by language, when it names one file, without a language — left out, the organisation README shows the poster in its place',
-  'bare-absent': '9_Assets/none.png does not exist in the repository — the organisation README shows a provisional poster in its place',
-  'bare-outside': '"../icon.png" is not the path, inside 9_Assets/',
-  'bare-bylang': 'written by language, when it names one file, without a language — left out, the organisation README shows a provisional poster in its place',
+/** The products whose sheet writes an icon that cannot be used: the kind and the words of the engine, in the catalog report. */
+const leftOut = (why) => ['sheet-field-left-out', `${why} — the field \`icon\` is left out, the product is published without it`];
+const unusable = (why) => ['icon-left-out', `${why} — the product is published without an icon`];
+const OUTSIDE = leftOut('"../icon.png" must be a path inside 9_Assets/ (no leading /, no ..)');
+const BY_LANGUAGE = leftOut('must name a file of 9_Assets/');
+const ABSENT = unusable('9_Assets/none.png does not exist in the repository');
+const FAULTS = {
+  absent: ABSENT,
+  outside: OUTSIDE,
+  format: leftOut('"icon.svg" is not a PNG, JPEG, WebP or AVIF file'),
+  broken: ['icon-left-out', /^9_Assets\/icon\.png does not decode as an image \(.+\) — the product is published without an icon$/],
+  bylang: BY_LANGUAGE,
+  'bare-absent': ABSENT,
+  'bare-outside': OUTSIDE,
+  'bare-bylang': BY_LANGUAGE,
 };
+/** The products with a usable icon. */
+const WITH_ICON = Object.keys(CASES).filter((slug) => CASES[slug].icon !== null && !(slug in FAULTS));
 
 /** The simulator of CASES under `root`, with their icons or without. */
 function writeCases(root, { icons }) {
@@ -86,14 +91,17 @@ async function deploy(root, options) {
   writeCases(root, options);
   // Offline: no step after the build reads the repositories, and nothing here has a token.
   const run = (...args) => promisify(execFile)(process.execPath, args, { cwd: root, maxBuffer: 1e8, env: { ...process.env, ZURP_CATALOG: 'simulator', ASTRO_TELEMETRY_DISABLED: '1' } });
-  const { stdout, stderr } = await run(join('node_modules', 'astro', 'bin', 'astro.mjs'), 'build');
+  await run(join('node_modules', 'astro', 'bin', 'astro.mjs'), 'build');
   const check = await run(join('scripts', 'check-dist.mjs'));
   await run(join('zurp-o-matic', 'readme-kit.mjs'));
   await run(join('zurp-o-matic', 'kit-urls.mjs'));
   const kit = join(root, '.zurp-catalog', 'readme-kit');
   const readme = readFileSync(join(kit, 'profile', 'README.md'), 'utf8');
   const rows = Object.fromEntries([...readme.matchAll(/<tr>[\s\S]*?<\/tr>/g)].map(([row]) => [row.match(/<b><a href="[^"]*">([^<]*)</)[1], row]));
-  return { root, dist: join(root, 'dist'), kit, rows, log: `${stdout}\n${stderr}`.replace(/\u001b\[\d*m/g, ''), check: check.stdout };
+  const catalog = join(root, '.zurp-catalog');
+  const { products, problems } = JSON.parse(readFileSync(join(catalog, 'remote.json'), 'utf8'));
+  const report = readFileSync(join(catalog, 'report.md'), 'utf8');
+  return { dist: join(root, 'dist'), kit, rows, products: products.map((p) => p.slug), problems, report, check: check.stdout };
 }
 
 /** Every file under `dir`, by its path there. */
@@ -109,19 +117,16 @@ const posterRow = (slug) => row(slug, `<a href="${ORG}/${slug}"><img src="${SITE
 const pixels = async (image) => new Uint8Array(await sharp(image).autoOrient().flatten({ background: '#808080' }).resize(16, 16, { fit: 'fill' }).toColourspace('srgb').raw().toBuffer());
 
 // 1 -------------------------------------------------------------------------------------------------
-test('1. a site built with every case of an icon, then without: the rows of the organisation README, the pictures served, the build\'s log, and nothing else changed', async (t) => {
+test('1. a site built with every case of an icon, then without: the rows of the organisation README, the pictures served, the catalog report, and nothing else changed', async (t) => {
   const roots = [mkdtempSync(join(tmpdir(), 'zurp-icons-')), mkdtempSync(join(tmpdir(), 'zurp-no-icons-'))];
   try {
+    // Every step of a deployment passes, in both: deploy() throws on the first that does not.
     const [site, before] = await Promise.all([deploy(roots[0], { icons: true }), deploy(roots[1], { icons: false })]);
     const served = (slug) => readFileSync(join(site.dist, 'brand', 'icons', `${slug}.webp`));
-    const poster = (slug) => readFileSync(join(site.dist, 'brand', 'posters', `${slug}.webp`));
 
     await t.test('a usable icon, with a poster or without: its row shows it at the site\'s address, never « poster »; the file served is the one the sheet names, whole', async () => {
-      for (const slug of ['own', 'same', 'bare-own']) {
-        assert.equal(site.rows[slug], iconRow(slug), slug);
-        assert.doesNotMatch(site.rows[slug], /poster/i, slug);
-      }
-      for (const [slug, source, size] of [['own', ICON, [200, 100]], ['same', POSTER, [200, 250]], ['bare-own', PHOTO, [90, 40]]]) {
+      for (const slug of WITH_ICON) assert.equal(site.rows[slug], iconRow(slug), slug);
+      for (const [slug, source, size] of [['own', ICON, [200, 100]], ['same', POSTER, [200, 250]], ['bare-own', PHOTO, [90, 40]], ['heavy', HEAVY, [200, 200]]]) {
         const { format, width, height, hasAlpha } = await sharp(served(slug)).metadata();
         assert.deepEqual([format, width, height], ['webp', ...size], `${slug}: at the proportions of its source, upright, never enlarged`);
         if (slug === 'own') assert.ok(hasAlpha, 'its transparency kept');
@@ -130,44 +135,37 @@ test('1. a site built with every case of an icon, then without: the rows of the 
       assert.ok(pictureDistance(await pixels(served('own')), await pixels(POSTER)) > 5 * SAME_PICTURE, 'told apart from the poster');
     });
 
-    await t.test('without `icon`: the row of before, to the byte, and no file served', () => {
-      assert.equal(site.rows.plain, posterRow('plain'));
-      assert.ok(!existsSync(join(site.dist, 'brand', 'icons', 'plain.webp')));
-      for (const [slug, { poster: has }] of Object.entries(CASES)) assert.equal(before.rows[slug], has ? posterRow(slug) : row(slug, ''), `${slug}, its sheet without its icon`);
-    });
-
-    await t.test('an icon that cannot be used, with a poster: the reader sees the thumbnail of the poster', () => {
-      // Its name refused: the row of a sheet without the field. Its file or its form: the poster at the icon's address.
-      for (const slug of ['outside', 'format']) assert.equal(site.rows[slug], posterRow(slug), slug);
-      for (const slug of ['absent', 'broken', 'bylang']) {
-        assert.equal(site.rows[slug], iconRow(slug), slug);
-        assert.ok(served(slug).equals(poster(slug)), `${slug}: the file of its poster`);
+    await t.test('no icon, or one that cannot be used: the row shows the poster, or no image without a poster — the row of a sheet without `icon`, to the byte', () => {
+      for (const [slug, { poster }] of Object.entries(CASES)) {
+        const without = poster ? posterRow(slug) : row(slug, '');
+        assert.equal(before.rows[slug], without, `${slug}, its sheet without its icon`);
+        if (!WITH_ICON.includes(slug)) assert.equal(site.rows[slug], without, slug);
       }
     });
 
-    await t.test('an icon that cannot be used, without a poster: no broken image — the provisional poster the site shows in its place, or no image', () => {
-      assert.equal(site.rows['bare-outside'], row('bare-outside', ''));
-      for (const slug of ['bare-absent', 'bare-bylang']) {
-        assert.equal(site.rows[slug], iconRow(slug), slug);
-        assert.ok(served(slug).equals(readFileSync(join(site.dist, 'brand', 'placeholders', `${placeholderFor(slug)}.webp`))), slug);
+    await t.test('every product is published, and the catalog report says what is wrong with an icon, in the engine\'s words: of each that cannot be used, and of no other', () => {
+      assert.deepEqual(site.products.toSorted(), Object.keys(CASES).sort());
+      const said = site.problems.filter((p) => p.field === 'icon');
+      assert.deepEqual(said.map((p) => p.repo).sort(), Object.keys(FAULTS).sort());
+      for (const { repo, kind, message } of said) {
+        const [expected, why] = FAULTS[repo];
+        const prefix = `repository ${repo} (9_Assets/zurp.yml): field \`icon\`: `;
+        assert.equal(kind, expected, repo);
+        assert.ok(message.startsWith(prefix), message);
+        if (typeof why === 'string') assert.equal(message.slice(prefix.length), why, repo);
+        else assert.match(message.slice(prefix.length), why, repo);
+        assert.ok(site.report.includes(prefix), `${repo}, in the report`);
       }
+      assert.match(site.report, /Icons declared and left out/);
+      assert.deepEqual(before.problems.filter((p) => p.field === 'icon'), [], 'a sheet without it: nothing said');
+      for (const { problems } of [site, before]) assert.deepEqual(problems.filter((p) => p.kind === 'org-notice'), [], 'no language asked for');
+      assert.match(site.check, new RegExp(`^Icons of the organisation README: ${WITH_ICON.length} compared with the image the sheet names \\((?:(?:${WITH_ICON.join('|')})(?:, )?){${WITH_ICON.length}}\\), none served for another product$`, 'm'));
     });
 
-    await t.test('the build\'s log names the repository, the field and the reason of each icon it could not use, and of no other; no notice of a language', () => {
-      const said = site.log.split('\n').filter((line) => line.includes('field `icon`'));
-      for (const [slug, reason] of Object.entries(REASONS)) {
-        assert.ok(said.some((line) => line.includes(`repository ${slug} (9_Assets/zurp.yml): field \`icon\`: ${reason}`)), `${slug}: ${reason}\n${said.join('\n')}`);
-      }
-      assert.deepEqual([...new Set(said.map((line) => line.match(/repository ([\w-]+) /)[1]))].sort(), Object.keys(REASONS).sort());
-      for (const { log } of [site, before]) assert.doesNotMatch(log, /are expected in the sheet and the manual|`icon`: unknown field|`icon`: missing/);
-      assert.doesNotMatch(before.log, /`icon`/, 'a sheet without it: nothing said');
-      assert.match(site.check, /^Icons of the organisation README: 8 compared .*not usable, a poster in their place: absent, bare-absent, bare-bylang, broken, bylang$/m);
-    });
-
-    await t.test('nothing else changes: every other file of the site and every README header, to the byte', () => {
+    await t.test('nothing else changes: an icon served for the products that have one and no other, no original of an icon in dist/, every other file of the site and every README header to the byte', () => {
       const [now, then] = [tree(site.dist), tree(before.dist)];
       const icons = Object.keys(now).filter((path) => path.startsWith('brand/icons/'));
-      assert.deepEqual(icons.sort(), Object.keys(CASES).filter((slug) => !['plain', 'outside', 'format', 'bare-outside'].includes(slug)).map((slug) => `brand/icons/${slug}.webp`).sort());
+      assert.deepEqual(icons.sort(), WITH_ICON.map((slug) => `brand/icons/${slug}.webp`).sort());
       for (const path of icons) delete now[path];
       assert.deepEqual(Object.keys(now).sort(), Object.keys(then).sort());
       assert.deepEqual(Object.keys(now).filter((path) => !now[path].equals(then[path])), []);
@@ -181,64 +179,14 @@ test('1. a site built with every case of an icon, then without: the rows of the 
 });
 
 // 2 -------------------------------------------------------------------------------------------------
-test('2. on GitHub: the icon is read with the build\'s token; a file absent (404) is said, any other failure fails the build', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'zurp-icons-github-'));
-  const { fetch } = globalThis;
-  const saved = Object.fromEntries(['ZURP_CATALOG', 'ZURP_GITHUB_TOKEN'].map((name) => [name, process.env[name]]));
-  try {
-    const assets = join(root, 'catalog-simulator', 'repos', 'gizmo', '9_Assets');
-    mkdirSync(assets, { recursive: true });
-    writeFileSync(join(assets, 'poster.png'), POSTER);
-    writeFileSync(join(assets, 'zurp.yml'), 'name: Gizmo\nsection: tools\nstatus: wip\nposter: poster.png\nicon: art/a&b.png\n');
-    const config = { ...CONFIG, root, files: { ...CONFIG.files, simulator: join(root, 'catalog-simulator') } };
-    await readAndSnapshot({ root, env: { ZURP_CATALOG: 'simulator' }, config });
-
-    Object.assign(process.env, { ZURP_CATALOG: 'github', ZURP_GITHUB_TOKEN: 'the-token' });
-    /** The loader of the site, the engine's part done, GitHub answering `answer`: what it warns of, what it asked. */
-    const load = async (answer) => {
-      const [warned, asked] = [[], []];
-      globalThis.fetch = async (url, { headers }) => (asked.push([String(url), headers.Authorization]), answer());
-      await withIcons({ load: async () => {} }, config).load({ config: { root: pathToFileURL(`${root}/`) }, logger: { warn: (m) => warned.push(m) } });
-      return { warned, asked, kept: keptIcons(root).gizmo };
-    };
-
-    const good = await load(() => new Response(ICON));
-    assert.deepEqual(good.asked, [['https://api.github.com/repos/zUrp-Embedded/gizmo/contents/9_Assets/art/a%26b.png', 'Bearer the-token']]);
-    assert.deepEqual([good.warned, good.kept.path, good.kept.original.equals(ICON)], [[], '9_Assets/art/a&b.png', true]);
-    const absent = await load(() => new Response('', { status: 404 }));
-    assert.equal(absent.kept.original, null);
-    assert.deepEqual(absent.warned, ['repository gizmo (9_Assets/zurp.yml): field `icon`: 9_Assets/art/a&b.png does not exist in the repository — the organisation README shows the poster in its place']);
-    for (const status of [401, 403, 429, 500, 502]) await assert.rejects(load(() => new Response('no', { status })), new RegExp(`HTTP ${status}`), `HTTP ${status}`);
-    await assert.rejects(load(() => { throw new Error('network down'); }), /network down/);
-  } finally {
-    globalThis.fetch = fetch;
-    for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-// 3 -------------------------------------------------------------------------------------------------
-test('3. the names `icon` takes are those `poster` takes (zurp-o-matic.yml, its `pattern`); absent, nothing is said', () => {
-  const said = (fields) => readSheet({ name: 'Gizmo', section: 'tools', status: 'wip', tagline: 'x', category: 'x', ...fields }, CONFIG);
-  for (const name of ['a.png', 'A.PNG', 'a.jpg', 'a.jpeg', 'a.webp', 'a.avif', 'art/deep/a&b.png', 'a..b.png', '..a.png', 'd/.png', '/a.png', '../a.png', 'a/../b.png', './a.png', 'a//b.png', 'a.svg', 'a.gif', 'png', 'a.png/', 'a.png?x', '', 3]) {
-    const [icon, poster] = ['icon', 'poster'].map((field) => said({ [field]: name }).leftOut.map((l) => l.field).length);
-    assert.equal(icon, poster, `${JSON.stringify(name)}: ${poster ? 'refused' : 'taken'}`);
-  }
-  assert.equal(said({ icon: '../a.png' }).leftOut.length, 1);
-  const none = said({});
-  assert.deepEqual([none.leftOut, none.missing, none.ignored], [[], [], []]);
-});
-
-// 4 -------------------------------------------------------------------------------------------------
-test('4. what is served of an image, whatever its form: grey, 16 bits, CMYK, very high or very wide — inside the box, and scripts/lib/check-icons.mjs takes it; another picture, one cropped, one the sheet does not name are refused', async () => {
+test('2. what is served of an image, whatever its form: grey, 16 bits, CMYK, very high or very wide — inside the box, and scripts/lib/check-icons.mjs takes it; another picture, one cropped, one served for a product without an icon are refused', async () => {
   const dist = mkdtempSync(join(tmpdir(), 'zurp-icons-dist-'));
   try {
     mkdirSync(join(dist, 'brand', 'icons'), { recursive: true });
-    mkdirSync(join(dist, 'brand', 'posters'), { recursive: true });
-    const PRODUCT = [{ slug: 'gizmo', icon: 'a.png', posterPath: '9_Assets/poster.png' }];
-    const problems = async (webp, kept, products = PRODUCT) => {
+    const problems = async (webp, original) => {
       writeFileSync(join(dist, 'brand', 'icons', 'gizmo.webp'), webp);
-      return iconProblems(dist, products, { gizmo: { path: '9_Assets/a.png', original: null, ...kept } }, '9_Assets');
+      const product = original === null ? { iconPath: null, iconFile: null } : { iconPath: '9_Assets/a.png', iconFile: 'gizmo.png' };
+      return iconProblems(dist, [{ slug: 'gizmo', ...product }], (file) => (assert.equal(file, 'gizmo.png'), original));
     };
     const grounds = ['#e3c98f', '#0050ff'];
     const forms = {
@@ -255,28 +203,24 @@ test('4. what is served of an image, whatever its form: grey, 16 bits, CMYK, ver
       const webp = await iconWebp(original);
       const { width, height } = await sharp(webp).metadata();
       assert.ok(width <= ICON_BOX.width && height <= ICON_BOX.height, `${what}: ${width} × ${height}`);
-      assert.deepEqual(await problems(webp, { original }), [], what);
+      assert.deepEqual(await problems(webp, original), [], what);
     }
     const webp = await iconWebp(ICON);
     const one = async (list, message) => assert.ok(list.length === 1 && message.test(list[0]), `${message}: ${list.join('\n')}`);
-    await one(await problems(await sharp(webp).negate({ alpha: false }).webp().toBuffer(), { original: ICON }), /gizmo\.webp is not the picture the sheet of gizmo names, 9_Assets\/a\.png/);
-    assert.match((await problems(await sharp(ICON).resize(200, 200).webp().toBuffer(), { original: ICON })).join('\n'), /is 200 × 200, expected 200 × 100/);
-    await one(await problems(webp, { path: '9_Assets/b.png', original: ICON }), /the sheet names 9_Assets\/a\.png, the build read 9_Assets\/b\.png/);
-    writeFileSync(join(dist, 'brand', 'posters', 'gizmo.webp'), 'the poster');
-    assert.deepEqual(await problems('the poster', {}), []);
-    await one(await problems(webp, {}), /not usable, expected the picture of dist\/brand\/posters\/gizmo\.webp/);
-    await one(await problems(webp, {}, [{ ...PRODUCT[0], icon: undefined }]), /is served: the sheet of gizmo names no icon/);
+    await one(await problems(await sharp(webp).negate({ alpha: false }).webp().toBuffer(), ICON), /gizmo\.webp is not the picture the sheet of gizmo names, 9_Assets\/a\.png/);
+    assert.match((await problems(await sharp(ICON).resize(200, 200).webp().toBuffer(), ICON)).join('\n'), /is 200 × 200, expected 200 × 100/);
+    await one(await problems(webp, null), /is served: gizmo has no icon, its sheet names none or one that cannot be used/);
   } finally {
     rmSync(dist, { recursive: true, force: true });
   }
 });
 
-// 5 -------------------------------------------------------------------------------------------------
-test('5. scripts/check-dist.mjs refuses a site whose icon is another picture, is missing, or is served for a sheet that names none', { skip: !existsSync(join(DIST, 'brand', 'icons')) && 'no dist/brand/icons/: run the build first' }, async () => {
+// 3 -------------------------------------------------------------------------------------------------
+test('3. scripts/check-dist.mjs refuses a site whose icon is another picture, is missing, or is served for a product without one', { skip: !existsSync(join(DIST, 'brand', 'icons')) && 'no dist/brand/icons/: run the build first' }, async () => {
   const icon = (slug) => join('brand', 'icons', `${slug}.webp`);
   await assertRefused([
     { what: 'Golem\'s icon, its poster', alter: (copy) => cpSync(copy.path('brand/posters/golem.webp'), copy.path(icon('golem'))), said: ['dist/brand/icons/golem.webp is not the picture the sheet of golem names, 9_Assets/golem-icon.png'] },
-    { what: 'an icon for Kraken', alter: (copy) => cpSync(copy.path('brand/posters/kraken.webp'), copy.path(icon('kraken'))), said: ['dist/brand/icons/kraken.webp is served: the sheet of kraken names no icon'] },
+    { what: 'an icon for Kraken', alter: (copy) => cpSync(copy.path('brand/posters/kraken.webp'), copy.path(icon('kraken'))), said: ['dist/brand/icons/kraken.webp is served: kraken has no icon'] },
     { what: 'Sphinx\'s icon gone', alter: (copy) => rmSync(copy.path(icon('sphinx'))), said: ['missing file at a stable README URL: dist/brand/icons/sphinx.webp'] },
   ]);
 });

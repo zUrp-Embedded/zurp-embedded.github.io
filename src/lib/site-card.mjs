@@ -20,7 +20,8 @@
 //
 // THE FONT. The image is made at build time, without a browser nor the network: the text is set by sharp
 // (Pango) from the file vendored in src/assets/fonts/, the header's Archivo as a fixed instance (width
-// 125 %, weight 800; SIL OFL 1.1, its licence next to it).
+// 125 %, weight 800; SIL OFL 1.1, its licence next to it) — another file than the variable Archivo of
+// the pages (src/assets/fonts/pages/), on purpose: sharp is given a fixed instance.
 // ⚠ The comma after the name in FONT closes the family. Without it Pango reads the last words of the name,
 // « Expanded » and « ExtraBold », as a style, looks for a family « Archivo » and, on a machine whose
 // fontconfig names a default family (the CI's), sets the text in that one, without an error.

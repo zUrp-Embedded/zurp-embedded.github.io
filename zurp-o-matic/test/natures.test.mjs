@@ -244,7 +244,7 @@ test('3. `natures` of the configuration: optional — the engine\'s then, requir
     [nat({ robot: { requires: [{ manual: 'build', field: 'url' }] } }), /`natures\.robot\.requires\[0\]`: must hold one requirement .*, not 2 \(manual, field\) — several of which one is enough: `anyOf`/],
     [nat({ robot: { requires: [{ manual: 'build.en' }] } }), /`natures\.robot\.requires\[0\]\.manual`: "build\.en" is not the name of a file of the manual/],
     [nat({ robot: { requires: [{ manual: '' }] } }), /`natures\.robot\.requires\[0\]\.manual`: "" is not the name/],
-    [nat({ robot: { requires: [{ field: 'colour' }] } }), /`natures\.robot\.requires\[0\]\.field`: "colour" is not a field of the sheet \(one of: name, section, status, poster, readmeImage, kinds, custom, url, docs, tagline, description, basedOn, accent\)/],
+    [nat({ robot: { requires: [{ field: 'colour' }] } }), /`natures\.robot\.requires\[0\]\.field`: "colour" is not a field of the sheet \(one of: name, section, status, poster, readmeImage, icon, kinds, custom, url, docs, tagline, description, basedOn, accent\)/],
     [nat({ robot: { requires: [{ repoFile: 'LICENSE' }] } }), /`natures\.robot\.requires\[0\]\.repoFile`: "LICENSE" is not a file of `repoFiles` — the engine reads no other file of a member's root \(`repoFiles`: NOTICE\.txt\)/],
     [nat({ robot: { requires: [{ anyOf: [{ manual: 'build' }] }] } }), /`natures\.robot\.requires\[0\]\.anyOf`: must be a list of two requirements or more/],
     [nat({ robot: { requires: [{ anyOf: [{ manual: 'build' }, { file: 'x' }] }] } }), /`natures\.robot\.requires\[0\]\.anyOf\[1\]\.file`: unknown form of requirement/],
@@ -584,4 +584,17 @@ test('9. a nature that requires the field `readmeImage` is met by a product that
   const { snapshot } = await buildSim(sim, config);
   const unmet = 'nature app: requires the field `readmeImage` in the sheet';
   assert.deepEqual(of(snapshot, 'nature-unmet'), ['gone', 'lacking'].map((repo) => [repo, 'readmeImage', `repository ${repo} (hardware/product.yml): ${unmet}`]));
+});
+
+// 10 ------------------------------------------------------------------------------------------------
+test('10. a nature that requires the field `icon` is met by a product that has one, not met by one without it, or whose icon is left out', async () => {
+  const config = acmeWith((c) => (c.natures = { app: { requires: [{ field: 'icon' }] } }));
+  const sim = makeSim({
+    gone: acmeRepo(sheet('kinds: [app]\nicon: gone.png\n')),
+    lacking: acmeRepo(sheet('kinds: [app]\n')),
+    met: acmeRepo(sheet('kinds: [app]\nicon: poster.png\n')),
+  });
+  const { snapshot } = await buildSim(sim, config);
+  const unmet = 'nature app: requires the field `icon` in the sheet';
+  assert.deepEqual(of(snapshot, 'nature-unmet'), ['gone', 'lacking'].map((repo) => [repo, 'icon', `repository ${repo} (hardware/product.yml): ${unmet}`]));
 });

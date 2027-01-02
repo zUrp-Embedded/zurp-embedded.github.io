@@ -10,26 +10,29 @@
 // manual are none of the schema's: it takes a file of the manual under any name, and the site shows
 // those of its vocabulary (src/lib/manual.mjs). No field of a product is declared here: the sheet
 // is validated by that same schema and a snapshot read back is checked against it, so no field of a
-// product is dropped here in silence. The three data of the « Bureau of Measures » are opaque
+// product is dropped here but `icon` (below). The three data of the « Bureau of Measures » are opaque
 // there, as the sheet writes them: the site judges them when it reads the catalog
 // (src/data/catalog.ts, src/lib/interpretation.mjs), against the schema the pages read them with
 // (src/lib/sheet-data.mjs, sheetDataSchema). The poster becomes an image import with image().
-// Once the engine has read the catalog, the icon each sheet names for the organisation README is read
-// too (src/lib/product-icons.mjs, `withIcons`): kept beside the snapshot, not in the collection.
+//
+// ONE FIELD IS LEFT OUT, `icon`, the picture of a product in the organisation README: no page shows it,
+// and Astro copies into dist/_astro/ the original of every image a collection imports, unless a variant
+// of it goes through its own pipeline. A project's icon, of any weight, would be published as it is, and
+// one over the ceiling of scripts/check-dist.mjs would stop the whole site. Its route reads the file the
+// engine keeps beside the snapshot (src/pages/brand/icons/[slug].webp.ts); `iconPath` stays.
 // The site never reads this collection directly: it reads the full catalog (src/data/catalog.ts),
 // this collection in display order.
 import { defineCollection } from 'astro:content';
 import { repoProductsLoader } from '../zurp-o-matic/catalog/loader.mjs';
 import { collectionSchema } from '../zurp-o-matic/catalog/schema.mjs';
 import { readConfig } from '../zurp-o-matic/config.mjs';
-import { withIcons } from './lib/product-icons.mjs';
 
 // The configuration of the site's root: the working directory, as for content/ (src/lib/content.mjs).
 const zurpConfig = readConfig(process.cwd());
 
 const repoProducts = defineCollection({
-  loader: withIcons(repoProductsLoader(), zurpConfig),
-  schema: ({ image }) => collectionSchema(zurpConfig, image()),
+  loader: repoProductsLoader(),
+  schema: ({ image }) => collectionSchema(zurpConfig, image()).omit({ icon: true }),
 });
 
 export const collections = { repoProducts };

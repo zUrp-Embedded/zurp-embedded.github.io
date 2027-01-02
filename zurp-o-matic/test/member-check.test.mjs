@@ -707,3 +707,32 @@ test('10. the image of a README header, `readmeImage`: the check, alone with nod
   delete alone['hardware/poster.jpg'];
   assert.deepEqual(images(await runAlone(member('readme-refused-alone', alone))), lines('readme-refused-alone', '').slice(1));
 });
+
+// 11 ------------------------------------------------------------------------------------------------
+test('11. the icon, `icon`: the check, alone with node, says what the build says of it, a warning, and an extension that is not its format, by its own field; nothing without the field, nor of an icon that is the poster', async () => {
+  const withIcon = (value, extra = {}) => acmeRepo(sheet(`icon: ${value}\n`), extra);
+  const repos = {
+    'icon-gone': withIcon('gone.png'),
+    'icon-garbled': withIcon('mark.png', { 'hardware/mark.png': 'not an image' }),
+    'icon-gif': withIcon('mark.gif'),
+    'icon-parent': withIcon('../mark.png'),
+    'icon-table': withIcon('{ en: mark.png, fr: mark.png }', { 'hardware/mark.png': HEALTHY['poster.png'] }),
+    'icon-sound': withIcon('mark.webp', { 'hardware/mark.webp': HEALTHY['poster.webp'] }),
+    'icon-poster': withIcon('poster.png'),
+    'icon-plain': acmeRepo(),
+  };
+  const { problems } = await readRepoProducts(simulatorBackend(makeSim(repos), { org: acmeConfig().org }), { config: acmeConfig() });
+  for (const [name, files] of Object.entries(repos)) {
+    const r = await runAlone(member(name, files));
+    assert.deepEqual([r.code, errors(r)], [0, []], `${name}: never red\n${r.lines.join('\n')}`);
+    const said = warnings(r).filter((m) => m.includes('`icon`'));
+    assert.deepEqual(said.map(decoder), problems.filter((p) => p.repo === name).map((p) => decoder(p.message)), `${name}: the words of the build`);
+    assert.equal(said.length, ['icon-sound', 'icon-poster', 'icon-plain'].includes(name) ? 0 : 1, said.join('\n'));
+  }
+
+  const named = await runAlone(member('icon-extension', withIcon('mark.png', { 'hardware/mark.png': HEALTHY['poster.webp'] })));
+  assert.equal(named.code, 0, named.lines.join('\n'));
+  assert.deepEqual(warnings(named).filter((m) => /field `(poster|icon)`/.test(m)), [
+    'repository icon-extension (hardware/product.yml): field `icon`: hardware/mark.png its bytes are WebP, its extension .png says PNG — published by the build all the same',
+  ]);
+});

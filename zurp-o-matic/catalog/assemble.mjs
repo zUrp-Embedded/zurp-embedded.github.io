@@ -34,9 +34,9 @@
 // the snapshot keeps them — the engine's base (name, slug, section, status, release { tag,
 // publishedAt }, licence, artifacts, repoFiles, manual…) and the organisation's own fields
 // (`sheetFields`) —, never what its `interpret` adds to them: the site orders them before it reads
-// them. Like the engine, it reads nothing of `poster` (below).
+// them. Like the engine, it reads nothing of `poster` nor of `icon` (below).
 //
-// It never reads anything of a product's `poster` (an image import, see src/lib/brand-images.ts:
+// It never reads anything of a product's `poster` or `icon` (each an image import, see src/lib/brand-images.ts:
 // reading a property of it would copy the original file into dist/).
 
 const byName = (a, b) => {

@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'astro/zod';
 
@@ -26,7 +26,7 @@ import { assembleCatalog, catalogSections } from '../catalog/assemble.mjs';
 import { loadBuiltCatalog } from '../catalog/built.mjs';
 import { STRICT_KINDS, failsStrict } from '../catalog/problems.mjs';
 import { catalogReport } from '../catalog/report.mjs';
-import { ACME_SHEET, PNG, acmeConfig, acmeRepo, acmeRoot, buildSim, kindByRepo, makeSim, place } from './support.mjs';
+import { ACME_SHEET, PNG, acmeConfig, acmeRepo, acmeRoot, buildSim, kindByRepo, makeSim, place, png } from './support.mjs';
 
 /** Acme-Tools' configuration: its organisation, folders and vocabulary. */
 const config = acmeConfig();
@@ -448,8 +448,8 @@ test('10. a product without a poster is published without one, said by a problem
   assert.deepEqual(back.products.map((p) => [p.slug, p.posterPath]).sort(), [['absent', null], ['garbled', null], ['gif', null], ['gone', null], ['parent', null], ['rooted', null], ['sound', 'hardware/poster.png']]);
   const collection = collectionSchema(config, z.string());
   const { posterFile: _, ...entry } = kept.absent;
-  assert.equal(collection.parse({ ...entry, poster: null }).poster, null, 'the collection takes a product without a poster');
-  assert.throws(() => collection.parse({ ...entry }), 'its poster held null, never left out');
+  assert.equal(collection.parse({ ...entry, poster: null, icon: null }).poster, null, 'the collection takes a product without a poster');
+  assert.throws(() => collection.parse({ ...entry, icon: null }), 'its poster held null, never left out');
 
   // The strict mode fails on each fault alone, a poster declared that cannot be shown or ill-formed —
   // and never on a poster not declared: the product is published, the notice in the snapshot.
@@ -573,7 +573,7 @@ test('12. the image of a README header, `readmeImage`: read and decoded, its pat
   assert.equal(sound.readmeImagePath, 'hardware/shots/ui.png');
   assert.ok(!readdirSync(join(root, SNAPSHOT_DIR), { recursive: true }).some((f) => f.endsWith('ui.png')));
   const { posterFile: _, ...entry } = sound;
-  assert.equal(collectionSchema(config, z.string()).parse({ ...entry, poster: 'p' }).readmeImagePath, 'hardware/shots/ui.png');
+  assert.equal(collectionSchema(config, z.string()).parse({ ...entry, poster: 'p', icon: null }).readmeImagePath, 'hardware/shots/ui.png');
 
   // The strict mode fails on each fault, as on a poster's; the report says it under a label of its own.
   for (const [name, files] of Object.entries({
@@ -588,4 +588,87 @@ test('12. the image of a README header, `readmeImage`: read and decoded, its pat
   const report = catalogReport({ read: 'simulator', products: [], problems });
   assert.ok(report.warnings.includes(`image of the README header left out (product published without it) — ${said[2][5]}`), report.warnings.join('\n'));
   assert.ok(report.markdown.includes('### Images of a README header left out (the product is published without them)\n'), report.markdown);
+});
+
+// 13 ------------------------------------------------------------------------------------------------
+test('13. the icon, `icon`: of the rules of the poster, its path in the repository, its original bytes beside the snapshot and a local image in the collection; ill-formed — a table of languages included —, absent or undecodable, the product published without it, one problem naming the field and the file, the strict mode failing on it; the file of the poster or of `readmeImage` too, or not written, nothing said', async () => {
+  const MARK = await png('#00ff00', 8, 8);
+  const withIcon = (value, extra = {}) => acmeRepo(`${ACME_SHEET}icon: ${value}\n`, extra);
+  const faulty = {
+    garbled: withIcon('mark.png', { 'hardware/mark.png': 'not an image' }),
+    gif: withIcon('mark.gif', { 'hardware/mark.gif': PNG }),
+    gone: withIcon('gone.png'),
+    parent: withIcon('../mark.png', { 'mark.png': PNG }),
+    table: withIcon('{ en: mark.png, fr: mark.png }', { 'hardware/mark.png': MARK }),
+  };
+  const sound = {
+    alone: { 'hardware/product.yml': `${ACME_SHEET.replace('poster: poster.png\n', '')}icon: mark.png\n`, 'hardware/mark.png': MARK },
+    own: withIcon('marks/Own.PNG', { 'hardware/marks/Own.PNG': MARK }),
+    plain: acmeRepo(),
+    same: withIcon('poster.png'),
+    shared: withIcon('ui.png\nreadmeImage: ui.png', { 'hardware/ui.png': MARK }),
+  };
+  const reads = [];
+  const sim = makeSim({ ...faulty, ...sound });
+  const backend = simulatorBackend(sim, { org });
+  const readFile = backend.readFile.bind(backend);
+  backend.readFile = async (repo, path) => (reads.push(`${repo}/${path}`), readFile(repo, path));
+  const { products, problems } = await readRepoProducts(backend, { config });
+  const POSTER = 'hardware/poster.png';
+  assert.deepEqual(products.map((p) => [p.slug, p.posterPath, p.posterFile, p.readmeImagePath, p.iconPath, p.iconFile]), [
+    ['alone', null, null, null, 'hardware/mark.png', 'alone.png'],
+    ['garbled', POSTER, 'garbled.png', null, null, null],
+    ['gif', POSTER, 'gif.png', null, null, null],
+    ['gone', POSTER, 'gone.png', null, null, null],
+    ['own', POSTER, 'own.png', null, 'hardware/marks/Own.PNG', 'own.png'],
+    ['parent', POSTER, 'parent.png', null, null, null],
+    ['plain', POSTER, 'plain.png', null, null, null],
+    ['same', POSTER, 'same.png', null, POSTER, 'same.png'],
+    ['shared', POSTER, 'shared.png', 'hardware/ui.png', 'hardware/ui.png', 'shared.png'],
+    ['table', POSTER, 'table.png', null, null, null],
+  ], 'every product published, its other images its own');
+  for (const p of products) assert.ok(!('icon' in p), `${p.slug}: the sheet's value never published`);
+  assert.ok(!reads.some((r) => r.includes('..') || r === 'parent/mark.png' || r === 'table/hardware/mark.png' || r.endsWith('.gif')), 'ill-formed: never read');
+
+  // Each fault once, naming the field and the file; nothing of a sound icon, nor of a sheet without the field.
+  const at = (repo, text) => `repository ${repo} (hardware/product.yml): field \`icon\`: ${text}`;
+  const said = problems.filter((p) => p.field === 'icon' || p.message.includes('`icon`')).map((p) => [p.kind, p.severity, p.repo, p.file, p.field, p.message.replace(/as an image \(.*\)/, 'as an image (…)')]);
+  const image = (repo, text) => ['icon-left-out', 'partial', repo, 'hardware/product.yml', 'icon', at(repo, `${text} — the product is published without an icon`)];
+  const field = (repo, text) => ['sheet-field-left-out', 'partial', repo, 'hardware/product.yml', 'icon', at(repo, `${text} — the field \`icon\` is left out, the product is published without it`)];
+  assert.deepEqual(said, [
+    image('garbled', 'hardware/mark.png does not decode as an image (…)'),
+    field('gif', '"mark.gif" is not a PNG, JPEG, WebP or AVIF file'),
+    image('gone', 'hardware/gone.png does not exist in the repository'),
+    field('parent', '"../mark.png" must be a path inside hardware/ (no leading /, no ..)'),
+    field('table', 'must name a file of hardware/'),
+  ]);
+  assert.deepEqual(problems.filter((p) => p.repo in sound).map((p) => [p.kind, p.repo]), [['poster-undeclared', 'alone']]);
+
+  // Beside the snapshot, the bytes of the member, the poster's apart; in it, the name of the file; read back.
+  const { root } = await buildSim(sim);
+  const icons = join(root, SNAPSHOT_DIR, 'icons');
+  assert.deepEqual(readdirSync(icons).sort(), ['alone.png', 'own.png', 'same.png', 'shared.png']);
+  for (const [file, bytes] of [['alone.png', MARK], ['own.png', MARK], ['same.png', PNG], ['shared.png', MARK]]) assert.ok(readFileSync(join(icons, file)).equals(bytes), file);
+  assert.ok(readFileSync(join(root, SNAPSHOT_DIR, 'posters', 'own.png')).equals(PNG), 'the poster stays the poster');
+  const back = Object.fromEntries(readSnapshot(join(root, SNAPSHOT_FILE), config).products.map((p) => [p.slug, p]));
+  assert.deepEqual([back.own.iconPath, back.own.iconFile, back.plain.iconPath, back.plain.iconFile], ['hardware/marks/Own.PNG', 'own.png', null, null]);
+  assert.ok(!('iconBytes' in back.own));
+
+  // The collection: a local image, or null, never left out; the file's name is the snapshot's alone.
+  const collection = collectionSchema(config, z.string());
+  const { posterFile: _, ...entry } = back.own;
+  const given = collection.parse({ ...entry, poster: 'p', icon: './icons/own.png' });
+  assert.deepEqual([given.icon, given.iconPath, 'iconFile' in given], ['./icons/own.png', 'hardware/marks/Own.PNG', false]);
+  assert.equal(collection.parse({ ...entry, poster: 'p', icon: null }).icon, null);
+  assert.throws(() => collection.parse({ ...entry, poster: 'p' }), 'its icon held null, never left out');
+
+  // The strict mode fails on each fault alone, never on a sound icon nor on a sheet without one; the report has a label of its own.
+  const strict = { ...config, strict: true };
+  for (const [name, files] of Object.entries(faulty)) {
+    await assert.rejects(buildSim(makeSim({ [name]: files }), strict), new RegExp(`the build fails, nothing is published —\\n {2}\\[partial\\] repository ${name} \\(hardware/product\\.yml\\): field \`icon\`: `), name);
+  }
+  await buildSim(makeSim(sound), strict);
+  const report = catalogReport({ read: 'simulator', products: [], problems });
+  assert.ok(report.warnings.includes(`icon declared, left out (product published without one) — ${said[2][5]}`), report.warnings.join('\n'));
+  assert.ok(report.markdown.includes('### Icons declared and left out, absent or undecodable (the product is published without one)\n'), report.markdown);
 });

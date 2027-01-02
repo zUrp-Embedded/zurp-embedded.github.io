@@ -1,7 +1,7 @@
 # Mettre en place zurp-o-matic dans une organisation GitHub
 
 **Date** : 2026-12-05
-**Dernière révision** : 2026-12-30
+**Dernière révision** : 2027-01-02
 **Statut** : actif — la mise en place du moteur, d'une organisation GitHub vide à un site en ligne, en français
 **Référencé par** : `zurp-o-matic/setup/README.md` (sa version anglaise), le `README.fr.md` du dépôt du moteur, son manuel français (`9_Assets/manual/`), `zurp-o-matic/CHANGELOG.fr.md`
 
@@ -134,8 +134,8 @@ Ne pas modifier le dossier : le déploiement s'arrête sur tout écart avec son 
 `zurp-o-matic/SHA256SUMS`. Les valeurs de l'organisation sont dans `zurp-o-matic.yml` et dans les
 fichiers du site qu'il nomme. Pour mettre à jour le moteur : § 10.
 
-Le build écrit dans `.zurp-catalog/` le snapshot `remote.json`, les affiches, le rapport `report.md`
-et le kit README `readme-kit/`.
+Le build écrit dans `.zurp-catalog/` le snapshot `remote.json`, les affiches, les icônes, le rapport
+`report.md` et le kit README `readme-kit/`.
 
 ### Dépendances npm
 
@@ -153,9 +153,14 @@ Le moteur tourne sur Node 24 ou plus récent. Il n'a pas de `package.json` à lu
 | `sharp` | `^0.35.5` | Affiches, images des manuels, texte dans une image (§ 4.3) |
 | `esp-web-tools` | `10.4.0` | Outil d'installation (§ 4.1). Épingler cette version exacte : les manifestes des membres sont validés contre elle, et la suite du moteur échoue sans elle |
 
-Avec npm 11.19.1, la version livrée avec Node 24.22.3, `npm install` et `npm ci` écrivent
-`1 package has install scripts not yet covered by allowScripts: esbuild@0.28.2 (postinstall: node install.js)`,
-et réussissent. Aucune action n'est nécessaire : `esbuild` marche, et écrit le même contrôle d'un membre, que son script tourne ou non.
+Avec npm 11.19.1, la version livrée avec Node 24.22.3, `npm install` et `npm ci` écrivent ces deux lignes, et réussissent :
+
+```
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+```
+
+Aucune action n'est nécessaire : `esbuild` marche, et écrit le même contrôle d'un membre, que son script tourne ou non.
 
 ### La version de Node, `.node-version`
 
@@ -529,7 +534,8 @@ qui s'applique :
 | Contenu sans la langue montrée | Montré dans la langue par défaut, sinon dans sa première langue. Rien ne dit qu'une traduction manque |
 | Pas de JavaScript | Langue par défaut, sinon la première langue du contenu |
 | Changement de langue | Aucune requête : chaque langue est dans la page. `<html lang>` et le titre changent, le choix est gardé |
-| Stockage bloqué (fenêtre privée) | Le choix n'est pas gardé, la liste ci-dessus s'applique |
+| Page qui revient de la mémoire du navigateur (bouton Retour) | Montre la dernière langue choisie, sur n'importe quelle page, comme si elle venait d'être chargée |
+| Stockage bloqué (fenêtre privée) | Le choix n'est pas gardé, la liste ci-dessus s'applique à chaque page chargée. Une page qui revient de la mémoire du navigateur garde la langue dans laquelle elle a été quittée |
 
 Pour brancher une page :
 
@@ -809,6 +815,9 @@ Pour remplir le simulateur avec seedfault, le projet d'homologation du § 8.1 :
 node zurp-o-matic/seedfault.mjs --out catalog-simulator/repos/seedfault  # <files.simulator>/repos/seedfault
 ```
 
+La commande télécharge la dernière release de seedfault. Pour en prendre une plus récente, supprimer ce
+dossier, puis relancer la commande.
+
 ### Le build hors ligne
 
 Sur un clone du site :
@@ -849,6 +858,7 @@ le site et le kit.
 | Champ attendu et manquant | Publié sans | Échec |
 | Affiche déclarée et écartée : fichier absent ou indécodable | Publié sans | Échec |
 | Image d'en-tête de README (`readmeImage`) écartée : fichier absent ou indécodable | Publié sans | Échec |
+| Icône (`icon`) déclarée et écartée : fichier absent ou indécodable | Publié sans | Échec |
 | Release ignorée : date illisible | Publié sans | Échec |
 | Fichier ou image d'un manuel écarté | Publié sans | Échec |
 | Partie écartée par l'interprétation | Publié sans | Échec |
@@ -878,11 +888,13 @@ Toute autre faute laisse le membre publié :
 | Champ qui n'est pas de son type | Écarté | `sheet-field-left-out` |
 | Champ de `sheetFields` non `optional`, non écrit | Publié sans | `sheet-field-missing` |
 | Section ou statut hors du vocabulaire, casse mise à part | Publié tel quel | `sheet-off-vocabulary` |
-| `poster` ou `readmeImage` hors du dossier des assets, ou d'une extension refusée | Jamais lu, publié sans | `sheet-field-left-out` |
+| `poster`, `readmeImage` ou `icon` hors du dossier des assets, ou d'une extension refusée | Jamais lu, publié sans | `sheet-field-left-out` |
 | Fichier de `poster` absent ou indécodable | Publié sans affiche | `poster-left-out` |
 | `poster` non déclaré : permis, pas une faute | Publié sans affiche | `poster-undeclared` |
 | Fichier de `readmeImage` absent ou indécodable | Publié sans | `readme-image-left-out` |
 | `readmeImage` non déclaré | Publié sans | Aucun |
+| Fichier de `icon` absent ou indécodable | Publié sans icône | `icon-left-out` |
+| `icon` non déclaré | Publié sans icône | Aucun |
 
 Le contrôle d'un membre, dans sa CI, échoue sur ce qui écarte le membre. Il signale le reste en
 avertissements.
@@ -897,38 +909,70 @@ Chaque page, carte ou URL du site doit accepter ces produits :
 | Statut hors du vocabulaire | Statut sans libellé propre |
 | Champ de `sheetFields` absent, `optional` ou non | Produit sans ce champ |
 | Pas d'affiche : `poster` vaut `null` dans la collection, `posterPath` et `posterFile` dans le snapshot | Aucune image : son fichier n'existe pas |
+| Pas d'icône : `icon` vaut `null` dans la collection, `iconPath` et `iconFile` dans le snapshot | L'affiche, ou aucune image |
 
 | Kit README du moteur | Sortie |
 |---|---|
 | Section sans titre dans les textes du site | Titrée par son identifiant |
-| Produit sans affiche | Pas d'affiche. L'en-tête de son README montre son `readmeImage`, quand il en a un |
+| Produit sans affiche | Pas d'affiche. L'en-tête de son README montre son `readmeImage`, et le README de l'organisation son `icon`, quand il en a un |
 
 | Dans un gabarit de l'organisation | Condition à écrire |
 |---|---|
 | `posterPath` | `{{#posterPath}}…{{/posterPath}}` |
-| URL du site tirée de l'affiche | La même, sauf si le site sert cette URL pour chaque produit : `zurp-o-matic/kit-urls.mjs` échoue sur une URL qui n'est pas un fichier de `dist/` |
+| `iconPath` | `{{#iconPath}}…{{/iconPath}}` |
+| URL du site tirée de l'affiche ou de l'icône | La même, sauf si le site sert cette URL pour chaque produit : `zurp-o-matic/kit-urls.mjs` échoue sur une URL qui n'est pas un fichier de `dist/` |
 
-### L'image d'en-tête d'un README
+### Les trois images d'une fiche
 
-Un membre peut nommer dans sa fiche, par `readmeImage`, une image qui remplace l'affiche dans l'en-tête
-de son README. C'est un champ du moteur : `sheetFields` ne peut pas le déclarer.
+Un membre peut nommer trois images dans sa fiche. Chacune est facultative, et deux champs peuvent nommer
+le même fichier. Ce sont des champs du moteur : `sheetFields` ne peut pas les déclarer.
 
-| Champ du produit | Valeur |
+| Champ de la fiche | Usage |
 |---|---|
-| `posterPath` | Chemin de l'affiche. Le site montre l'affiche partout |
-| `readmeImagePath` | Chemin de l'image dans le dépôt du membre, ou `null`. Le site n'en a aucun fichier local |
+| `poster` | L'affiche du produit, sur le site. Aussi montrée pour l'une ou l'autre des deux suivantes, quand le produit ne l'a pas |
+| `readmeImage` | En-tête du README du produit, à la place de l'affiche |
+| `icon` | Tableau des projets du README de l'organisation, à la place de l'affiche. L'image y fait 100 pixels de large, et une affiche n'est pas lisible à cette taille |
+
+| Reçu de chaque image | `poster` | `readmeImage` | `icon` |
+|---|---|---|---|
+| Chemin dans le dépôt du membre, dans le produit et les gabarits | `posterPath` | `readmeImagePath` | `iconPath` |
+| Nom de son fichier à côté du snapshot, dans le snapshot | `posterFile`, dans `.zurp-catalog/posters/` | Aucun | `iconFile`, dans `.zurp-catalog/icons/` |
+| Image locale, dans la collection `repoProducts` | `poster` | Aucune | `icon` |
+
+Chacune de ces valeurs est `null` quand le produit n'a pas l'image. Les deux fichiers sont les octets
+d'origine du membre. Le moteur ne les redimensionne pas et ne limite pas leur poids : le site fait ses
+propres variantes, avec `<Image>` ou `getImage` de `astro:assets`. Une page montre l'icône sans requête
+ni jeton :
+
+```astro
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+const products = await getCollection('repoProducts');
+---
+{products.map(({ data }) => data.icon && <Image src={data.icon} alt={data.name} width={100} />)}
+```
 
 | Gabarit | Image |
 |---|---|
 | `product-header.md` du moteur | `readmeImagePath`, sinon l'affiche |
-| `projects-table.md` du moteur | L'affiche |
-| `product-header.md` de l'organisation | Employer `readmeImagePath`, comme ci-dessous. Sinon l'image n'est montrée nulle part |
-| `projects-table.md` de l'organisation | `readmeImagePath` est disponible, de la même façon |
-| `guide.md` de l'organisation | Décrire le champ, et demander de recoller l'en-tête quand `readmeImage` est ajouté, changé ou retiré |
+| `projects-table.md` du moteur | `iconPath`, sinon l'affiche |
+| `product-header.md` de l'organisation | Employer `readmeImagePath`, comme ci-dessous. Sinon l'image n'est montrée nulle part. `iconPath` est disponible aussi |
+| `projects-table.md` et `org-readme.md` de l'organisation | Employer `iconPath`, comme ci-dessous. Sinon l'icône n'est pas dans le README de l'organisation. `readmeImagePath` est disponible aussi |
+| `guide.md` de l'organisation | Décrire les trois champs, et demander de recoller l'en-tête quand `readmeImage` est ajouté, changé ou retiré |
+
+Dans `product-header.md`, le chemin est relatif au README du membre :
 
 ```
 {{#readmeImagePath}}<img src="{{readmeImagePath}}" alt="Preview" width="800">{{/readmeImagePath}}
 {{^readmeImagePath}}{{#posterPath}}<img src="{{posterPath}}" alt="Poster" width="420">{{/posterPath}}{{/readmeImagePath}}
+```
+
+Dans `projects-table.md`, l'adresse est celle du fichier dans le dépôt du membre :
+
+```
+{{#iconPath}}<img src="{{{repo}}}/raw/HEAD/{{iconPath}}" alt="{{name}}" width="100">{{/iconPath}}
+{{^iconPath}}{{#posterPath}}<img src="{{{repo}}}/raw/HEAD/{{posterPath}}" alt="{{name}}" width="100">{{/posterPath}}{{/iconPath}}
 ```
 
 ## 6. Le workflow de déploiement
@@ -1157,9 +1201,9 @@ Aucun jeton personnel n'est stocké ([Making authenticated API requests with a G
 ### 8.1 Avant lui : seedfault, un membre pour homologuer l'installation
 
 Il faut un membre au premier déploiement : le kit README refuse un catalogue vide, et rien n'est
-déployé. Le moteur fournit seedfault, le projet d'homologation de zurp-o-matic. Il sert à vérifier que
-le moteur s'est bien déployé. Il est complet : une fiche, une affiche, un manuel en deux langues avec
-une image.
+déployé. Ce membre est seedfault, le projet d'homologation de zurp-o-matic. Il sert à vérifier que le
+moteur s'est bien déployé. Il est complet : une fiche, une affiche, un manuel en deux langues avec une
+image. Une commande du moteur télécharge sa dernière release et l'écrit pour l'organisation.
 
 1. Depuis la racine du site, écrire son dépôt dans un dossier absent ou vide :
 
@@ -1185,17 +1229,19 @@ déploiement démarre de lui-même.
 Ne modifier aucun fichier de seedfault, sa fiche comprise : l'installation est homologuée quand le
 moteur le publie tel qu'il est écrit.
 
-La commande ne demande ni build, ni réseau, ni jeton.
+La commande ne demande ni build, ni jeton.
 
 | Élément écrit | Origine |
 |---|---|
 | Noms du dossier, de la fiche et du manuel | `members` de la configuration |
 | En-tête, pied de page et liens du README, workflow de signal | Kit README et configuration de l'organisation |
-| Tout autre fichier | seedfault, inchangé |
+| Tout autre fichier | Dernière release de seedfault, inchangée |
+| Entrées de la racine de seedfault dont le nom commence par un point, `CLAUDE.md`, `scripts/` | Non écrites : elles ne servent qu'à l'exploitation de son dépôt d'origine |
 
 | Cas | Résultat |
 |---|---|
-| Dossier non vide | Refusé, rien n'est écrit |
+| Dossier non vide | Refusé, rien n'est écrit. Seule exception : le clone de `Acme-Tools/seedfault`, pour le mettre à jour (§ 10) |
+| Téléchargement qui échoue | Une ligne d'erreur, rien n'est écrit |
 | Dépôt du site inconnu (`siteRepo`, § 11) | Aucun workflow de signal n'est écrit, et la commande le dit |
 | Section `homologation` et statut `released` dans le vocabulaire, comme au § 3 | seedfault est publié, en mode strict aussi |
 | Section ou statut hors du vocabulaire | seedfault est publié, et chacun est rapporté. En mode strict, le build échoue (§ 5) |
@@ -1262,14 +1308,28 @@ Ces avertissements sont normaux, et seedfault est publié malgré tout :
 
 | Avertissement | Cause |
 |---|---|
-| Champs ignorés | seedfault écrit des champs que l'organisation ne déclare pas. Avec la configuration du § 3 : `slogan`, `category`, `posterAlt`, `accent`, `measurements`, `fileStatus` |
+| Champs ignorés | seedfault écrit des champs que l'organisation ne déclare pas dans `sheetFields` |
 | Ligne du contrôle absente | seedfault n'a pas de CI |
 
-Pour retirer seedfault :
+Pour retirer seedfault du site et du README de l'organisation, passer son dépôt en privé. Le moteur ne
+lit que les dépôts publics, et seedfault reste prêt à valider la prochaine mise à jour du moteur
+(§ 10) :
 
 1. Attendre qu'au moins un autre membre soit publié. Sans autre membre, le catalogue serait vide et le kit README le refuserait : chaque déploiement échouerait, et le site en ligne garderait seedfault.
-2. Supprimer le dépôt `Acme-Tools/seedfault`.
-3. Lancer le workflow à la main, ou attendre le rebuild quotidien : la suppression n'envoie aucun signal.
+2. Passer le dépôt en privé, depuis n'importe quel dossier, ou dans ses réglages ([Setting repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)) :
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility private --accept-visibility-change-consequences
+   ```
+
+3. Lancer le workflow à la main, ou attendre le rebuild quotidien : un changement de visibilité n'envoie aucun signal.
+
+   ```sh
+   gh workflow run deploy.yml --repo Acme-Tools/acme-tools.github.io
+   ```
+
+Supprimer le dépôt `Acme-Tools/seedfault` à l'étape 2 retire aussi seedfault. Pour valider une mise à
+jour du moteur, il faut alors l'installer de nouveau (§ 8.1).
 
 Le rapport de ce déploiement dit `product gone since the last deployment`. Le rapport suivant ne le dit
 plus.
@@ -1362,6 +1422,60 @@ Le build cherche la ligne du contrôle dans les fichiers `.yml` et `.yaml` plac�
 | `zurp-o-matic.yml` | Non remplacé : il est hors du dossier |
 
 Quand lancer les deux contrôles entre deux mises à jour : § 5.
+
+### Valider la mise à jour avec seedfault
+
+Une fois les étapes ci-dessus faites, et avant de pousser le site. Le clone du site et celui de
+`Acme-Tools/seedfault` sont côte à côte. Sans clone de seedfault, depuis la racine du site :
+`git clone https://github.com/Acme-Tools/seedfault.git ../seedfault`.
+
+1. Depuis la racine du site, mettre à jour le clone de seedfault, puis remplacer son contenu par la dernière release :
+
+   ```sh
+   git -C ../seedfault pull
+   node zurp-o-matic/seedfault.mjs --out ../seedfault
+   ```
+
+2. Depuis le clone de seedfault, lire les différences, puis les pousser :
+
+   ```sh
+   cd ../seedfault
+   git add -A
+   git status
+   git commit -m "seedfault, dernière release"
+   git push
+   ```
+
+3. Passer seedfault en public, depuis n'importe quel dossier :
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility public --accept-visibility-change-consequences
+   ```
+
+4. Depuis le clone du site, pousser la mise à jour du site. Ce push lance le déploiement :
+
+   ```sh
+   cd ../acme-tools.github.io
+   git add -A
+   git commit -m "Mise à jour de zurp-o-matic"
+   git push
+   ```
+
+5. Quand le déploiement est fini, vérifier que seedfault se voit à chaque endroit du premier tableau du § 8.3. La mise à jour est alors validée.
+6. Repasser seedfault en privé, depuis n'importe quel dossier, puis lancer le déploiement, ou attendre le rebuild quotidien. Au moins un autre membre doit être publié (§ 8.3) :
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility private --accept-visibility-change-consequences
+   gh workflow run deploy.yml --repo Acme-Tools/acme-tools.github.io
+   ```
+
+| Cas | Résultat |
+|---|---|
+| Clone de seedfault avec des modifications non commitées, ou des fichiers que git ignore | La commande le refuse, les nomme, et ne change rien |
+| Fichier ajouté par l'organisation à son seedfault | Supprimé : le contenu devient celui d'une installation neuve. `git status` le montre avant le push |
+| seedfault déjà à la dernière release | `git commit` dit `nothing to commit`. Continuer à l'étape 3 |
+| Push de seedfault pendant qu'il est privé | Son workflow de signal peut échouer, quand le secret d'organisation n'est pas donné aux dépôts privés (§ 7.4). Sans effet : l'étape 4 déploie |
+| seedfault absent, ou montré en partie | La mise à jour n'est pas validée. Le rapport du catalogue donne la raison (§ 8.2) |
 
 ## 11. Référence : chaque clé de la configuration
 

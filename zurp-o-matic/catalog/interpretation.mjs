@@ -34,8 +34,8 @@
 //       order (`vocabulary.sections`). `a` and `b` are two products of the same section as the
 //       snapshot keeps them — the engine's base (name, slug, section, status, release { tag,
 //       publishedAt }, licence, artifacts, repoFiles, manual…) and the organisation's own fields
-//       (`sheetFields`) —, never with what `interpret` adds; it must not read `poster` (on the site,
-//       an image import: reading it would copy the original into dist/). Both sides call it on the
+//       (`sheetFields`) —, never with what `interpret` adds; it must not read `poster` nor `icon` (on the
+//       site, image imports: reading one would copy the original into dist/). Both sides call it on the
 //       same products — the scripts after the build (built.mjs, the README kit) and the site
 //       (src/data/catalog.ts) — through assembleCatalog: they see the same order.
 // A module that does not hold to this is the organisation's error: the build fails, naming it.

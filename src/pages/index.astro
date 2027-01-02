@@ -667,7 +667,8 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
   }
 
   /* The sections, one under the other, side by side from 860 px (below). Each section keeps its own
-     height: stretched to its neighbour's, it would spread its title and its tiles apart. */
+     height: stretched to its neighbour's, it would spread its title and its tiles apart. So a title on
+     two lines puts its poster lower than the one of the section beside it: accepted. */
   .shelves {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

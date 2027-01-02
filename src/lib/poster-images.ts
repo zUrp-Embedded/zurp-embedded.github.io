@@ -3,7 +3,8 @@
 // lighter): its tile (src/components/v2/PosterTile.astro), the top of its page and its page's og:image
 // (src/pages/[slug]/index.astro), its stable URL (src/pages/brand/posters/[slug].webp.ts). Its social
 // card needs none of it: the card's size and quality are fixed, and the noisiest poster leaves it
-// under 260 KB (src/lib/social-card.ts).
+// under 260 KB (src/lib/social-card.ts). One more image made of a poster goes through here too: a
+// poster is any picture a project chooses, and one image over the ceiling stops the whole site.
 //
 // Astro writes the images of a page after the pages, from the settings the page gave: the weight is
 // read before, by encoding here with the same service and the same transforms (`getImage` and the

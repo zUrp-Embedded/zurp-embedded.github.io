@@ -63,6 +63,7 @@ holds its sheet, `{{{members.sheet}}}`. The site reads these elements in `{{{mem
 | Sheet (§ 2) | {{#tableCell}}`{{{members.sheet}}}`{{/tableCell}} | Yes |
 | Poster (§ 3) | File named by `poster:` in the sheet | No |
 | Image of the README header (§ 3) | File named by `readmeImage:` in the sheet | No |
+| Icon (§ 3) | File named by `icon:` in the sheet | No |
 | Manual (§ 4) | {{#tableCell}}`{{{members.manual}}}/`{{/tableCell}} | No |
 
 The slug of the product, which names its header file, is the name of the repository in lower case.
@@ -125,7 +126,7 @@ The report of the site's build and the check of a member name each fault and its
 | Latest release | Releases of the repository (§ 5) |
 | Licence | Licence GitHub detects in the `LICENSE` file of the repository |
 | Manual | Files of the manual (§ 4) |
-| Paths of the images | `poster:` and `readmeImage:` (§ 3) |
+| Paths of the images | `poster:`, `readmeImage:` and `icon:` (§ 3) |
 
 Do not write these elements in the sheet.
 
@@ -224,16 +225,17 @@ with several rows requires all of them.
 None of them fails the check. The build publishes the project whatever its natures, the strict mode
 included. Its report uses the words of the check.
 
-## 3. The poster and the image of the README header
+## 3. The poster, the image of the README header and the icon
 
-Both are optional.
+The three are optional and independent. Two of them may name the same file.
 
 | Field | Use |
 |---|---|
-| `poster:` | Shown by the site, and by the header of the product's README when no `readmeImage:` replaces it |
+| `poster:` | Shown by the site, by the header of the product's README when no `readmeImage:` replaces it, and by the organisation README when no `icon:` replaces it |
 | `readmeImage:` | Shown by the header of the product's README in place of the poster, and larger: a screenshot of its interface, for instance. The site keeps the poster |
+| `icon:` | Shown by the organisation README, in its table of projects, in place of the poster. The image is 100 pixels wide there: a logo or a simple drawing, readable at that size. The site receives it too, and shows it where it chooses |
 
-| Rule of both | Value |
+| Rule of the three | Value |
 |---|---|
 | File | {{#tableCell}}In `{{{members.assets}}}/`, named by its path inside that folder: no leading `/`, no `..`{{/tableCell}} |
 | Formats | {{#posterFormats}}`.{{{ext}}}`{{^last}}, {{/last}}{{/posterFormats}} |
@@ -241,17 +243,20 @@ Both are optional.
 
 | Case | Result | Report of the build and check of a member (§ 8) |
 |---|---|---|
-| No `poster:` in the sheet | Product published without a poster. The header shows the image of `readmeImage:`, or none | Notice, with the field: permitted |
-| {{#tableCell}}File of `poster:` absent, out of `{{{members.assets}}}/`, of another format, or not an image{{/tableCell}} | Product published without a poster. The header shows the image of `readmeImage:`, or none | Fault, with the field |
+| No `poster:` in the sheet | Product published without a poster. The header shows the image of `readmeImage:`, or none. The organisation README shows the icon, or no image | Notice, with the field: permitted |
+| {{#tableCell}}File of `poster:` absent, out of `{{{members.assets}}}/`, of another format, or not an image{{/tableCell}} | Product published without a poster. The header shows the image of `readmeImage:`, or none. The organisation README shows the icon, or no image | Fault, with the field |
 | No `readmeImage:` in the sheet | The header shows the poster | Nothing |
 | {{#tableCell}}File of `readmeImage:` absent, out of `{{{members.assets}}}/`, of another format, or not an image{{/tableCell}} | Product published without it. The header shows the poster, or no image without a poster | Fault, with the field and the file |
+| No `icon:` in the sheet | The organisation README shows the poster, or no image without a poster | Nothing |
+| {{#tableCell}}File of `icon:` absent, out of `{{{members.assets}}}/`, of another format, or not an image{{/tableCell}} | Product published without it. The organisation README shows the poster, or no image without a poster | Fault, with the field and the file |
 | Image of one of the formats, under the extension of another | Image published | Warning of the check only |
 
 A notice never fails the build of the site. A fault fails it when the organisation uses the strict mode.
 The check of a member passes on both, with a warning.
 
-A path out of `{{{members.assets}}}/` is never read. A change of image may ask to paste the header
-again (§ 6).
+A path out of `{{{members.assets}}}/` is never read. A change of `poster:` or `readmeImage:` may ask to
+paste the header again (§ 6). A change of `icon:` asks for nothing: each deployment writes the
+organisation README again.
 
 ## 4. The manual
 

@@ -1,7 +1,7 @@
 # Setting up zurp-o-matic in a GitHub organisation
 
 **Date**: 2026-12-01
-**Last revision**: 2026-12-30
+**Last revision**: 2027-01-02
 **Status**: active — the setup of the engine, from an empty GitHub organisation to a site online
 **Referenced by**: `zurp-o-matic/setup/deploy.yml`, `zurp-o-matic/config.mjs`, `zurp-o-matic/seedfault.mjs`, `zurp-o-matic/install/install.mjs`, `zurp-o-matic/lang/page.mjs`, the `README.md` of the engine's repository, its English manual (`9_Assets/manual/`), `zurp-o-matic/CHANGELOG.md`, `zurp-o-matic/setup/README.fr.md` (its French version)
 
@@ -134,8 +134,8 @@ Do not edit the folder: the deployment stops on any difference from its manifest
 `zurp-o-matic/SHA256SUMS`. The values of the organisation are in `zurp-o-matic.yml` and in the files
 of the site it names. To update the engine: § 10.
 
-The build writes in `.zurp-catalog/` the snapshot `remote.json`, the posters, the report `report.md`
-and the README kit `readme-kit/`.
+The build writes in `.zurp-catalog/` the snapshot `remote.json`, the posters, the icons, the report
+`report.md` and the README kit `readme-kit/`.
 
 ### npm dependencies
 
@@ -153,9 +153,14 @@ the module named by `files.interpretation`, and these packages:
 | `sharp` | `^0.35.5` | Posters, images of the manuals, text in an image (§ 4.3) |
 | `esp-web-tools` | `10.4.0` | Install tool (§ 4.1). Pin this exact version: the manifests of the members are validated against it, and the engine's suite fails without it |
 
-With npm 11.19.1, the version Node 24.22.3 ships, `npm install` and `npm ci` write
-`1 package has install scripts not yet covered by allowScripts: esbuild@0.28.2 (postinstall: node install.js)`,
-and succeed. No action is needed: `esbuild` works, and writes the same check of a member, whether its script runs or not.
+With npm 11.19.1, the version Node 24.22.3 ships, `npm install` and `npm ci` write these two lines, and succeed:
+
+```
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+```
+
+No action is needed: `esbuild` works, and writes the same check of a member, whether its script runs or not.
 
 ### The version of Node, `.node-version`
 
@@ -527,7 +532,8 @@ header gives each rule. The language shown is the first that applies:
 | Content without the language shown | Shown in the default language, else in its first language. Nothing says a translation is missing |
 | No JavaScript | Default language, else the first language of the content |
 | Change of language | No request: every language is in the page. `<html lang>` and the title change, the choice is kept |
-| Storage blocked (private window) | The choice is not kept, the list above applies |
+| Page that comes back from the browser's memory (Back button) | Shows the language chosen last, on whichever page, as if it were loaded |
+| Storage blocked (private window) | The choice is not kept, the list above applies to each page loaded. A page that comes back from the browser's memory keeps the language it was left in |
 
 To wire a page:
 
@@ -806,6 +812,9 @@ To fill the simulator with seedfault, the homologation project of § 8.1:
 node zurp-o-matic/seedfault.mjs --out catalog-simulator/repos/seedfault  # <files.simulator>/repos/seedfault
 ```
 
+The command downloads the latest release of seedfault. To take a later one, delete that folder, then
+run the command again.
+
 ### The offline build
 
 On a clone of the site:
@@ -846,6 +855,7 @@ publishes the site and the kit.
 | Field expected and missing | Published without it | Failure |
 | Poster declared and left out: file absent or undecodable | Published without it | Failure |
 | Image of a README header (`readmeImage`) left out: file absent or undecodable | Published without it | Failure |
+| Icon (`icon`) declared and left out: file absent or undecodable | Published without it | Failure |
 | Release ignored: date unreadable | Published without it | Failure |
 | File or image of a manual left out | Published without it | Failure |
 | Part left out by the interpretation | Published without it | Failure |
@@ -875,11 +885,13 @@ Any other fault leaves the member published:
 | Field not of its type | Left out | `sheet-field-left-out` |
 | Field of `sheetFields` not `optional`, not written | Published without it | `sheet-field-missing` |
 | Section or status out of the vocabulary, its case aside | Published as written | `sheet-off-vocabulary` |
-| `poster` or `readmeImage` out of the assets folder, or of a refused extension | Never read, published without it | `sheet-field-left-out` |
+| `poster`, `readmeImage` or `icon` out of the assets folder, or of a refused extension | Never read, published without it | `sheet-field-left-out` |
 | File of `poster` absent or undecodable | Published without a poster | `poster-left-out` |
 | `poster` not declared: permitted, not a fault | Published without a poster | `poster-undeclared` |
 | File of `readmeImage` absent or undecodable | Published without it | `readme-image-left-out` |
 | `readmeImage` not declared | Published without it | None |
+| File of `icon` absent or undecodable | Published without an icon | `icon-left-out` |
+| `icon` not declared | Published without an icon | None |
 
 The check of a member, in its CI, fails on what leaves the member out. It reports the rest as warnings.
 
@@ -893,38 +905,70 @@ Each page, card or URL of the site must accept these products:
 | Status out of the vocabulary | Status without a label of its own |
 | Field of `sheetFields` absent, `optional` or not | Product without this field |
 | No poster: `poster` is `null` in the collection, `posterPath` and `posterFile` in the snapshot | No image: its file does not exist |
+| No icon: `icon` is `null` in the collection, `iconPath` and `iconFile` in the snapshot | The poster, or no image |
 
 | README kit of the engine | Output |
 |---|---|
 | Section without a title in the site's texts | Titled by its identifier |
-| Product without a poster | No poster. The header of its README shows its `readmeImage`, when it has one |
+| Product without a poster | No poster. The header of its README shows its `readmeImage`, and the organisation README its `icon`, when it has one |
 
 | In a template of the organisation | Condition to write |
 |---|---|
 | `posterPath` | `{{#posterPath}}…{{/posterPath}}` |
-| URL of the site drawn from the poster | The same, unless the site serves this URL for every product: `zurp-o-matic/kit-urls.mjs` fails on a URL that is not a file of `dist/` |
+| `iconPath` | `{{#iconPath}}…{{/iconPath}}` |
+| URL of the site drawn from the poster or the icon | The same, unless the site serves this URL for every product: `zurp-o-matic/kit-urls.mjs` fails on a URL that is not a file of `dist/` |
 
-### The image of a README header
+### The three images of a sheet
 
-A member may name in its sheet, by `readmeImage`, an image that replaces the poster in the header of
-its README. It is a field of the engine: `sheetFields` cannot declare it.
+A member may name three images in its sheet. Each is optional, and two fields may name the same file.
+They are fields of the engine: `sheetFields` cannot declare them.
 
-| Field of the product | Value |
+| Field of the sheet | Use |
 |---|---|
-| `posterPath` | Path of the poster. The site shows the poster everywhere |
-| `readmeImagePath` | Path of the image in the member's repository, or `null`. The site has no local file of it |
+| `poster` | The poster of the product, on the site. Also shown for either of the two others, when the product does not have it |
+| `readmeImage` | Header of the product's README, in place of the poster |
+| `icon` | Table of projects of the organisation README, in place of the poster. The image is 100 pixels wide there, and a poster is not readable at that size |
+
+| Received of each image | `poster` | `readmeImage` | `icon` |
+|---|---|---|---|
+| Path in the member's repository, in the product and the templates | `posterPath` | `readmeImagePath` | `iconPath` |
+| Name of its file beside the snapshot, in the snapshot | `posterFile`, in `.zurp-catalog/posters/` | None | `iconFile`, in `.zurp-catalog/icons/` |
+| Local image, in the collection `repoProducts` | `poster` | None | `icon` |
+
+Each of these values is `null` when the product does not have the image. The two files are the original
+bytes of the member. The engine neither resizes them nor limits their weight: the site makes its own
+variants, with `<Image>` or `getImage` of `astro:assets`. A page shows the icon without a request or a
+token:
+
+```astro
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+const products = await getCollection('repoProducts');
+---
+{products.map(({ data }) => data.icon && <Image src={data.icon} alt={data.name} width={100} />)}
+```
 
 | Template | Image |
 |---|---|
 | `product-header.md` of the engine | `readmeImagePath`, else the poster |
-| `projects-table.md` of the engine | The poster |
-| `product-header.md` of the organisation | Use `readmeImagePath`, as below. Otherwise the image is shown nowhere |
-| `projects-table.md` of the organisation | `readmeImagePath` is available, in the same way |
-| `guide.md` of the organisation | Describe the field, and ask to paste the header again when `readmeImage` is added, changed or removed |
+| `projects-table.md` of the engine | `iconPath`, else the poster |
+| `product-header.md` of the organisation | Use `readmeImagePath`, as below. Otherwise the image is shown nowhere. `iconPath` is available too |
+| `projects-table.md` and `org-readme.md` of the organisation | Use `iconPath`, as below. Otherwise the icon is not in the organisation README. `readmeImagePath` is available too |
+| `guide.md` of the organisation | Describe the three fields, and ask to paste the header again when `readmeImage` is added, changed or removed |
+
+In `product-header.md`, the path is relative to the README of the member:
 
 ```
 {{#readmeImagePath}}<img src="{{readmeImagePath}}" alt="Preview" width="800">{{/readmeImagePath}}
 {{^readmeImagePath}}{{#posterPath}}<img src="{{posterPath}}" alt="Poster" width="420">{{/posterPath}}{{/readmeImagePath}}
+```
+
+In `projects-table.md`, the address is that of the file in the repository of the member:
+
+```
+{{#iconPath}}<img src="{{{repo}}}/raw/HEAD/{{iconPath}}" alt="{{name}}" width="100">{{/iconPath}}
+{{^iconPath}}{{#posterPath}}<img src="{{{repo}}}/raw/HEAD/{{posterPath}}" alt="{{name}}" width="100">{{/posterPath}}{{/iconPath}}
 ```
 
 ## 6. The deployment workflow
@@ -1153,9 +1197,9 @@ token is stored ([Making authenticated API requests with a GitHub App in a GitHu
 ### 8.1 Before it: seedfault, a member to prove the installation
 
 The first deployment needs a member: the README kit refuses an empty catalog, and nothing is deployed.
-The engine supplies seedfault, the homologation project of zurp-o-matic. It serves to check that the
-engine has been deployed properly. It is complete: a sheet, a poster, a manual in two languages with an
-image.
+That member is seedfault, the homologation project of zurp-o-matic. It serves to check that the engine
+has been deployed properly. It is complete: a sheet, a poster, a manual in two languages with an image.
+A command of the engine downloads its latest release and writes it for the organisation.
 
 1. From the root of the site, write its repository into a folder that is absent or empty:
 
@@ -1181,17 +1225,19 @@ deployment starts by itself.
 Do not edit any file of seedfault, its sheet included: the installation is proven when the engine
 publishes it as written.
 
-The command needs no build, no network and no token.
+The command needs no build and no token.
 
 | Element written | Origin |
 |---|---|
 | Names of the folder, of the sheet and of the manual | `members` of the configuration |
 | Header, footer and links of the README, signal workflow | README kit and configuration of the organisation |
-| Every other file | seedfault, unchanged |
+| Every other file | Latest release of seedfault, unchanged |
+| Entries of the root of seedfault whose name starts with a dot, `CLAUDE.md`, `scripts/` | Not written: they only serve to run its original repository |
 
 | Case | Result |
 |---|---|
-| Folder that is not empty | Refused, nothing is written |
+| Folder that is not empty | Refused, nothing is written. The one exception is the clone of `Acme-Tools/seedfault`, to update it (§ 10) |
+| Download that fails | One line of error, nothing is written |
 | Site's repository unknown (`siteRepo`, § 11) | No signal workflow is written, and the command says so |
 | Section `homologation` and status `released` in the vocabulary, as in § 3 | seedfault is published, in the strict mode too |
 | Section or status out of the vocabulary | seedfault is published, and each is reported. In the strict mode, the build fails (§ 5) |
@@ -1257,14 +1303,28 @@ These warnings are normal, and seedfault is published all the same:
 
 | Warning | Cause |
 |---|---|
-| Fields ignored | seedfault writes fields that the organisation does not declare. With the configuration of § 3: `slogan`, `category`, `posterAlt`, `accent`, `measurements`, `fileStatus` |
+| Fields ignored | seedfault writes fields that the organisation does not declare in `sheetFields` |
 | Line of the check absent | seedfault has no CI |
 
-To remove seedfault:
+To remove seedfault from the site and from the organisation README, set its repository to private. The
+engine reads public repositories only, and seedfault stays ready to validate the next update of the
+engine (§ 10):
 
 1. Wait until at least one other member is published. Without another member, the catalog would be empty and the README kit would refuse it: every deployment would fail, and the site online would keep seedfault.
-2. Delete the repository `Acme-Tools/seedfault`.
-3. Run the workflow by hand, or wait for the daily rebuild: the deletion sends no signal.
+2. Set the repository to private, from any folder, or in its settings ([Setting repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)):
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility private --accept-visibility-change-consequences
+   ```
+
+3. Run the workflow by hand, or wait for the daily rebuild: a change of visibility sends no signal.
+
+   ```sh
+   gh workflow run deploy.yml --repo Acme-Tools/acme-tools.github.io
+   ```
+
+Deleting the repository `Acme-Tools/seedfault` in step 2 removes seedfault too. To validate an update
+of the engine, it must then be installed again (§ 8.1).
 
 The report of that deployment says `product gone since the last deployment`. The next report no longer
 says it.
@@ -1357,6 +1417,60 @@ The build looks for the line of the check in the `.yml` and `.yaml` files direct
 | `zurp-o-matic.yml` | Not replaced: it is outside the folder |
 
 When to run the two checks between updates: § 5.
+
+### Validating the update with seedfault
+
+Once the steps above are done, and before the site is pushed. The clone of the site and that of
+`Acme-Tools/seedfault` are side by side. Without a clone of seedfault, from the root of the site:
+`git clone https://github.com/Acme-Tools/seedfault.git ../seedfault`.
+
+1. From the root of the site, bring the clone of seedfault up to date, then replace its contents with the latest release:
+
+   ```sh
+   git -C ../seedfault pull
+   node zurp-o-matic/seedfault.mjs --out ../seedfault
+   ```
+
+2. From the clone of seedfault, read the differences, then push them:
+
+   ```sh
+   cd ../seedfault
+   git add -A
+   git status
+   git commit -m "seedfault, latest release"
+   git push
+   ```
+
+3. Set seedfault to public, from any folder:
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility public --accept-visibility-change-consequences
+   ```
+
+4. From the clone of the site, push the update of the site. This push starts the deployment:
+
+   ```sh
+   cd ../acme-tools.github.io
+   git add -A
+   git commit -m "Update zurp-o-matic"
+   git push
+   ```
+
+5. When the deployment is finished, check that seedfault shows in each place of the first table of § 8.3. The update is then validated.
+6. Set seedfault back to private, from any folder, then run the deployment, or wait for the daily rebuild. At least one other member must be published (§ 8.3):
+
+   ```sh
+   gh repo edit Acme-Tools/seedfault --visibility private --accept-visibility-change-consequences
+   gh workflow run deploy.yml --repo Acme-Tools/acme-tools.github.io
+   ```
+
+| Case | Result |
+|---|---|
+| Clone of seedfault with changes not committed, or files git ignores | The command refuses it, names them, and changes nothing |
+| File the organisation added to its seedfault | Removed: the contents become those of a new installation. `git status` shows it before the push |
+| seedfault already at the latest release | `git commit` says `nothing to commit`. Go on with step 3 |
+| Push of seedfault while it is private | Its signal workflow may fail, when the organisation secret is not given to private repositories (§ 7.4). No effect: step 4 deploys |
+| seedfault not shown, or shown in part | The update is not validated. The report of the catalog gives the reason (§ 8.2) |
 
 ## 11. Reference: every key of the configuration
 
