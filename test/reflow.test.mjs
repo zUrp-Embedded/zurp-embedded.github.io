@@ -19,13 +19,14 @@ import { fileURLToPath } from 'node:url';
 
 import { NARROWEST, PHONE, SHEET_WORD, fixedMinimum, mediaMatches, reflowCheck, sheetTexts, widthsOf } from '../scripts/lib/check-reflow.mjs';
 import { assertRefused } from './support/altered-dist.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 
-/** The <style> blocks of a source file, as written — `:global(x)` as the build writes it, `x`. */
+/** The <style> blocks of a source file, its breakpoints in px — `:global(x)` as the build writes it, `x`. */
 const styles = (file) =>
-  [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+  [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
     .map((m) => m[1])
     .join('\n')
     .replace(/:global\(([^()]*)\)/g, '$1');

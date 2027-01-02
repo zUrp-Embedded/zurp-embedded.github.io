@@ -136,7 +136,7 @@
 //     row of the filing tabs wraps, does not scroll
 //     across, is not centred by the auto margins of its first and last tab, or a tab breaks or
 //     shrinks; (tickets #109, #189, fileBandReserveProblems) the room left empty on its left, at most,
-//     a length of the CSS, is out of 180–220 px from 1024 px, not none under 860 px, or grows as the
+//     a length of the CSS, is out of 180–220 px from 860 px, not none under it, or grows as the
 //     screen narrows; or it is fixed: it does not give way to the tabs, down to nothing, before the
 //     row scrolls;
 //   - (ticket #81, scripts/lib/check-tabs.mjs) on a product page with blocks, read in each language,
@@ -181,6 +181,11 @@
 //     on a product page with measurements, the stamp names the commit otherwise than by its first 7
 //     characters, or the slip's COMMIT field loses the whole commit (scripts/lib/check-page.mjs);
 //     or (ticket #223) in a cell of a table of its manual a word can be cut, or an inline code wrap;
+//   - (scripts/lib/check-stacking.mjs) the stamp of the « Measurements » section and its table, or the two
+//     sides of the footer, are not one under the other under `desktop` (src/lib/breakpoints.mjs) and side by
+//     side from it, in a language, at a width from 320 to 1920 px, with a classic scrollbar or without — a
+//     flex that wraps turns where its contents no longer fit, with no media query; the stamp under the table
+//     is not in the middle of its column; or its word or its line does not hold in its rule, 8 px off it;
 //   - (ticket #223, scripts/lib/check-frames.mjs) on a product page, read in each language, a table or a
 //     block of code of a manual has no frame that scrolls across; its frame is not a stop of the Tab key
 //     as served, without JavaScript; has not the role `group` (no landmark) or a name in the reader's
@@ -430,6 +435,7 @@ import { catalogLayoutProblems, certificateStyleProblems, clipboardStyleProblems
 import { BLOCK_TEXTURES, PRODUCT_INK, PRODUCT_NO_INK, bandEdgeProblems, bandSliceOf, blockPageProblems, blockStyleProblems, inkProblems, referenceStyleProblems } from './lib/check-block.mjs';
 import { SLIP_PIECES, brassClipProblems, pagePosterSizesProblems, perforationProblems, pinnedSlipCheck, slipPageProblems, slipStyleProblems } from './lib/check-slip.mjs';
 import { homeTexts, reflowCheck, textsReflowCheck } from './lib/check-reflow.mjs';
+import { WINDOWS, stackingProblems } from './lib/check-stacking.mjs';
 import { arrivalCheck } from './lib/check-arrival.mjs';
 import { frameScriptProblems, framesCheck } from './lib/check-frames.mjs';
 import { WIDTHS as TAB_WIDTHS, tabArrowsProblems, tabsMechanismProblems } from './lib/check-tabs.mjs';
@@ -443,6 +449,7 @@ import { NOT_FOUND_PAGE, htmlFileProblems, isHtml, notFoundLinkProblems, notFoun
 import { documentProblems } from './lib/check-document.mjs';
 import { cssHostProblems, fontFaces, fontFileProblems, fontFiles, hostProblems, pageCss } from './lib/check-fonts.mjs';
 import { bandBodyLightest, bandRingProblems, brownRingProblems, contrast, fileBandGroundProblems, fileFolderEdgeProblems, fileFolderProblems, filePileProblems, fileTabClipProblems, fileTabJoinProblems, focusRingProblems, footerContrastProblems, langChoiceContrastProblems, pillContrastProblems, shellGroundLightest, shellWordsContrastProblems, stampContrastProblems, stampLineProblems, tableProblems } from './lib/check-a11y.mjs';
+import { BREAKPOINTS } from '../src/lib/breakpoints.mjs';
 import { LICENSE_KINDS, inlineMarkdown, readMarkdown, siteContent } from '../src/lib/content.mjs';
 import { textOf } from './lib/check-shell.mjs';
 import { pageOptionsIn, productPageTexts } from '../src/lib/sheet-page.mjs';
@@ -889,6 +896,16 @@ for (const f of pages) {
   }
 }
 console.log(`Reflow: ${reflowTexts} text(s) of the sheets read on ${productOf.size} product page(s), ${homeReflowTexts} of the registration slip on the home page — each to break or scroll in a frame, no flex or grid track to take its width — at ${reflowWidths.join(', ')} px`);
+
+// --- 8d1. What is beside what: the stamps and the footer's sides turn with the whole page --------------
+let stampedSections = 0;
+for (const f of pages) {
+  const html = readFileSync(f.abs, 'utf8');
+  const css = cssOf(html, f.rel);
+  errors.push(...problemsInEachLanguage(html, (page) => stackingProblems(page, css, `dist/${f.rel}`)));
+  if (/\bdata-(stamp|specimen)\b/.test(html)) stampedSections++;
+}
+console.log(`Side by side: the two sides of the footer on ${pages.length} page(s), the stamp and its table on ${stampedSections}, one under the other under ${BREAKPOINTS.desktop} px and side by side from it, in each language, from ${WINDOWS.from} to ${WINDOWS.to} px, the stamp whole in its rule`);
 
 // --- 8d2. The frames that scroll across: reached with a keyboard, named, their ring whole (ticket #223) --
 // --- and the address of a heading of a manual, for the reader of its other language (ticket #225) ----

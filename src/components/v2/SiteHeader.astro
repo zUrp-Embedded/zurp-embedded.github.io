@@ -112,6 +112,7 @@ import { Image } from 'astro:assets';
 import plate from '../../assets/brand/zurp-embedded-plaque.png';
 import Lang from './Lang.astro';
 import LangChoice from './LangChoice.astro';
+import { under } from '../../lib/breakpoints.mjs';
 import { siteContent } from '../../lib/content.mjs';
 import { attributesOf, inSiteLangs } from '../../lib/languages.mjs';
 
@@ -132,8 +133,8 @@ const { homeLabel, devise, smallPrint } = inSiteLangs((lang) => {
 // The plate's files, the widths of the whole picture, 2172/2092 of its drawing's: the full header shows
 // it 467 px wide (under 860 px, 311 px, or as much of 100vw less the button's room and the frame), the
 // compact bar 177 px (120 px under 860 px); every width at double and triple density as well.
-const full = { widths: [467, 934, 1401], width: 934, sizes: '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 859.98px) 311px, 467px' };
-const compact = { widths: [177, 354, 531], width: 354, sizes: '(max-width: 859.98px) 120px, 177px' };
+const full = { widths: [467, 934, 1401], width: 934, sizes: `(max-width: 419.98px) calc(103.82vw - 124.6px), ${under('desktop')} 311px, 467px` };
+const compact = { widths: [177, 354, 531], width: 354, sizes: `${under('desktop')} 120px, 177px` };
 // The compact bar: the page's <header> on a product page, a fixed <div> after the full header on the home page.
 const Bar = home ? 'div' : 'header';
 ---
@@ -301,13 +302,12 @@ const Bar = home ? 'div' : 'header';
     filter: saturate(0.7) brightness(0.9);
   }
 
-  /* The footer's two sides (src/components/v2/Footer.astro). */
+  /* The footer's two sides, side by side: one under the other on a narrow screen (src/components/v2/Footer.astro). */
   .shell-inner {
     max-width: 1240px;
     margin: 0 auto;
     padding: 16px 30px;
     display: flex;
-    flex-wrap: wrap;
     gap: 8px 24px;
     justify-content: space-between;
     align-items: center;
@@ -697,7 +697,7 @@ const Bar = home ? 'div' : 'header';
    * 834 px of window; the English, some 406 px, holds on one. At its largest the motto is 16 px, and
    * 21 px one pixel wider, in the other version: a step, wanted.
    */
-  @media (max-width: 859.98px) {
+  @media (width < --desktop) {
     .shell-full-inner {
       padding: 16px 23px 22px;
       gap: 0;
@@ -763,7 +763,7 @@ const Bar = home ? 'div' : 'header';
    *     the page loses. The two are equal at 356 px: no jump.
    * In percentages, never in `vw`, which counts a classic scrollbar.
    */
-  @media (max-width: 859.98px) {
+  @media (width < --desktop) {
     html:has(.shell-stick) {
       --shell-bar-h: 100px;
     }
@@ -799,7 +799,7 @@ const Bar = home ? 'div' : 'header';
   }
 
   /* The footer's sides on a narrow screen (src/components/v2/Footer.astro). */
-  @media (max-width: 859.98px) {
+  @media (width < --desktop) {
     .shell-inner {
       padding: 16px 24px;
     }

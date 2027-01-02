@@ -68,6 +68,7 @@ import { withInterpretation } from '../src/lib/interpretation.mjs';
 import { languageProblems } from '../src/lib/expected-languages.mjs';
 import { artifactFile } from '../zurp-o-matic/catalog/loader.mjs';
 import { z } from 'astro/zod';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SIM = join(ROOT, 'catalog-simulator');
@@ -1023,7 +1024,7 @@ test('18. the guard of the blocks of the manual (scripts/lib/check-manual.mjs, m
   assert.match(page5(html.replace(/<a\b[^>]*href="#setup"[^>]*data-file-tab[^>]*>[\s\S]*?<\/a>/, '')), /filing tabs .*, expected .*one per block present/);
   assert.match(page5(html.replace(setupHtml, '')), /section titles \["Overview","Measurements","Example","Usage","File status"\]/);
   // The text of a manual is running text: no spread of the ink.
-  const css = [...readFileSync(join(ROOT, 'src', 'components', 'v2', 'ManualSection.astro'), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+  const css = [...sourceInPx('src/components/v2/ManualSection.astro').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   assert.ok(PRODUCT_NO_INK.includes('.manual-text') && PRODUCT_NO_INK.includes('.manual-fallback'));
   assert.equal(inkProblems(css, 'p', { ink: {}, none: PRODUCT_NO_INK }).join('\n'), '');
   assert.match(inkProblems(`${css}.manual-text[data-astro-cid-x]{text-shadow:0 0 .25px currentColor}`, 'p', { ink: {}, none: PRODUCT_NO_INK }).join('\n'), /`\.manual-text` spreads the ink of running text/);

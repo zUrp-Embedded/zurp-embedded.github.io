@@ -11,7 +11,7 @@
 //     (src/lib/scroll-frames.mjs);
 //   - the sentence of the measurement conditions under it, anchored `conditions` (an anchor to it
 //     opens this block: « Conditions » is no tab, ticket #81);
-//   - the stamp beside it: « MEASURED », with the date and the commit measured in its short form (its
+//   - the stamp: « MEASURED », with the date and the commit measured in its short form (its
 //     first 7 characters, the whole commit in the slip's COMMIT field, ticket #40), on measurements
 //     (`stamp`); « SPECIMEN », the word alone, on test data (`specimen`, the sheet's
 //     `measurements.illustrative`, the human's decision of 2026-11-30) — never both. The notice of
@@ -22,8 +22,9 @@
 // the stamp's line break inside a word too long for their column; every flex or grid track that holds
 // them has a minimum of 0, never their content's width (scripts/lib/check-reflow.mjs).
 //
-// The two stamps are the same size and tilted alike, the one tilt of a product page, allowed by name
-// in scripts/lib/check-style.mjs (`measured-stamp`, `specimen-stamp`): MEASURED in vermilion,
+// Beside the table from `desktop` (src/lib/breakpoints.mjs), under it and centred on a narrower screen, and
+// at no other width (scripts/lib/check-stacking.mjs). The two stamps are the same size and tilted alike, the
+// one tilt of a product page, allowed by name in scripts/lib/check-style.mjs (`measured-stamp`, `specimen-stamp`): MEASURED in vermilion,
 // SPECIMEN in --brown-light, each at 4.5:1 at least on its ground (scripts/lib/check-a11y.mjs). The
 // `data-*` attributes are what scripts/lib/check-page.mjs reads: keep them.
 //
@@ -126,15 +127,17 @@ const NUMERIC = [2, 3];
 </Block>
 
 <style>
+  /* The stamp beside the table, which takes the room it leaves; under it on a narrow screen (below). The
+     14 px between them, as the stamp's 10 px inside, are what leaves the table of Gremlin its words whole
+     at 860 px beside a classic scrollbar, without scrolling (test/stacking.test.mjs). */
   .measures {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 22px 28px;
+    gap: 22px 14px;
   }
 
   .table-place {
-    flex: 999 1 480px;
+    flex: 1 1 0;
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -207,9 +210,9 @@ const NUMERIC = [2, 3];
     scroll-margin-top: 1rem;
   }
 
-  /* The stamp's place shrinks with the column, and the stamp with it: never wider than the card. */
+  /* The stamp's place: as wide as the stamp beside the table; the column's width under it, which the stamp never passes. */
   .stamp-place {
-    flex: 1 1 200px;
+    flex: none;
     min-width: 0;
     display: flex;
     justify-content: center;
@@ -225,7 +228,7 @@ const NUMERIC = [2, 3];
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px 22px;
+    padding: 10px;
     border: 3px double var(--vermilion);
     color: var(--vermilion);
     text-align: center;
@@ -239,18 +242,20 @@ const NUMERIC = [2, 3];
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px 22px;
+    padding: 10px;
     border: 3px double var(--brown-light);
     color: var(--brown-light);
     text-align: center;
     transform: rotate(-6deg);
   }
 
+  /* The word: 24 px; under 335 px of window it narrows with it, so that MEASURED, 8.56 times its size, its
+     tracking counted, keeps the stamp's 10 px on each side at 320 px beside a classic scrollbar too. */
   .stamp-title {
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 900;
-    font-size: 24px;
+    font-size: min(24px, 11.6vw - 14.8px);
     letter-spacing: 0.12em;
     text-shadow: 0 0 0.45px currentColor;
   }
@@ -261,5 +266,15 @@ const NUMERIC = [2, 3];
     font-family: var(--font-mono);
     font-size: 13px;
     overflow-wrap: anywhere;
+  }
+
+  @media (width < --desktop) {
+    .measures {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .table-place {
+      flex: none;
+    }
   }
 </style>

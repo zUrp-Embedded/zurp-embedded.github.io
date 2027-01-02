@@ -167,8 +167,9 @@
 // `auto`, no `max-height`, no `aspect-ratio` but its own (1089 / 1444, to the pixel). THE LIMIT: a
 // frame of a fixed height that hides its overflow around it asks for the page laid out.
 
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
 import { FULL_FROM, PLATE_DRAWN, SCROLLBAR, WORDS_WIDTHS, inner, lengthAt, plateShown, tags, textOf } from './check-shell.mjs';
-import { WIDE_FROM, bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
+import { bareProblems, cssRules, splitTop, tilts } from './check-style.mjs';
 import { PALETTE } from './check-charte.mjs';
 import { higher, isToken, outlineOf, selectorMatches, specificity } from './check-a11y.mjs';
 import { elementsOf, pathOf, widthsOf } from './check-reflow.mjs';
@@ -313,7 +314,7 @@ export const CLIP_JAW = 6;
 export const CLIPBOARD_IMAGE = Object.freeze({ cls: 'certificate', elsewhere: ['certificate-view', 'certificate-full'] });
 
 /** The widths of the window the clip's jaw is read at: each layout of the exhibit (stacked, the slip two by two, side by side). */
-export const CLIP_WIDTHS = Object.freeze([320, 859, 860, 1024, 1280]);
+export const CLIP_WIDTHS = Object.freeze([320, BREAKPOINTS.desktop - 1, BREAKPOINTS.desktop, BREAKPOINTS.wide, 1280]);
 
 /** The `src` and every `srcset` candidate of an image's attributes. */
 const filesOf = (attrs) => [attrs.src ?? '', ...(attrs.srcset ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)];
@@ -1196,13 +1197,13 @@ function bureauProblems({ nodes, wrap, head, box, widths }, { reaching, valueOf 
 }
 
 /** The windows the catalog is held two tiles wide at, px (the human's choice, 2026-12-27), from the narrowest. */
-export const CATALOG_WIDE = Object.freeze([WIDE_FROM, 1024, 1280, 1920]);
+export const CATALOG_WIDE = Object.freeze([BREAKPOINTS.desktop, BREAKPOINTS.wide, 1280, 1920]);
 
 /** The columns of the catalog at those windows, the width of a tile and the widest block, px. */
 export const CATALOG_TILES = Object.freeze({ columns: 2, min: 370, max: 380, block: 814 });
 
 /** The narrowest window with two columns, px: the site's step (ticket #246). */
-export const CATALOG_SPLIT = WIDE_FROM;
+export const CATALOG_SPLIT = BREAKPOINTS.desktop;
 
 /** The widest the one column of the catalog is under it, px: a poster's width on a page of 640 px, less the paddings of the page and of the block's body (64 px). */
 export const CATALOG_NARROW = 576;

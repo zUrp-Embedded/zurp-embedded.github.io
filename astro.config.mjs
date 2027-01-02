@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { breakpointsInCss, breakpointsInSizes } from './src/lib/breakpoints.mjs';
 import { readConfig } from './zurp-o-matic/config.mjs';
 
 // The organisation's configuration of its engine (zurp-o-matic.yml, beside this file).
@@ -39,5 +40,9 @@ export default defineConfig({
   cacheDir: './.cache/astro/',
   vite: {
     cacheDir: './.cache/vite/',
+    // The widths where the layout changes, named in the media queries of the styles and in the `sizes` of the
+    // images (src/lib/breakpoints.mjs).
+    plugins: [breakpointsInSizes],
+    css: { postcss: { plugins: [breakpointsInCss] } },
   },
 });

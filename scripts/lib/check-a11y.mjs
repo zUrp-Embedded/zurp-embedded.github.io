@@ -180,7 +180,8 @@
 // The CSS is read as Astro writes it (dist/_astro/*.css, the <style> and style="" of each page,
 // minified, scoped): scripts/lib/check-style.mjs reads its rules.
 
-import { WIDE_FROM, cssRules, heightsOf, splitTop } from './check-style.mjs';
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
+import { cssRules, heightsOf, splitTop } from './check-style.mjs';
 import { PALETTE, colourMix, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
 import { FILE_BAND_HEIGHT, SHELL_MATTER, filePileOf, lengthAt } from './check-shell.mjs';
@@ -198,7 +199,7 @@ export const FOCUS_SELECTORS = ['a:focus-visible', 'button:focus-visible', '[dat
 export const BROWN_FOCUS = [
   { selector: '.shell-home:focus-visible', token: 'cream', where: 'the plate of the header (SiteHeader.astro), on the shell\'s brown' },
   { selector: '.shell-foot a:focus-visible', token: 'cream', where: 'the links of the footer (Footer.astro), on the shell\'s brown' },
-  { selector: '.lang-choice:focus-visible', token: 'cream', where: 'the button of the languages (LangHead.astro), its ring on the shell\'s brown around it and, in the full header from 860 px, on the dark top edge of its worn frame' },
+  { selector: '.lang-choice:focus-visible', token: 'cream', where: `the button of the languages (LangHead.astro), its ring on the shell's brown around it and, in the full header from ${BREAKPOINTS.desktop} px, on the dark top edge of its worn frame` },
   // On the band of a block (ticket #115): the ring keeps the light grounds' ink edge, read on it (bandRingProblems).
   { selector: '.block-ref-link:focus-visible', token: 'cream', ground: 'band', edge: 'ink', where: 'the repository link in the reference of a block\'s band (Block.astro), on the band\'s grainy brown, edged with ink' },
 ];
@@ -1526,7 +1527,7 @@ export function filePileProblems(css, where) {
 export const SHEET_BAND = '.file-sheets > .block > .block-band';
 const BLOCK_BAND = '.block-band';
 /** From this width up the gap around the sheet is FOLDER_GAP px at least (that width itself included); under it, smaller, never none. */
-export const FOLDER_WIDE_FROM = WIDE_FROM;
+export const FOLDER_WIDE_FROM = BREAKPOINTS.desktop;
 export const FOLDER_GAP = 12;
 /** The parts a sticky band lies in: none of them may cut what passes it (an overflow other than visible), or the band would stick to it, not to the window. */
 const STICK_ANCESTORS = ['.file', SHEETS, FILE_SHEETS, '.block'];

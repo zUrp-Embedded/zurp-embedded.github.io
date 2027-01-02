@@ -26,11 +26,12 @@ import { PRODUCT_INK, PRODUCT_NO_INK, inkProblems } from '../scripts/lib/check-b
 import { cssRules } from '../scripts/lib/check-style.mjs';
 import { SHELL_TEXTURES, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 import { assertRefused } from './support/altered-dist.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-/** The <style> blocks of a source file of src/, as written. */
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+/** The <style> blocks of a source file of src/, its breakpoints in px. */
+const styles = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const PAGE_FILES = ['src/pages/[slug]/index.astro', 'src/components/v2/PerforatedStrip.astro', 'src/components/v2/MeasurementSlip.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
 const SOURCE_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/Block.astro', ...PAGE_FILES].map(styles).join('\n');
 const SLIP_CSS = ['src/components/v2/PerforatedStrip.astro', 'src/components/v2/MeasurementSlip.astro'].map(styles).join('\n');
@@ -319,8 +320,8 @@ test('3c. the slip on the poster (tickets #73 and #105): at every width, side by
 });
 
 test('3d. the poster on top of a product page announced at its width (ticket #246): the `sizes` of the page, with the slip and without it, pass at every window from 320 to 1920 px; the one of before, which said 620 px beside the slip, one going over at 860 px included, one too small, none: each fails', () => {
-  const page = readFileSync(join(ROOT, 'src', 'pages', '[slug]', 'index.astro'), 'utf8');
-  const [, beside, alone] = page.match(/\ssizes=\{page\.slip \? '([^']+)' : '([^']+)'\}/);
+  const page = sourceInPx('src/pages/[slug]/index.astro');
+  const [, beside, alone] = page.match(/\ssizes=\{page\.slip \? "([^"]+)" : '([^']+)'\}/);
   const poster = (sizes, slip, css = TOP_CSS) => pagePosterSizesProblems(`<div data-page-board><img srcset="/x.webp 480w" data-poster="own"${sizes === null ? '' : ` sizes="${sizes}"`}>${slip ? '<div data-slip-pinned></div>' : ''}</div>`, css, 'p').join('\n');
   assert.equal(poster(beside, true), '');
   assert.equal(poster(alone, false), '');
@@ -332,7 +333,7 @@ test('3d. the poster on top of a product page announced at its width (ticket #24
   // The two taken one for the other; too small; none.
   assert.match(poster(alone, true), /for a place of 468\.0 px: more than 15 % over/);
   assert.match(poster(beside, false), /468\.0 px wide at a window of 860 px, for a place of 620\.0 px: they would show blurred/);
-  assert.match(poster(beside.replace('859.98px', '900px'), true), /at a window of 860 px, for a place of 468\.0 px: more than 15 % over — and so at 41 widths, up to 900 px/);
+  assert.match(poster(beside.replace('859px', '900px'), true), /at a window of 860 px, for a place of 468\.0 px: more than 15 % over — and so at 41 widths, up to 900 px/);
   assert.match(poster(null, true), /at no length that can be read at a window of 320 px/);
   // The CSS changed, the `sizes` not; a CSS it cannot read.
   assert.match(poster(beside, true, TOP_CSS.replace('minmax(0, 620px) minmax(0, 360px)', 'minmax(0, 620px) minmax(0, 300px)')), /for a place of 5\d\d\.0 px: they would show blurred/);

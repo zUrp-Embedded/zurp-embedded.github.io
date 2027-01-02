@@ -74,6 +74,7 @@
 // without it, the width the product's own poster is announced at ([data-poster="own"]) holds to the one it
 // is laid out at, as the catalog's (POSTER_SIZES of scripts/lib/check-home.mjs).
 
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
 import { cssRules, splitTop } from './check-style.mjs';
 import { PALETTE, parseColour } from './check-charte.mjs';
 import { higher, selectorMatches, specificity } from './check-a11y.mjs';
@@ -464,7 +465,7 @@ export const PROTECTED_BAND = 44 / 1200;
 export const MAX_BITE = Object.freeze({ side: 8, stacked: 6 });
 
 /** The widths of the window the criteria of ticket #73 name, in px, and both sides of the site's step (ticket #246). */
-export const SLIP_WIDTHS = [320, 390, 600, 859, 860, 900, 960, 1011, 1280];
+export const SLIP_WIDTHS = [320, 390, 600, BREAKPOINTS.desktop - 1, BREAKPOINTS.desktop, 900, 960, 1011, 1280];
 
 /** The widths swept besides, every pixel, and the classic scrollbars a window may lose to them. */
 export const SLIP_SWEEP = [320, 1300];
@@ -1094,7 +1095,7 @@ function pinnedSlipLayouts(styledAt) {
 // A value it cannot read is a problem, never a guess.
 
 /** The widths of the window the drawing of the brass clips is read at: the layouts of the slip and of the home page's exhibit. */
-export const CLIP_DRAWING_WIDTHS = [320, 640, 859, 860, 1024, 1280];
+export const CLIP_DRAWING_WIDTHS = [320, 640, BREAKPOINTS.desktop - 1, BREAKPOINTS.desktop, BREAKPOINTS.wide, 1280];
 
 /** How far a scaled slit may stray, relatively, from the proportions of the certificate's clip's slit. */
 export const SLIT_SCALE_TOLERANCE = 0.1;

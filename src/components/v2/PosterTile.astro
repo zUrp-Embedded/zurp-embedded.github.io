@@ -34,6 +34,7 @@
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Lang from './Lang.astro';
+import { under } from '../../lib/breakpoints.mjs';
 import { attributesOf } from '../../lib/languages.mjs';
 import { posterImage } from '../../lib/poster-images';
 
@@ -63,7 +64,7 @@ const { name, tagline, href, poster, posterAlt, placeholder } = Astro.props;
     <Image
       {...await posterImage(poster, [320, 480, 600], 'webp')}
       {...attributesOf({ alt: posterAlt })}
-      sizes="(max-width: 859.98px) min(calc(100vw - 64px), 576px), 376px"
+      sizes={`${under('desktop')} min(calc(100vw - 64px), 576px), 376px`}
       class="tile-poster"
       data-catalog-tile
     />

@@ -112,6 +112,7 @@ import PerforatedStrip from '../components/v2/PerforatedStrip.astro';
 import Block from '../components/v2/Block.astro';
 import PosterTile from '../components/v2/PosterTile.astro';
 import certificate from '../assets/home/nyan-cat-certificate.png';
+import { under } from '../lib/breakpoints.mjs';
 import { TILE_FIELDS, attributesOf, inSiteLangs, pageLangs, withSiteLangs } from '../lib/languages.mjs';
 import { getCatalog } from '../data/catalog';
 import { catalogContent, fill, inlineMarkdown, readMarkdown, sectionTitle, siteContent } from '../lib/content.mjs';
@@ -139,7 +140,7 @@ const BOXES = ['object', 'medium', 'provenance', 'filed'];
 // and the stage's paddings (48 px) — 725 px in the full header's 1240 px —, and up to 680 px stacked
 // (the page's paddings, 32 px, and the same 48 px); at double density as well, never past its native
 // width. Its height follows its own proportions (1089 × 1444).
-const shown = { widths: [360, 540, 726, 900, 1089], width: 726, sizes: '(min-width: 1240px) 726px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 48px), min(calc(100vw - 80px), 680px)' };
+const shown = { widths: [360, 540, 726, 900, 1089], width: 726, sizes: `(min-width: 1240px) 726px, ${under('wide')} min(calc(100vw - 80px), 680px), calc((100vw - 80px) * 2 / 3 - 48px)` };
 // Its enlarged view: its native width, the same file as the page's widest.
 const native = { width: 1089 };
 // The title of a shelf, in every language: a section out of content/catalog.yml, its value as written.
@@ -604,7 +605,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
     overflow-wrap: anywhere;
   }
 
-  @media (min-width: 860px) {
+  @media (width >= --desktop) {
     .registry {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
@@ -621,7 +622,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* A wide screen: the certificate on the left, two thirds, the slip on the right, one third, centred
      in height against it, its boxes one under the other. */
-  @media (min-width: 1024px) {
+  @media (width >= --wide) {
     .exhibit {
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       justify-items: stretch;
@@ -709,7 +710,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
 
   /* From 860 px, two columns, the same gap across for the sections as for the tiles of a section of the
      whole width; a section in one case has one. */
-  @media (min-width: 860px) {
+  @media (width >= --desktop) {
     .shelves,
     .shelf-wide .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -719,7 +720,7 @@ const langs = withSiteLangs(pageLangs(shelves.flatMap((shelf) => shelf.tiles.fla
   /* Under 860 px: one column, 576 px at most — a poster's width on a page of 640 px — and centred in the
      block (the human's, 2027-01-02, ticket #246); the titles, the names and the taglines lie in it, on
      the posters' left edge. */
-  @media (max-width: 859.98px) {
+  @media (width < --desktop) {
     .shelves {
       justify-self: center;
       width: 100%;

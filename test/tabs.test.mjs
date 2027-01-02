@@ -15,10 +15,11 @@ import { fileURLToPath } from 'node:url';
 import { TAB_ROOM, cutSides, rowOverflows, scrollLeftShowing, scrollLeftToward, shownIndex } from '../src/lib/file-tabs.mjs';
 import { ARROW, PARTS, WIDTHS, descendants, matches, parseHtml, preludeMeets, tabArrowsProblems, tabsMechanismProblems } from '../scripts/lib/check-tabs.mjs';
 import { assertRefused } from './support/altered-dist.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const styles = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 /** The styles of the product page as written (its scoped style and its global mechanism). */
 const PAGE_CSS = styles('src/pages/[slug]/index.astro');
 

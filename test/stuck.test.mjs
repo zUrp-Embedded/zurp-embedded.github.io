@@ -16,9 +16,10 @@ import { fileURLToPath } from 'node:url';
 import { heightsOf, meetsAt, windowMeets } from '../scripts/lib/check-style.mjs';
 import { STUCK_SHARE, STUCK_WIDTHS, bandTexts, linesIn, stuckCheck, stuckProblems } from '../scripts/lib/check-stuck.mjs';
 import { assertRefused } from './support/altered-dist.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const styles = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 /** The styles as the site writes them: the bar, the blocks, the product page. */
 const CSS = ['src/components/v2/SiteHeader.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro'].map(styles).join('\n');
 /** CSS with `from` written `to`, which must be there. */
@@ -27,7 +28,7 @@ const css = (from, to, base = CSS) => {
   return base.replace(from, to);
 };
 const BAND_AT = '@media (min-height: 480px)';
-const SHEET_AT = '@media (min-width: 860px) and (min-height: 720px)';
+const SHEET_AT = '@media (width >= 860px) and (min-height: 720px)';
 
 const versions = (texts) =>
   `<span class="lang-group" data-lang-group="${Object.keys(texts).join(' ')}">${Object.entries(texts).map(([lang, text], i) => `<span class="lang-version" lang="${lang}"${i ? ' data-lang-off' : ''}>${text}</span>`).join('')}</span>`;

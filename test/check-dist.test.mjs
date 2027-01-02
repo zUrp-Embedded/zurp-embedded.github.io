@@ -34,6 +34,7 @@ const LINES = [
   'Blocks: checked on 15 page(s); ',
   'Measurement slip: ',
   'Reflow: ',
+  'Side by side: the two sides of the footer on 15 page(s), the stamp and its table on 4, ',
   'Scroll frames: ',
   'Addresses of headings: ',
   'Tabs: on ',

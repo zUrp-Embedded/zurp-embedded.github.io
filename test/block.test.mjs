@@ -24,11 +24,12 @@ import { productPageTexts, referenceParts } from '../src/lib/sheet-page.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { SHELL_TEXTURES, servedSize, texturePath, textureSource } from '../src/lib/shell-textures.mjs';
 import { assertRefused } from './support/altered-dist.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-/** The <style> blocks of a source file of src/, as written. */
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+/** The <style> blocks of a source file of src/, its breakpoints in px. */
+const styles = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const SOURCE_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/components/v2/Block.astro', 'src/components/v2/PosterTile.astro', 'src/pages/index.astro'].map(styles).join('\n');
 
 // --- The page ----------------------------------------------------------------------------------------

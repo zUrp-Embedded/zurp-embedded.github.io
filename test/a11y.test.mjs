@@ -19,10 +19,11 @@ import { BROWN_FOCUS, FILE_BAND_GROUNDS, bandBodyLightest, bandRingProblems, PIL
 import { SHELL_MATTER } from '../scripts/lib/check-shell.mjs';
 import { PALETTE, parseColour } from '../scripts/lib/check-charte.mjs';
 import { cssRules } from '../scripts/lib/check-style.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** The <style> blocks of a source file of src/, as written. */
-const styles = (file) => [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+/** The <style> blocks of a source file of src/, its breakpoints in px. */
+const styles = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const SOURCES = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/components/v2/Footer.astro', 'src/components/v2/PosterTile.astro', 'src/components/v2/Block.astro', 'src/pages/index.astro', 'src/pages/[slug]/index.astro', 'src/components/v2/MeasurementsSection.astro', 'src/components/v2/FileStatusSection.astro'];
 /** The look of the button of the languages, written inline in the <head> of every page (src/components/v2/LangHead.astro, LOOK). */
 const LANG_LOOK = readFileSync(resolve(ROOT, 'src/components/v2/LangHead.astro'), 'utf8').match(/const LOOK = `([\s\S]*?)`;/)[1];

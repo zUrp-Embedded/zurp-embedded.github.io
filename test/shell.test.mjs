@@ -25,6 +25,7 @@ import { LANG_ATTRIBUTES } from '../zurp-o-matic/lang/page.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sourceInPx } from './support/source-css.mjs';
 
 const WANT = {
   home: true,
@@ -1109,8 +1110,8 @@ test('14 bis. the plate of the compact bar under 860 px (tickets #184, #188), as
   };
   assert.deepEqual(placed(), []);
   // The picture asked for is the one laid out: its `sizes` have the bar's one step.
-  const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src/components/v2/SiteHeader.astro'), 'utf8');
-  assert.match(source, /const compact = \{[^}]*sizes: '\(max-width: 859\.98px\) 120px, 177px' \};/);
+  const source = sourceInPx('src/components/v2/SiteHeader.astro');
+  assert.match(source, /const compact = \{[^}]*sizes: "\(max-width: 859px\) 120px, 177px" \};/);
   // Back on the left: off the middle of the page, far from the button under 356 px of page — and so with a scrollbar, on pages of 303 px and more.
   const left = placed([PLACE, 'margin-left:0']);
   assert.equal(left.length, 4, left.join('\n'));
@@ -1247,7 +1248,7 @@ test('14b. the band of a product page\'s filing tabs under the bar (ticket #81),
   assert.match(script, /const stick = document\.querySelector<HTMLElement>\('\.shell-stick'\);\s+if \(stick\) \{\s+const measure = \(\) => document\.documentElement\.style\.setProperty\('--shell-bar-h', `\$\{stick\.getBoundingClientRect\(\)\.height\}px`\);\s+new ResizeObserver\(measure\)\.observe\(stick\);\s+measure\(\);/);
   assert.match(script, /new ResizeObserver\(schedule\)\.observe\(bar\);/);
   const source = ['src/components/v2/SiteHeader.astro', 'src/pages/[slug]/index.astro']
-    .map((f) => [...readFileSync(resolve(ROOT_DIR, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
+    .map((f) => [...sourceInPx(f).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
     .join('\n');
   const read = langButtonProblems(source, 'src').filter((p) => /band|anchor|land|declares/.test(p));
   assert.deepEqual(read, []);
@@ -1305,7 +1306,7 @@ test('14c. the rusty band of the sheet shown under the band of the filing tabs (
   // The sources as written: SiteHeader.astro, Block.astro and the product page.
   const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const source = ['src/components/v2/SiteHeader.astro', 'src/components/v2/Block.astro', 'src/pages/[slug]/index.astro']
-    .map((f) => [...readFileSync(resolve(ROOT_DIR, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
+    .map((f) => [...sourceInPx(f).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'))
     .join('\n') + readFileSync(resolve(ROOT_DIR, 'src/components/v2/LangHead.astro'), 'utf8').match(/const LOOK = `([\s\S]*?)`;/)[1];
   assert.deepEqual(langButtonProblems(source, 'src').filter((p) => /sheet|band|anchor|land|declares/.test(p)), []);
   assert.match(langButtonProblems(source.replace('top: calc(var(--shell-bar-h) + var(--file-band-h) + var(--sheet-gap));', 'top: calc(var(--shell-bar-h) + var(--file-band-h));'), 'src').join('\n'), /it would jump when they stick/, 'the page\'s rule read in the source');
@@ -1324,7 +1325,7 @@ test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #7
     "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
   );
   // The sources as written (src/components/v2/SiteHeader.astro): the same matter.
-  const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src/components/v2/SiteHeader.astro'), 'utf8');
+  const source = sourceInPx('src/components/v2/SiteHeader.astro');
   const sourceCss = [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   assert.deepEqual(shellStyleProblems(CSS.slice(0, CSS.indexOf('html{')) + sourceCss, 'src').filter((p) => /grain|veil|frame|brown/.test(p)), []);
   // The grain's image: the setting's SVG, however the URL is written; any other noise fails.
@@ -1371,8 +1372,7 @@ test('15. the matter of the brown, the human\'s setting of 2026-12-06 (ticket #7
 // written, the tile's size on the root as the layout writes it, and the same CSS as a minifier may
 // write it; each first layer off the page's grid, each copy unmasked, in place, blended or showing its
 // own seams, fails.
-const ROOT_116 = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const styles116 = (f) => [...readFileSync(resolve(ROOT_116, f), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const styles116 = (f) => [...sourceInPx(f).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const TILE = { width: 627, height: 627 };
 const GRID = 'html{--paper-tile-w:627px;--paper-tile-h:627px}';
 const SOURCE_116 = ['src/layouts/V2Layout.astro', 'src/components/v2/SiteHeader.astro', 'src/pages/[slug]/index.astro'].map(styles116).join('\n') + GRID;

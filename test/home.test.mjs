@@ -58,6 +58,7 @@ import { pageInLanguage } from '../scripts/lib/check-languages.mjs';
 import { SITE_LANGS } from '../src/lib/languages.mjs';
 import { assertRefused, stylesheetLinks } from './support/altered-dist.mjs';
 import { advances } from './support/image-texts.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -73,7 +74,7 @@ const NAME = 'zUrp Embedded';
 const BERSERKER_DRAWING = 'shielded-antenna';
 
 const v = (w) => `/_astro/${HOME_PLATE}.Ab1x_Z2qwe${w}.webp`;
-const PLATE_SIZES = '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 859.98px) 311px, 467px';
+const PLATE_SIZES = '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 859px) 311px, 467px';
 const IMG = `<img src="${v(934)}" srcset="${v(467)} 467w, ${v(934)} 934w, ${v(1401)} 1401w" alt="zUrp Embedded" sizes="${PLATE_SIZES}" class="shell-plate" data-home-plate loading="eager" fetchpriority="high" width="934" height="311" decoding="async">`;
 const H1 = `<h1 class="shell-full-title"><a class="shell-home" href="/" aria-current="page" data-shell="home">${IMG}</a></h1>`;
 const page = ({ h1 = H1, before = '', after = '' } = {}) =>
@@ -122,7 +123,7 @@ test('2. a hidden title, a title without the plate, another image, another alt t
   for (const width of [420, 440, 450, 540, 760]) assert.match(problems(page({ h1: H1.replace(', 467px"', `, ${width}px"`) })), new RegExp(`shown "${width}px" wide`));
   // The step between the header's two versions, 860 px (ticket #168): the sizes of before it, or a step elsewhere, announce a width the plate has not.
   assert.match(problems(page({ h1: H1.replace(PLATE_SIZES, '(max-width: 419.98px) calc(103.82vw - 124.6px), (max-width: 639.98px) 311px, 467px') })), /^p: the plate's sizes announce 467 px at a window of 640 px, where the full header shows its picture 311\.5 px wide$/);
-  assert.match(problems(page({ h1: H1.replace('859.98px', '1023.98px') })), /^p: the plate's sizes announce 311 px at a window of 860 px, where the full header shows its picture 467\.2 px wide$/);
+  assert.match(problems(page({ h1: H1.replace('859px', '1023px') })), /^p: the plate's sizes announce 311 px at a window of 860 px, where the full header shows its picture 467\.2 px wide$/);
   // Under 420 px it narrows with the screen: the sizes of before ticket #177, one that stays, one that cannot be read.
   assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px)', '(max-width: 401.98px) calc(100vw - 120px)') })), /^p: the plate's sizes announce 200 px at a window of 320 px, where the full header shows its picture 207\.6 px wide$/);
   assert.match(problems(page({ h1: H1.replace('(max-width: 419.98px) calc(103.82vw - 124.6px), ', '') })), /^p: the plate's sizes announce 311 px at a window of 320 px/);
@@ -588,7 +589,7 @@ const WANT_EXHIBIT = { alt: ALT, bureau: BUREAU.en, registry: REGISTRY.en, pitch
 
 // The exhibit as Astro builds it (compressed HTML, scope attributes, the variants' names), read in English.
 const cert = (w) => `/_astro/${HOME_CERTIFICATE.name}.Bq3x_Z1kLmN${w}.webp`;
-const SIZES = '(min-width: 1240px) 726px, (min-width: 1024px) calc((100vw - 80px) * 2 / 3 - 48px), min(calc(100vw - 80px), 680px)';
+const SIZES = '(min-width: 1240px) 726px, (max-width: 1023px) min(calc(100vw - 80px), 680px), calc((100vw - 80px) * 2 / 3 - 48px)';
 const CERT_IMG = `<img src="${cert(726)}" srcset="${cert(360)} 360w, ${cert(540)} 540w, ${cert(726)} 726w, ${cert(900)} 900w, ${cert(1089)} 1089w" id="certificate-image" alt="${ALT.replaceAll('&', '&amp;')}" sizes="${SIZES}" loading="eager" width="726" height="963" decoding="async" class="certificate" data-astro-cid-j data-home-certificate>`;
 // The button the certificate is, labelled by itself (its aria-label, in each language: the engine's
 // data-lang-attrs) then by its image (its alt text): ticket #126.
@@ -708,8 +709,8 @@ test('13. the exhibit as the site builds it: no problem; its head, the Bureau, m
   assert.match(exhibitProblems(homePage({ exhibit: '' })), /0 exhibit\(s\)/);
 });
 
-/** The <style> blocks of a source file of src/, as written. */
-const stylesOf = (file) => [...readFileSync(join(ROOT, file), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+/** The <style> blocks of a source file of src/, its breakpoints in px. */
+const stylesOf = (file) => [...sourceInPx(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const HOME_CSS = ['src/layouts/V2Layout.astro', 'src/components/v2/PerforatedStrip.astro', 'src/components/v2/Block.astro', 'src/components/v2/PosterTile.astro', 'src/pages/index.astro'].map(stylesOf).join('\n');
 const certificateCss = (css) => certificateStyleProblems(css, 'p').join('\n');
 
@@ -1133,22 +1134,22 @@ test('18. the enlarged view and the ON FILE AT box (ticket #90), as the guard re
 test('19. the exhibit\'s geometry (ticket #90, exhibitStyleProblems): the styles of src/ hold — the certificate\'s column the widest, the certificate laid out 680 px wide at least at a window of 1280 px, as its sizes announce, the pitch 22 px at most and the largest value —; the columns swapped or even, a narrower certificate, a stage capped, sizes that announce another width, no two columns, a pitch past 22 px or one no larger than the values: each fails', () => {
   const geometry = (css, sizes = SIZES) => exhibitStyleProblems(css, 'p', { sizes }).join('\n');
   assert.equal(geometry(HOME_CSS), '');
-  // As the minifier writes the media queries, in the range syntax: the same reading.
-  const ranged = HOME_CSS.replaceAll('@media (min-width: 1024px)', '@media (width>=1024px)');
+  // The query written with `min-width`: the same reading.
+  const ranged = HOME_CSS.replaceAll('@media (width >= 1024px)', '@media (min-width: 1024px)');
   assert.notEqual(ranged, HOME_CSS);
   assert.equal(geometry(ranged), '');
   assert.match(geometry(ranged.replace('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the CSS lays the certificate out 532\.0 px wide at a window of 1280 px/);
-  assert.match(stylesOf('src/pages/index.astro'), /@media \(min-width: 1024px\) \{\s*\.exhibit \{\s*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/, 'two thirds for the certificate from 1024 px');
+  assert.match(stylesOf('src/pages/index.astro'), /@media \(width >= 1024px\) \{\s*\.exhibit \{\s*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/, 'two thirds for the certificate from 1024 px');
   const swap = (from, to) => {
     assert.ok(HOME_CSS.includes(from), from);
     return HOME_CSS.replace(from, to);
   };
   // The columns.
-  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 2fr)')), /the certificate's column is not the widest \(`\.exhibit` @media \(min-width: 1024px\): `minmax\(0, 1fr\) minmax\(0, 2fr\)`, 1fr for the certificate, 2fr for the slip\)/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 2fr)')), /the certificate's column is not the widest \(`\.exhibit` @media \(width >= 1024px\): `minmax\(0, 1fr\) minmax\(0, 2fr\)`, 1fr for the certificate, 2fr for the slip\)/);
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr) minmax(0, 1fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 532\.0 px wide at a window of 1280 px, expected 680 px at least/);
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 5fr) minmax(0, 7fr)')), /the certificate's column is not the widest[\s\S]*the CSS lays the certificate out 435\.3 px wide/);
   assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', 'minmax(0, 1fr)')), /no rule lays the exhibit in two columns[\s\S]*the exhibit is not in two columns at a window of 1280 px/);
-  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', '400px 1fr')), /the exhibit's columns \(`\.exhibit` @media \(min-width: 1024px\)\) are `400px 1fr`: expected two, the certificate's and the slip's, each in fr/);
+  assert.match(geometry(swap('minmax(0, 2fr) minmax(0, 1fr)', '400px 1fr')), /the exhibit's columns \(`\.exhibit` @media \(width >= 1024px\)\) are `400px 1fr`: expected two, the certificate's and the slip's, each in fr/);
   // Its width at a wide window: a wider gap, a stage capped, sizes announcing another width.
   assert.match(geometry(swap('column-gap: 48px;', 'column-gap: 160px;')), /the CSS lays the certificate out 650\.7 px wide at a window of 1280 px, expected 680 px at least[\s\S]*sizes announce 726 px at a window of 1280 px, where the CSS lays it out 650\.7 px wide/);
   assert.match(geometry(swap(`    .stage {
@@ -1508,15 +1509,15 @@ test('23b. the sections of the catalog (ticket #173): one product, one case; sev
 
 test('23c. the posters of the catalog announced at their tile\'s width (tickets #197, #246): the sources pass, at every window from 320 to 1920 px; the `sizes` of before, one that goes to two columns at another width, one too large, none, one that cannot be read, a catalog laid out otherwise: each fails', () => {
   assert.deepEqual(POSTER_SIZES, { from: 320, to: 1920, under: 2, over: 1.15 });
-  const SIZES = readFileSync(join(ROOT, 'src', 'components', 'v2', 'PosterTile.astro'), 'utf8').match(/\ssizes="([^"]*)"/)[1];
+  const SIZES = sourceInPx('src/components/v2/PosterTile.astro').match(/\ssizes=\{"([^"]*)"\}/)[1];
   const tile = (sizes) => `<a class="tile" href="/x/"><img src="/x.webp" srcset="/x.webp 600w"${sizes === null ? '' : ` sizes="${sizes}"`} data-catalog-tile="true"></a>`;
   const posters = (sizes, css = PAPER_CSS) => posterSizesProblems(paperPage().replaceAll('<a class="tile" href="/x/">x</a>', tile(sizes)), css, 'p').join('\n');
   assert.equal(posters(SIZES), '');
   // Before: the block's wide paddings from 640 px, two columns from 671.
   assert.match(posters('(max-width: 639.98px) calc(100vw - 64px), (max-width: 670px) calc(100vw - 76px), (max-width: 845px) calc(50vw - 47px), 376px'), /564\.0 px wide at a window of 640 px, for a tile of 576\.0 px: they would show blurred — and so at 199 widths, up to 859 px$/);
   // One px off the step, either way.
-  assert.match(posters(SIZES.replace('859.98px', '858.98px')), /376\.0 px wide at a window of 859 px, for a tile of 576\.0 px: they would show blurred$/);
-  assert.match(posters(SIZES.replace('859.98px', '860px')), /576\.0 px wide at a window of 860 px, for a tile of 376\.0 px: more than 15 % over$/);
+  assert.match(posters(SIZES.replace('859px', '858px')), /376\.0 px wide at a window of 859 px, for a tile of 576\.0 px: they would show blurred$/);
+  assert.match(posters(SIZES.replace('859px', '860px')), /576\.0 px wide at a window of 860 px, for a tile of 376\.0 px: more than 15 % over$/);
   // Going on with the window under it; larger than the tile everywhere.
   assert.match(posters(SIZES.replace('min(calc(100vw - 64px), 576px)', 'calc(100vw - 64px)')), /px wide at a window of 727 px, for a tile of 576\.0 px: more than 15 % over — and so at 133 widths, up to 859 px$/);
   assert.match(posters('100vw'), /320\.0 px wide at a window of 320 px, for a tile of 256\.0 px: more than 15 % over/);

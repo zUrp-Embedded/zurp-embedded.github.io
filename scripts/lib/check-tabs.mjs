@@ -78,6 +78,7 @@
 // :not(), :is(), :where(), :has() —; a rule naming a pseudo-class it does not know does not apply
 // (said by the result: the block or the tab it would have shown is missing).
 
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
 import { cssRules, meetsAt, splitTop } from './check-style.mjs';
 import { PALETTE, parseColour } from './check-charte.mjs';
 import { attributesOf, textOf } from './check-install.mjs';
@@ -105,7 +106,7 @@ const STATE_MARK = new RegExp(`\\[\\s*(${PARTS.js}|${PARTS.stuck})(?![-\\w])`, '
 const PAINT = /^(color|opacity|background(-[a-z-]+)?|border(-(top|right|bottom|left))?-color|(box|text)-shadow|(backdrop-)?filter|outline(-[a-z-]+)?|text-decoration(-[a-z-]+)?|cursor|transition(-[a-z-]+)?|animation(-[a-z-]+)?|z-index|will-change|scrollbar-[a-z-]+|accent-color|caret-color|fill|stroke|mix-blend-mode|isolation)$/;
 
 /** The widths a page is played at: the narrowest, either side of the site's media queries, the widest. */
-export const WIDTHS = Object.freeze([320, 640, 859, 860, 1280, 1600]);
+export const WIDTHS = Object.freeze([320, 640, BREAKPOINTS.desktop - 1, BREAKPOINTS.desktop, 1280, 1600]);
 
 /** The orange of the open tab's line: the token and its value. */
 const ORANGE = /^(var\(--orange\)|#e8641b)$/i;

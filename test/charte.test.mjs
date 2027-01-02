@@ -27,6 +27,7 @@ import {
   tokenProblems,
 } from '../scripts/lib/check-charte.mjs';
 import { inlineStyles } from '../scripts/lib/check-style.mjs';
+import { sourceInPx } from './support/source-css.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LAYOUT = join(ROOT, 'src', 'layouts', 'V2Layout.astro');
@@ -36,7 +37,7 @@ function sourceStyles() {
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
   return walk(join(ROOT, 'src'))
     .filter((f) => f.endsWith('.astro'))
-    .map((f) => ({ file: relative(ROOT, f), css: inlineStyles(readFileSync(f, 'utf8')) }))
+    .map((f) => ({ file: relative(ROOT, f), css: inlineStyles(sourceInPx(relative(ROOT, f))) }))
     .filter(({ css }) => css.trim());
 }
 

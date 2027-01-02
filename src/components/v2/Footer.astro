@@ -21,8 +21,9 @@
 //     nothing of the link may lie over it, and nothing may take its
 //     selection away (scripts/lib/check-a11y.mjs, stampLineProblems). A double cream rule
 //     around the stamp, square: the shell's only rounded corners are its frame's.
-// On a narrow screen the two sides wrap, the stamp under the left side; nothing in them is wider than a
-// 320 px screen. No credit and no joke: the footer says these lines and nothing else.
+// Under `desktop` (src/lib/breakpoints.mjs) the stamp is under the left side, from it on its right, whatever
+// their texts: one too long breaks in its own side (scripts/lib/check-stacking.mjs). Nothing in them is wider
+// than a 320 px screen. No credit and no joke: the footer says these lines and nothing else.
 //
 // The texts are content/site.yml's: `name`, `shell.footer` (`owner`, `orgLink`, `stamp`), the
 // link's address `org.url` — each but the names and the address in every
@@ -176,9 +177,11 @@ const engineHref = (await getCatalog()).some((p) => p.slug === ENGINE_SLUG) ? `/
     box-shadow: none;
   }
 
-  /* Under 860 px: the paddings tighter; the sides go one under the other where they no longer fit side by side. */
-  @media (max-width: 859.98px) {
+  /* On a narrow screen: the paddings tighter, the sides one under the other. */
+  @media (width < --desktop) {
     .shell-foot .shell-inner {
+      flex-direction: column;
+      align-items: flex-start;
       padding-left: 16px;
       padding-right: 16px;
     }

@@ -72,7 +72,7 @@
 //     product's name is gone, the tabs stay where they were; then ticket #189: the room gives way): the
 //     row is centred in the band less a room left empty on its left, R, an element of its own before it
 //     (`.file-room`), a length in px of the CSS, never a text's width — RESERVE.min to RESERVE.max px
-//     from RESERVE.wideFrom px, none under RESERVE.narrowUnder px, never growing as the screen narrows
+//     from RESERVE.from px, none under it, never growing as the screen narrows
 //     — AT MOST: once the tabs do not hold beside it, it gives them what they lack, down to nothing,
 //     and the row scrolls only when they do not hold in the whole band. Computed at every width from
 //     320 to 1920 px.
@@ -90,14 +90,8 @@
 // scope attribute on each selector): the exceptions are found by their class, the one thing the
 // styles name them by.
 
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
 import { elementsWith } from './check-page.mjs';
-
-/**
- * The one width the site goes from its narrow version to its wide one at, px (the human's, 2027-01-02,
- * ticket #246): a window this wide has the wide version of every element, one under it the narrow one of
- * every element. The other step, 1024 px, is the wide screens' alone. test/style.test.mjs holds src/ to the two.
- */
-export const WIDE_FROM = 860;
 
 /** The classes allowed to tilt, and those allowed to move under the pointer (none). */
 export const TILTED = ['measured-stamp', 'specimen-stamp', 'pinned-slip'];
@@ -632,11 +626,10 @@ export const TABS_ROOM = '.file-room';
 /**
  * The room left empty on the left of the row at most, R (ticket #109: the label of the product's name
  * is gone, the tabs stay where the human liked them, the label's place for zurp-o-matic; ticket #189:
- * the tabs take of it what they need): between `min` and `max` px from `wideFrom` px; none under
- * `narrowUnder` px, where the row needs the whole band; between the two free, but never growing as the
- * screen narrows.
+ * the tabs take of it what they need): between `min` and `max` px from `from` px, the whole site's step; none
+ * under it, where the row needs the whole band; never growing as the screen narrows.
  */
-export const RESERVE = Object.freeze({ wideFrom: 1024, min: 180, max: 220, narrowUnder: WIDE_FROM });
+export const RESERVE = Object.freeze({ from: BREAKPOINTS.desktop, min: 180, max: 220 });
 
 /**
  * Whether a window `width` px wide and `height` px high meets one condition of a media query, on its
@@ -694,7 +687,7 @@ export function heightsOf(preludes, more = []) {
 }
 
 /** The grow, shrink and basis a `flex` sets, as written; null when it cannot be read. */
-function flexOf(value) {
+export function flexOf(value) {
   const v = String(value).trim().toLowerCase();
   if (v === 'none') return { grow: 0, shrink: 0, basis: 'auto' };
   if (v === 'auto') return { grow: 1, shrink: 1, basis: 'auto' };
@@ -828,8 +821,8 @@ export function fileBandReserveProblems(css, where) {
     const at = +r.toFixed(2);
     if (fixed.length) fail(`fixed ${fixed.join()}`, `${where}: the room on the left of the row of the filing tabs is fixed (${fixed.join('; ')}): it gives way to the tabs, down to nothing, before the row scrolls (ticket #189)`, width);
     if (loose.length) fail(`loose ${loose.join()}`, `${where}: the row of the filing tabs does not take the room on its left as its tabs need it (${loose.join('; ')}) (ticket #189)`, width);
-    if (width >= RESERVE.wideFrom && (r < RESERVE.min - 0.01 || r > RESERVE.max + 0.01)) fail(`wide ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px, expected ${RESERVE.min} to ${RESERVE.max} px from ${RESERVE.wideFrom} px — where the label of the name left the tabs (ticket #109)`, width);
-    if (width < RESERVE.narrowUnder && Math.abs(r) > 0.01) fail(`narrow ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px under ${RESERVE.narrowUnder} px, expected none: the row needs the whole band`, width);
+    if (width >= RESERVE.from && (r < RESERVE.min - 0.01 || r > RESERVE.max + 0.01)) fail(`wide ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px, expected ${RESERVE.min} to ${RESERVE.max} px from ${RESERVE.from} px — where the label of the name left the tabs (ticket #109)`, width);
+    if (width < RESERVE.from && Math.abs(r) > 0.01) fail(`narrow ${at}`, `${where}: the room on the left of the row of the filing tabs is ${at} px under ${RESERVE.from} px, expected none: the row needs the whole band`, width);
     if (r < -0.01) fail(`negative ${at}`, `${where}: the row of the filing tabs has ${at} px of room on its left: more on its right — expected the room on its left, or none`, width);
     if (before !== null && before.r > r + 0.01) fail(`grows ${before.width}`, `${where}: the room on the left of the row of the filing tabs is ${+before.r.toFixed(2)} px at ${before.width} px, ${at} px at ${width} px: it grows as the screen narrows`, before.width);
     before = { r, width };

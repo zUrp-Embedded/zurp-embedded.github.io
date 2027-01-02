@@ -180,7 +180,8 @@
 //     high enough window (STICKS_AT) and may let go in a lower one, where they lie in the flow (ticket #194);
 //     how much of it they may take is scripts/lib/check-stuck.mjs's.
 
-import { WIDE_FROM, cssRules, heightsOf, splitTop, windowMeets } from './check-style.mjs';
+import { BREAKPOINTS } from '../../src/lib/breakpoints.mjs';
+import { cssRules, heightsOf, splitTop, windowMeets } from './check-style.mjs';
 import { parseColour } from './check-charte.mjs';
 
 /** The colours of the shell (the charte's tokens). */
@@ -251,7 +252,7 @@ export const WORDS_AT = { lang: 'en', wide: { devise: 233, smallPrint: 270 }, na
 /** What parts the last line of the motto from the small print in the full header from FULL_FROM px, from one's line box to the other's, in every language, px at least (ticket #179). */
 export const WORDS_PART = 4;
 /** The full header's height by the window's width, px, from the top of the page to the bottom of its bands, HEADER_SLACK px either way (tickets #156, #179, #180). */
-export const HEADER_HEIGHTS = { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 720: 240, 768: 240, 859: 240, 860: 365, 1023: 365, 1024: 365, 1280: 365, 1920: 365 };
+export const HEADER_HEIGHTS = { 320: 240, 360: 240, 390: 240, 430: 240, 460: 240, 640: 240, 720: 240, 768: 240, [BREAKPOINTS.desktop - 1]: 240, [BREAKPOINTS.desktop]: 365, [BREAKPOINTS.wide - 1]: 365, [BREAKPOINTS.wide]: 365, 1280: 365, 1920: 365 };
 export const HEADER_SLACK = 5;
 /** The motto of the full header from FULL_FROM px, px, at every width and in every language (the human's, 2026-12-29, ticket #183). */
 export const DEVISE_WIDE = 21;
@@ -1432,7 +1433,7 @@ export function headerMeasureProblems(css, where) {
 
   const measured = {};
   // 390 px first, what the narrower ones are held against; 1280 px before the widths of its version.
-  for (const [width, page] of [390, 320, 360, 430, 460, 640, 720, 768, FULL_FROM - 1, 1280, FULL_FROM, [FULL_FROM, FULL_FROM - SCROLLBAR], 1023, 1024, 1920].map((w) => (Array.isArray(w) ? w : [w, w]))) {
+  for (const [width, page] of [390, 320, 360, 430, 460, 640, 720, 768, FULL_FROM - 1, 1280, FULL_FROM, [FULL_FROM, FULL_FROM - SCROLLBAR], BREAKPOINTS.wide - 1, BREAKPOINTS.wide, 1920].map((w) => (Array.isArray(w) ? w : [w, w]))) {
     const { value, sides } = readerAt(width);
     const at = `at ${width} px${page === width ? '' : ` with a ${width - page} px scrollbar`}`;
     const plate = plateAt(value, sides, width, page);
@@ -1776,7 +1777,7 @@ export function headerWordsProblems(css, where, words) {
 // --- The button of the languages, and what it must never cover (ticket #75) -----------------------
 
 /** From this width up, either form of the header is in its wide version, under it in its narrow one, and nothing between (FULL_FROM itself is wide; the human's: the full header 2026-12-28, ticket #168, the compact bar 2026-12-29, ticket #188; the whole site's step since ticket #246). */
-export const FULL_FROM = WIDE_FROM;
+export const FULL_FROM = BREAKPOINTS.desktop;
 /** What parts the plate as it shows from the button on its right under FULL_FROM px, px. */
 export const PLATE_GAP = 6;
 /** What parts the button from the page's right edge there, and the plate from its left one when the page is narrow, px: 1 px clear of the worn frame. */
@@ -1864,7 +1865,7 @@ export const FOLDER = '.file-sheets';
 export const SHEET_BAND = '.file-sheets>.block>.block-band';
 export const SHEET_ANCHORS = '.file-sheets>.block>.block-body [id]';
 export const SHEET_BAND_HEIGHT = '--sheet-band-h';
-export const SHEET_STICKS_FROM = WIDE_FROM;
+export const SHEET_STICKS_FROM = BREAKPOINTS.desktop;
 /**
  * The height of a window, px, from which what sticks under the bar must stick (ticket #194, the human's
  * of 2026-12-29): the band of the filing tabs and the sheet's band from `wide`, in a window
