@@ -26,6 +26,7 @@ import { DIST, ROOT, assertRefused } from './support/altered-dist.mjs';
 
 const CONFIG = readConfig(ROOT);
 const SITE = 'https://zurp-embedded.github.io';
+const ORG = 'https://github.com/zUrp-Embedded';
 
 /** A drawing `width` × `height`: a ground, a disc of another colour on its left, a bar at its foot. */
 const drawing = (width, height, [ground, ink]) =>
@@ -100,10 +101,10 @@ const tree = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, wit
 
 const row = (slug, cell) => `<tr>
 <td width="112">${cell}</td>
-<td><b><a href="${SITE}/${slug}/">${slug}</a></b> — A case / Un cas <a href="https://github.com/zUrp-Embedded/${slug}"><img src="https://img.shields.io/badge/-GitHub-181717?logo=github" alt="GitHub repository"></a></td>
+<td><b><a href="${ORG}/${slug}">${slug}</a></b> — A case / Un cas <a href="${SITE}/${slug}/"><img src="https://img.shields.io/badge/-Website-181717" alt="Website"></a></td>
 </tr>`;
-const iconRow = (slug) => row(slug, `<a href="${SITE}/${slug}/"><img src="${SITE}/brand/icons/${slug}.webp" alt="${slug}" width="100"></a>`);
-const posterRow = (slug) => row(slug, `<a href="${SITE}/${slug}/"><img src="${SITE}/brand/posters/${slug}.webp" alt="${slug} poster" width="100"></a>`);
+const iconRow = (slug) => row(slug, `<a href="${ORG}/${slug}"><img src="${SITE}/brand/icons/${slug}.webp" alt="${slug}" width="100"></a>`);
+const posterRow = (slug) => row(slug, `<a href="${ORG}/${slug}"><img src="${SITE}/brand/posters/${slug}.webp" alt="${slug} poster" width="100"></a>`);
 
 const pixels = async (image) => new Uint8Array(await sharp(image).autoOrient().flatten({ background: '#808080' }).resize(16, 16, { fit: 'fill' }).toColourspace('srgb').raw().toBuffer());
 
